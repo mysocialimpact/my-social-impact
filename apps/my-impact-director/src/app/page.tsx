@@ -1,3 +1,4 @@
+import { ArcadeFeature } from "@/components/arcade/feature";
 import { PageHero } from "@/components/page-hero";
 import { Contact } from "@/components/contact";
 import { Arrow } from "@/components/icons";
@@ -187,6 +188,7 @@ export default function Home() {
         </div>
       </section>
       <PricingPreview />
+      <ArcadeFeature />
       <Contact />
     </div>
   );

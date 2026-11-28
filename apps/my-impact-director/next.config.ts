@@ -1,4 +1,32 @@
 import type { NextConfig } from "next";
+import registry from "./src/lib/arcade-releases.json";
+
+const gameOrigins = new Set<string>();
+const owners = new Map<string, string>();
+for (const game of registry as {
+  slot: string;
+  sha256: string;
+  url: string;
+}[]) {
+  const url = new URL(game.url);
+  if (
+    !/^[ABCD]$/.test(game.slot) ||
+    !/^[a-f0-9]{64}$/.test(game.sha256) ||
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    ["myimpactdirector.com", "www.myimpactdirector.com"].includes(url.hostname)
+  ) {
+    throw new Error("Invalid arcade release");
+  }
+  if (owners.has(url.origin) && owners.get(url.origin) !== game.slot)
+    throw new Error("Games require separate origins");
+  owners.set(url.origin, game.slot);
+  gameOrigins.add(url.origin);
+}
+const arcadeSources = [...gameOrigins].map((origin) => " " + origin).join("");
 const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pg", "unpdf", "@napi-rs/canvas", "pdfjs-dist"],
@@ -19,8 +47,7 @@ const config: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://m.stripe.network; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.stripe.com; font-src 'self'; connect-src 'self' https://api.stripe.com https://*.stripe.com https://m.stripe.network; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+            value: `default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://m.stripe.network${arcadeSources}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.stripe.com; font-src 'self'; connect-src 'self' https://api.stripe.com https://*.stripe.com https://m.stripe.network; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`,
           },
         ],
       },

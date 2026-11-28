@@ -83,6 +83,7 @@ export function Footer() {
               ["Methodology", "/methodology"],
               ["Ongoing support", "/pricing#human-support"],
               ["Expert help", "/services"],
+              ["The Arcade", "/games"],
               ["Feedback", "/feedback"],
               ["Privacy", "/privacy"],
               ["Terms & accessibility", "/terms"],
