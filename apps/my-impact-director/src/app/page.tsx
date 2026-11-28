@@ -1,4 +1,5 @@
-import { PageHero } from "@/components/page-hero";
+import { ReportObject } from "@/components/report-object";
+import "./living-report.css";
 import { Contact } from "@/components/contact";
 import { Arrow } from "@/components/icons";
 import Image from "next/image";
@@ -46,52 +47,44 @@ const perspectives = [
 
 export default function Home() {
   return (
-    <div className="campaign creative-home">
+    <div className="campaign creative-home living-report">
       <ChapterMotion />
-      <PageHero
+      <header
         id="introduction"
-        className="meet-director"
-        labelledBy="director-title"
+        className="edition-opening"
+        data-chapter="Introduction"
+        aria-labelledby="director-title"
       >
-        <div className="meet-identity">
-          <Image
-            className="fold-art"
-            src="/brand/folded-paper.webp"
-            width={800}
-            height={1200}
-            alt=""
-            priority
-            sizes="(max-width: 700px) 38vw, 26vw"
+        <div className="edition-opening-inner">
+          <div className="edition-lead">
+            <p className="edition-folio">01 / MEET YOUR IMPACT DIRECTOR</p>
+            <h1 id="director-title">
+              Imagine every organisation having its own{" "}
+              <em>Impact Director.</em>
+            </h1>
+            <p className="edition-deck">
+              Review your impact report for free. See what the evidence
+              supports, what your report demonstrates and how clearly it
+              communicates.
+            </p>
+            <Link className="button primary" href="/review">
+              Try your first free review <Arrow />
+            </Link>
+          </div>
+          <ReportObject
+            perspectives={perspectives.map(({ id, name }) => ({ id, name }))}
           />
-          <p className="chapter-label">01 / MEET YOUR IMPACT DIRECTOR</p>
-          <h1 id="director-title">
-            MY IMPACT
-            <br />
-            <span>DIRECTOR.</span>
-          </h1>
-          <p className="meet-signature">
-            Human-led. <em>AI-powered.</em> Accessible to everyone.
-          </p>
+          <div className="edition-colophon">
+            <p>Human-led. AI-powered. Accessible to everyone.</p>
+            <p>
+              A social enterprise initiative developed by{" "}
+              <a href="https://mysocialimpact.org">
+                My Social Impact <Arrow diagonal />
+              </a>
+            </p>
+          </div>
         </div>
-        <div className="meet-proposition">
-          <h2>
-            Imagine every organisation having its own <em>Impact Director.</em>
-          </h2>
-          <p>
-            Review your impact report for free. See what the evidence supports,
-            what your report demonstrates and how clearly it communicates.
-          </p>
-          <Link className="button primary" href="/review">
-            Try your first free review <Arrow />
-          </Link>
-          <p className="meet-credit">
-            A social enterprise initiative developed by{" "}
-            <a href="https://mysocialimpact.org">
-              My Social Impact <Arrow diagonal />
-            </a>
-          </p>
-        </div>
-      </PageHero>
+      </header>
       <section
         id="first-job"
         data-chapter="Free review"
@@ -114,31 +107,14 @@ export default function Home() {
             </p>
           </div>
           <div className="studio-columns">
-            <div className="studio-upload">
-              <div className="homepage-review-invitation" id="upload">
-                <p className="eyebrow">ONE PDF. A CLEARER WAY FORWARD.</p>
-                <h3>
-                  Your first
-                  <br />
-                  <em>free review.</em>
-                </h3>
-                <p>
-                  Discover what’s convincing, what’s missing and what to do
-                  next.
-                </p>
-                <Link className="button primary" href="/review">
-                  Try your first free review <Arrow />
-                </Link>
-                <p className="fine-print">
-                  Create your free account on the next page. Your reports and
-                  progress stay together.
-                </p>
-              </div>
-            </div>
             <div className="studio-perspectives" id="how-it-works">
               <h3>One report. Three perspectives.</h3>
               {perspectives.map((f) => (
-                <article className="studio-framework" key={f.id}>
+                <article
+                  className="studio-framework"
+                  id={"framework-" + f.id}
+                  key={f.id}
+                >
                   <Image
                     src={`/brand/${f.logo}`}
                     alt={f.name}
@@ -164,6 +140,27 @@ export default function Home() {
                   </div>
                 </article>
               ))}
+            </div>
+            <div className="studio-upload">
+              <div className="homepage-review-invitation" id="upload">
+                <p className="eyebrow">ONE PDF. A CLEARER WAY FORWARD.</p>
+                <h3>
+                  Your first
+                  <br />
+                  <em>free review.</em>
+                </h3>
+                <p>
+                  Discover what’s convincing, what’s missing and what to do
+                  next.
+                </p>
+                <Link className="button primary" href="/review">
+                  Try your first free review <Arrow />
+                </Link>
+                <p className="fine-print">
+                  Create your free account on the next page. Your reports and
+                  progress stay together.
+                </p>
+              </div>
             </div>
           </div>
         </div>

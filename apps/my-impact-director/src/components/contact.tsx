@@ -22,18 +22,32 @@ export function Contact() {
             judgement to your review.
           </p>
         </div>
-        <figure className="marcus-portrait">
-          <Image
-            src="/brand/marcus-warry.jpg"
-            width={1122}
-            height={1402}
-            alt="Marcus Warry, co-founder of My Social Impact"
-            sizes="(max-width: 700px) 90vw, 32vw"
-          />
-          <figcaption>
-            Marcus Warry ACA · Co-founder, My Social Impact
-          </figcaption>
-        </figure>
+        <div className="founders-diptych">
+          <figure className="marcus-portrait">
+            <Image
+              src="/brand/marcus-warry.jpg"
+              width={1122}
+              height={1402}
+              alt="Marcus Warry, co-founder of My Social Impact"
+              sizes="(max-width: 700px) 90vw, 32vw"
+            />
+            <figcaption>
+              Marcus Warry ACA · Co-founder, My Social Impact
+            </figcaption>
+          </figure>
+          <figure className="chris-portrait">
+            <Image
+              src="/brand/chris-arnold.webp"
+              width={1122}
+              height={1402}
+              alt="Dr Chris Arnold, co-founder of My Impact Director"
+              sizes="(max-width: 700px) 44vw, 27vw"
+            />
+            <figcaption>
+              Dr Chris Arnold · Co-founder, My Social Impact
+            </figcaption>
+          </figure>
+        </div>
         <div className="marcus-introduction">
           <h3>Meet the founders</h3>
           <p>
