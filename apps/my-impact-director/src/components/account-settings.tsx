@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useSession, api } from "./session";
+import { useSession, logOut } from "./session";
 import { useState } from "react";
 import { Account } from "./account";
 import { SaveReview } from "./save-review";
@@ -71,12 +71,7 @@ export function AccountSettings() {
         className="button secondary"
         onClick={async () => {
           try {
-            await api("/api/account", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ action: "logout" }),
-            });
-            window.location.assign("/");
+            await logOut();
           } catch (e) {
             setFailure(
               e instanceof Error

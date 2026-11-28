@@ -1,9 +1,26 @@
 "use client";
 import Link from "next/link";
-import { useSession } from "./session";
+import { useState } from "react";
+import { logOut, useSession } from "./session";
 
 export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
   const { user, loading, error } = useSession();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  async function handleLogOut() {
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await logOut();
+    } catch (cause) {
+      setLogoutError(
+        cause instanceof Error ? cause.message : "Unable to log out. Please try again.",
+      );
+      setLoggingOut(false);
+    }
+  }
+
   if (loading)
     return (
       <div className="account-wrap account-entry">
@@ -37,6 +54,17 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
     );
   return (
     <>
+      <div className="account-wrap account-session-actions">
+        <button
+          type="button"
+          className="button secondary"
+          disabled={loggingOut}
+          onClick={handleLogOut}
+        >
+          {loggingOut ? "Logging out…" : "Log out"}
+        </button>
+        {logoutError && <p role="alert">{logoutError}</p>}
+      </div>
       <header className="account-wrap plan-opening">
         <div className="plan-title">
           <h1>
