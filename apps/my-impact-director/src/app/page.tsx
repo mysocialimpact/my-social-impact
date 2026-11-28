@@ -2,9 +2,7 @@ import { Contact } from "@/components/contact";
 import { Arrow } from "@/components/icons";
 import Image from "next/image";
 import Link from "next/link";
-import { SupportIntroduction } from "@/components/support-introduction";
-import { ReportServices } from "@/components/report-services";
-import { IntelligenceOffers } from "@/components/intelligence-offers";
+import { PricingPreview } from "@/components/pricing-preview";
 import { ChapterMotion } from "@/components/chapter-motion";
 
 export const dynamic = "force-dynamic";
@@ -179,9 +177,7 @@ export default function Home() {
           </p>
         </div>
       </section>
-      <IntelligenceOffers home />
-      <ReportServices />
-      <SupportIntroduction />
+      <PricingPreview />
       <Contact />
     </div>
   );

@@ -17,8 +17,8 @@ export function DigitalOffer() {
   return (
     <details className="digital-offer">
       <summary>
-        Eligible charity, social enterprise or B Corp? Starter projects from
-        £250 with the 50% offer.
+        Eligible charity, social enterprise, B Corp or startup? Starter projects
+        from £250 with the 50% offer.
       </summary>
       <p>
         50% off the standard £500 agreed day project through 30 November 2026.
@@ -41,17 +41,14 @@ export function ReportServices() {
       aria-labelledby="report-services-title"
     >
       <div className="campaign-width">
-        <p className="chapter-label">03 / EXPERT HELP, AVAILABLE NOW</p>
+        <p className="chapter-label">Professional report services</p>
         <div className="report-services-heading" data-reveal>
           <h2 id="report-services-title">
-            YOUR REPORT IS
-            <br />
-            <em>JUST THE BEGINNING.</em>
+            Put your findings <em>to work.</em>
           </h2>
           <p>
-            We’ve helped you review it.
-            <br />
-            What shall we do next?
+            Work with us on the changes your readers will notice, from clearer
+            claims to a more accessible digital report.
           </p>
         </div>
         <ol className="report-offers">
@@ -65,7 +62,7 @@ export function ReportServices() {
               </div>
               <div className="offer-action">
                 <strong>{offer.price}</strong>
-                <ServiceContact service={offer.service}>
+                <ServiceContact service={offer.service} source="pricing">
                   {offer.cta}
                 </ServiceContact>
               </div>

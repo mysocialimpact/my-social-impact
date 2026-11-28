@@ -182,8 +182,8 @@ const subjects: Partial<Record<Service, string>> = {
   consultancy: "Professional impact consultancy",
   "ai-readiness": "AI readiness advice",
 };
-export function serviceMailto(service: Service) {
-  return `mailto:${MARCUS_EMAIL}?subject=${encodeURIComponent("My Impact Director — " + (subjects[service] || "Ongoing support enquiry"))}`;
+export function serviceMailto(service: Service, recipient = MARCUS_EMAIL) {
+  return `mailto:${recipient}?subject=${encodeURIComponent("My Impact Director — " + (subjects[service] || "Ongoing support enquiry"))}`;
 }
 export const reportOffers = [
   {
@@ -195,14 +195,14 @@ export const reportOffers = [
   },
   {
     service: "improvement",
-    title: "Let’s bring your report to life.",
+    title: "Improve or digitise your report.",
     price: "From £500",
     copy: "Sharper writing, stronger storytelling, better design and charts — or an engaging digital experience. A focused creative improvement or digital starter, with scope agreed together.",
     cta: "Bring my report to life",
   },
   {
     service: "preparation",
-    title: "Let’s make your next report.",
+    title: "Create your next impact report.",
     price: "From £1,000",
     copy: "Evidence, research, structure, writing, design and publication support. A starting price for an appropriately scoped project; size, complexity and evidence needs shape the quote.",
     cta: "Let’s make your next report",
@@ -226,8 +226,18 @@ export function contactService(value: unknown): Service {
     ? (value as Service)
     : "discussion";
 }
-export function serviceContactUrl(service: Service) {
-  return `/contact?service=${encodeURIComponent(service)}`;
+export function validReviewReference(value: unknown) {
+  return typeof value === "string" &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
+    ? value
+    : null;
+}
+export function serviceContactUrl(service?: Service, review?: string | null) {
+  const query = new URLSearchParams();
+  if (service) query.set("service", service);
+  const reference = validReviewReference(review);
+  if (reference) query.set("review", reference);
+  return "/about" + (query.size ? "?" + query : "") + "#contact";
 }
 export function contactContext(service: Service) {
   if (service === "discussion" || service === "expert-review")

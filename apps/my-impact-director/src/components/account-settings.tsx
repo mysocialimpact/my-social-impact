@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useSession, api } from "./session";
+import { useSession, api, logOut } from "./session";
 import { SaveReview } from "./save-review";
 import { authClient } from "@/lib/auth-client";
 export function AccountSettings() {
@@ -32,7 +32,7 @@ export function AccountSettings() {
         <h1>Your account.</h1>
         <p>All your reviews. One secure sign-in.</p>
         <Link className="button primary" href="/login?next=/account">
-          Continue to your account →
+          Log in / Sign up →
         </Link>
       </div>
     );
@@ -57,6 +57,28 @@ export function AccountSettings() {
   }
   return (
     <div className="account-settings">
+      <div className="account-session-actions">
+        {" "}
+        <button
+          className="button secondary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await logOut();
+            } catch (e) {
+              setFailure(
+                e instanceof Error
+                  ? e.message
+                  : "Unable to log out. Please try again.",
+              );
+              setBusy(false);
+            }
+          }}
+        >
+          Log out
+        </button>
+      </div>
       <p className="eyebrow">Your private workspace</p>
       <h1>
         Make yourself
@@ -167,30 +189,6 @@ export function AccountSettings() {
           {failure || error}
         </p>
       )}
-      <button
-        className="button secondary"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            await api("/api/account", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ action: "logout" }),
-            });
-            window.location.assign("/");
-          } catch (e) {
-            setFailure(
-              e instanceof Error
-                ? e.message
-                : "Unable to log out. Please try again.",
-            );
-            setBusy(false);
-          }
-        }}
-      >
-        Log out
-      </button>
     </div>
   );
 }

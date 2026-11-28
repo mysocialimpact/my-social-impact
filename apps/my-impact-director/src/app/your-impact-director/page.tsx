@@ -17,5 +17,5 @@ export default async function FormerSupportPage({
         : "";
     permanentRedirect(`/services/${service}${review}#enquire`);
   }
-  permanentRedirect("/#human-support");
+  permanentRedirect("/pricing#human-support");
 }

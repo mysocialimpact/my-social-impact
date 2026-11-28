@@ -39,7 +39,7 @@ export function ServiceStories() {
           <Arrow diagonal />
         </span>
       </Link>
-      <Link href="/#human-support">
+      <Link href="/pricing#human-support">
         <span>05</span>
         <div>
           <h3>Ongoing impact management.</h3>
