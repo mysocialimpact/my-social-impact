@@ -35,7 +35,7 @@ export default async function ServicePage({
       </PageHero>
       <section className="section">
         {slug === "digitisation" && <DigitalOffer />}
-        <div id="enquire">
+        <div id="enquire" data-chapter="Enquire">
           <LinkedServiceContact
             service={slug as Service}
             reviewId={

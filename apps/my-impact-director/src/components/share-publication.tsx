@@ -55,7 +55,11 @@ export function SharePublication({ id }: { id: string }) {
   }
   const url = path ? new URL(path, window.location.origin).href : "";
   return (
-    <section className="publication-access" id="share-report">
+    <section
+      className="publication-access"
+      id="share-report"
+      data-chapter="Share"
+    >
       <div>
         <p className="eyebrow">Report access</p>
         <h2>

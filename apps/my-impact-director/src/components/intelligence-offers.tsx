@@ -9,6 +9,7 @@ export function IntelligenceOffers() {
   return (
     <section
       id="intelligence"
+      data-chapter="Go further"
       className="report-pricing-note"
       aria-labelledby="intelligence-title"
     >

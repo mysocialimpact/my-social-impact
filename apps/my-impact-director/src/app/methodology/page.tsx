@@ -32,7 +32,12 @@ export default function Methodology() {
           </p>
         </section>
         {(["claims", "excellence"] as const).map((f) => (
-          <section id={f} className="methodology-family content-prose" key={f}>
+          <section
+            id={f}
+            data-chapter={f === "claims" ? "Claims" : "Excellence"}
+            className="methodology-family content-prose"
+            key={f}
+          >
             <Image
               src={
                 f === "claims"
@@ -70,6 +75,7 @@ export default function Methodology() {
         ))}
         <section
           id="impact-edit"
+          data-chapter="Design review"
           className="methodology-family impact-edit-feature content-prose"
         >
           <Image
@@ -94,7 +100,11 @@ export default function Methodology() {
             Read The Impact Design Review Methodology v2.0 — beta →
           </Link>
         </section>
-        <section id="scoring" className="methodology-family content-prose">
+        <section
+          id="scoring"
+          data-chapter="Scoring"
+          className="methodology-family content-prose"
+        >
           <h2>Clear scores. Honest limits.</h2>
           <p>
             Each of the five pillars contributes up to 20 points. The Claims

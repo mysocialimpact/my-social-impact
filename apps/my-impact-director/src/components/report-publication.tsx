@@ -84,7 +84,7 @@ export function ReportPublication({
       >
         Question this score
       </button>
-      <section className="pub-scores" id="pillar-scores">
+      <section className="pub-scores" id="pillar-scores" data-chapter="Scores">
         <h2>
           {framework === "claims" ? "The five principles" : "The five pillars"}
         </h2>
@@ -129,7 +129,11 @@ export function ReportPublication({
           ))}
         </div>
       </section>
-      <section className="pub-priorities" id="priorities">
+      <section
+        className="pub-priorities"
+        id="priorities"
+        data-chapter="Priorities"
+      >
         <h2>Three things to do next.</h2>
         <ol>
           {view.priorities.map((a, i) => (
@@ -154,7 +158,7 @@ export function ReportPublication({
           ))}
         </ol>
       </section>
-      <div className="pub-balance" id="main-findings">
+      <div className="pub-balance" id="main-findings" data-chapter="Findings">
         {[
           ["What works.", result.actions.strengths],
           ["What needs attention.", result.actions.opportunities],

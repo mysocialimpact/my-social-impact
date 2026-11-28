@@ -89,6 +89,14 @@ export function FounderDashboard() {
       active = false;
     };
   }, [user?.founder, section, search, days, status, page, owner, refresh]);
+  function chooseSection(key: Section) {
+    if (key === section) return;
+    setSection(key);
+    setOwner("");
+    setStatus("");
+    setPage(1);
+    setData(null);
+  }
   if (loading)
     return (
       <section className="section">
@@ -143,18 +151,24 @@ export function FounderDashboard() {
         </p>
       </header>
       <nav className="founder-tabs" aria-label="Founder Dashboard sections">
+        <label className="founder-section-picker">
+          Dashboard section
+          <select
+            value={section}
+            onChange={(event) => chooseSection(event.target.value as Section)}
+          >
+            {tabs.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
         {tabs.map(([key, label]) => (
           <button
             key={key}
             aria-current={section === key ? "page" : undefined}
-            onClick={() => {
-              if (key === section) return;
-              setSection(key);
-              setOwner("");
-              setStatus("");
-              setPage(1);
-              setData(null);
-            }}
+            onClick={() => chooseSection(key)}
           >
             {label}
           </button>

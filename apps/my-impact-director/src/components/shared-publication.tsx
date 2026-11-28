@@ -96,7 +96,11 @@ export function SharedPublication() {
         id=""
         hasDetails
       />
-      <details className="full-review-details" id="supporting-evidence">
+      <details
+        className="full-review-details"
+        id="supporting-evidence"
+        data-chapter="Evidence"
+      >
         <summary>Explore the complete criterion-level assessment</summary>
         <ReviewResults id="" result={report} appendix />
       </details>

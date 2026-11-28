@@ -167,7 +167,11 @@ export function SavedReviews() {
           </Link>
         </div>
       </PageHero>
-      <div className="section reports-content">
+      <div
+        className="section reports-content"
+        id="saved-reports"
+        data-chapter="Saved reports"
+      >
         <div className="dashboard-actions">
           <div>
             <p>

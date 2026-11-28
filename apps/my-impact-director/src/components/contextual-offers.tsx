@@ -27,7 +27,11 @@ export function ContextualOffers({
   };
   if (!showPortrait)
     return (
-      <section id="professional-support" className="report-human-note">
+      <section
+        id="professional-support"
+        data-chapter="Human help"
+        className="report-human-note"
+      >
         <h2>{identity[framework].invitation}</h2>
         <p>
           Talk through these findings with Marcus Warry ACA in a free
@@ -42,7 +46,11 @@ export function ContextualOffers({
       </section>
     );
   return (
-    <section className="pub-human contextual-offers" id="professional-support">
+    <section
+      className="pub-human contextual-offers"
+      id="professional-support"
+      data-chapter="Human help"
+    >
       <div className="pub-person">
         <img src="/brand/marcus-warry.jpg" alt="Marcus Warry ACA" />
         <div>
