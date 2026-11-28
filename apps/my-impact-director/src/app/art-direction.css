@@ -1012,3 +1012,92 @@ body:has(.chapter-index:not([hidden])) .publication-nav {
     margin-top: 0.9rem;
   }
 }
+.signin-page,
+.founder-hero {
+  background: var(--folio-ink);
+}
+.signin-page .signin-panel {
+  background: var(--folio-paper);
+}
+.signin-page .unified-account {
+  border: 0;
+  border-top: 3px solid #cb512a;
+  background: #fffdf7;
+}
+.founder-dashboard .founder-tabs {
+  position: sticky;
+  top: calc(var(--header-height) + var(--workspace-height, 0px));
+  z-index: 34;
+  background: #f8f5ee;
+  border-block: 1px solid #d9d3c8;
+}
+.founder-dashboard .founder-tabs button {
+  font-size: 0.88rem;
+  color: #454943;
+  padding: 0.8rem 1rem;
+}
+.founder-dashboard .founder-tabs button[aria-current] {
+  color: #202a31;
+  border-color: #b74622;
+}
+.founder-section-picker {
+  display: none;
+}
+@media (max-width: 860px) {
+  .founder-dashboard .founder-tabs button {
+    display: none;
+  }
+  .founder-dashboard .founder-section-picker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    font-size: 0.78rem;
+    color: var(--folio-ink);
+    margin: 0;
+  }
+  .founder-section-picker select {
+    width: auto;
+    max-width: 64%;
+    margin: 0;
+    min-height: 36px;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    font:
+      600 0.88rem "DM Sans",
+      sans-serif;
+  }
+}
+@media (min-width: 701px) and (max-width: 1280px) {
+  .campaign-header.simple-header {
+    grid-template-columns: minmax(8rem, 1fr) auto auto auto;
+    align-items: center;
+  }
+  .campaign-header.simple-header .header-review {
+    grid-row: 1;
+    grid-column: 2;
+    max-width: none;
+    white-space: nowrap;
+  }
+  .campaign-header.simple-header .header-auth {
+    grid-column: 3;
+  }
+  .campaign-header.simple-header .menu-toggle {
+    grid-column: 4;
+  }
+}
+@media (max-width: 700px) {
+  .campaign-header.simple-header {
+    padding-block: 4px;
+    row-gap: 2px;
+  }
+  .campaign-header.simple-header .header-review {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+    white-space: normal;
+    padding-block: 0.4rem;
+  }
+}
