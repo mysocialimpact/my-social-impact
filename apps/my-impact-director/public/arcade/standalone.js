@@ -9,6 +9,7 @@
   const pending = new Map();
   const audio = new Set();
   const suspendedAudio = new Set();
+  const game = location.pathname.split("/")[2];
   let active = false,
     sequence = 0;
   function run(entry) {
@@ -44,6 +45,7 @@
   function pause() {
     if (!active) return;
     active = false;
+    if (game === "fun-police") window.dispatchEvent(new Event("wonder-pause"));
     for (const entry of pending.values()) {
       if (entry.handle !== null) cancel(entry.handle);
       entry.handle = null;
@@ -78,7 +80,13 @@
     if (document.hidden) pause();
   });
   document.addEventListener("DOMContentLoaded", () => send("ready-probe"));
-  const game = location.pathname.split("/")[2];
+  if (game === "fun-police") {
+    // E reports its first intentional in-game shot from its own input handler.
+    window.addEventListener("wonder-played", () => {
+      if (active) send("played");
+    });
+    return;
+  }
   // Fit the lamplighter's entire authored cabinet, including its separate
   // touchscreen controls. The canvas and controls share one uniform scale.
   if (game === "afterglow")

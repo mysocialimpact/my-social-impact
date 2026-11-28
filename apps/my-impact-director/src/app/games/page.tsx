@@ -6,7 +6,7 @@ import styles from "@/components/arcade/arcade.module.css";
 export const metadata: Metadata = {
   title: "The Arcade",
   description:
-    "Four games made from the same prompt. Play them blind and compare how different intelligences interpreted the brief.",
+    "Play four original arcade games made from one prompt and a fifth, human-directed challenger. Rate each game before revealing its maker.",
 };
 
 export default function Games() {
@@ -23,10 +23,11 @@ export default function Games() {
             </h1>
           </div>
           <div className={styles.lede}>
-            <h2>One prompt, four games.</h2>
+            <h2>Four originals and a fifth challenger.</h2>
             <p>
-              Each maker received the same prompt. Play the games before you
-              look at the credits. Can you tell what each maker chose to emphasise?
+              Games A–D began with the same prompt. Game E takes Game D in a new
+              direction with a human-led creative brief. Play each one and rate it
+              before you reveal its maker.
             </p>
           </div>
         </header>
@@ -40,10 +41,9 @@ export default function Games() {
             </p>
             <p>
               At My Impact Director, we work with different kinds of intelligence.
-              Giving each maker the same brief lets you see their choices side by
-              side. What counts as a good move in each game? Who benefits from
-              it? Compare what you find fun, how the controls feel and what each
-              game suggests about making a difference.
+              What counts as a good move in each game? Who benefits from it?
+              Score Fun, Design, Creativity and Impact &amp; Meaning from 1 to 5.
+              Each counts for 25%.
             </p>
           </div>
         </section>

@@ -250,6 +250,7 @@ function Cabinet({
 
   return (
     <article
+      id={`game-${slot.toLowerCase()}`}
       className={styles.card}
       data-slot={slot}
       aria-label={`Game ${slot}`}
@@ -370,6 +371,12 @@ function Cabinet({
           <dl>
             <dt>Start</dt>
             <dd>{game.instructions.start}</dd>
+            {game.instructions.mouse && (
+              <>
+                <dt>Mouse</dt>
+                <dd>{game.instructions.mouse}</dd>
+              </>
+            )}
             <dt>Keyboard</dt>
             <dd>{game.instructions.keyboard}</dd>
             <dt>Touch</dt>
@@ -388,6 +395,11 @@ function Cabinet({
                 : "Opens after play"}
           </span>
         </div>
+        {slot === "E" && (
+          <p className={styles.localNote}>
+            Your four scores stay in this browser for 90 days.
+          </p>
+        )}
         {progress.played ? (
           <fieldset
             className={styles.inputs}
@@ -398,7 +410,7 @@ function Cabinet({
             </legend>
             {criteria.map((label) => (
               <label key={label}>
-                {label}
+                {label === "Meaning" ? "Impact & Meaning" : label}
                 <select
                   value={progress.scores?.[label] || draft[label] || ""}
                   onChange={(e) =>
@@ -418,7 +430,9 @@ function Cabinet({
         ) : (
           <ul className={styles.traits}>
             {criteria.map((label) => (
-              <li key={label}>{label}</li>
+              <li key={label}>
+                {label === "Meaning" ? "Impact & Meaning" : label}
+              </li>
             ))}
           </ul>
         )}

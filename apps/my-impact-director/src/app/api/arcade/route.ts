@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { currentGame, slots, type Scores } from "@/lib/arcade";
 import { query } from "@/lib/db";
+import { browserRating } from "@/lib/arcade-browser-rating";
 import {
   sameOrigin,
   readJson,
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
     );
     if (currentGame(slot)?.sha256 !== sha256)
       throw new AppError(404, "This game is unavailable.");
+    if (slot === "E") return browserRating(req, sha256, action, scores);
     const name = `mid_arcade_${slot}_${sha256.slice(0, 16)}`;
     const previous = req.cookies.get(name)?.value;
     const token =

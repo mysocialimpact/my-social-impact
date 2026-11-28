@@ -9,14 +9,14 @@ for (const game of registry as {
   url: string;
 }[]) {
   if (
-    /^\/games\/(?:ripple-run|sparkline|afterglow|afterglow-relay)\/index\.html(?:\?embed=1)?$/.test(
+    /^\/games\/(?:ripple-run|sparkline|afterglow|afterglow-relay|fun-police)\/index\.html(?:\?embed=1)?$/.test(
       game.url,
     )
   )
     continue;
   const url = new URL(game.url);
   if (
-    !/^[ABCD]$/.test(game.slot) ||
+    !/^[ABCDE]$/.test(game.slot) ||
     !/^[a-f0-9]{64}$/.test(game.sha256) ||
     url.protocol !== "https:" ||
     url.username ||
@@ -44,7 +44,7 @@ const config: NextConfig = {
       beforeFiles: [
         {
           source:
-            "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay)/index.html",
+            "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay|fun-police)/index.html",
           has: [{ type: "header", key: "sec-fetch-dest", value: "iframe" }],
           destination: "/api/arcade/embed/:slug",
         },
@@ -73,7 +73,7 @@ const config: NextConfig = {
       },
       {
         source:
-          "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay)/:file*",
+          "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay|fun-police)/:file*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           {

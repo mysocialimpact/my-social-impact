@@ -1,7 +1,13 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-const games = ["afterglow-relay", "ripple-run", "afterglow", "sparkline"];
+const games = [
+  "afterglow-relay",
+  "ripple-run",
+  "afterglow",
+  "sparkline",
+  "fun-police",
+];
 export const dynamic = "force-static";
 export const dynamicParams = false;
 export const generateStaticParams = () => games.map((slug) => ({ slug }));

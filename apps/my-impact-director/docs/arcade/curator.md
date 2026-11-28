@@ -1,6 +1,6 @@
 # Arcade curator handoff
 
-Give each independent developer only the [developer interface](./developer-interface.md), their own brief and the neutral transport. Keep A, B and C in separate private workspaces and storage locations with separate access. Keep the full archive, settings, prompts, private source and mapping out of this public repository and out of the public deployment. Give the director of D a copy of the exact accepted C archive. Record D's human directions and C's original digest in the private record. Retain both independently.
+Give each independent developer only the [developer interface](./developer-interface.md), their own brief and the neutral transport. Keep A, B and C in separate private workspaces and storage locations with separate access. Keep the full archive, settings, prompts, private source and mapping out of this public repository and out of the public deployment. Game D was submitted independently. Its preserved source is the reference for the human-directed Game E commission. Retain each release independently.
 
 1. Save the original ZIP in private, versioned or write-once storage. Compute `sha256sum submission.zip`. Record its immutable private object reference. Preserve submitted bytes and inspect a copy. Accept a corrected submission as a new version with a new digest.
 2. Publish only the unmodified contents of `site/` to a dedicated, identity-neutral HTTPS origin for that slot. Use a new digest-named directory for each version, with `index.html` as entry point. Check the served files against the original, including every asset. Verify Start, Restart, touch, keyboard, uniform scale, audio shutdown, checkpoints, return from another game and the rating/reveal sequence in staging. Keep incomplete or failed submissions out of the production catalogue.
@@ -13,13 +13,23 @@ INSERT INTO director.arcade_releases
 VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8);
 ```
 
-4. For A–C, the two parent fields are NULL. For a verified iteration in D they are 'C' and the SHA-256 of the original C submission. When a supplied D release has unverified lineage, leave both parent fields NULL and record `lineage_status` as `unverified` in its private development settings until the curator verifies the source. Include human direction and the underlying model in D's creator attribution.
+4. For A–C, the two parent fields are NULL. The existing schema accepts a supplied D with both parent fields NULL and `lineage_status` set to `unverified`. Preserve its independent source record.
 5. Append one public record to `src/lib/arcade-releases.json` and deploy the gallery through the existing website project. This is registration data. The game package needs no code edits. Example shape:
 
 ```json
 {"slot":"A","sha256":"<64 lowercase hex characters>","url":"https://<neutral-slot-origin>/<digest>/index.html"}
 ```
 
-Publication order selects the homepage's first slot. The most recent entry per slot is its current release. Ratings, play receipts and creator gates are scoped to the exact digest. The gallery build derives its allowed frame origins from this registry. When empty, all four windows show gallery-owned poster art and the homepage feature renders nothing. The homepage places the playable feature after the existing review and pricing content.
+The homepage features Game A. The most recent entry per slot is its current release. Ratings, play receipts and creator gates are scoped to the exact digest. The gallery build derives its allowed frame origins from this registry. When empty, the windows show gallery-owned poster art and the homepage feature renders nothing. The homepage places the playable feature after the existing review and pricing content.
 
-The API stores anonymous session receipts in a 90-day HttpOnly cookie and keeps first-submitted 1–5 scores in `director.arcade_plays`. It does not request an account. The public route returns attribution only for a played and rated version. This is a browser-observed play signal, not proof against scripted responses or repeat anonymous visitors.
+For Games A–D, the API stores anonymous session receipts in a 90-day HttpOnly cookie and keeps first-submitted 1–5 scores in `director.arcade_plays`. It does not request an account. The public route returns attribution only for a played and rated version. This is a browser-observed play signal, not proof against scripted responses or repeat anonymous visitors.
+
+## Game E · World of Wonder 1.0.0
+
+The preserved reference is Game D's independent source commit `786b99658fa52bfdd5f4085836d4a483026910c2`. Its `dist` tree and the gallery's `public/games/afterglow-relay` tree at gallery commit `5bebdbe76f8eefab8528c8b9ea3d5f611be4fcff` both have Git tree ID `838891d85f7f6ade901b183539e387a7a169adbd`. The published Game D package has SHA-256 `f8350a517a17f32d003458cb12eadc44dda3ce0153aef6d524e02b044e0405de`.
+
+The director selected an approaching, depth-scaled crowd in place of rooftop flight, with clipboard officials and eccentric festival-goers sharing the street. Colour and dance transform the officials. The Dull World → World of Wonder meter gives those actions a visible consequence. The director commissioned the floating Pink Cow, timed MOO-ZOOKA, a player-triggered Love Bomb and a new parade after the celebration. Humour and synchronised dancing set the tone of the commission. The first four games retain their original shared-prompt comparison.
+
+E's independent runtime, art and audio are under `public/games/fun-police`. Its package digest in `src/lib/arcade-releases.json` identifies the exact playable edition. Append a new release for subsequent creative rounds. Keep the complete brief, tool settings, confirmed model credit and archive privately with this edition.
+
+E saves a release-specific blind ballot in the visitor's browser using a signed, 90-day HttpOnly cookie on `/api/arcade`. It contributes no centrally collected votes. A local `wonder-played` event follows a deliberate in-game action inside the active sandbox. All four 1–5 scores have equal weight. The server returns the server-only `ARCADE_E_CREDIT` value after play, a complete scorecard and an explicit reveal. The cookie signature uses the site's existing `CRON_SECRET` with an arcade-specific signing context. Clearing cookies resets the local ballot. Game E requires no database changes.

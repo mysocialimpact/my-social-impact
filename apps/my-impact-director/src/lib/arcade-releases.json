@@ -46,5 +46,18 @@
       "keyboard": "Fly with the arrow keys or W, A, S and D. Hold Space to fire. Press P to pause.",
       "touch": "Drag anywhere in the playfield to fly. Your ship fires while your finger is down."
     }
+  },
+  {
+    "slot": "E",
+    "sha256": "869b3cc31b56bb2821d5355af4b2d1e8154e1a4f2e8b2abcfdd057692f9effc5",
+    "url": "/games/fun-police/index.html",
+    "title": "Fun Police: World of Wonder",
+    "instructions": {
+      "goal": "Turn the Fun Police into festival-goers. Look for clipboards and rulebooks. Let the colourful crowd dance in peace to keep your Impact Chain.",
+      "start": "Choose Open game, then Start Parade.",
+      "mouse": "Click officials to transform them. Click the floating pink cow to catch it and power up the MOO-ZOOKA.",
+      "keyboard": "Aim with the arrows or W, A, S and D, or press X to cycle through the crowd. Press Enter or F to fire, Space to release a charged Love Bomb, P to pause and M to mute.",
+      "touch": "Tap an official to transform them or the pink cow to catch it. When the meter reaches World of Wonder, tap the heart to start the celebration."
+    }
   }
 ]

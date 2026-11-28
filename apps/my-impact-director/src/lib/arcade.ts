@@ -1,6 +1,6 @@
 import releases from "./arcade-releases.json";
 
-export const slots = ["A", "B", "C", "D"] as const;
+export const slots = ["A", "B", "C", "D", "E"] as const;
 export type Slot = (typeof slots)[number];
 export const criteria = ["Fun", "Design", "Creativity", "Meaning"] as const;
 export type Scores = Record<(typeof criteria)[number], number>;
@@ -12,6 +12,7 @@ export type Release = {
   instructions?: {
     goal: string;
     start: string;
+    mouse?: string;
     keyboard: string;
     touch: string;
   };
