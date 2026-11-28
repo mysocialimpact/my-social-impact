@@ -138,6 +138,7 @@ export function Feedback({
         className={dedicated ? "listening dedicated-feedback" : "listening"}
         aria-labelledby="feedback-title"
         id="public-feedback"
+        data-chapter="Feedback"
       >
         <div className="listening-inner">
           {!dedicated && (
@@ -146,7 +147,7 @@ export function Feedback({
               {intro}
             </div>
           )}
-          <div>
+          <div className="feedback-sheet">
             {sent ? (
               <div
                 className="listening-thanks"
@@ -229,7 +230,9 @@ export function Feedback({
                   </label>
                 ) : null}
                 <label>
-                  Your thoughts <small>Optional</small>
+                  <span className="field-heading">
+                    Your thoughts <small>Optional</small>
+                  </span>
                   <textarea
                     ref={note}
                     value={comment}
@@ -240,7 +243,9 @@ export function Feedback({
                   />
                 </label>
                 <label>
-                  Email for a reply <small>Optional</small>
+                  <span className="field-heading">
+                    Email for a reply <small>Optional</small>
+                  </span>
                   <input
                     type="email"
                     autoComplete="email"

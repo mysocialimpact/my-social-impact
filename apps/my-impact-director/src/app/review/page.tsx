@@ -27,7 +27,11 @@ export default function Review() {
           </p>
         </div>
       </PageHero>
-      <section className="campaign-width start-review-content">
+      <section
+        className="campaign-width start-review-content"
+        id="start-review"
+        data-chapter="Start review"
+      >
         <div className="start-review-notes">
           <p className="eyebrow">A LITTLE CLARITY. A USEFUL NEXT STEP.</p>
           <h2>

@@ -117,6 +117,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
       <section
         className="account-upgrades"
         id="review-upgrades"
+        data-chapter="Review upgrades"
         aria-labelledby="upgrades-title"
       >
         <div className="account-wrap">
@@ -138,7 +139,11 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
           </Link>
         </div>
       </section>
-      <div className="account-wrap account-details">
+      <div
+        className="account-wrap account-details"
+        id="account-details"
+        data-chapter="Account details"
+      >
         <section aria-labelledby="account-payments">
           <h2 id="account-payments">Payments &amp; receipts</h2>
           <p className="account-status">Coming soon</p>

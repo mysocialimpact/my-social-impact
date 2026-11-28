@@ -4,6 +4,7 @@ export function SupportIntroduction() {
   return (
     <section
       id="human-support"
+      data-chapter="Monthly support"
       className="support-introduction chapter-support"
       aria-labelledby="support-title"
     >

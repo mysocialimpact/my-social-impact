@@ -183,7 +183,9 @@ export function Admin() {
             missing.
           </p>
           <section className="result-section">
-            <h2>Usage & commercial interest · last 30 days</h2>
+            <h2 id="usage" data-chapter="Usage">
+              Usage & commercial interest · last 30 days
+            </h2>
             <p>
               Aggregate event totals, not unique people. Browser return counts
               use a local visit flag and may be incomplete. A completed report
@@ -287,7 +289,9 @@ export function Admin() {
             )}
           </section>
           <section className="result-section">
-            <h2>Reports & assessment quality</h2>
+            <h2 id="quality" data-chapter="Reports">
+              Reports & assessment quality
+            </h2>
             <p>
               Detailed findings require the owner’s sharing consent and an audit
               reason.
@@ -454,7 +458,9 @@ export function Admin() {
             </div>
           )}
           <section className="result-section">
-            <h2>Verified report delivery</h2>
+            <h2 id="delivery" data-chapter="Delivery">
+              Verified report delivery
+            </h2>
             <p>
               Report organisations are extracted from documents. They do not
               establish the visitor’s organisational affiliation.
@@ -468,7 +474,9 @@ export function Admin() {
             ))}
           </section>
           <section className="result-section">
-            <h2>Enquiries</h2>
+            <h2 id="enquiries" data-chapter="Enquiries">
+              Enquiries
+            </h2>
             <div className="table-scroll">
               <table className="admin-table">
                 <thead>
@@ -551,7 +559,9 @@ export function Admin() {
             {!data.enquiries.length && <p>No enquiries match this search.</p>}
           </section>
           <section className="result-section">
-            <h2>Registered users</h2>
+            <h2 id="members" data-chapter="Users">
+              Registered users
+            </h2>
             <div className="table-scroll">
               <table className="admin-table">
                 <thead>

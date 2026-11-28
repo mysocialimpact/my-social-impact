@@ -8,7 +8,7 @@ export default function AdminPage() {
   return (
     <>
       <PageIntro label="Founder control centre" title="The useful overview." />
-      <section className="section">
+      <section className="section founder-workspace">
         <Admin />
       </section>
     </>
