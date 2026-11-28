@@ -1,3 +1,4 @@
+import { PageHero } from "./page-hero";
 import Image from "next/image";
 import { REPORT_VERSION } from "@/lib/report-methodology";
 import { identity } from "@/lib/publication";
@@ -84,8 +85,8 @@ export function ReportIntroduction({
 }) {
   const intro = frameworkIntros[framework];
   return (
-    <header className={"report-introduction report-introduction-" + framework}>
-      <div className="report-introduction-lead">
+    <section className={"report-introduction report-introduction-" + framework}>
+      <PageHero className="report-introduction-lead">
         <div className="report-introduction-copy">
           <p className="report-introduction-name">
             {frameworkNames[framework]}
@@ -118,7 +119,7 @@ export function ReportIntroduction({
             />
           )}
         </div>
-      </div>
+      </PageHero>
       <dl className="report-introduction-criteria">
         {intro.criteria.map(([name, purpose]) => (
           <div key={name}>
@@ -139,7 +140,7 @@ export function ReportIntroduction({
           the criteria from its original methodology.
         </p>
       )}
-    </header>
+    </section>
   );
 }
 

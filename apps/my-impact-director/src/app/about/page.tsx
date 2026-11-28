@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -54,7 +55,7 @@ export default async function AboutPage({
   const reviewId = validReviewReference(params.review);
   return (
     <article className="about-page">
-      <header className="about-wrap about-opening">
+      <PageHero>
         <div>
           <p className="about-kicker">About My Impact Director</p>
           <h1>
@@ -79,7 +80,7 @@ export default async function AboutPage({
             </a>
           </p>
         </div>
-      </header>
+      </PageHero>
       <section className="about-wrap founders" aria-label="Meet the founders">
         {founders.map((f) => (
           <article key={f.name} className="founder-profile">

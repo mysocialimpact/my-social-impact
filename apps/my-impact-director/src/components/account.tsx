@@ -1,4 +1,5 @@
 "use client";
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { api } from "./session";
@@ -58,8 +59,8 @@ export function Account({
       setBusy(false);
     }
   }
-  return (
-    <div className="account-card simple-account">
+  const introduction = (
+    <>
       <p className="eyebrow">My Reports</p>
       <Heading>
         {setup
@@ -75,6 +76,10 @@ export function Account({
             ? "Create an account or log in before uploading. Your reports and progress stay together, and we’ll use this email for report delivery."
             : "Your reports, progress and results. Ready when you are."}
       </p>
+    </>
+  );
+  const controls = (
+    <>
       <form onSubmit={submit} key={mode} method="post">
         {mode === "signup" && (
           <label>
@@ -183,6 +188,19 @@ export function Account({
         our <Link href="/terms">terms</Link> and{" "}
         <Link href="/privacy">privacy notice</Link>. No marketing subscription.
       </p>
+    </>
+  );
+  if (!embedded && !setup)
+    return (
+      <PageHero>
+        <div>{introduction}</div>
+        <div className="hero-form simple-account">{controls}</div>
+      </PageHero>
+    );
+  return (
+    <div className="account-card simple-account">
+      {introduction}
+      {controls}
     </div>
   );
 }
