@@ -493,3 +493,114 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.pricing-preview {
+  background: #f6f3ed;
+  color: var(--navy);
+}
+.preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8%;
+  align-items: center;
+  padding-block: clamp(2.5rem, 5vw, 5rem);
+}
+.preview-grid h2 {
+  margin: 0;
+  font-size: clamp(3rem, 6vw, 6rem);
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+.preview-grid h2 em {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+}
+.preview-grid p {
+  max-width: 42ch;
+}
+.preview-ledger {
+  margin: 0;
+}
+.preview-ledger > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.45rem;
+  border-top: 1px solid #bdc0c4;
+}
+.preview-ledger dt {
+  font-weight: 700;
+}
+.preview-ledger dd {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.4vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+}
+.preview-ledger .preview-human {
+  margin-top: 0.75rem;
+  border-top: 3px solid var(--orange);
+}
+.preview-ledger .preview-founding {
+  border: 0;
+  padding: 0;
+  color: var(--orange-dark);
+}
+.preview-founding dt,
+.preview-founding dd {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+.preview-caption {
+  font-size: 0.85rem;
+}
+.preview-services {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.preview-services a,
+.report-pricing-note a,
+.report-human-note a {
+  text-underline-offset: 0.2em;
+  color: inherit;
+}
+.report-pricing-note,
+.report-human-note {
+  padding: clamp(1.3rem, 3vw, 2.5rem);
+  margin-top: 2rem;
+  background: #f6f3ed;
+  color: var(--navy);
+  scroll-margin-top: var(--workspace-height, 0px);
+}
+.report-human-note {
+  background: #fff;
+  border-top: 3px solid var(--orange);
+}
+.report-pricing-note h2,
+.report-human-note h2 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.3vw, 3.3rem);
+  letter-spacing: -0.05em;
+  line-height: 1.04;
+}
+.report-pricing-note p,
+.report-human-note p {
+  max-width: 66ch;
+}
+.report-human-note > a {
+  display: inline-block;
+  margin-top: 0.75rem;
+}
+@media (max-width: 680px) {
+  .preview-grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+}
+.preview-grid h2 + p {
+  margin: 1rem 0;
+}
+.preview-grid .preview-caption {
+  margin: 0.75rem 0;
+}
