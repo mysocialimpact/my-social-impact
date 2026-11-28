@@ -6,9 +6,11 @@ export const metadata = {
 };
 export default function AdminPage() {
   return (
-    <section className="section">
+    <>
       <PageIntro label="Founder control centre" title="The useful overview." />
-      <Admin />
-    </section>
+      <section className="section">
+        <Admin />
+      </section>
+    </>
   );
 }

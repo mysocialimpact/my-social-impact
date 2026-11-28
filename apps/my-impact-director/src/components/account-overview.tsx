@@ -1,4 +1,5 @@
 "use client";
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { useState } from "react";
 import { logOut, useSession } from "./session";
@@ -31,43 +32,51 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
     );
   if (error)
     return (
-      <div className="account-wrap account-entry">
+      <PageHero className="account-entry">
         <h1>Your account</h1>
-        <p role="alert">{error}</p>
-        <button
-          className="button secondary"
-          onClick={() => window.location.reload()}
-        >
-          Try again
-        </button>
-      </div>
+        <div>
+          <p role="alert">{error}</p>
+          <button
+            className="button secondary"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
+        </div>
+      </PageHero>
     );
   if (!user || user.anonymous)
     return (
-      <section className="account-wrap account-entry">
+      <PageHero className="account-entry">
         <h1>Your account</h1>
-        <p>
-          Sign in to open your reports and see what’s included in your account.
-        </p>
-        <Link className="button primary" href="/login?next=/account">
-          Log in / Sign up
-        </Link>
-      </section>
+        <div>
+          <p>
+            Sign in to open your reports and see what’s included in your
+            account.
+          </p>
+          <Link className="button primary" href="/login?next=/account">
+            Log in / Sign up
+          </Link>
+        </div>
+      </PageHero>
     );
   return (
     <>
-      <div className="account-wrap account-session-actions">
-        <button
-          type="button"
-          className="button secondary"
-          disabled={loggingOut}
-          onClick={handleLogOut}
-        >
-          {loggingOut ? "Logging out…" : "Log out"}
-        </button>
-        {logoutError && <p role="alert">{logoutError}</p>}
-      </div>
-      <header className="account-wrap plan-opening">
+      <PageHero
+        tools={
+          <div className="account-session-actions">
+            <button
+              type="button"
+              className="button secondary"
+              disabled={loggingOut}
+              onClick={handleLogOut}
+            >
+              {loggingOut ? "Logging out…" : "Log out"}
+            </button>
+            {logoutError && <p role="alert">{logoutError}</p>}
+          </div>
+        }
+      >
         <div className="plan-title">
           <h1>
             Your <em>free</em> account.
@@ -104,7 +113,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
             </li>
           </ul>
         </aside>
-      </header>
+      </PageHero>
       <section
         className="account-upgrades"
         id="review-upgrades"

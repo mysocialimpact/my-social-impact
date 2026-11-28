@@ -1,4 +1,5 @@
 "use client";
+import { PageHero } from "./page-hero";
 import { SharePublication } from "./share-publication";
 import { ReportPublication } from "./report-publication";
 import { ReviewMethodology } from "./report-intelligence";
@@ -461,23 +462,32 @@ export function ReviewExperience({ review: r }: { review: ExperienceReview }) {
   if (!framework)
     return (
       <div className="review-choice" id="choose-review">
-        <p className="eyebrow">One upload. Three methodologies. Your choice.</p>
-        <h1>
-          One report.
-          <br />
-          <em>Three ways to look closer.</em>
-        </h1>
-        <p>
-          {completedCount
-            ? "Your workspace is ready. Open your results or explore another perspective. We reuse this document for each review."
-            : "Choose your first free review. We’ll read and understand your document once, then apply the methodology you select."}
-        </p>
-        <p className="review-disclosure">
-          <strong>Your reports stay in your account.</strong> Confirm your
-          account email once for detailed results and report delivery.
-          {!r.emailEnabled &&
-            "Email delivery is currently unavailable; you can still use all three headline reviews."}
-        </p>
+        <PageHero>
+          <div>
+            {" "}
+            <p className="eyebrow">
+              One upload. Three methodologies. Your choice.
+            </p>
+            <h1>
+              One report.
+              <br />
+              <em>Three ways to look closer.</em>
+            </h1>
+          </div>
+          <div className="hero-copy">
+            <p>
+              {completedCount
+                ? "Your workspace is ready. Open your results or explore another perspective. We reuse this document for each review."
+                : "Choose your first free review. We’ll read and understand your document once, then apply the methodology you select."}
+            </p>
+            <p className="review-disclosure">
+              <strong>Your reports stay in your account.</strong> Confirm your
+              account email once for detailed results and report delivery.
+              {!r.emailEnabled &&
+                "Email delivery is currently unavailable; you can still use all three headline reviews."}
+            </p>
+          </div>
+        </PageHero>
         {r.status === "failed" && (
           <div className="alert error">
             <h2>We’re really sorry — we couldn’t read your report.</h2>

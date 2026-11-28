@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import { AccessLink } from "@/components/access-link";
 export const metadata = {
   title: "Open your saved review",
@@ -5,13 +6,15 @@ export const metadata = {
 };
 export default function Access() {
   return (
-    <section className="section narrow">
+    <PageHero>
       <h1 className="access-title">
         Your impact insight.
         <br />
         <em>Ready when you are.</em>
       </h1>
-      <AccessLink />
-    </section>
+      <div className="hero-form">
+        <AccessLink />
+      </div>
+    </PageHero>
   );
 }

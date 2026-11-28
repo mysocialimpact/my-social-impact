@@ -1,4 +1,5 @@
 "use client";
+import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
 import type { ReviewResult } from "@/lib/pipeline";
 import { ReportPublication } from "./report-publication";
@@ -67,10 +68,10 @@ export function SharedPublication() {
   }, []);
   if (!report?.framework)
     return (
-      <section className="section narrow">
+      <PageHero>
         <h1>Shared report</h1>
         <p role="status">{message}</p>
-      </section>
+      </PageHero>
     );
   return (
     <div
