@@ -2,9 +2,14 @@ import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+const baseURL = process.env.QA_BASE_URL || "http://localhost:3000";
+const live = process.env.QA_LIVE_AUTH === "1";
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   args: ["--no-sandbox"],
+  ...(process.env.HTTPS_PROXY && !baseURL.includes("localhost")
+    ? { proxy: { server: process.env.HTTPS_PROXY } }
+    : {}),
 });
 await mkdir("artifacts/login-entry", { recursive: true });
 try {
@@ -15,9 +20,10 @@ try {
       page = await context.newPage(),
       errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.route("**/api/account/options", (r) =>
-      r.fulfill({ json: { google: false, apple: false, email: true } }),
-    );
+    if (!live)
+      await page.route("**/api/account/options", (r) =>
+        r.fulfill({ json: { google: false, apple: false, email: true } }),
+      );
     for (const path of [
       "/login",
       "/register",
@@ -25,7 +31,7 @@ try {
       "/login?mode=signup",
       "/",
     ]) {
-      await page.goto("http://localhost:3000" + path, {
+      await page.goto(baseURL + path, {
         waitUntil: "domcontentloaded",
       });
       const entry = page.locator(".site-header .header-auth");
@@ -99,7 +105,7 @@ try {
       }
     }
     if (width === 390) {
-      await page.goto("http://localhost:3000/register");
+      await page.goto(baseURL + "/register");
       await page
         .getByRole("button", { name: "Continue with email", exact: true })
         .click();

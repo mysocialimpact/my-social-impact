@@ -1,4 +1,14 @@
-# Simple sign-in and Founder Dashboard — release candidate
+# Simple sign-in and Founder Dashboard
+
+## Urgent shared-entry release, 28 November 2026
+
+The user has requested release of the shared login/sign-up screen and clear always-visible header entry. `/login`, `/register`, `/signup` and the legacy signup query all use the same component. The header now says **Log in / Sign up** when signed out, including on mobile, and **My account** when signed in. Passwordless email has passed actual inbox and second-device tests in Preview. Google/Apple remain explicitly disabled because this project has no provider credentials; no real provider success is claimed. The prior provider-complete promotion gate below describes the unfinished OAuth milestone, not this narrower email/UI release.
+
+Production migration 013 has now been applied additively to `lucky-sky-23094766` / `br-bold-fire-au0lio9b` / `my_impact_director`; all 27 existing assessments were preserved. A dedicated sensitive Production AUTH_SECRET was provisioned without exposing it. No production account cleanup was performed.
+
+The latest production editorial/pricing/account changes through `12fd9fed0af7052d872e65718ca76fbc8289f2ed` are merged. Both database regression suites (verified ownership/Founder isolation/linking/dashboard and legacy password/workspace preservation) passed again. The merged build and shared-entry browser tests at 320, 390, 768, 1280 and 1440 pixels passed; sign-in accessibility found no serious/critical violations.
+
+## Earlier full-provider candidate notes (historical)
 
 This phase follows the completed direct OpenAI migration. It does not change models, reasoning, assessments, scoring, digital report design or historical results.
 
