@@ -357,14 +357,44 @@
   outline-offset: 3px;
 }
 .feature {
-  padding: 3rem var(--folio-space);
-  text-align: center;
+  padding: clamp(2.5rem, 6vw, 6rem) var(--folio-space);
+  scroll-margin-top: calc(var(--header-height, 5rem) + 1rem);
+}
+.featureLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+  max-width: 76rem;
+  margin: auto;
+}
+.featureIntro h2 {
+  font: 400 clamp(3rem, 6vw, 6rem)/0.98 "Instrument Serif", Georgia, serif;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.featureIntro h2 em {
+  color: #ae3c1e;
+}
+.featureIntro p {
+  max-width: 34em;
+  margin: 1.2rem 0;
+  line-height: 1.6;
+}
+.featureIntro a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
 }
 .feature .grid {
   display: block;
-  max-width: 38rem;
-  text-align: left;
-  margin: 1.5rem auto;
+}
+@media (max-width: 720px) {
+  .featureLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
 }
 .sr {
   position: absolute;

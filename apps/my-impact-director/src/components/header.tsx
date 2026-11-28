@@ -103,6 +103,13 @@ export function Header() {
           >
             Pricing
           </Link>
+          <Link
+            href="/games"
+            aria-current={path === "/games" ? "page" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            Games
+          </Link>
           <Link href="/about#contact" onClick={() => setOpen(false)}>
             Contact
           </Link>

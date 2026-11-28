@@ -85,6 +85,10 @@ export default function Home() {
           <Link className="button primary" href="/review">
             Try your first free review <Arrow />
           </Link>
+          <p className="meet-arcade">
+            <a href="#play-arcade">Play the arcade experiment</a> to see how
+            different intelligences answered the same prompt.
+          </p>
           <p className="meet-credit">
             A social enterprise initiative developed by{" "}
             <a href="https://mysocialimpact.org">
@@ -187,8 +191,8 @@ export default function Home() {
           </p>
         </div>
       </section>
-      <PricingPreview />
       <ArcadeFeature />
+      <PricingPreview />
       <Contact />
     </div>
   );

@@ -68,6 +68,15 @@
   margin: 0 0 20px;
   color: #e0e3ec;
 }
+.meet-proposition .meet-arcade {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.meet-arcade a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .meet-proposition .meet-credit {
   font-size: 13px;
   max-width: 360px;

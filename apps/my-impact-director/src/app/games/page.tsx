@@ -6,7 +6,7 @@ import styles from "@/components/arcade/arcade.module.css";
 export const metadata: Metadata = {
   title: "The Arcade",
   description:
-    "Play four games blind, rate each experience, then discover who made it.",
+    "Four games made from the same prompt. Play them blind and compare how different intelligences interpreted the brief.",
 };
 
 export default function Games() {
@@ -23,10 +23,10 @@ export default function Games() {
             </h1>
           </div>
           <div className={styles.lede}>
-            <h2>Who made the game?</h2>
+            <h2>One prompt, four games.</h2>
             <p>
-              Play each game blind. Rate the experience, then reveal the
-              intelligence behind it.
+              Each maker received the same prompt. Play the games before you
+              look at the credits. Can you tell what each maker chose to emphasise?
             </p>
           </div>
         </header>
@@ -39,12 +39,11 @@ export default function Games() {
               or set off a ripple and watch what happens to the town around you.
             </p>
             <p>
-              At My Impact Director we use AI alongside human judgement. We
-              brought these four games together so you can judge how different
-              makers express the same idea. Play before you look at the credits.
-              Did you have fun? Could you tell what your actions changed? Your
-              ratings capture your own experience before a creator’s name can
-              influence it.
+              At My Impact Director, we work with different kinds of intelligence.
+              Giving each maker the same brief lets you see their choices side by
+              side. What counts as a good move in each game? Who benefits from
+              it? Compare what you find fun, how the controls feel and what each
+              game suggests about making a difference.
             </p>
           </div>
         </section>
