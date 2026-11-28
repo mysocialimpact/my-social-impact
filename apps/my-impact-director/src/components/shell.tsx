@@ -1,6 +1,7 @@
 import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import Image from "next/image";
+import { Arrow } from "./icons";
 export { Header } from "./header";
 export function Brand({ className = "" }: { className?: string }) {
   return (
@@ -19,8 +20,7 @@ export function Footer() {
     <footer className="signature-footer">
       <div className="signature-inner">
         <p className="signature-statement">
-          Good intelligence informs.
-          <br />
+          <span>Good intelligence informs.</span>{" "}
           <em>Human intelligence transforms.</em>
         </p>
         <div className="signature-pair">
@@ -30,10 +30,10 @@ export function Footer() {
             </span>
             <span className="signature-art">
               <Image
-                src="/brand/my-social-impact.png"
+                src="/brand/my-social-impact-stacked.png"
                 alt="My Social Impact"
-                width={1088}
-                height={124}
+                width={958}
+                height={644}
                 sizes="280px"
               />
             </span>
@@ -42,7 +42,9 @@ export function Footer() {
               Impact, bringing strategy, reporting, evidence and human support
               together.
             </p>
-            <strong>Explore My Social Impact</strong>
+            <strong>
+              Explore My Social Impact <Arrow diagonal />
+            </strong>
           </a>
           <a href="https://www.theideasshed.com/">
             <span className="signature-credit">Built by The Ideas Shed</span>
@@ -52,14 +54,16 @@ export function Footer() {
                 alt="The Ideas Shed"
                 width={1254}
                 height={1254}
-                sizes="96px"
+                sizes="(max-width: 700px) 130px, 175px"
               />
             </span>
             <p>
               The Ideas Shed turns ideas into working websites, software, apps
               and useful AI-powered tools.
             </p>
-            <strong>See what else we’re building.</strong>
+            <strong>
+              See what else we’re building. <Arrow diagonal />
+            </strong>
           </a>
         </div>
         <div className="signature-end">

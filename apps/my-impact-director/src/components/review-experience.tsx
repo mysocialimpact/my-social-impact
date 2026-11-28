@@ -683,7 +683,11 @@ export function ReviewExperience({ review: r }: { review: ExperienceReview }) {
                 </details>
               )}
             {r.full && (
-              <details className="full-review-details" id="supporting-evidence">
+              <details
+                className="full-review-details"
+                id="supporting-evidence"
+                data-chapter="Evidence"
+              >
                 <summary>
                   Explore the complete criterion-level assessment
                 </summary>

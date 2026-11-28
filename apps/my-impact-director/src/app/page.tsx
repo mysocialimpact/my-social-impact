@@ -54,6 +54,15 @@ export default function Home() {
         labelledBy="director-title"
       >
         <div className="meet-identity">
+          <Image
+            className="fold-art"
+            src="/brand/folded-paper.webp"
+            width={800}
+            height={1200}
+            alt=""
+            priority
+            sizes="(max-width: 700px) 38vw, 26vw"
+          />
           <p className="chapter-label">01 / MEET YOUR IMPACT DIRECTOR</p>
           <h1 id="director-title">
             MY IMPACT
@@ -85,6 +94,7 @@ export default function Home() {
       </PageHero>
       <section
         id="first-job"
+        data-chapter="Free review"
         className="review-studio"
         aria-labelledby="first-job-title"
       >
@@ -160,6 +170,8 @@ export default function Home() {
       </section>
       <section
         className="home-intelligence-statement"
+        id="our-intelligence"
+        data-chapter="Intelligence"
         aria-labelledby="intelligence-statement-title"
       >
         <div className="campaign-width" data-reveal>

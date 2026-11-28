@@ -47,7 +47,9 @@ export default function Methodology() {
           consistent colours. This does not verify underlying impact claims or
           organisational maturity.
         </p>
-        <h2 id="visual-inspection">Actual pages. Specific evidence.</h2>
+        <h2 id="visual-inspection" data-chapter="Inspection">
+          Actual pages. Specific evidence.
+        </h2>
         <p>
           We render every page of reports up to 30 pages at 1,600 pixels wide.
           Longer reports use beginning, middle and ending pages plus targeted
@@ -64,7 +66,7 @@ export default function Methodology() {
           an assessment limitation: it does not become a low design score or a
           confident overall score.
         </p>
-        <h2 id="scoring">
+        <h2 id="scoring" data-chapter="Scoring">
           Five weighted pillars. Twenty-five anchored criteria.
         </h2>
         <p>{REPORT_SCORING}</p>
@@ -81,7 +83,9 @@ export default function Methodology() {
           Readability, typographic craft and contrast to Visual Design, and
           data-label readability to Data Presentation.
         </p>
-        <h2 id="criteria">The locked rubric</h2>
+        <h2 id="criteria" data-chapter="Criteria">
+          The locked rubric
+        </h2>
         {reportPillars.map((pillar, i) => (
           <section key={pillar}>
             <h2>
@@ -127,7 +131,9 @@ export default function Methodology() {
           matches the reading experience. Engagement is not a sixth numerical
           pillar.
         </p>
-        <h2 id="limitations">Proportionality, judgement and versions</h2>
+        <h2 id="limitations" data-chapter="Limitations">
+          Proportionality, judgement and versions
+        </h2>
         <p>
           A short, simple or black-and-white report can be excellent. We do not
           require expensive photography, decorative graphics, elaborate contents

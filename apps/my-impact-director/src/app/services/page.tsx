@@ -12,7 +12,7 @@ export default function Services() {
           your impact and tell its story with confidence.
         </p>
       </PageIntro>
-      <section className="section">
+      <section className="section" id="services" data-chapter="Our services">
         <ServiceStories />
         <p className="fine-print">
           Every project starts with a conversation about what your organisation
