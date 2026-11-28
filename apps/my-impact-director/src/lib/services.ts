@@ -195,14 +195,14 @@ export const reportOffers = [
   },
   {
     service: "improvement",
-    title: "Let’s bring your report to life.",
+    title: "Improve or digitise your report.",
     price: "From £500",
     copy: "Sharper writing, stronger storytelling, better design and charts — or an engaging digital experience. A focused creative improvement or digital starter, with scope agreed together.",
     cta: "Bring my report to life",
   },
   {
     service: "preparation",
-    title: "Let’s make your next report.",
+    title: "Create your next impact report.",
     price: "From £1,000",
     copy: "Evidence, research, structure, writing, design and publication support. A starting price for an appropriately scoped project; size, complexity and evidence needs shape the quote.",
     cta: "Let’s make your next report",

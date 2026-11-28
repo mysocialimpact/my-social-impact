@@ -8,10 +8,10 @@ export function SupportIntroduction() {
       aria-labelledby="support-title"
     >
       <div className="campaign-width">
-        <p className="chapter-label">04 / A RELATIONSHIP, NOT JUST A REPORT</p>
+        <p className="chapter-label">Ongoing Impact Director support</p>
         <div className="support-intro-heading" data-reveal>
           <h2 id="support-title">
-            SOMEONE IN YOUR CORNER.
+            Someone in your corner.
             <br />
             <em>All year round.</em>
           </h2>
@@ -23,8 +23,8 @@ export function SupportIntroduction() {
             </p>
             <p>
               <strong>
-                Human judgement, challenge and strategic understanding.
-                Technology that makes the groundwork more affordable.
+                An ongoing relationship, with time to follow up on decisions and
+                put them into practice.
               </strong>
             </p>
           </div>

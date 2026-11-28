@@ -3,6 +3,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     "",
     "/about",
+    "/pricing",
     "/methodology",
     "/methodology/impact-report-excellence",
     "/services",

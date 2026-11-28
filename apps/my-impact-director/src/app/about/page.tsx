@@ -122,7 +122,7 @@ export default async function AboutPage({
             for organisations that want to work through the findings with a
             professional.
           </p>
-          <Link href="/#intelligence">Explore the intelligence options</Link>
+          <Link href="/pricing#ai">Explore the intelligence options</Link>
         </div>
       </section>
       <section className="about-together">

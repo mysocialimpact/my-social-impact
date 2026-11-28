@@ -1,7 +1,12 @@
 "use client";
 import { useSession } from "./session";
 import { ServiceContact } from "./service-contact";
-import { reportOffers, serviceMailto, MARCUS_EMAIL } from "@/lib/services";
+import {
+  reportOffers,
+  serviceMailto,
+  MARCUS_EMAIL,
+  supportTiers,
+} from "@/lib/services";
 import { DigitalOffer } from "./report-services";
 import { identity } from "@/lib/publication";
 import type { Framework } from "@/lib/rubric";
@@ -20,26 +25,39 @@ export function ContextualOffers({
     canLinkReview: !!reviewId && !!user?.emailVerified && !user.anonymous,
     source: "review" as const,
   };
+  if (!showPortrait)
+    return (
+      <section id="professional-support" className="report-human-note">
+        <h2>{identity[framework].invitation}</h2>
+        <p>
+          Talk through these findings with Marcus Warry ACA in a free
+          introductory conversation.
+        </p>
+        <ServiceContact {...link} service="discussion">
+          Let’s discuss my report
+        </ServiceContact>
+        <a href="/pricing#report-services">
+          Explore professional report services
+        </a>
+      </section>
+    );
   return (
     <section className="pub-human contextual-offers" id="professional-support">
-      {showPortrait ? (
-        <div className="pub-person">
-          <img src="/brand/marcus-warry.jpg" alt="Marcus Warry ACA" />
-          <div>
-            <h2>{identity[framework].headline}</h2>
-            <p className="pub-invite">{identity[framework].invitation}</p>
-            <strong>Marcus Warry ACA</strong>
-            <p>
-              Co-founder, My Social Impact
-              <br />
-              Chartered Accountant · Social Impact Consultant
-            </p>
-            <a href={serviceMailto("discussion")}>{MARCUS_EMAIL}</a>
-          </div>
+      <div className="pub-person">
+        <img src="/brand/marcus-warry.jpg" alt="Marcus Warry ACA" />
+        <div>
+          <h2>{identity[framework].headline}</h2>
+          <p className="pub-invite">{identity[framework].invitation}</p>
+          <strong>Marcus Warry ACA</strong>
+          <p>
+            Co-founder, My Social Impact
+            <br />
+            Chartered Accountant · Social Impact Consultant
+          </p>
+          <a href={serviceMailto("discussion")}>{MARCUS_EMAIL}</a>
         </div>
-      ) : (
-        <h2>Expert help available now.</h2>
-      )}
+      </div>
+
       <div className="pub-offers">
         {reportOffers.map((o) => (
           <article key={o.service}>
@@ -66,7 +84,7 @@ export function ContextualOffers({
         <h3>Someone in your corner. All year round.</h3>
         <p>
           Regular conversations, evidence review and strategic advice. Monthly
-          support from £149.
+          support from {supportTiers[0].price}.
         </p>
         <ServiceContact {...link} service="supported">
           Talk about ongoing support

@@ -122,7 +122,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
             </p>
           </div>
           {upgrades}
-          <Link className="account-text-link" href="/#intelligence">
+          <Link className="account-text-link" href="/pricing#ai">
             Compare the full review options
           </Link>
         </div>

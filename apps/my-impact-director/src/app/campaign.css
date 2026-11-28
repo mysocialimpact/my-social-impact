@@ -4020,8 +4020,8 @@ body:not(:has(.permanent-actions)) {
   color: #d9deec;
 }
 
-/* Switch to the disclosure menu while all five destinations still fit comfortably. */
-@media (min-width: 701px) and (max-width: 980px) {
+/* Switch to the disclosure menu before the navigation crowds the free-review action. */
+@media (min-width: 701px) and (max-width: 1080px) {
   .campaign-header.simple-header {
     min-height: 74px;
     padding: 10px 22px;
