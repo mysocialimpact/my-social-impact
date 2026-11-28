@@ -41,6 +41,21 @@
   align-items: center;
   padding-block: clamp(3.5rem, 7vw, 7rem);
 }
+.account-session-actions {
+  display: grid;
+  justify-items: end;
+  padding-top: clamp(1rem, 2.5vw, 2rem);
+}
+.account-session-actions .button {
+  min-height: 44px;
+  padding: 0.6rem 1.1rem;
+}
+.account-session-actions p {
+  margin: 0.5rem 0 0;
+}
+.account-session-actions + .plan-opening {
+  padding-top: clamp(1rem, 2.5vw, 2.5rem);
+}
 .plan-title h1 {
   font-size: clamp(4.2rem, 7.5vw, 7.4rem);
 }
