@@ -1,4 +1,4 @@
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -77,14 +77,12 @@ try {
       }
       if (width <= 1280) {
         await page.getByRole("button", { name: "Menu", exact: false }).click();
-        assert.equal(
-          await page
-            .getByRole("navigation", { name: "Main navigation" })
-            .isVisible(),
-          true,
-        );
+        await expect(
+          page.getByRole("navigation", { name: "Main navigation" }),
+          `${path}: menu opens at ${width}`,
+        ).toBeVisible();
         await page.keyboard.press("Escape");
-        assert.equal(await page.locator("#main-nav").isVisible(), false);
+        await expect(page.locator("#main-nav")).toBeHidden();
         assert.equal(await entry.isVisible(), true);
       }
       assert.equal(

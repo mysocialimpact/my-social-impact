@@ -2,6 +2,8 @@
 
 ## Urgent shared-entry release, 28 November 2026
 
+**Live production:** https://www.myimpactdirector.com/login — deployment `dpl_Cz3PsaUPMZfX4PWycZcyoeCy7cYF`, runtime commit `8e78679f871a74806349db033c10a39c647532e7`. Rollback retained at `dpl_ChzKhQRbg3QevzB8Een3f2uAQXRT`. Real production email delivered from My Impact Director, redeemed in a fresh browser, verified Founder dashboard 200, token replay 410, logout removed access. Live shared-entry checks passed at 320–1440px without mocking provider availability; error/fatal runtime scan was empty. Google/Apple remain unconfigured and untested.
+
 The user has requested release of the shared login/sign-up screen and clear always-visible header entry. `/login`, `/register`, `/signup` and the legacy signup query all use the same component. The header now says **Log in / Sign up** when signed out, including on mobile, and **My account** when signed in. Passwordless email has passed actual inbox and second-device tests in Preview. Google/Apple remain explicitly disabled because this project has no provider credentials; no real provider success is claimed. The prior provider-complete promotion gate below describes the unfinished OAuth milestone, not this narrower email/UI release.
 
 Production migration 013 has now been applied additively to `lucky-sky-23094766` / `br-bold-fire-au0lio9b` / `my_impact_director`; all 27 existing assessments were preserved. A dedicated sensitive Production AUTH_SECRET was provisioned without exposing it. No production account cleanup was performed.
