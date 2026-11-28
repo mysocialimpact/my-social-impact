@@ -152,6 +152,16 @@ function Cabinet({
           break;
       }
     };
+    const leaveCabinet = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !dialog.current?.contains(event.target)
+      ) {
+        stopRef.current();
+      }
+    };
+    document.addEventListener("pointerdown", leaveCabinet, true);
+    document.addEventListener("focusin", leaveCabinet, true);
     window.addEventListener("message", listener);
     post("hello");
     const observer = new IntersectionObserver(([entry]) => {
@@ -162,6 +172,8 @@ function Cabinet({
       disposed = true;
       observer.disconnect();
       window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", leaveCabinet, true);
+      document.removeEventListener("focusin", leaveCabinet, true);
       window.removeEventListener("message", listener);
       post("pause");
       setLoaded(false);

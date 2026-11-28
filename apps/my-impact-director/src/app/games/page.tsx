@@ -16,7 +16,7 @@ export default function Games() {
         <header className={styles.intro}>
           <div>
             <p className={styles.kicker}>
-              <span aria-hidden="true">✳</span> My Impact Director / Experiments
+              <span aria-hidden="true">✳︎</span> My Impact Director / Experiments
             </p>
             <h1>
               The <em>Arcade.</em>
