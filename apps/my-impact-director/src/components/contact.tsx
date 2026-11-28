@@ -10,7 +10,7 @@ export function Contact() {
     >
       <div className="campaign-width purpose-composition">
         <div className="purpose-heading" data-reveal>
-          <p className="chapter-label">05 / Our purpose. Our people.</p>
+          <p className="chapter-label">04 / Our purpose. Our people.</p>
           <h2 id="contact-title">
             Imagine a world where social impact was taken as seriously as{" "}
             <em>financial performance.</em>

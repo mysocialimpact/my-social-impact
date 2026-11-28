@@ -96,6 +96,13 @@ export function Header() {
           >
             About
           </Link>
+          <Link
+            href="/pricing"
+            aria-current={path === "/pricing" ? "page" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            Pricing
+          </Link>
           <Link href="/about#contact" onClick={() => setOpen(false)}>
             Contact
           </Link>
@@ -107,13 +114,13 @@ export function Header() {
             My Reports
           </Link>
           <Link
-            href={signedIn ? "/account" : "/login"}
+            href={signedIn ? "/account" : "/login?next=/account"}
             aria-current={
               path === (signedIn ? "/account" : "/login") ? "page" : undefined
             }
             onClick={() => setOpen(false)}
           >
-            {signedIn ? "Account" : "Sign in"}
+            Account
           </Link>
         </nav>
         <Link

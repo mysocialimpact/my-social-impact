@@ -13,7 +13,7 @@ export default async function ServicePage({
 }) {
   const { slug } = await params;
   if (!Object.hasOwn(services, slug)) notFound();
-  if (slug === "essentials") permanentRedirect("/#human-support");
+  if (slug === "essentials") permanentRedirect("/pricing#human-support");
   const service = services[slug as Service];
   const review = (await searchParams).review;
   return (
