@@ -9,6 +9,12 @@ export type Release = {
   sha256: string;
   url: string;
   title?: string;
+  instructions?: {
+    goal: string;
+    start: string;
+    keyboard: string;
+    touch: string;
+  };
 };
 // Listed in publication order. Entries contain only blind, immutable release details.
 export const catalogue = releases as Release[];

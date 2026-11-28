@@ -360,6 +360,23 @@ function Cabinet({
           )}
         </div>
       </dialog>
+      {game?.instructions && (
+        <section
+          className={styles.instructions}
+          aria-labelledby={`how-to-${slot}`}
+        >
+          <h3 id={`how-to-${slot}`}>How to play</h3>
+          <p>{game.instructions.goal}</p>
+          <dl>
+            <dt>Start</dt>
+            <dd>{game.instructions.start}</dd>
+            <dt>Keyboard</dt>
+            <dd>{game.instructions.keyboard}</dd>
+            <dt>Touch</dt>
+            <dd>{game.instructions.touch}</dd>
+          </dl>
+        </section>
+      )}
       <div className={styles.panel}>
         <div className={styles.panelHeading}>
           <h3>Your rating</h3>

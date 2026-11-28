@@ -3,24 +3,48 @@
     "slot": "A",
     "sha256": "fc6caec06e435fd675dcf0a6e8415a39e3478cecbaf6c48d00b7fc8de1be527d",
     "url": "/games/ripple-run/index.html",
-    "title": "RIPPLE//RUN"
+    "title": "RIPPLE//RUN",
+    "instructions": {
+      "goal": "Hit the falling fractures. Each hit sends out a ripple that can reach nearby fractures and light the skyline.",
+      "start": "Choose Open game, then tap the title screen or press Space.",
+      "keyboard": "Move left or right with the arrow keys or A and D. Hold Space to fire. Press P to pause.",
+      "touch": "Drag left or right to move. Keep your finger on the screen to fire."
+    }
   },
   {
     "slot": "B",
     "sha256": "7946daf53dda9ae2b34325c00002c4c647a596687dc0686e33b4e102b1cf33a9",
     "url": "/games/sparkline/index.html?embed=1",
-    "title": "Sparkline arcade game"
+    "title": "Sparkline arcade game",
+    "instructions": {
+      "goal": "Shoot the drifting shadows before they reach the city. Aim for clusters to set off a chain reaction.",
+      "start": "Choose Open game, then Light the First Spark.",
+      "keyboard": "Move with the left and right arrow keys or A and D. Your shots fire automatically. Press Space for a burst when the meter is full. Press P to pause.",
+      "touch": "Tap or drag to move. Firing is automatic. Tap Burst when it lights up."
+    }
   },
   {
     "slot": "C",
     "sha256": "1f158a43efbc29adda0aa788e22c77493805ad076dfedd4165eba8a30d0e4354",
     "url": "/games/afterglow/index.html",
-    "title": "Afterglow — lamplighter"
+    "title": "Afterglow — lamplighter",
+    "instructions": {
+      "goal": "Protect the town for five nights. Breaking shadows releases sparks that light lanterns. Lit lanterns help you shoot.",
+      "start": "Choose Open game, then Let’s Play.",
+      "keyboard": "Move with the left and right arrow keys or A and D. Firing is automatic. Press Space for a pulse when it recharges. Press P to pause.",
+      "touch": "Hold the arrow buttons below the playfield to move. Tap Pulse when it’s ready."
+    }
   },
   {
     "slot": "D",
     "sha256": "f8350a517a17f32d003458cb12eadc44dda3ce0153aef6d524e02b044e0405de",
     "url": "/games/afterglow-relay/index.html",
-    "title": "Afterglow — rooftop shooter"
+    "title": "Afterglow — rooftop shooter",
+    "instructions": {
+      "goal": "Catch the sparks that enemies drop. They power four rooftop relays, which fire alongside you once lit.",
+      "start": "Choose Open game, then Start Run.",
+      "keyboard": "Fly with the arrow keys or W, A, S and D. Hold Space to fire. Press P to pause.",
+      "touch": "Drag anywhere in the playfield to fly. Your ship fires while your finger is down."
+    }
   }
 ]
