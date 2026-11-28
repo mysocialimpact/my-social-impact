@@ -236,6 +236,11 @@ function Cabinet({
             <i aria-hidden="true" />
             Game {slot}
           </h2>
+          {active && (
+            <button type="button" className={styles.pause} onClick={stop}>
+              Pause game
+            </button>
+          )}
           <button
             ref={expand}
             type="button"
@@ -300,11 +305,6 @@ function Cabinet({
             </>
           )}
         </div>
-        {active && (
-          <button type="button" className={styles.pause} onClick={stop}>
-            Pause game
-          </button>
-        )}
       </dialog>
       <div className={styles.panel}>
         <div className={styles.panelHeading}>

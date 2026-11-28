@@ -1,6 +1,6 @@
 # My Impact Director arcade submission · protocol v1
 
-Deliver a ZIP of the following directory. Each game has its own source, assets and build. The gallery does not build submissions. The contents of `site/` deploy verbatim to a dedicated HTTPS origin under any versioned path.
+Download the [developer kit](https://www.myimpactdirector.com/arcade/developer-kit.zip) for this directory and transport. Deliver a ZIP of the completed submission directory. Each game has its own source, assets and build. The gallery does not build submissions. The contents of `site/` deploy verbatim to a dedicated HTTPS origin under any versioned path.
 
 ```text
 submission/

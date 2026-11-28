@@ -339,7 +339,7 @@
 }
 .pause {
   display: block;
-  margin: 0 auto;
+  margin: 0 0.5rem 0 auto;
 }
 .loading {
   position: absolute;
