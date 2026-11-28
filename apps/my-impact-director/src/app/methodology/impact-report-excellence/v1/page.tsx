@@ -43,7 +43,9 @@ export default function Methodology() {
             Read The Impact Design Review v2 methodology.
           </Link>
         </p>
-        <h2 id="visual-inspection">How we inspect your report</h2>
+        <h2 id="visual-inspection" data-chapter="Inspection">
+          How we inspect your report
+        </h2>
         <p>
           We reuse the extracted text and shared document understanding. A
           separate visual pass renders actual PDF pages at 1,600 pixels wide.
@@ -53,7 +55,7 @@ export default function Methodology() {
           pages inspected. Unseen pages are not verified. Source text supports
           writing observations; inspected images support design observations.
         </p>
-        <h2 id="scoring">
+        <h2 id="scoring" data-chapter="Scoring">
           Five pillars. Twenty-five criteria. One hundred points.
         </h2>
         <p>
@@ -70,7 +72,9 @@ export default function Methodology() {
             <li key={a}>{a}</li>
           ))}
         </ol>
-        <h2 id="criteria">Twenty-five practical editorial criteria</h2>
+        <h2 id="criteria" data-chapter="Criteria">
+          Twenty-five practical editorial criteria
+        </h2>
         {rubrics.report.map(([pillar, ...tests]) => (
           <section key={pillar}>
             <h2>{pillar}</h2>
@@ -90,7 +94,9 @@ export default function Methodology() {
             })}
           </section>
         ))}
-        <h2 id="limitations">Judgement, proportionality and limits</h2>
+        <h2 id="limitations" data-chapter="Limitations">
+          Judgement, proportionality and limits
+        </h2>
         <p>
           A modest report can communicate brilliantly. We do not require
           expensive imagery, interactive PDFs or inappropriate personal stories.

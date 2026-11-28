@@ -17,6 +17,7 @@ export function PageHero({
   return (
     <header
       id={id}
+      data-chapter={id === "introduction" ? "Introduction" : "Overview"}
       aria-labelledby={labelledBy}
       className={`page-hero ${className}`}
     >

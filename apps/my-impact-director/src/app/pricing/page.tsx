@@ -68,7 +68,11 @@ export default function PricingPage() {
         <a href="#report-services">Report services ↓</a>
         <a href="#human-support">Monthly support ↓</a>
       </nav>
-      <section id="ai" className="price-wrap price-ai">
+      <section
+        id="ai"
+        data-chapter="AI assessments"
+        className="price-wrap price-ai"
+      >
         <h2>AI Intelligence</h2>
         <p>
           Compare the depth of review. A more detailed assessment can raise or
@@ -94,7 +98,11 @@ export default function PricingPage() {
           ))}
         </div>
       </section>
-      <section id="human" className="price-human">
+      <section
+        id="human"
+        data-chapter="Human intelligence"
+        className="price-human"
+      >
         <div className="price-wrap human-spread">
           <figure>
             <Image
@@ -147,7 +155,11 @@ export default function PricingPage() {
           </div>
         </div>
       </section>
-      <section id="credits" className="price-wrap credits-spread">
+      <section
+        id="credits"
+        data-chapter="Credits"
+        className="price-wrap credits-spread"
+      >
         <div>
           <p className="price-kicker">Automatic upgrade credits</p>
           <h2>

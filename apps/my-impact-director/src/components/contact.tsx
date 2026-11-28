@@ -6,6 +6,7 @@ export function Contact() {
     <section
       className="human-contact purpose-contact"
       id="contact"
+      data-chapter="Our people"
       aria-labelledby="contact-title"
     >
       <div className="campaign-width purpose-composition">

@@ -16,7 +16,9 @@ export default function Terms() {
             passages and apply your own judgement before relying on a finding or
             communicating a score.
           </p>
-          <h2>Your responsibilities</h2>
+          <h2 id="responsibilities" data-chapter="Responsibilities">
+            Your responsibilities
+          </h2>
           <p>
             Submit only reports you have permission to share and process. Do not
             upload malicious, unlawful or unnecessary sensitive content. You
@@ -24,7 +26,9 @@ export default function Terms() {
             the requested service. Keep your private browser session and
             optional email links secure.
           </p>
-          <h2>Free use and availability</h2>
+          <h2 id="availability" data-chapter="Free use">
+            Free use and availability
+          </h2>
           <p>
             Create a free account or log in to start a new review. The current
             fair-use limit is three reports per account per 24 hours, with
@@ -34,7 +38,9 @@ export default function Terms() {
             fair-use limits. We may pause processing when capacity or safety
             checks require it. We do not invent results for failed jobs.
           </p>
-          <h2>Professional services</h2>
+          <h2 id="services" data-chapter="Services">
+            Professional services
+          </h2>
           <p>
             Professional reviews, report preparation and digitisation are
             separate services offered by My Social Impact. Scope, price and
@@ -53,7 +59,9 @@ export default function Terms() {
             contact marcus@mysocialimpact.org with your Stripe reference. Do not
             send card details.
           </p>
-          <h2>Accessibility</h2>
+          <h2 id="accessibility" data-chapter="Accessibility">
+            Accessibility
+          </h2>
           <p>
             We aim for WCAG 2.2 AA: readable contrast, responsive layouts,
             keyboard access, visible focus states, semantic controls and

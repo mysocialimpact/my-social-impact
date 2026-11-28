@@ -13,6 +13,7 @@ export function PricingPreview() {
     <section
       className="pricing-preview"
       id="intelligence"
+      data-chapter="Pricing"
       aria-labelledby="preview-title"
     >
       <div className="campaign-width preview-grid">

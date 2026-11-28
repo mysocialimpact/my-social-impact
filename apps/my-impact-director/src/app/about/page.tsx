@@ -81,7 +81,12 @@ export default async function AboutPage({
           </p>
         </div>
       </PageHero>
-      <section className="about-wrap founders" aria-label="Meet the founders">
+      <section
+        className="about-wrap founders"
+        id="our-people"
+        data-chapter="Our people"
+        aria-label="Meet the founders"
+      >
         {founders.map((f) => (
           <article key={f.name} className="founder-profile">
             <div className="founder-photo">
@@ -106,6 +111,8 @@ export default async function AboutPage({
       </section>
       <section
         className="about-wrap about-purpose"
+        id="our-purpose"
+        data-chapter="Our purpose"
         aria-labelledby="purpose-title"
       >
         <h2 id="purpose-title">Our purpose</h2>
@@ -126,7 +133,11 @@ export default async function AboutPage({
           <Link href="/pricing#ai">Explore the intelligence options</Link>
         </div>
       </section>
-      <section className="about-together">
+      <section
+        className="about-together"
+        id="our-thinking"
+        data-chapter="Our thinking"
+      >
         <div className="about-wrap about-pair">
           <div>
             <h2>
@@ -159,6 +170,7 @@ export default async function AboutPage({
       <section
         className="about-contact"
         id="contact"
+        data-chapter="Contact"
         tabIndex={-1}
         aria-labelledby="about-contact-title"
       >

@@ -16,7 +16,9 @@ export default function Privacy() {
             </a>{" "}
             for privacy questions, access requests or deletion support.
           </p>
-          <h2>What we process and why</h2>
+          <h2 id="processing" data-chapter="Processing">
+            What we process and why
+          </h2>
           <p>
             Create a free account or log in before uploading a new report or
             starting a new review. We use your account email for saving and
@@ -53,7 +55,9 @@ export default function Privacy() {
             created, temporary parts are removed; your report follows the
             retention period below.
           </p>
-          <h2>Document processing and providers</h2>
+          <h2 id="providers" data-chapter="Providers">
+            Document processing and providers
+          </h2>
           <p>
             The application is hosted on Vercel. Report files, extracted text
             and results are kept in a private Neon PostgreSQL database, separate
@@ -100,7 +104,9 @@ export default function Privacy() {
             Anonymous contact clicks are aggregate only. Email subjects never
             include report contents.
           </p>
-          <h2>Who can see your report</h2>
+          <h2 id="access" data-chapter="Access">
+            Who can see your report
+          </h2>
           <p>
             Your uploads and assessments are private to the browser session that
             created them, your existing account, or an email recipient you
@@ -113,7 +119,9 @@ export default function Privacy() {
             records an audit reason. Infrastructure administrators may need
             restricted technical access to operate or secure the service.
           </p>
-          <h2>Retention and deletion</h2>
+          <h2 id="retention" data-chapter="Retention">
+            Retention and deletion
+          </h2>
           <p>
             Anonymous reports and assessments expire after seven days. Opening
             an optional saving link retains that report for 180 days from that
@@ -168,7 +176,9 @@ export default function Privacy() {
             service to respond to this feedback. It is kept separate from
             marketing.
           </p>
-          <h2>Enquiries and your choices</h2>
+          <h2 id="choices" data-chapter="Your choices">
+            Enquiries and your choices
+          </h2>
           <p>
             When you submit an enquiry, we use the name, email and message you
             provide to respond. Sharing the assessment is a separate choice. We

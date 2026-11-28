@@ -19,6 +19,8 @@ import "./intelligence.css";
 import "./feedback-learning.css";
 import "./page-hero.css";
 import "./signin-founder.css";
+import "./art-direction.css";
+import { SectionNavigation } from "@/components/section-navigation";
 import { PublicFeedback } from "@/components/feedback";
 import { ActionShell } from "@/components/action-bar";
 import { Header, Footer } from "@/components/shell";
@@ -41,6 +43,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="global-workspace report-workspace">
             <WorkspaceTracker />
           </div>
+          <SectionNavigation />
           <main id="main">{children}</main>
           <PublicFeedback />
           <Footer />
