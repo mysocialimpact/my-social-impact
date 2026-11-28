@@ -1,7 +1,7 @@
 import { LinkedServiceContact } from "@/components/linked-service-contact";
 import { DigitalOffer } from "@/components/report-services";
 import { notFound, permanentRedirect } from "next/navigation";
-import { PageIntro } from "@/components/shell";
+import { PageHero } from "@/components/page-hero";
 
 import { services, type Service } from "@/lib/services";
 export default async function ServicePage({
@@ -17,12 +17,14 @@ export default async function ServicePage({
   const service = services[slug as Service];
   const review = (await searchParams).review;
   return (
-    <section className="section">
-      <div className="service-hero">
-        <PageIntro label={service.name} title={service.heading}>
+    <>
+      <PageHero>
+        <div>
+          <p className="eyebrow">{service.name}</p>
+          <h1>{service.heading}</h1>
           <p>{service.intro}</p>
-        </PageIntro>
-        <aside className="service-detail">
+        </div>
+        <aside className="hero-copy">
           <h2>How we can help</h2>
           <ul>
             {service.benefits.map((b) => (
@@ -30,16 +32,18 @@ export default async function ServicePage({
             ))}
           </ul>
         </aside>
-      </div>
-      {slug === "digitisation" && <DigitalOffer />}
-      <div id="enquire">
-        <LinkedServiceContact
-          service={slug as Service}
-          reviewId={
-            review && /^[a-f0-9-]{36}$/i.test(review) ? review : undefined
-          }
-        />
-      </div>
-    </section>
+      </PageHero>
+      <section className="section">
+        {slug === "digitisation" && <DigitalOffer />}
+        <div id="enquire">
+          <LinkedServiceContact
+            service={slug as Service}
+            reviewId={
+              review && /^[a-f0-9-]{36}$/i.test(review) ? review : undefined
+            }
+          />
+        </div>
+      </section>
+    </>
   );
 }

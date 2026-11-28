@@ -1,4 +1,5 @@
 "use client";
+import { PageHero } from "./page-hero";
 import Link from "next/link";
 import { ReviewExperience, type ExperienceReview } from "./review-experience";
 import { Arrow } from "./icons";
@@ -95,11 +96,13 @@ export function ReviewView({
   if (!user)
     return (
       <>
-        <h1>This review is private.</h1>
-        <p>
-          Return in the browser you used to upload it, or use your saved email
-          link.
-        </p>
+        <PageHero>
+          <h1>This review is private.</h1>
+          <p>
+            Return in the browser you used to upload it, or use your saved email
+            link.
+          </p>
+        </PageHero>
         <SaveReview returning />
         <Link href="/review">Start a new review →</Link>
       </>
@@ -158,14 +161,14 @@ export function ReviewView({
   }
   return (
     <>
-      <Link href="/reviews" className="breadcrumb">
-        ← My saved reviews
-      </Link>
-      <div className="page-intro review-heading" id="review-progress">
-        <p className="eyebrow">Your impact report review</p>
-        <h1>{review.organisation || "A fresh perspective is on its way."}</h1>
-        <p className="intro-copy">{review.title}</p>
-      </div>
+      <PageHero id="review-progress">
+        <div>
+          <Link href="/reviews">← My saved reviews</Link>
+          <p className="eyebrow">Your impact report review</p>
+          <h1>{review.organisation || "A fresh perspective is on its way."}</h1>
+        </div>
+        <p className="hero-copy">{review.title}</p>
+      </PageHero>
       <div className="toolbar">
         <a href={`/api/reviews/${id}/source`}>
           Download original report <Arrow diagonal />

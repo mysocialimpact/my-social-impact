@@ -1,0 +1,176 @@
+/* The same stage for the homepage and each editorial page opening. */
+#main .page-hero {
+  --hero-height: clamp(30rem, 62vh, 43rem);
+  --hero-height: clamp(30rem, 62svh, 43rem);
+  --hero-gutter: clamp(1.25rem, 4vw, 4rem);
+  --hero-type: clamp(3rem, min(8cqi, 14svh), 7.875rem);
+  display: grid;
+  grid-template-rows: auto;
+  background: var(--navy);
+  color: white;
+  min-block-size: var(--hero-height);
+  padding: 0;
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  container-type: inline-size;
+}
+#main .page-hero:has(.hero-tools) {
+  grid-template-rows: auto 1fr;
+}
+#main .page-hero .hero-spread,
+#main .page-hero .hero-tools {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding-inline: var(--hero-gutter);
+}
+#main .page-hero .hero-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5cqi, 6rem);
+  padding-block: clamp(1.75rem, 5svh, 4.5rem);
+}
+#main .hero-spread > :only-child {
+  grid-column: 1 / -1;
+}
+#main .hero-spread > * {
+  min-width: 0;
+}
+#main .page-hero h1 {
+  font:
+    800 var(--hero-type) / 0.96 "DM Sans",
+    sans-serif;
+  letter-spacing: -0.068em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-width: 23ch;
+  color: white;
+  margin: 0;
+}
+#main .page-hero h1 :is(span, em) {
+  font: inherit;
+  color: var(--orange);
+}
+#main .page-hero :is(.eyebrow, .chapter-label, .about-kicker, .price-kicker) {
+  color: #d9deec;
+  font:
+    700 0.77rem/1.4 "DM Sans",
+    sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin: 0 0 1.25rem;
+}
+#main .page-hero .hero-tools {
+  padding-top: 1rem;
+  display: grid;
+  justify-items: end;
+}
+#main .page-hero a:not(.button),
+#main .page-hero .plan-includes h2 {
+  color: inherit;
+}
+#main .page-hero .button.secondary {
+  border-color: #a6afc0;
+  background: transparent;
+  color: white;
+}
+#main .page-hero .button.secondary:is(:hover, :focus-visible) {
+  color: var(--navy);
+  background: white;
+}
+#main .page-hero .plan-includes {
+  border-color: #a6afc0;
+}
+#main .page-hero .plan-includes li {
+  border-color: #626a79;
+}
+#main .page-hero .meet-proposition {
+  padding-top: 0;
+}
+#main .page-hero .meet-signature {
+  margin-top: 1.4rem;
+}
+#main .page-hero .hero-copy {
+  max-width: 48ch;
+  font-size: clamp(1.05rem, 1.5cqi, 1.35rem);
+  line-height: 1.5;
+}
+#main .hero-spread p:last-child {
+  margin-bottom: 0;
+}
+@container (max-width: 50rem) {
+  #main .page-hero .hero-spread {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 1.55rem;
+  }
+  #main .page-hero h1 {
+    font-size: clamp(2.75rem, min(12cqi, 17svh), 6rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-spread > * {
+    animation: hero-settle 480ms cubic-bezier(0.22, 0.65, 0.3, 1) backwards;
+  }
+  .hero-spread > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+}
+@keyframes hero-settle {
+  from {
+    opacity: 0.78;
+    transform: translateY(0.45rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+#main .page-hero .hero-form {
+  background: white;
+  color: var(--navy);
+  padding: clamp(1.15rem, 3cqi, 2.25rem);
+  width: min(100%, 34rem);
+  margin: 0;
+}
+#main .hero-form label {
+  display: block;
+}
+#main .dedicated-feedback .listening-inner {
+  display: block;
+  max-width: 44rem;
+}
+
+@media (max-width: 50rem) {
+  #main .page-hero {
+    --hero-height: clamp(36rem, 78svh, 45rem);
+  }
+}
+#main .page-hero .report-introduction-name {
+  color: #d9deec;
+}
+#main .page-hero .report-introduction-brand {
+  background: #f6f2e9;
+  justify-self: center;
+  max-width: 100%;
+  padding: 1rem;
+}
+#main .page-hero .report-introduction-copy > p {
+  color: #e0e3ec;
+}
+@media print {
+  #main .page-hero {
+    min-block-size: auto;
+    background: white;
+    color: #101b35;
+  }
+  #main .page-hero h1,
+  #main .page-hero .report-introduction-copy > p {
+    color: #101b35;
+  }
+  .hero-spread > * {
+    animation: none;
+  }
+}

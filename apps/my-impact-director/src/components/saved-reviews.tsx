@@ -1,4 +1,5 @@
 "use client";
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, useSession } from "./session";
@@ -88,14 +89,16 @@ export function SavedReviews() {
     );
   if (sessionError)
     return (
-      <section className="workspace-welcome">
-        <div className="campaign-width">
+      <PageHero className="workspace-welcome">
+        <div>
           <p className="eyebrow">YOUR PRIVATE WORKSPACE</p>
           <h1>
             We’ll get you
             <br />
             <em>back to work.</em>
           </h1>
+        </div>
+        <div>
           <p role="alert">{sessionError}</p>
           <button
             className="button primary"
@@ -106,68 +109,64 @@ export function SavedReviews() {
             Try opening my workspace again
           </button>
         </div>
-      </section>
+      </PageHero>
     );
   if (!user || user.anonymous)
     return (
-      <section className="workspace-welcome">
-        <div className="campaign-width welcome-columns">
-          <div>
-            <p className="eyebrow">YOUR PRIVATE WORKSPACE</p>
-            <h1>
-              My reports.
-              <br />
-              <em>Your next step.</em>
-            </h1>
-          </div>
-          <div>
-            <p className="welcome-lead">You’re not logged in yet.</p>
-            <p>
-              New here? Create your free account to start your first review.
-              Already registered? Log in to find your reports, check progress
-              and pick up where you left off.
-            </p>
-            <div className="welcome-actions">
-              <Link href="/review" className="button primary">
-                Start your first free review →
-              </Link>
-              <Link href="/login?next=%2Freviews" className="welcome-login">
-                Log in to My Reports →
-              </Link>
-            </div>
-            <p className="fine-print">
-              One account. All your reviews. Ready when you are.
-            </p>
-          </div>
+      <PageHero className="workspace-welcome">
+        <div>
+          <p className="eyebrow">YOUR PRIVATE WORKSPACE</p>
+          <h1>
+            My reports.
+            <br />
+            <em>Your next step.</em>
+          </h1>
         </div>
-      </section>
+        <div>
+          <p className="welcome-lead">You’re not logged in yet.</p>
+          <p>
+            New here? Create your free account to start your first review.
+            Already registered? Log in to find your reports, check progress and
+            pick up where you left off.
+          </p>
+          <div className="welcome-actions">
+            <Link href="/review" className="button primary">
+              Start your first free review →
+            </Link>
+            <Link href="/login?next=%2Freviews" className="welcome-login">
+              Log in to My Reports →
+            </Link>
+          </div>
+          <p className="fine-print">
+            One account. All your reviews. Ready when you are.
+          </p>
+        </div>
+      </PageHero>
     );
   return (
     <>
-      <section className="workspace-welcome">
-        <div className="campaign-width welcome-columns">
-          <div>
-            <p className="eyebrow">YOUR PRIVATE WORKSPACE</p>
-            <h1>
-              My reports.
-              <br />
-              <em>Your impact.</em>
-            </h1>
-          </div>
-          <div>
-            <p className="welcome-lead">
-              Welcome back{user.name ? `, ${user.name}` : ""}.
-            </p>
-            <p>
-              Your impact, from three perspectives. Open your results, follow a
-              review in progress, or start the next one.
-            </p>
-            <Link href="/review" className="button primary">
-              Start a new free review →
-            </Link>
-          </div>
+      <PageHero className="workspace-welcome">
+        <div>
+          <p className="eyebrow">YOUR PRIVATE WORKSPACE</p>
+          <h1>
+            My reports.
+            <br />
+            <em>Your impact.</em>
+          </h1>
         </div>
-      </section>
+        <div>
+          <p className="welcome-lead">
+            Welcome back{user.name ? `, ${user.name}` : ""}.
+          </p>
+          <p>
+            Your impact, from three perspectives. Open your results, follow a
+            review in progress, or start the next one.
+          </p>
+          <Link href="/review" className="button primary">
+            Start a new free review →
+          </Link>
+        </div>
+      </PageHero>
       <div className="section reports-content">
         <div className="dashboard-actions">
           <div>

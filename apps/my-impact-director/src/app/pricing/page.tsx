@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -45,7 +46,7 @@ export default function PricingPage() {
   ];
   return (
     <article className="pricing-page">
-      <header className="price-wrap price-opening">
+      <PageHero>
         <div>
           <p className="price-kicker">Pricing</p>
           <h1>
@@ -59,7 +60,7 @@ export default function PricingPage() {
           experienced human judgement. Choose the intelligence that helps you
           move forward.
         </p>
-      </header>
+      </PageHero>
       <nav aria-label="Pricing sections" className="price-index price-wrap">
         <a href="#ai">AI assessments ↓</a>
         <a href="#human">Human Intelligence ↓</a>

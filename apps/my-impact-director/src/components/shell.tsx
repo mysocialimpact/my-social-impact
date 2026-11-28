@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import Image from "next/image";
 export { Header } from "./header";
@@ -102,10 +103,12 @@ export function PageIntro({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="page-intro">
-      <p className="eyebrow">{label}</p>
-      <h1>{title}</h1>
-      {children && <div className="intro-copy">{children}</div>}
-    </div>
+    <PageHero>
+      <div>
+        <p className="eyebrow">{label}</p>
+        <h1>{title}</h1>
+      </div>
+      {children && <div className="hero-copy">{children}</div>}
+    </PageHero>
   );
 }
