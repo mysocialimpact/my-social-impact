@@ -395,7 +395,7 @@ function Cabinet({
                 : "Opens after play"}
           </span>
         </div>
-        {slot === "E" && (
+        {game?.ballot === "browser" && (
           <p className={styles.localNote}>
             Your four scores stay in this browser for 90 days.
           </p>

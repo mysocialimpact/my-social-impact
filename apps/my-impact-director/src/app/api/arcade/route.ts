@@ -33,9 +33,11 @@ export async function POST(req: NextRequest) {
     const { slot, sha256, action, scores } = inputs.parse(
       await readJson(req, 1500),
     );
-    if (currentGame(slot)?.sha256 !== sha256)
+    const release = currentGame(slot);
+    if (release?.sha256 !== sha256)
       throw new AppError(404, "This game is unavailable.");
-    if (slot === "E") return browserRating(req, sha256, action, scores);
+    if (release.ballot === "browser")
+      return browserRating(req, slot, sha256, action, scores);
     const name = `mid_arcade_${slot}_${sha256.slice(0, 16)}`;
     const previous = req.cookies.get(name)?.value;
     const token =

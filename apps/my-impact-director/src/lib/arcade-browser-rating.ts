@@ -1,24 +1,25 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { criteria, type Scores } from "./arcade";
+import { criteria, type Scores, type Slot } from "./arcade";
 import { AppError } from "./security";
 
 // This edition keeps its blind ballot in a first-party cookie. It creates no
 // central votes. The MAC binds the play receipt and four scores to the release.
 export function browserRating(
   req: NextRequest,
+  slot: Slot,
   digest: string,
   action: "status" | "played" | "rate" | "reveal",
   submitted?: Scores,
 ) {
-  const name = `mid_arcade_E_${digest.slice(0, 16)}`;
+  const name = `mid_arcade_${slot}_${digest.slice(0, 16)}`;
   const previous = req.cookies.get(name)?.value;
   const secret = process.env.CRON_SECRET;
   if (!secret)
     throw new AppError(503, "Arcade ratings are temporarily unavailable.");
   const signature = (value: string) =>
     createHmac("sha256", secret)
-      .update(`mid.arcade.browser.v1:E:${digest}:${value}`)
+      .update(`mid.arcade.browser.v1:${slot}:${digest}:${value}`)
       .digest();
   const cookie = /^(p|[1-5]{4})\.([a-f0-9]{64})$/.exec(previous ?? "");
   const receipt =
@@ -46,15 +47,14 @@ export function browserRating(
   const headers = { "Cache-Control": "private, no-store" };
   if (action === "reveal") {
     if (!scores) throw new AppError(403, "Play and rate this release first.");
-    if (!process.env.ARCADE_E_CREDIT?.trim())
+    const credits = JSON.parse(process.env.ARCADE_RELEASE_CREDITS || "{}");
+    const creator = credits?.[digest];
+    if (typeof creator !== "string" || !creator.trim())
       throw new AppError(
         503,
         "The creator credit is temporarily unavailable. Your rating is saved.",
       );
-    return NextResponse.json(
-      { creator: process.env.ARCADE_E_CREDIT.trim() },
-      { headers },
-    );
+    return NextResponse.json({ creator: creator.trim() }, { headers });
   }
   const response = NextResponse.json({ played: !!ballot, scores }, { headers });
   if (ballot && ballot !== receipt)

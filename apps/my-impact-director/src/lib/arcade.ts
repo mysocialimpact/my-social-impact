@@ -9,6 +9,7 @@ export type Release = {
   sha256: string;
   url: string;
   title?: string;
+  ballot?: "browser";
   instructions?: {
     goal: string;
     start: string;
