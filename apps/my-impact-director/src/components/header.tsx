@@ -64,7 +64,7 @@ export function Header() {
           if (!event.currentTarget.contains(event.relatedTarget))
             setOpen(false);
         }}
-        className="site-header campaign-header simple-header"
+        className={`site-header campaign-header simple-header ${["/login", "/register", "/signup"].includes(path) ? "is-auth-page" : ""}`}
       >
         <Link className="brand" href="/" onClick={() => setOpen(false)}>
           <Image
@@ -113,15 +113,6 @@ export function Header() {
           >
             My Reports
           </Link>
-          <Link
-            href={signedIn ? "/account" : "/login?next=/account"}
-            aria-current={
-              path === (signedIn ? "/account" : "/login") ? "page" : undefined
-            }
-            onClick={() => setOpen(false)}
-          >
-            Account
-          </Link>
           {user?.founder && (
             <Link
               href="/founder"
@@ -132,6 +123,16 @@ export function Header() {
             </Link>
           )}
         </nav>
+        <Link
+          href={signedIn ? "/account" : "/login"}
+          className="header-auth"
+          aria-current={
+            path === (signedIn ? "/account" : "/login") ? "page" : undefined
+          }
+          onClick={() => setOpen(false)}
+        >
+          {signedIn ? "My account" : "Log in / Sign up"}
+        </Link>
         <Link
           href={inReview ? "/reviews" : "/review"}
           className="header-review"

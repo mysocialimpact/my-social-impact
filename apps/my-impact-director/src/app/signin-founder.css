@@ -503,3 +503,121 @@
     display: none;
   }
 }
+
+/* Account access stays visible outside the mobile disclosure menu. */
+.campaign-header.simple-header .header-auth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 46px;
+  padding: 10px 16px;
+  background: #080f23;
+  border: 2px solid #080f23;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.campaign-header.simple-header .header-auth:hover {
+  background: #fff;
+  color: #080f23;
+}
+.campaign-header.simple-header .header-auth[aria-current="page"] {
+  border-bottom-color: #ff4e15;
+}
+.account-settings .account-session-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 24px;
+}
+@media (max-width: 1280px) {
+  .campaign-header.simple-header {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) auto auto;
+    padding: 12px 22px;
+    gap: 10px 16px;
+    position: sticky;
+  }
+  .campaign-header.simple-header .brand {
+    width: 155px;
+    max-width: 100%;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .campaign-header.simple-header .header-auth {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .campaign-header.simple-header .menu-toggle {
+    display: flex;
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 44px;
+    font-size: 14px;
+    padding: 6px 0;
+  }
+  .campaign-header.simple-header .header-review {
+    grid-column: 1/-1;
+    grid-row: 2;
+    margin: 0;
+    justify-content: center;
+    min-height: 44px;
+    text-align: center;
+  }
+  .campaign-header.simple-header.is-auth-page .header-review {
+    display: none;
+  }
+  .campaign-header.simple-header nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin: 0;
+    background: #fff;
+    padding: 14px 22px 22px;
+    border-bottom: 2px solid #080f23;
+  }
+  .campaign-header.simple-header nav.is-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .campaign-header.simple-header nav a {
+    padding: 12px 4px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 700px) {
+  .campaign-header.simple-header {
+    padding: 10px 14px;
+    gap: 8px 12px;
+    grid-template-columns: minmax(100px, 1fr) auto auto;
+  }
+  .campaign-header.simple-header .brand {
+    width: 130px;
+  }
+  .campaign-header.simple-header .header-auth {
+    font-size: 12px;
+    padding: 9px 11px;
+    min-height: 44px;
+  }
+  .campaign-header.simple-header .menu-toggle {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .campaign-header.simple-header {
+    padding-inline: 10px;
+    gap: 8px;
+  }
+  .campaign-header.simple-header .brand {
+    width: 112px;
+  }
+  .campaign-header.simple-header .header-auth {
+    padding-inline: 8px;
+  }
+}

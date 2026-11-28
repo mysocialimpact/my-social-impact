@@ -92,7 +92,7 @@ export function Account({
       className={`account-card unified-account ${embedded ? "is-embedded" : ""}`}
     >
       <p className="eyebrow">Your private workspace</p>
-      <h2>{sent ? "Check your inbox." : "Your impact. One simple sign-in."}</h2>
+      <h2>{sent ? "Check your inbox." : "Log in or create your account."}</h2>
       <p>
         {sent ? (
           <>
@@ -151,7 +151,7 @@ export function Account({
           {options && (!options.google || !options.apple) && (
             <p className="fine-print">
               {options.email
-                ? "Email sign-in is available. Social sign-in is being connected."
+                ? "Google and Apple aren’t available yet. Use email to sign in or create your free account."
                 : "Sign-in is temporarily unavailable. Please try again shortly."}
             </p>
           )}

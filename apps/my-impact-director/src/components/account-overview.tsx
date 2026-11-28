@@ -15,7 +15,9 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
       await logOut();
     } catch (cause) {
       setLogoutError(
-        cause instanceof Error ? cause.message : "Unable to log out. Please try again.",
+        cause instanceof Error
+          ? cause.message
+          : "Unable to log out. Please try again.",
       );
       setLoggingOut(false);
     }
@@ -48,7 +50,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
           Sign in to open your reports and see what’s included in your account.
         </p>
         <Link className="button primary" href="/login?next=/account">
-          Sign in
+          Log in / Sign up
         </Link>
       </section>
     );
