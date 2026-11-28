@@ -8,6 +8,12 @@ for (const game of registry as {
   sha256: string;
   url: string;
 }[]) {
+  if (
+    /^\/games\/(?:ripple-run|sparkline|afterglow|afterglow-relay)\/index\.html(?:\?embed=1)?$/.test(
+      game.url,
+    )
+  )
+    continue;
   const url = new URL(game.url);
   if (
     !/^[ABCD]$/.test(game.slot) ||
@@ -33,6 +39,20 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./node_modules/pdfjs-dist/standard_fonts/**/*"],
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source:
+            "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay)/index.html",
+          has: [{ type: "header", key: "sec-fetch-dest", value: "iframe" }],
+          destination: "/api/arcade/embed/:slug",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {
@@ -47,9 +67,26 @@ const config: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: `default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://m.stripe.network${arcadeSources}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.stripe.com; font-src 'self'; connect-src 'self' https://api.stripe.com https://*.stripe.com https://m.stripe.network; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`,
+            value: `default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com; frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://m.stripe.network${arcadeSources}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.stripe.com; font-src 'self'; connect-src 'self' https://api.stripe.com https://*.stripe.com https://m.stripe.network; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`,
           },
         ],
+      },
+      {
+        source:
+          "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay)/:file*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'",
+          },
+          { key: "Vary", value: "Sec-Fetch-Dest" },
+        ],
+      },
+      {
+        source: "/games/afterglow-relay/relay.ttf",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
       },
     ];
   },

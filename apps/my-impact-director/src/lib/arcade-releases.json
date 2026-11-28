@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "slot": "A",
+    "sha256": "fc6caec06e435fd675dcf0a6e8415a39e3478cecbaf6c48d00b7fc8de1be527d",
+    "url": "/games/ripple-run/index.html",
+    "title": "RIPPLE//RUN"
+  },
+  {
+    "slot": "B",
+    "sha256": "7946daf53dda9ae2b34325c00002c4c647a596687dc0686e33b4e102b1cf33a9",
+    "url": "/games/sparkline/index.html?embed=1",
+    "title": "Sparkline arcade game"
+  },
+  {
+    "slot": "C",
+    "sha256": "1f158a43efbc29adda0aa788e22c77493805ad076dfedd4165eba8a30d0e4354",
+    "url": "/games/afterglow/index.html",
+    "title": "Afterglow — lamplighter"
+  },
+  {
+    "slot": "D",
+    "sha256": "f8350a517a17f32d003458cb12eadc44dda3ce0153aef6d524e02b044e0405de",
+    "url": "/games/afterglow-relay/index.html",
+    "title": "Afterglow — rooftop shooter"
+  }
+]

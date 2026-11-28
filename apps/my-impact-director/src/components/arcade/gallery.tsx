@@ -15,9 +15,20 @@ export function Gallery({ slots }: { slots: Slot[] }) {
     const visibility = () => {
       if (document.hidden) stop();
     };
+    let blurTimer: number;
+    const checkWindowFocus = () => {
+      // Focusing an iframe also blurs its parent window.
+      window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        if (!document.hasFocus()) stop();
+      }, 0);
+    };
+    window.addEventListener("blur", checkWindowFocus);
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", stop);
     return () => {
+      window.clearTimeout(blurTimer);
+      window.removeEventListener("blur", checkWindowFocus);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", stop);
     };
@@ -69,7 +80,28 @@ function Cabinet({
   const [creator, setCreator] = useState("");
   const [draft, setDraft] = useState<Partial<Scores>>({});
   const [loaded, setLoaded] = useState(false);
-  const origin = game && new URL(game.url).origin;
+  const standalone = game?.url.startsWith("/games/") ?? false;
+  const origin = standalone ? "null" : game && new URL(game.url).origin;
+  const targetOrigin = standalone ? "*" : origin;
+  const [opened, setOpened] = useState(false);
+  const compact = game?.url === "/games/ripple-run/index.html";
+  useEffect(() => {
+    const box = stage.current;
+    const iframe = frame.current;
+    if (!compact || !box || !iframe) return;
+    // Select the author's compact layout at every size, then scale uniformly.
+    const size = () => {
+      const scale = Math.max(1, box.clientWidth / 500);
+      iframe.style.width = box.clientWidth / scale + "px";
+      iframe.style.height = box.clientHeight / scale + "px";
+      iframe.style.transformOrigin = "top left";
+      iframe.style.transform = "scale(" + scale + ")";
+    };
+    size();
+    const observer = new ResizeObserver(size);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [opened, compact]);
   const stopRef = useRef(stop);
   stopRef.current = stop;
 
@@ -101,13 +133,13 @@ function Cabinet({
   }, [game]);
 
   useEffect(() => {
-    if (!active || !game || !origin) return;
+    if (!active || !game || !origin || !targetOrigin) return;
     const child = frame.current?.contentWindow;
     if (!child) return;
     let disposed = false;
     let ready = false;
     const post = (type: string, extra = {}) =>
-      child.postMessage({ protocol, type, ...extra }, origin);
+      child.postMessage({ protocol, type, ...extra }, targetOrigin);
     const timer = window.setTimeout(() => {
       if (ready) return;
       setMessage("The game didn’t connect. Open it again to retry.");
@@ -128,6 +160,7 @@ function Cabinet({
           if (ready) return;
           ready = true;
           setLoaded(true);
+          frame.current?.focus({ preventScroll: true });
           post("activate", { checkpoint: checkpoint.current });
           break;
         case "checkpoint":
@@ -178,7 +211,7 @@ function Cabinet({
       post("pause");
       setLoaded(false);
     };
-  }, [active, game, origin]);
+  }, [active, game, origin, targetOrigin]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -234,7 +267,12 @@ function Cabinet({
         <div className={styles.bar}>
           <h2>
             <i aria-hidden="true" />
-            Game {slot}
+            <span>
+              Game {slot}
+              {game?.title && (
+                <small>{game.title.replace(/ arcade game$/, "")}</small>
+              )}
+            </span>
           </h2>
           {active && (
             <button type="button" className={styles.pause} onClick={stop}>
@@ -252,51 +290,67 @@ function Cabinet({
           </button>
         </div>
         <div className={styles.stage} ref={stage}>
-          {active && game ? (
+          {game && (active || (standalone && opened)) && (
             <>
               <iframe
                 src={game.url}
-                title={`Play Game ${slot}`}
+                title={game.title || `Play Game ${slot}`}
+                hidden={!active}
+                allow={
+                  game.url.includes("/sparkline/")
+                    ? "fullscreen"
+                    : "autoplay *; fullscreen *"
+                }
+                allowFullScreen
+                scrolling="no"
                 ref={frame}
-                sandbox="allow-scripts allow-same-origin"
+                sandbox={
+                  standalone
+                    ? "allow-scripts"
+                    : "allow-scripts allow-same-origin"
+                }
                 referrerPolicy="no-referrer"
                 onLoad={() =>
                   frame.current?.contentWindow?.postMessage(
                     { protocol, type: "hello" },
-                    origin!,
+                    targetOrigin!,
                   )
                 }
               />
-              {!loaded && (
+              {active && !loaded && (
                 <span className={styles.loading} role="status">
                   Connecting to game…
                 </span>
               )}
             </>
-          ) : (
+          )}
+          {!active && (
             <>
               <div
-                className={styles.poster}
+                className={standalone ? styles.titleScreen : styles.poster}
                 style={{
-                  backgroundImage: `url(/arcade/${slot.toLowerCase()}.webp)`,
+                  backgroundImage: `url(/arcade/${standalone ? game!.url.split("/")[2] : slot.toLowerCase()}.webp)`,
                 }}
               />
-              <div className={styles.fiducials} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-              </div>
+              {!standalone && (
+                <div className={styles.fiducials} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              )}
               <div className={styles.placard}>
                 {game ? (
                   <button
                     type="button"
                     onClick={() => {
                       setMessage("");
+                      setOpened(true);
                       activate();
                     }}
                   >
-                    Open game
+                    {standalone && opened ? "Resume game" : "Open game"}
                   </button>
                 ) : (
                   <span>Awaiting submission</span>

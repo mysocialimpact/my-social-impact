@@ -13,7 +13,7 @@ INSERT INTO director.arcade_releases
 VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8);
 ```
 
-4. For A–C, the two parent fields are NULL. For D they are 'C' and the SHA-256 of the original C submission. Include human direction and the underlying model in D's creator attribution.
+4. For A–C, the two parent fields are NULL. For a verified iteration in D they are 'C' and the SHA-256 of the original C submission. When a supplied D release has unverified lineage, leave both parent fields NULL and record `lineage_status` as `unverified` in its private development settings until the curator verifies the source. Include human direction and the underlying model in D's creator attribution.
 5. Append one public record to `src/lib/arcade-releases.json` and deploy the gallery through the existing website project. This is registration data. The game package needs no code edits. Example shape:
 
 ```json
