@@ -2,7 +2,9 @@
 
 ## Work for the MooBooks project
 
-Implement the MSI import in MooBooks’ existing Stripe integration for THE IDEAS SHED LIMITED. Show the business line as **MSI** and product as **My Impact Director** on each receipt, in the income filter and in exports. Display the assessment tier on report sales. Keep voluntary support separately identifiable. Reuse the existing accounting review and reconciliation workflow.
+Record all income from **MSI** and **The Ideas Shed** in the existing **THE IDEAS SHED LIMITED** company books (MooBooks business ID `ideas-shed`). The company income report includes both business lines. Show each line’s subtotal and include each income entry once in the company total.
+
+Use the underlying order, invoice or booking to identify the business line. For My Impact Director, show **MSI** as the line and **My Impact Director** as the product on receipts, in the income filter and in exports. Display the assessment tier on report sales and identify voluntary support separately. For The Ideas Shed’s own sales, show **The Ideas Shed** as the line. Keep a receipt with ambiguous attribution in the company’s reconciliation queue until its source is confirmed.
 
 ## Stripe fields supplied by My Impact Director
 
@@ -27,5 +29,7 @@ New checkout reservations put the following fields on both the Checkout Session 
 5. Reconcile historical payments that lack MSI tags using the original order or contribution plus processor evidence. A shared merchant, bank payout or description alone cannot identify an MSI sale.
 
 ## Acceptance checks
+
+In the sandbox, record a £19 MSI Advanced sale and a separate £40 sale backed by a The Ideas Shed invoice. Before fees, refunds or tax adjustments, the receipts view and export should show £19 for MSI, £40 for The Ideas Shed and £59 for THE IDEAS SHED LIMITED. Replay both events and verify the same totals.
 
 Run isolated sandbox cases for Advanced, Ultimate after credit, voluntary support, duplicate and out-of-order events, a partial and full refund, a dispute and reversal, a payout, an unrelated Stripe payment and a wrong-account event. Confirm MSI totals and visible labels in the MooBooks income view and export. Demonstrate that sandbox data cannot enter the live books. Record the tested source revision, environment and evidence of an imported test receipt. No real charge is required.
