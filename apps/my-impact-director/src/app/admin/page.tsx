@@ -1,4 +1,5 @@
 import { Admin } from "@/components/admin";
+import { assessmentStripeConfig } from "@/lib/assessment-stripe";
 import { PageIntro } from "@/components/shell";
 export const metadata = {
   robots: { index: false, follow: false },
@@ -14,7 +15,7 @@ export default async function AdminPage({
     <>
       <PageIntro label="Founder control centre" title="The useful overview." />
       <section className="section founder-workspace">
-        <Admin feedback={p.feedback} review={p.review} />
+        <Admin assessmentSandbox={!!assessmentStripeConfig()} feedback={p.feedback} review={p.review} />
       </section>
     </>
   );

@@ -160,6 +160,22 @@ test(
         createdParams[0].get("metadata[payment_type]"),
         "voluntary_support",
       );
+      for (const [field, expected] of Object.entries({
+        business_line: "MSI",
+        product: "my-impact-director",
+        income_stream: "voluntary_support",
+        contribution_id: first.id,
+      })) {
+        assert.equal(createdParams[0].get(`metadata[${field}]`), expected);
+        assert.equal(
+          createdParams[0].get(`payment_intent_data[metadata][${field}]`),
+          expected,
+        );
+      }
+      assert.equal(
+        createdParams[0].get("payment_intent_data[description]"),
+        "MSI · My Impact Director · Voluntary support",
+      );
       assert.equal(createdParams[0].get("mode"), "payment");
       await assert.rejects(
         () =>
