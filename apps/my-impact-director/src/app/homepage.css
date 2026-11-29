@@ -459,3 +459,240 @@ body:has(.home-mast) .signature-statement em {
     margin-top: 1.55rem;
   }
 }
+
+/* The cover and its reading grid carry through to the colophon. */
+body:has(.home-mast) .chapter-links a {
+  font-size: 0.95rem;
+}
+#main .home-mast .meet-proposition {
+  border-top: 2px solid var(--home-orange);
+}
+.home-mast .meet-proposition h2 {
+  text-wrap: balance;
+}
+.home-mast .meet-proposition > p:not(.meet-credit),
+.creative-home .studio-heading > p,
+.creative-home .preview-grid > div > p:not(.chapter-label),
+.creative-home .purpose-heading > p:last-child,
+.creative-home .marcus-introduction > p {
+  font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+  line-height: 1.48;
+}
+.creative-home .studio-framework {
+  padding-block: 1.15rem;
+}
+.creative-home .studio-framework h4 {
+  font-size: 0.91rem;
+  letter-spacing: 0.04em;
+}
+.creative-home .framework-question {
+  font-size: clamp(1.18rem, 1.6vw, 1.55rem);
+  line-height: 1.22;
+}
+.creative-home .framework-pillars,
+.creative-home .assessment-method {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.creative-home .preview-ledger {
+  font-variant-numeric: tabular-nums;
+}
+.creative-home .preview-ledger > div {
+  align-items: baseline;
+  padding-block: 1rem;
+}
+.creative-home .preview-ledger .preview-human {
+  margin-top: 1.2rem;
+  border-top: 3px solid;
+  padding-bottom: 0.4rem;
+}
+.creative-home .preview-ledger .preview-founding {
+  padding-block: 0.5rem 1rem;
+  border-bottom: 1px solid #aaa7a0;
+}
+.creative-home .preview-founding dt {
+  font-size: 1.05rem;
+}
+.creative-home .preview-founding dd {
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
+}
+.creative-home .preview-grid > div > .preview-caption,
+.creative-home .preview-grid > div > .preview-services {
+  font-size: 1rem;
+}
+.creative-home .preview-grid .button {
+  margin-top: 0.6rem;
+}
+.creative-home .marcus-introduction {
+  border-top: 1px solid #686763;
+  padding-top: 1rem;
+}
+.creative-home .marcus-portrait figcaption {
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+body:has(.home-mast) .listening .listening-inner {
+  background: #ffc18c;
+  border-radius: 0.5rem;
+  align-items: start;
+}
+body:has(.home-mast) .listening-intro h2 {
+  text-wrap: balance;
+}
+body:has(.home-mast) .listening-intro > p {
+  max-width: 35ch;
+  font-size: 1.14rem;
+  line-height: 1.5;
+}
+body:has(.home-mast) .listening-form {
+  gap: 1.25rem;
+}
+body:has(.home-mast) .listening-form :is(legend, .field-heading) {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+body:has(.home-mast) .listening-stars {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.12rem;
+}
+body:has(.home-mast) .listening-stars span {
+  color: #ffe4c9;
+  -webkit-text-stroke: 1.5px #37281c;
+}
+body:has(.home-mast) .listening-stars label:focus-within {
+  outline: 2px solid;
+  outline-offset: -2px;
+  border-radius: 0.4rem;
+}
+body:has(.home-mast) .listening-form :is(textarea, input[type="email"]) {
+  color: #241d17;
+  font: 400 1.05rem/1.45 var(--home-font);
+  padding: 0.95rem 1rem;
+  border-color: #70533f;
+}
+body:has(.home-mast) .listening-form textarea {
+  min-height: 8.5rem;
+  resize: vertical;
+}
+body:has(.home-mast)
+  .listening
+  :is(.star-prompt, .reply-choice, .listening-note p, .field-heading small) {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+body:has(.home-mast) .feedback-send {
+  min-height: 3.2rem;
+  font-size: 1.08rem;
+  padding-inline: 2.2rem;
+}
+body:has(.home-mast) .listening-thanks {
+  padding-block: 1.8rem;
+  border-block: 2px solid #29221d;
+}
+body:has(.home-mast) .listening-thanks h3 {
+  font-size: clamp(2.5rem, 4.5vw, 4.7rem);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.home-mast) .listening-stars label:hover span {
+    transform: translateY(-2px);
+  }
+}
+body:has(.home-mast) .signature-footer .signature-statement {
+  display: grid;
+  gap: 0;
+  line-height: 1;
+  margin-bottom: clamp(2rem, 5vw, 5rem);
+}
+body:has(.home-mast) .signature-footer .signature-statement em {
+  letter-spacing: inherit;
+}
+body:has(.home-mast) .signature-footer .signature-pair {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+body:has(.home-mast) .signature-pair > a {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 0.75fr);
+  grid-template-areas: "art credit link" "art description link";
+  grid-template-rows: auto auto;
+  gap: 0.55rem clamp(1.5rem, 4vw, 4rem);
+  padding: clamp(1.35rem, 2.5vw, 2.8rem) 0;
+  background: transparent;
+  color: #fffaf5;
+  border-top: 1px solid #686762;
+}
+body:has(.home-mast) .signature-pair > a > .signature-art {
+  grid-area: art;
+  height: clamp(5.5rem, 8.8vw, 9rem);
+}
+body:has(.home-mast) .signature-pair > a > .signature-credit {
+  grid-area: credit;
+  border: 0;
+  padding: 0;
+  font-size: 1rem;
+  align-self: end;
+  color: #f6bb9e;
+}
+body:has(.home-mast) .signature-pair > a > p {
+  grid-area: description;
+  align-self: start;
+  max-width: 48ch;
+  font-size: 1.05rem;
+  border: 0;
+  padding: 0;
+}
+body:has(.home-mast) .signature-pair > a > strong {
+  grid-area: link;
+  align-self: center;
+  justify-self: end;
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+body:has(.home-mast) .signature-pair a:is(:hover, :focus-visible) strong {
+  color: #ffad8a;
+}
+body:has(.home-mast) .signature-end {
+  margin-top: 0;
+  font-size: 0.95rem;
+}
+body:has(.home-mast) .signature-end a {
+  font-size: inherit;
+}
+@media (max-width: 800px) {
+  body:has(.home-mast) .signature-pair > a {
+    grid-template-columns: minmax(5rem, 0.55fr) minmax(0, 1.3fr);
+    grid-template-areas: "art credit" "art description" "art link";
+    column-gap: 1.1rem;
+  }
+  body:has(.home-mast) .signature-pair > a > strong {
+    justify-self: start;
+  }
+}
+@media (max-width: 420px) {
+  .creative-home .free-spread .studio-framework {
+    grid-template-columns: 3.6rem minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+  body:has(.home-mast) .listening-form {
+    gap: 1rem;
+  }
+  body:has(.home-mast) .feedback-send {
+    width: 100%;
+  }
+}
+@media (max-width: 480px) {
+  body:has(.home-mast) .signature-pair > a {
+    grid-template-areas: "art credit" "description description" "link link";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    row-gap: 0.8rem;
+  }
+  body:has(.home-mast) .signature-pair > a > .signature-credit {
+    align-self: center;
+  }
+}
+.creative-home .preview-ledger :is(.preview-human, .preview-founding) {
+  padding-inline: clamp(0.75rem, 1.8vw, 1.7rem);
+  background: #e9e5db;
+}

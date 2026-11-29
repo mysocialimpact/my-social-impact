@@ -451,7 +451,11 @@ function Cabinet({
                       activate();
                     }}
                   >
-                    {standalone && opened ? "Resume game" : "Open game"}
+                    {standalone && opened
+                      ? "Resume game"
+                      : featured
+                        ? "Play " + game.title
+                        : "Open game"}
                   </button>
                 ) : (
                   <span>Awaiting submission</span>
