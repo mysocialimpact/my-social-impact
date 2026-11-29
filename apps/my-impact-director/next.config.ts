@@ -9,7 +9,7 @@ for (const game of registry as {
   url: string;
 }[]) {
   if (
-    /^\/games\/(?:ripple-run|sparkline|afterglow|afterglow-relay|fun-police)\/index\.html(?:\?embed=1)?$/.test(
+    /^\/games\/(?:ripple-run|sparkline|afterglow|afterglow-relay|fun-police|fun-police-v1)\/index\.html(?:\?embed=1)?$/.test(
       game.url,
     )
   )
@@ -73,7 +73,7 @@ const config: NextConfig = {
       },
       {
         source:
-          "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay|fun-police)/:file*",
+          "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay|fun-police|fun-police-v1)/:file*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           {

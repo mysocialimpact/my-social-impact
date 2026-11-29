@@ -7,6 +7,8 @@ import styles from "./arcade.module.css";
 const protocol = "mid.arcade.v1";
 type Progress = { played: boolean; scores: Scores | null };
 const initial: Progress = { played: false, scores: null };
+const bestKey = (difficulty: "easy" | "hard") =>
+  `wonder-parade-v2-best-${difficulty}`;
 
 export function Gallery({
   slots,
@@ -82,6 +84,7 @@ function Cabinet({
   const expand = useRef<HTMLButtonElement>(null);
   const checkpoint = useRef<unknown>(null);
   const seenPlay = useRef(false);
+  const best = useRef({ easy: 0, hard: 0 });
   const [expanded, setExpanded] = useState(false);
   const [progress, setProgress] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -149,6 +152,32 @@ function Cabinet({
     let ready = false;
     const post = (type: string, extra = {}) =>
       child.postMessage({ protocol, type, ...extra }, targetOrigin);
+    const wonder = slot === "E" && game.url === "/games/fun-police/index.html";
+    // The opaque frame can exchange only these two personal scores. Its
+    // message never supplies a storage key or touches a rating or account.
+    const syncBest = (difficulty: "easy" | "hard", score = 0) => {
+      const key = bestKey(difficulty);
+      best.current[difficulty] = Math.max(best.current[difficulty], score);
+      try {
+        const stored = Number(localStorage.getItem(key));
+        if (Number.isSafeInteger(stored) && stored > 0)
+          best.current[difficulty] = Math.max(best.current[difficulty], stored);
+        if (score > 0 && best.current[difficulty] !== stored)
+          localStorage.setItem(key, String(best.current[difficulty]));
+      } catch {
+        // Storage may be disabled. Keep the record for the current page.
+      }
+    };
+    const sendBests = () => {
+      if (!wonder || !ready || disposed) return;
+      syncBest("easy");
+      syncBest("hard");
+      post("wonder-bests", best.current);
+    };
+    const storageChanged = (event: StorageEvent) => {
+      if (event.key === bestKey("easy") || event.key === bestKey("hard"))
+        sendBests();
+    };
     const timer = window.setTimeout(() => {
       if (ready) return;
       setMessage("The game didn’t connect. Open it again to retry.");
@@ -171,7 +200,30 @@ function Cabinet({
           setLoaded(true);
           frame.current?.focus({ preventScroll: true });
           post("activate", { checkpoint: checkpoint.current });
+          sendBests();
           break;
+        case "wonder-bests-request":
+          sendBests();
+          break;
+        case "wonder-best": {
+          if (!wonder || !ready) return;
+          const { difficulty, score } = event.data;
+          if (
+            (difficulty !== "easy" && difficulty !== "hard") ||
+            !Number.isSafeInteger(score) ||
+            score <= 0
+          )
+            return;
+          const save = () => {
+            syncBest(difficulty, score);
+            sendBests();
+          };
+          // Two simultaneous cabinets can finish the same difficulty.
+          if (navigator.locks) {
+            void navigator.locks.request(bestKey(difficulty), save).catch(save);
+          } else save();
+          break;
+        }
         case "checkpoint":
           if (!ready) return;
           try {
@@ -205,6 +257,7 @@ function Cabinet({
     document.addEventListener("pointerdown", leaveCabinet, true);
     document.addEventListener("focusin", leaveCabinet, true);
     window.addEventListener("message", listener);
+    if (wonder) window.addEventListener("storage", storageChanged);
     post("hello");
     const observer = new IntersectionObserver(([entry]) => {
       if (!disposed && !entry.isIntersecting) stopRef.current();
@@ -217,10 +270,11 @@ function Cabinet({
       document.removeEventListener("pointerdown", leaveCabinet, true);
       document.removeEventListener("focusin", leaveCabinet, true);
       window.removeEventListener("message", listener);
+      if (wonder) window.removeEventListener("storage", storageChanged);
       post("pause");
       setLoaded(false);
     };
-  }, [active, game, origin, targetOrigin]);
+  }, [active, game, origin, targetOrigin, slot]);
 
   useEffect(() => {
     if (!expanded) return;
