@@ -505,6 +505,34 @@
 }
 
 /* Account access stays visible outside the mobile disclosure menu. */
+.header-view-switch {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid #080f23;
+  justify-self: start;
+}
+.header-view-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 10px;
+  color: #080f23;
+  font-weight: 700;
+  text-decoration: none;
+}
+.header-view-switch a[aria-current] {
+  background: #080f23;
+  color: #fff;
+}
+.header-view-switch a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1280px) {
+  .header-view-switch {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
 .campaign-header.simple-header .header-auth {
   display: inline-flex;
   align-items: center;

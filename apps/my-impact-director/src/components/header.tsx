@@ -14,6 +14,7 @@ export function Header() {
   const { user } = useSession(),
     signedIn = !!user && !user.anonymous;
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
+  const founderView = /^\/(founder|admin)(\/|$)/.test(path);
   useEffect(() => {
     recordVisit();
   }, []);
@@ -120,16 +121,29 @@ export function Header() {
           >
             My Reports
           </Link>
-          {user?.founder && (
+        </nav>
+        {signedIn && user.founder && (
+          <div
+            className="header-view-switch"
+            role="group"
+            aria-label="Workspace view"
+          >
+            <Link
+              href="/reviews"
+              aria-current={founderView ? undefined : "true"}
+              onClick={() => setOpen(false)}
+            >
+              User
+            </Link>
             <Link
               href="/founder"
-              aria-current={path === "/founder" ? "page" : undefined}
+              aria-current={founderView ? "true" : undefined}
               onClick={() => setOpen(false)}
             >
               Founder
             </Link>
-          )}
-        </nav>
+          </div>
+        )}
         <Link
           href={signedIn ? "/account" : "/login"}
           className="header-auth"
