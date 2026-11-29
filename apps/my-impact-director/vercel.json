@@ -1,5 +1,7 @@
 {
-  "regions": ["iad1"],
+  "regions": [
+    "iad1"
+  ],
   "crons": [
     {
       "path": "/api/worker",
@@ -8,6 +10,10 @@
     {
       "path": "/api/feedback/worker",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/impact/refresh",
+      "schedule": "15 0 * * *"
     }
   ]
 }
