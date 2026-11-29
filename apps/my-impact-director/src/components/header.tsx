@@ -120,14 +120,33 @@ export function Header() {
           >
             My Reports
           </Link>
-          {user?.founder && (
-            <Link
-              href="/founder"
-              aria-current={path === "/founder" ? "page" : undefined}
-              onClick={() => setOpen(false)}
+          {signedIn && user.emailVerified && user.founder && (
+            <div
+              role="group"
+              aria-label="Workspace view"
+              className="workspace-switch"
             >
-              Founder
-            </Link>
+              <Link
+                href="/reviews"
+                aria-label="User workspace"
+                aria-current={
+                  !["/founder", "/admin"].includes(path) ? "true" : undefined
+                }
+                onClick={() => setOpen(false)}
+              >
+                User
+              </Link>
+              <Link
+                href="/founder"
+                aria-label="Founder workspace"
+                aria-current={
+                  ["/founder", "/admin"].includes(path) ? "true" : undefined
+                }
+                onClick={() => setOpen(false)}
+              >
+                Founder
+              </Link>
+            </div>
           )}
         </nav>
         <Link

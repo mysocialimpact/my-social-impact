@@ -260,11 +260,15 @@
 .instructions {
   padding: 1.1rem clamp(0.85rem, 1.5vw, 1.4rem);
   border-bottom: 1px solid var(--rule);
-  font: 400 1rem/1.5 "DM Sans", sans-serif;
+  font:
+    400 1rem/1.5 "DM Sans",
+    sans-serif;
 }
 .instructions h3 {
   margin: 0;
-  font: 650 1.1rem/1.3 "DM Sans", sans-serif;
+  font:
+    650 1.1rem/1.3 "DM Sans",
+    sans-serif;
 }
 .instructions p {
   margin: 0.45rem 0 0.75rem;
@@ -402,7 +406,10 @@
   margin: auto;
 }
 .featureIntro h2 {
-  font: 400 clamp(3rem, 6vw, 6rem)/0.98 "Instrument Serif", Georgia, serif;
+  font:
+    400 clamp(3rem, 6vw, 6rem)/0.98 "Instrument Serif",
+    Georgia,
+    serif;
   letter-spacing: -0.045em;
   margin: 0;
 }
@@ -502,4 +509,109 @@
     sans-serif;
   letter-spacing: 0;
   color: #d1d3cc;
+}
+
+/* Homepage cabinet. The gallery and the submitted game keep their original presentation. */
+.feature {
+  --paper: #fff;
+  --ink: #141414;
+  --rule: #c7c7c3;
+  padding-block: clamp(1.5rem, 4vh, 4rem);
+}
+.featureLayout {
+  max-width: 96rem;
+  grid-template-columns: minmax(0, 0.97fr) minmax(0, 1.03fr);
+  gap: clamp(2rem, 5vw, 6rem);
+}
+.featureIntro .featureLabel {
+  margin: 0 0 0.9rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.featureIntro h2 {
+  font:
+    750 clamp(2.75rem, min(4.9vw, 8vh), 6rem)/0.98 "DM Sans",
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+.featureIntro > p:not(.featureLabel) {
+  font-size: clamp(1rem, 1.35vw, 1.35rem);
+  line-height: 1.4;
+  max-width: 38ch;
+}
+.fieldGuide {
+  margin: 1.2rem 0 1rem;
+  border-top: 2px solid;
+  padding-top: 0.7rem;
+  max-width: 53ch;
+}
+.fieldGuide h3 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+.fieldGuide p,
+.fieldGuide dl {
+  margin: 0.38rem 0;
+  font-size: 0.92rem;
+  line-height: 1.38;
+}
+.fieldGuide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.9rem;
+}
+.fieldGuide dt {
+  font-weight: 700;
+}
+.fieldGuide dd {
+  margin: 0;
+}
+.feature .grid {
+  width: min(
+    100%,
+    clamp(
+      22rem,
+      calc(
+        (
+            100svh - var(--header-height, 88px) -
+              var(--section-nav-height, 40px) - 11rem
+          ) *
+          1.25
+      ),
+      54rem
+    )
+  );
+  justify-self: end;
+}
+.feature .card {
+  background: white;
+  border: 1px solid #252525;
+}
+.featureBallot summary {
+  padding: 0.75rem 1rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.feature .bar i,
+.feature .bar button span {
+  display: none;
+}
+@media (max-width: 800px) {
+  .featureLayout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .feature .grid {
+    width: min(100%, 38rem);
+    justify-self: start;
+  }
+  .featureIntro h2 {
+    font-size: clamp(2.8rem, 8.6vw, 5rem);
+  }
+}
+.featureError {
+  margin: 0.7rem 1rem;
+  font-weight: 650;
 }

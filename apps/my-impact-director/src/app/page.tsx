@@ -1,5 +1,5 @@
 import { ArcadeFeature } from "@/components/arcade/feature";
-import { PageHero } from "@/components/page-hero";
+import "./homepage.css";
 import { Contact } from "@/components/contact";
 import { Arrow } from "@/components/icons";
 import Image from "next/image";
@@ -49,61 +49,53 @@ export default function Home() {
   return (
     <div className="campaign creative-home">
       <ChapterMotion />
-      <PageHero
+      <header
         id="introduction"
-        className="meet-director"
-        labelledBy="director-title"
+        data-chapter="Introduction"
+        className="home-mast"
+        aria-labelledby="director-title"
       >
-        <div className="meet-identity">
-          <Image
-            className="fold-art"
-            src="/brand/folded-paper.webp"
-            width={800}
-            height={1200}
-            alt=""
-            priority
-            sizes="(max-width: 700px) 38vw, 26vw"
-          />
-          <p className="chapter-label">01 / MEET YOUR IMPACT DIRECTOR</p>
-          <h1 id="director-title">
-            MY IMPACT
-            <br />
-            <span>DIRECTOR.</span>
-          </h1>
-          <p className="meet-signature">
-            Human-led. <em>AI-powered.</em> Accessible to everyone.
-          </p>
+        <div className="mast-spread">
+          <div className="meet-identity">
+            <p className="chapter-label">01 / MEET YOUR IMPACT DIRECTOR</p>
+            <h1 id="director-title">
+              MY IMPACT
+              <br />
+              <span>DIRECTOR.</span>
+            </h1>
+            <p className="meet-signature">
+              Human-led. <em>AI-powered.</em> Accessible to everyone.
+            </p>
+          </div>
+          <div className="meet-proposition">
+            <h2>
+              Imagine every organisation having its own{" "}
+              <em>Impact Director.</em>
+            </h2>
+            <p>
+              Review your impact report for free. See what the evidence
+              supports, what your report demonstrates and how clearly it
+              communicates.
+            </p>
+            <Link className="button primary" href="/review">
+              Try your first free review <Arrow />
+            </Link>
+            <p className="meet-credit">
+              A social enterprise initiative developed by{" "}
+              <a href="https://mysocialimpact.org">
+                My Social Impact <Arrow diagonal />
+              </a>
+            </p>
+          </div>
         </div>
-        <div className="meet-proposition">
-          <h2>
-            Imagine every organisation having its own <em>Impact Director.</em>
-          </h2>
-          <p>
-            Review your impact report for free. See what the evidence supports,
-            what your report demonstrates and how clearly it communicates.
-          </p>
-          <Link className="button primary" href="/review">
-            Try your first free review <Arrow />
-          </Link>
-          <p className="meet-arcade">
-            <a href="#play-arcade">Play the arcade experiment</a> to see how
-            different intelligences answered the same prompt.
-          </p>
-          <p className="meet-credit">
-            A social enterprise initiative developed by{" "}
-            <a href="https://mysocialimpact.org">
-              My Social Impact <Arrow diagonal />
-            </a>
-          </p>
-        </div>
-      </PageHero>
+      </header>
       <section
         id="first-job"
         data-chapter="Free review"
         className="review-studio"
         aria-labelledby="first-job-title"
       >
-        <div className="campaign-width">
+        <div className="campaign-width free-spread">
           <div className="studio-heading" data-reveal>
             <div>
               <p className="chapter-label">
@@ -118,58 +110,53 @@ export default function Home() {
               recommendations to help you improve.
             </p>
           </div>
-          <div className="studio-columns">
-            <div className="studio-upload">
-              <div className="homepage-review-invitation" id="upload">
-                <p className="eyebrow">ONE PDF. A CLEARER WAY FORWARD.</p>
-                <h3>
-                  Your first
-                  <br />
-                  <em>free review.</em>
-                </h3>
-                <p>
-                  Discover what’s convincing, what’s missing and what to do
-                  next.
-                </p>
-                <Link className="button primary" href="/review">
-                  Try your first free review <Arrow />
-                </Link>
-                <p className="fine-print">
-                  Create your free account on the next page. Your reports and
-                  progress stay together.
-                </p>
-              </div>
+          <div className="studio-upload">
+            <div className="homepage-review-invitation" id="upload">
+              <p className="eyebrow">ONE PDF. A CLEARER WAY FORWARD.</p>
+              <h3>
+                Your first <em>free review.</em>
+              </h3>
+              <p>
+                Discover what’s convincing, what’s missing and what to do next.
+              </p>
+              <Link className="button primary" href="/review">
+                Try your first free review <Arrow />
+              </Link>
+              <p className="fine-print">
+                Create your free account on the next page. Your reports and
+                progress stay together.
+              </p>
             </div>
-            <div className="studio-perspectives" id="how-it-works">
-              <h3>One report. Three perspectives.</h3>
-              {perspectives.map((f) => (
-                <article className="studio-framework" key={f.id}>
-                  <Image
-                    src={`/brand/${f.logo}`}
-                    alt={f.name}
-                    width={104}
-                    height={104}
-                  />
-                  <div>
-                    <h4>{f.name}</h4>
-                    <p className="framework-question">{f.question}</p>
-                    <p className="framework-pillars">{f.pillars}</p>
-                    <details className="assessment-method">
-                      <summary>How this assessment works</summary>
-                      <div>
-                        <p>{f.explanation}</p>
-                        <p>
-                          Indicative scores, source references and practical
-                          improvements. These reviews do not independently
-                          verify your organisation’s impact.
-                        </p>
-                        <a href={f.href}>{f.link} →</a>
-                      </div>
-                    </details>
-                  </div>
-                </article>
-              ))}
-            </div>
+          </div>
+          <div className="studio-perspectives" id="how-it-works">
+            <h3>One report. Three perspectives.</h3>
+            {perspectives.map((f) => (
+              <article className="studio-framework" key={f.id}>
+                <Image
+                  src={`/brand/${f.logo}`}
+                  alt={f.name}
+                  width={104}
+                  height={104}
+                />
+                <div>
+                  <h4>{f.name}</h4>
+                  <p className="framework-question">{f.question}</p>
+                  <p className="framework-pillars">{f.pillars}</p>
+                  <details className="assessment-method">
+                    <summary>How this assessment works</summary>
+                    <div>
+                      <p>{f.explanation}</p>
+                      <p>
+                        Indicative scores, source references and practical
+                        improvements. These reviews do not independently verify
+                        your organisation’s impact.
+                      </p>
+                      <a href={f.href}>{f.link} →</a>
+                    </div>
+                  </details>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>

@@ -8,7 +8,13 @@ const protocol = "mid.arcade.v1";
 type Progress = { played: boolean; scores: Scores | null };
 const initial: Progress = { played: false, scores: null };
 
-export function Gallery({ slots }: { slots: Slot[] }) {
+export function Gallery({
+  slots,
+  featured = false,
+}: {
+  slots: Slot[];
+  featured?: boolean;
+}) {
   const [active, setActive] = useState<Slot | null>(null);
   useEffect(() => {
     const stop = () => setActive(null);
@@ -38,6 +44,7 @@ export function Gallery({ slots }: { slots: Slot[] }) {
       {slots.map((slot) => (
         <Cabinet
           key={slot}
+          featured={featured}
           slot={slot}
           active={active === slot}
           activate={() => setActive(slot)}
@@ -54,12 +61,14 @@ export function Gallery({ slots }: { slots: Slot[] }) {
 }
 
 function Cabinet({
+  featured,
   slot,
   active,
   activate,
   stop,
   isolate,
 }: {
+  featured: boolean;
   slot: Slot;
   active: boolean;
   activate: () => void;
@@ -248,6 +257,97 @@ function Cabinet({
     }
   }
 
+  const ratingPanel = (
+    <div className={styles.panel}>
+      <div className={styles.panelHeading}>
+        <h3>Your rating</h3>
+        <span>
+          {progress.scores
+            ? "Saved"
+            : progress.played
+              ? "Choose 1–5"
+              : "Opens after play"}
+        </span>
+      </div>
+      {game?.ballot === "browser" && (
+        <p className={styles.localNote}>
+          Your four scores stay in this browser for 90 days.
+        </p>
+      )}
+      {progress.played ? (
+        <fieldset
+          className={styles.inputs}
+          disabled={!!progress.scores || busy}
+        >
+          <legend className={styles.sr}>
+            Score Game {slot} from one to five
+          </legend>
+          {criteria.map((label) => (
+            <label key={label}>
+              {label === "Meaning" ? "Impact & Meaning" : label}
+              <select
+                value={progress.scores?.[label] || draft[label] || ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, [label]: Number(e.target.value) })
+                }
+              >
+                <option value="" disabled>
+                  –
+                </option>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <ul className={styles.traits}>
+          {criteria.map((label) => (
+            <li key={label}>
+              {label === "Meaning" ? "Impact & Meaning" : label}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={styles.actions}>
+        {progress.played && !progress.scores && (
+          <button
+            type="button"
+            disabled={busy || !criteria.every((label) => draft[label])}
+            onClick={() => submit("rate")}
+          >
+            Save rating
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={!progress.scores || busy || !!creator}
+          onClick={() => submit("reveal")}
+        >
+          {creator ? "Creator revealed" : "Reveal creator"}
+        </button>
+      </div>
+      {creator && (
+        <p role="status">
+          Created by <strong>{creator}</strong>
+        </p>
+      )}
+      {message &&
+        (!featured || !message.startsWith("The game didn’t connect")) && (
+          <p role="status">
+            {message}{" "}
+            {seenPlay.current === false &&
+              !progress.played &&
+              message.startsWith("Play was") && (
+                <button onClick={() => submit("played")} disabled={busy}>
+                  Retry
+                </button>
+              )}
+          </p>
+        )}
+    </div>
+  );
   return (
     <article
       id={`game-${slot.toLowerCase()}`}
@@ -361,7 +461,7 @@ function Cabinet({
           )}
         </div>
       </dialog>
-      {game?.instructions && (
+      {!featured && game?.instructions && (
         <section
           className={styles.instructions}
           aria-labelledby={`how-to-${slot}`}
@@ -384,94 +484,19 @@ function Cabinet({
           </dl>
         </section>
       )}
-      <div className={styles.panel}>
-        <div className={styles.panelHeading}>
-          <h3>Your rating</h3>
-          <span>
-            {progress.scores
-              ? "Saved"
-              : progress.played
-                ? "Choose 1–5"
-                : "Opens after play"}
-          </span>
-        </div>
-        {game?.ballot === "browser" && (
-          <p className={styles.localNote}>
-            Your four scores stay in this browser for 90 days.
-          </p>
-        )}
-        {progress.played ? (
-          <fieldset
-            className={styles.inputs}
-            disabled={!!progress.scores || busy}
-          >
-            <legend className={styles.sr}>
-              Score Game {slot} from one to five
-            </legend>
-            {criteria.map((label) => (
-              <label key={label}>
-                {label === "Meaning" ? "Impact & Meaning" : label}
-                <select
-                  value={progress.scores?.[label] || draft[label] || ""}
-                  onChange={(e) =>
-                    setDraft({ ...draft, [label]: Number(e.target.value) })
-                  }
-                >
-                  <option value="" disabled>
-                    –
-                  </option>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </fieldset>
-        ) : (
-          <ul className={styles.traits}>
-            {criteria.map((label) => (
-              <li key={label}>
-                {label === "Meaning" ? "Impact & Meaning" : label}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className={styles.actions}>
-          {progress.played && !progress.scores && (
-            <button
-              type="button"
-              disabled={busy || !criteria.every((label) => draft[label])}
-              onClick={() => submit("rate")}
-            >
-              Save rating
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={!progress.scores || busy || !!creator}
-            onClick={() => submit("reveal")}
-          >
-            {creator ? "Creator revealed" : "Reveal creator"}
-          </button>
-        </div>
-        {creator && (
-          <p role="status">
-            Created by <strong>{creator}</strong>
-          </p>
-        )}
-        {message && (
-          <p role="status">
-            {message}{" "}
-            {seenPlay.current === false &&
-              !progress.played &&
-              message.startsWith("Play was") && (
-                <button onClick={() => submit("played")} disabled={busy}>
-                  Retry
-                </button>
-              )}
-          </p>
-        )}
-      </div>
+      {featured && message.startsWith("The game didn’t connect") && (
+        <p role="status" className={styles.featureError}>
+          {message}
+        </p>
+      )}
+      {featured ? (
+        <details className={styles.featureBallot}>
+          <summary>Rate this game &amp; reveal its creator</summary>
+          {ratingPanel}
+        </details>
+      ) : (
+        ratingPanel
+      )}
     </article>
   );
 }

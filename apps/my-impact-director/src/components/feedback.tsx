@@ -38,6 +38,9 @@ export function Feedback({
     ),
     [email, setEmail] = useState(""),
     [consent, setConsent] = useState(false),
+    [score, setScore] = useState<{ average: number; count: number } | null>(
+      null,
+    ),
     [section, setSection] = useState(""),
     [sent, setSent] = useState(false),
     [busy, setBusy] = useState(false),
@@ -58,6 +61,19 @@ export function Feedback({
   useEffect(() => {
     if (sent) thanks.current?.focus({ preventScroll: true });
   }, [sent]);
+  useEffect(() => {
+    if (from !== "/") return;
+    const controller = new AbortController();
+    fetch("/api/feedback/community", { signal: controller.signal })
+      .then(async (response) =>
+        response.ok ? (await response.json()).score : null,
+      )
+      .then((value) => {
+        if (!controller.signal.aborted) setScore(value);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [from]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (locked.current || (!rating && !comment.trim())) return;
@@ -73,7 +89,7 @@ export function Feedback({
       sharedToken,
       rating,
       comment,
-      email: email.trim(),
+      email: consent ? email.trim() : "",
       consent: !!email.trim() && consent,
       page: from,
       reviewId,
@@ -145,6 +161,12 @@ export function Feedback({
             <div className="listening-intro">
               {title}
               {intro}
+              {from === "/" && score && (
+                <p className="community-rating">
+                  <strong>{score.average.toFixed(1)} / 5</strong> Community
+                  rating from {score.count} verified customers
+                </p>
+              )}
             </div>
           )}
           <div className="feedback-sheet">
@@ -242,32 +264,61 @@ export function Feedback({
                     placeholder="What’s on your mind?"
                   />
                 </label>
-                <label>
-                  <span className="field-heading">
-                    Email for a reply <small>Optional</small>
-                  </span>
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    maxLength={254}
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      setConsent(false);
-                    }}
-                    placeholder="you@example.org"
-                  />
-                </label>
-                {email.trim() && (
-                  <label className="reply-choice">
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      required
-                      onChange={(e) => setConsent(e.target.checked)}
-                    />
-                    Yes, the team may email me about this feedback.
-                  </label>
+                {from === "/" ? (
+                  <>
+                    <label className="reply-choice">
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                      />
+                      Yes, the team may email me about this feedback.
+                    </label>
+                    {consent && (
+                      <label>
+                        <span className="field-heading">Email for a reply</span>
+                        <input
+                          type="email"
+                          required
+                          autoComplete="email"
+                          maxLength={254}
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@example.org"
+                        />
+                      </label>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <label>
+                      <span className="field-heading">
+                        Email for a reply <small>Optional</small>
+                      </span>
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        maxLength={254}
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setConsent(false);
+                        }}
+                        placeholder="you@example.org"
+                      />
+                    </label>
+                    {email.trim() && (
+                      <label className="reply-choice">
+                        <input
+                          type="checkbox"
+                          checked={consent}
+                          required
+                          onChange={(e) => setConsent(e.target.checked)}
+                        />
+                        Yes, the team may email me about this feedback.
+                      </label>
+                    )}
+                  </>
                 )}
                 <label className="feedback-trap" aria-hidden="true">
                   Website
