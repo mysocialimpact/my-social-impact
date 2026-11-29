@@ -1,3 +1,4 @@
+import { inspectionConsent } from "@/lib/founder-consent";
 import { z } from "zod";
 import { founder } from "@/lib/auth";
 import { query } from "@/lib/db";
@@ -15,18 +16,16 @@ export async function POST(
         .strict()
         .parse(await readJson(req));
     const [r] = await query(
-      `SELECT v.result,v.status,r.title,r.pages FROM director.reviews v JOIN director.reports r ON r.id=v.report_id WHERE v.id=$1 AND (r.quality_consent=true OR EXISTS(SELECT 1 FROM director.enquiries e WHERE e.review_id=v.id AND e.share_review=true))`,
-      [id],
+      `WITH permitted AS MATERIALIZED (SELECT v.id,v.result,v.status,r.title,CASE WHEN r.founder_source_consent THEN r.pages END AS pages FROM director.reviews v JOIN director.reports r ON r.id=v.report_id WHERE r.expires_at>now() AND v.id=$1 AND ${inspectionConsent} FOR SHARE OF r),
+ logged AS (INSERT INTO director.audit(actor_id,action,resource_id,reason) SELECT $2,'inspect-review',id::text,$3 FROM permitted RETURNING resource_id)
+ SELECT result,status,title,pages FROM permitted JOIN logged ON resource_id=id::text`,
+      [id, user.id, data.reason],
     );
     if (!r)
       throw new AppError(
         403,
         "The owner has not consented to sharing the detailed review.",
       );
-    await query(
-      "INSERT INTO director.audit(actor_id,action,resource_id,reason) VALUES($1,$2,$3,$4)",
-      [user.id, "inspect-review", id, data.reason],
-    );
     return Response.json(r, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     return failure(e);

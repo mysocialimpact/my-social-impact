@@ -239,6 +239,12 @@ export async function accountAction(req: Request, input: unknown) {
       },
     });
     let signed = await legacyIdentity(signedRequest);
+    if (data.action === "signup") {
+      await query(
+        "UPDATE director.users SET classification_reason='Password registration awaiting verification' WHERE id=$1 AND account_class='unclassified' AND classification_reason IS NULL",
+        [signed.id],
+      );
+    }
     const previousLocal = await localIdentity(req);
     const guest = await localGuest(req);
     if (

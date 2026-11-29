@@ -17,6 +17,8 @@ const Viewer = dynamic(() => import("./source-reader"), {
   loading: () => <p role="status">Opening reader…</p>,
 });
 type Item = Omit<Workspace, "assessments"> & {
+  founder_source_consent?: boolean;
+  can_share_source?: boolean;
   processing_status?: string;
   updated_at: string;
   assessments: (AssessmentState & {
@@ -363,6 +365,32 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
           Download original
         </a>
       </div>
+      {w.can_share_source && (
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={!!w.founder_source_consent}
+            disabled={busy}
+            onChange={async (e) => {
+              setBusy(true);
+              try {
+                await api(source.replace(/source$/, "founder-source"), {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ allow: e.target.checked }),
+                });
+                reload((n) => n + 1);
+              } catch (e) {
+                setError(String(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+          Allow the Founder to read my original PDF. You can withdraw permission
+          here.
+        </label>
+      )}
       {view && <Viewer url={source} />}
       {FRAMEWORKS.map((f) => {
         const a = w.assessments.find((a) => a.framework === f),

@@ -1,6 +1,6 @@
 import { resolveVerifiedAccount } from "./verified-account";
 import { safeReturnPath } from "./return-path";
-import type { PoolClient } from "@neondatabase/serverless";
+import type { PoolClient } from "./db";
 import { localIdentity, localGuest } from "./access";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";

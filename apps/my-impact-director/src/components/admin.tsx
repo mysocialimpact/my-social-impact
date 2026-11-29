@@ -62,7 +62,13 @@ type AdminData = {
     share_review: boolean;
   }[];
 };
-export function Admin() {
+export function Admin({
+  feedback = "",
+  review = "",
+}: {
+  feedback?: string;
+  review?: string;
+}) {
   const { user, loading, error: sessionError } = useSession(),
     [data, setData] = useState<AdminData | null>(null),
     [error, setError] = useState(""),
@@ -76,7 +82,7 @@ export function Admin() {
       pages?: { page: number; text: string }[];
     } | null>(null),
     [reason, setReason] = useState(""),
-    [inspectId, setInspectId] = useState("");
+    [inspectId, setInspectId] = useState(review);
   async function refresh() {
     setError("");
     try {
@@ -90,8 +96,8 @@ export function Admin() {
     }
   }
   useEffect(() => {
-    if (user?.founder) void refresh();
-  }, [user]);
+    if (user?.founder && !feedback && !review) void refresh();
+  }, [user, feedback, review]);
   if (loading) return <p role="status">Checking founder access…</p>;
   if (sessionError) return <div className="alert error">{sessionError}</div>;
   if (!user) return <Account next="/admin" />;
@@ -100,6 +106,88 @@ export function Admin() {
       <div className="alert error">
         This area is restricted to authorised founders.
       </div>
+    );
+  const inspection = (
+    <>
+      {inspectId && (
+        <form
+          id="inspect-review"
+          className="admin-detail"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              const d = await api("/api/admin/" + inspectId, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ reason }),
+              });
+              setSelected({ ...d, id: inspectId });
+              setInspectId("");
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Please try again.");
+            }
+          }}
+        >
+          <label>
+            Reason for inspecting this assessment
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              minLength={10}
+              maxLength={500}
+              required
+            />
+          </label>
+          <button className="button primary small">
+            Check consent & record inspection
+          </button>
+        </form>
+      )}
+      {selected && (
+        <div className="admin-detail">
+          <div className="toolbar">
+            <h3>{selected.title}</h3>
+            <button
+              className="button secondary small"
+              onClick={() => setSelected(null)}
+            >
+              Close inspection
+            </button>
+          </div>
+          {selected.result ? (
+            <ReviewResults admin id={selected.id} result={selected.result} />
+          ) : (
+            <p>No completed result is available.</p>
+          )}
+          {selected.pages && (
+            <section className="finding-content">
+              <h3>Extracted source pages for this consented inspection</h3>
+              {selected.pages.map((p) => (
+                <details key={p.page} id={`inspection-page-${p.page}`}>
+                  <summary>PDF page {p.page}</summary>
+                  <pre className="source-text">{p.text}</pre>
+                </details>
+              ))}
+            </section>
+          )}
+        </div>
+      )}
+    </>
+  );
+  if (review)
+    return (
+      <>
+        <a href="/founder/people">← People &amp; Clients</a>
+        {error && <p role="alert">{error}</p>}
+        {inspection}
+      </>
+    );
+  if (feedback)
+    return (
+      <>
+        <a href="/admin#feedback-learning">← Full feedback inbox</a>
+        <AdminFeedback record={feedback} />
+      </>
     );
   return (
     <>
@@ -346,7 +434,7 @@ export function Admin() {
                         {r.scores
                           ? `Claims ${r.scores.claims?.overall ?? "provisional"} · Excellence ${r.scores.excellence?.overall ?? "provisional"} · Report ${r.scores.report?.overall ?? "—"}`
                           : "Not yet assessed"}
-                        {r.scores?.report?.principles.map((p) => (
+                        {r.scores?.report?.principles?.map((p) => (
                           <p key={p.name}>
                             {p.name}: {p.score ?? "Unassessable"}/
                             {pillarMaximum(p)}
@@ -389,74 +477,7 @@ export function Admin() {
             </div>
             {!data.reviews.length && <p>No reports match this filter.</p>}
           </section>
-          {inspectId && (
-            <form
-              className="admin-detail"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                  const d = await api("/api/admin/" + inspectId, {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ reason }),
-                  });
-                  setSelected({ ...d, id: inspectId });
-                  setInspectId("");
-                } catch (e) {
-                  setError(
-                    e instanceof Error ? e.message : "Please try again.",
-                  );
-                }
-              }}
-            >
-              <label>
-                Reason for inspecting this assessment
-                <textarea
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  minLength={10}
-                  maxLength={500}
-                  required
-                />
-              </label>
-              <button className="button primary small">
-                Check consent & record inspection
-              </button>
-            </form>
-          )}
-          {selected && (
-            <div className="admin-detail">
-              <div className="toolbar">
-                <h3>{selected.title}</h3>
-                <button
-                  className="button secondary small"
-                  onClick={() => setSelected(null)}
-                >
-                  Close inspection
-                </button>
-              </div>
-              {selected.result ? (
-                <ReviewResults
-                  admin
-                  id={selected.id}
-                  result={selected.result}
-                />
-              ) : (
-                <p>No completed result is available.</p>
-              )}
-              {selected.pages && (
-                <section className="finding-content">
-                  <h3>Extracted source pages for this consented inspection</h3>
-                  {selected.pages.map((p) => (
-                    <details key={p.page} id={`inspection-page-${p.page}`}>
-                      <summary>PDF page {p.page}</summary>
-                      <pre className="source-text">{p.text}</pre>
-                    </details>
-                  ))}
-                </section>
-              )}
-            </div>
-          )}
+          {inspection}
           <section className="result-section">
             <h2 id="delivery" data-chapter="Delivery">
               Verified report delivery

@@ -1,0 +1,423 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { readdir, readFile, mkdir } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { Client } from "pg";
+import { PDFDocument } from "pdf-lib";
+import { chromium } from "@playwright/test";
+import { database, query, transaction } from "../src/lib/db";
+import {
+  founderAccounts,
+  founderOverview,
+  founderCosts,
+  founderProfile,
+} from "../src/lib/founder-data";
+import { resolveVerifiedAccount } from "../src/lib/verified-account";
+import { FOUNDER_OWNER, FOUNDER_EMAILS } from "../src/lib/founder-policy";
+import { tokenHash } from "../src/lib/access";
+import { identity } from "../src/lib/auth";
+import { createReview, startFramework } from "../src/lib/reviews";
+import { GET as source } from "../src/app/api/founder/source/[id]/route";
+import { POST as consent } from "../src/app/api/reviews/[id]/founder-source/route";
+import { POST as inspect } from "../src/app/api/admin/[id]/route";
+import {
+  GET as inbox,
+  POST as editFeedback,
+} from "../src/app/api/admin/feedback/route";
+import {
+  GET as profile,
+  POST as note,
+} from "../src/app/api/founder/people/[id]/route";
+
+test(
+  "commercial attribution, 110 people, linked owners, report privacy and feedback workflow",
+  {
+    skip: process.env.RUN_FOUNDER_DIRECTORY_TESTS !== "1",
+    timeout: 180000,
+  },
+  async (t) => {
+    const url = new URL(process.env.DATABASE_URL!);
+    assert.ok(
+      ["127.0.0.1", "localhost"].includes(url.hostname),
+      "Use a disposable local PostgreSQL server",
+    );
+    const admin = new Client({ connectionString: url.href });
+    await admin.connect();
+    const dbName = "founder_qa_" + randomBytes(8).toString("hex");
+    await admin.query("CREATE DATABASE " + dbName);
+    url.pathname = "/" + dbName;
+    process.env.DATABASE_URL = url.href;
+    const base = "http://localhost:3197";
+    process.env.APP_ORIGIN = base;
+    process.env.REVIEWS_ENABLED = "true";
+    t.after(async () => {
+      await database().end();
+      await admin.query("DROP DATABASE " + dbName + " WITH (FORCE)");
+      await admin.end();
+    });
+    for (const file of (await readdir("migrations"))
+      .filter((n) => n.endsWith(".sql"))
+      .sort())
+      await database().query(await readFile("migrations/" + file, "utf8"));
+    const founder = await transaction((c) =>
+      resolveVerifiedAccount(c, FOUNDER_EMAILS[0], "Marcus Warry"),
+    );
+    assert.equal(founder, FOUNDER_OWNER);
+    const knownTest = await transaction((c) =>
+      resolveVerifiedAccount(c, "registered@example.invalid", "Test"),
+    );
+    const nadia = await transaction((c) =>
+      resolveVerifiedAccount(
+        c,
+        "nadia@client-fixture.localdomain",
+        "Nadia Okello",
+      ),
+    );
+    await query(
+      "UPDATE director.users SET organisation='River Arts Trust' WHERE id=$1",
+      [nadia],
+    );
+    await query(`INSERT INTO director.users(id,name,email,email_verified_at,account_class,classification_reason)
+ SELECT 'person-'||g,'Person '||g,'person'||g||'@client-fixture.localdomain',now(),'customer','Verified registration' FROM generate_series(1,109) g`);
+    await query(
+      "INSERT INTO director.users(id,name,email) VALUES('old','Legacy account',''),('alias','Linked method','alias@client-fixture.localdomain')",
+    );
+    await query(
+      "UPDATE director.users SET canonical_owner_id=$1,retired_at=now() WHERE id='alias'",
+      [nadia],
+    );
+    const pdf = await PDFDocument.create();
+    pdf.addPage().drawText("Synthetic report for isolated verification");
+    const bytes = Buffer.from(await pdf.save());
+    await query(
+      `INSERT INTO director.reports(owner_id,initiated_by,origin,title,sha256,file_bytes,consent_version,organisation,reporting_period)
+ SELECT u.id,u.id,'customer',CASE WHEN u.id='person-109' THEN 'Distant title' ELSE 'Impact report' END||' '||n,n::text,$1,'qa','Report subject','2025–26' FROM director.users u CROSS JOIN generate_series(1,2) n WHERE account_class='customer'`,
+      [bytes],
+    );
+    await query(
+      "INSERT INTO director.reviews(report_id,initiated_by,origin,framework,version,status,result) SELECT id,initiated_by,origin,'claims','qa','complete',$1 FROM director.reports",
+      [
+        JSON.stringify({
+          scores: { claims: { overall: 81 } },
+          privateFinding: "restricted assessment",
+        }),
+      ],
+    );
+    const [report] = await query<{ id: string; review: string }>(
+      "SELECT r.id,v.id AS review FROM director.reports r JOIN director.reviews v ON v.report_id=r.id WHERE r.owner_id=$1 ORDER BY r.id LIMIT 1",
+      [nadia],
+    );
+    await query(
+      "INSERT INTO director.reports(owner_id,initiated_by,origin,title,sha256,file_bytes,consent_version) VALUES($1,$2,'founder','Client demonstration','demo',$3,'qa'),($2,NULL,NULL,'Legacy upload','old',$3,'qa'),($4,$4,'test','Internal exercise','test',$3,'qa')",
+      [nadia, founder, bytes, knownTest],
+    );
+    await query(
+      "INSERT INTO director.enquiries(owner_id,service,message) VALUES('alias','consultation','Please discuss our impact report.')",
+    );
+    await query(`INSERT INTO director.contributions(owner_id,attempt_key,amount_pence,livemode,stripe_account,merchant_name,status,refunded_pence,paid_at)
+ SELECT 'alias',gen_random_uuid(),1000,live,'fixture','fixture',state,refund,now() FROM (VALUES (true,'partially_refunded',200),(true,'succeeded',0),(false,'succeeded',0),(true,'pending',0)) t(live,state,refund)`);
+    const fid = randomUUID();
+    await query(
+      "INSERT INTO director.feedback(id,owner_id,rating,comment,page) VALUES($1,$2,2,'I need help with the rating','/reviews')",
+      [fid, nadia],
+    );
+    await query(
+      "INSERT INTO director.processing_events(review_id,stage,attempt,status,cost_usd) VALUES($1,1,1,'complete',0.12)",
+      [report.review],
+    );
+    await query(
+      "INSERT INTO director.feedback_ai_usage(feedback_id,model,reserved_usd,cost_usd) VALUES($1,'fixture',0.01,0.01)",
+      [fid],
+    );
+    const o = await founderOverview();
+    for (const [key, value] of Object.entries({
+      accounts: 110,
+      uploads: 220,
+      completed: 220,
+      payments: 2,
+      paying_people: 1,
+      enquiries: 1,
+      gross_pence: 2000,
+      refunded_pence: 200,
+      feedback_count: 1,
+    }))
+      assert.equal(Number(o.metrics[key]), value, key);
+    assert.equal(Number((await founderOverview("founder")).metrics.uploads), 1);
+    assert.equal(
+      Number((await founderOverview("uncertain")).metrics.uploads),
+      2,
+    );
+    assert.equal(Number((await founderOverview("all")).metrics.uploads), 223);
+    assert.equal(
+      Number((await founderCosts(30)).attribution[0].cost_usd),
+      0.13,
+    );
+    const pages = await Promise.all(
+      [1, 2, 3, 4].map((p) => founderAccounts("", p, "customer")),
+    );
+    assert.equal(new Set(pages.flat().map((r) => r.id)).size, 110);
+    assert.equal(
+      (await founderAccounts("Distant title", 1, "customer"))[0].id,
+      "person-109",
+    );
+    for (const term of ["Nadia", "River Arts", "alias@"])
+      assert.equal((await founderAccounts(term, 1, "customer"))[0].id, nadia);
+    for (const filter of ["enquiries", "paid"])
+      assert.equal(
+        (await founderAccounts("", 1, "customer", filter))[0].id,
+        nadia,
+      );
+    assert.equal(
+      (await founderAccounts("", 1, "customer", "reports", "reports")).length,
+      30,
+    );
+    const data = await founderProfile(nadia);
+    assert.equal(data?.reports.length, 3);
+    assert.equal(data?.enquiries.length, 1);
+    assert.ok(data?.history.length);
+    assert.ok(!JSON.stringify(data).includes("restricted assessment"));
+    const session = async (id: string) => {
+      const token = randomBytes(32).toString("base64url");
+      await query(
+        "INSERT INTO director.access_sessions(token_hash,owner_id,kind,expires_at) VALUES($1,$2,'email',now()+interval '1 hour')",
+        [tokenHash(token), id],
+      );
+      return token;
+    };
+    const founderToken = await session(founder),
+      customerToken = await session(nadia);
+    const req = (token: string, body?: unknown) =>
+      new Request(base + "/api/founder", {
+        method: body ? "POST" : "GET",
+        headers: {
+          origin: base,
+          cookie: "mid_saved=" + token,
+          "content-type": "application/json",
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
+    assert.equal((await profile(req(""), ctx(nadia))).status, 401);
+    assert.equal((await profile(req(customerToken), ctx(nadia))).status, 403);
+    assert.equal(
+      (
+        await note(
+          req(customerToken, { note: "forged", founder: true }),
+          ctx(nadia),
+        )
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await note(
+          req(founderToken, { note: "Arrange follow-up next week" }),
+          ctx(nadia),
+        )
+      ).status,
+      200,
+    );
+    assert.equal((await source(req(founderToken), ctx(report.id))).status, 403);
+    assert.equal(
+      (
+        await inspect(
+          req(founderToken, { reason: "Review client enquiry" }),
+          ctx(report.review),
+        )
+      ).status,
+      403,
+    );
+    await query(
+      "UPDATE director.reports SET quality_consent=true WHERE id=$1",
+      [report.id],
+    );
+    assert.equal((await source(req(founderToken), ctx(report.id))).status, 403);
+    const inspected = await inspect(
+      req(founderToken, { reason: "Review client enquiry" }),
+      ctx(report.review),
+    );
+    assert.equal(inspected.status, 200);
+    assert.equal((await inspected.json()).pages, null);
+    assert.equal(
+      (await consent(req(founderToken, { allow: true }), ctx(report.review)))
+        .status,
+      403,
+    );
+    assert.equal(
+      (await consent(req(customerToken, { allow: true }), ctx(report.review)))
+        .status,
+      200,
+    );
+    assert.equal(
+      (await source(req(customerToken), ctx(report.id))).status,
+      403,
+    );
+    assert.deepEqual(
+      Buffer.from(
+        await (await source(req(founderToken), ctx(report.id))).arrayBuffer(),
+      ),
+      bytes,
+    );
+    assert.equal(
+      (await consent(req(customerToken, { allow: false }), ctx(report.review)))
+        .status,
+      200,
+    );
+    assert.equal((await source(req(founderToken), ctx(report.id))).status, 403);
+    assert.equal(
+      (
+        await query(
+          "SELECT id FROM director.audit WHERE action='inspect-source'",
+        )
+      ).length,
+      1,
+    );
+    const feedback = await inbox(
+      new Request(base + "/api/admin/feedback?id=" + fid, {
+        headers: req(founderToken).headers,
+      }),
+    );
+    assert.equal(feedback.status, 200);
+    assert.equal((await feedback.json()).items[0].id, fid);
+    const owner = await identity(req(customerToken));
+    const review = await createReview(
+      owner,
+      bytes,
+      "Original fixture.pdf",
+      true,
+      false,
+      null,
+      true,
+    );
+    const started = await startFramework(
+      { ...owner, founder: true },
+      review.id,
+      "claims",
+    );
+    const [v] = await query(
+      "SELECT origin,initiated_by FROM director.reviews WHERE id=$1",
+      [started.id],
+    );
+    assert.equal(v.origin, "customer");
+    assert.equal(v.initiated_by, nadia);
+    const founderIdentity = await identity(req(founderToken));
+    await query(
+      "INSERT INTO director.review_grants(review_id,owner_id) VALUES($1,$2)",
+      [review.id, founder],
+    );
+    const byFounder = await startFramework(
+      founderIdentity,
+      review.id,
+      "excellence",
+    );
+    const [cross] = await query(
+      "SELECT v.origin,v.initiated_by,r.owner_id FROM director.reviews v JOIN director.reports r ON r.id=v.report_id WHERE v.id=$1",
+      [byFounder.id],
+    );
+    assert.deepEqual(cross, {
+      origin: "founder",
+      initiated_by: founder,
+      owner_id: nadia,
+    });
+    if (process.env.RUN_FOUNDER_BROWSER === "1")
+      await t.test("Founder desktop and mobile workflows", async () => {
+        const server = spawn(
+          process.execPath,
+          [
+            "node_modules/next/dist/bin/next",
+            "start",
+            "-p",
+            "3197",
+            "-H",
+            "127.0.0.1",
+          ],
+          { env: process.env, stdio: "ignore" },
+        );
+        let browser;
+        try {
+          for (let i = 0; i < 90; i++) {
+            if (
+              await fetch(base + "/founder", { redirect: "manual" })
+                .then((r) => r.status === 307)
+                .catch(() => false)
+            )
+              break;
+            await delay(300);
+          }
+          browser = await chromium.launch({
+            executablePath: process.env.CHROMIUM_PATH || undefined,
+            args: ["--no-sandbox"],
+          });
+          await mkdir("test-results/founder-directory", { recursive: true });
+          for (const width of [1440, 390]) {
+            const context = await browser.newContext({
+              viewport: { width, height: 900 },
+            });
+            await context.addCookies([
+              {
+                name: "mid_saved",
+                value: founderToken,
+                url: base,
+                httpOnly: true,
+              },
+            ]);
+            const page = await context.newPage();
+            const errors: string[] = [];
+            page.on("pageerror", (e) => errors.push(e.message));
+            for (const [path, label, ready] of [
+              ["/founder", "overview", "What needs your attention?"],
+              ["/founder/people", "directory", "110 matching accounts"],
+              ["/founder/people/" + nadia, "profile", "Relationship history"],
+            ]) {
+              await page.goto(base + path);
+              await page.getByText(ready, { exact: false }).first().waitFor();
+              if (label === "profile")
+                await page.locator(".crm-report summary").first().click();
+              assert.equal(
+                await page.evaluate(
+                  () => document.documentElement.scrollWidth > innerWidth,
+                ),
+                false,
+                label,
+              );
+              await page.screenshot({
+                path:
+                  "test-results/founder-directory/" +
+                  label +
+                  "-" +
+                  width +
+                  ".png",
+                fullPage: true,
+              });
+            }
+            await page.goto(base + "/admin?feedback=" + fid);
+            await page
+              .getByText("I need help with the rating", { exact: true })
+              .last()
+              .waitFor();
+            assert.deepEqual(errors, []);
+            await context.close();
+          }
+        } finally {
+          await browser?.close();
+          server.kill();
+          await new Promise((resolve) => server.once("exit", resolve));
+        }
+      });
+    const resolved = await editFeedback(
+      req(founderToken, {
+        id: fid,
+        revision: 0,
+        status: "resolved",
+        priority: "normal",
+        decision: "Reviewed",
+        draft: "",
+        action: "save",
+      }),
+    );
+    assert.equal(resolved.status, 200);
+    assert.equal(Number((await founderOverview()).metrics.feedback_count), 0);
+  },
+);
