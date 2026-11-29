@@ -80,6 +80,6 @@ export const metricIds = Object.keys(definitions) as Metric[];
 export type Measurements = Record<Metric, number>;
 export function measurementLabel(value: number | undefined) {
   return value === undefined
-    ? "Awaiting verification"
+    ? "Not yet measured"
     : value.toLocaleString("en-GB");
 }

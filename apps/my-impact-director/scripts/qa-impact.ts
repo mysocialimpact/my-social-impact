@@ -84,6 +84,44 @@ try {
       ),
       "public overflow " + width,
     );
+    assert.deepEqual(
+      await page
+        .locator(".impact-public > section")
+        .evaluateAll((nodes) => nodes.map((node) => node.id)),
+      [
+        "audiences",
+        "partnerships",
+        "purpose",
+        "benchmarking",
+        "follow-up",
+        "evidence",
+      ],
+    );
+    assert.equal(
+      await page
+        .getByRole("link", { name: "Review your report. Help us learn." })
+        .getAttribute("href"),
+      "/review",
+    );
+    const tile = await page
+      .locator(".goal-art img")
+      .evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        const canvas = document.createElement("canvas"),
+          ctx = canvas.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        const rect = img.getBoundingClientRect();
+        return {
+          native: [img.naturalWidth, img.naturalHeight],
+          square: rect.width === rect.height,
+          navy: Array.from(ctx.getImageData(2, 2, 1, 1).data),
+        };
+      });
+    assert.deepEqual(tile, {
+      native: [1500, 1500],
+      square: true,
+      navy: [25, 72, 106, 255],
+    });
     values.push(await page.locator(".impact-value").allTextContents());
     await page.screenshot({ path: root + "/public-" + width + ".png" });
     await page.locator("#evidence").scrollIntoViewIfNeeded();
