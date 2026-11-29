@@ -1,8 +1,8 @@
 import type { Identity } from "./auth";
-import type { PoolClient } from "@neondatabase/serverless";
+import type { PoolClient } from "./db";
 import { randomUUID } from "node:crypto";
 import { query, transaction } from "./db";
-import { FOUNDER_OWNER, founderProof } from "./founder-policy";
+import { FOUNDER_OWNER, founderProof, classifyAccount } from "./founder-policy";
 import { AppError } from "./security";
 
 /** Only call with server-verified ownership, never a submitted profile field. */
@@ -50,12 +50,21 @@ export async function resolveVerifiedAccount(
       existing?.id ||
       provenOwner ||
       "account_" + randomUUID();
+  const classification =
+    id === FOUNDER_OWNER
+      ? "founder"
+      : process.env.DIRECTOR_TEST_ACTIVITY === "true" ||
+          classifyAccount({ id, email }).classification === "test"
+        ? "test"
+        : "customer";
   await c.query(
-    `INSERT INTO director.users(id,email,name,email_verified_at,canonical_owner_id,account_class,last_auth_method,last_sign_in_at)
-    VALUES($1,$2,$3,now(),$1,$4,$5,now()) ON CONFLICT(id) DO UPDATE SET
+    `INSERT INTO director.users(id,email,name,email_verified_at,canonical_owner_id,account_class,last_auth_method,last_sign_in_at,classification_reason)
+    VALUES($1,$2,$3,now(),$1,$4,$5,now(),'Verified registration') ON CONFLICT(id) DO UPDATE SET
+    account_class=CASE WHEN users.account_class='unclassified' AND users.classification_reason='Password registration awaiting verification' AND lower(users.email)=$2 THEN excluded.account_class ELSE users.account_class END,
+    classification_reason=CASE WHEN users.account_class='unclassified' AND users.classification_reason='Password registration awaiting verification' AND lower(users.email)=$2 THEN excluded.classification_reason ELSE users.classification_reason END,
     last_seen=now(),retired_at=NULL,last_auth_method=$5,email_verified_at=CASE WHEN lower(director.users.email)=lower($2) THEN COALESCE(director.users.email_verified_at,now()) ELSE director.users.email_verified_at END,
     name=CASE WHEN director.users.name='' THEN $3 ELSE director.users.name END`,
-    [id, email, name, id === FOUNDER_OWNER ? "founder" : "customer", method],
+    [id, email, name, classification, method],
   );
   await c.query(
     "INSERT INTO director.verified_addresses(email,owner_id) VALUES($1,$2) ON CONFLICT(email) DO UPDATE SET owner_id=$2",

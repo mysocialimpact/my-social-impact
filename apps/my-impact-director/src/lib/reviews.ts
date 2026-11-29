@@ -1,3 +1,4 @@
+import { activityOrigin } from "./founder-scopes";
 import { REPORT_VERSION } from "./report-methodology";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -62,6 +63,7 @@ export async function createReview(
       });
     return previous;
   }
+  const origin = await activityOrigin(user);
   return transaction(async (c) => {
     await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
       user.id,
@@ -106,7 +108,7 @@ export async function createReview(
     const {
       rows: [report],
     } = await c.query(
-      `INSERT INTO director.reports(owner_id,title,source_url,sha256,file_bytes,consent_version,quality_consent,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,now()+make_interval(days=>$8)) ON CONFLICT(owner_id,sha256) DO UPDATE SET title=reports.title RETURNING id`,
+      `INSERT INTO director.reports(owner_id,title,source_url,sha256,file_bytes,consent_version,quality_consent,expires_at,initiated_by,origin) VALUES($1,$2,$3,$4,$5,$6,$7,now()+make_interval(days=>$8),$1,$9) ON CONFLICT(owner_id,sha256) DO UPDATE SET title=reports.title RETURNING id`,
       [
         user.id,
         title.slice(0, 200),
@@ -116,13 +118,14 @@ export async function createReview(
         separate ? "privacy-3.0" : "privacy-2.0",
         qualityConsent,
         user.anonymous ? 7 : 180,
+        origin,
       ],
     );
     const {
       rows: [review],
     } = await c.query(
-      `INSERT INTO director.reviews(report_id,version,framework,stage,status) SELECT $1,$2,$3,CASE WHEN $3='document' AND understanding_ready THEN 4 ELSE 0 END,CASE WHEN $3='document' AND understanding_ready THEN 'complete' ELSE 'queued' END FROM director.reports WHERE id=$1 ON CONFLICT(report_id,version) DO UPDATE SET version=reviews.version RETURNING id,(xmax=0) AS created`,
-      [report.id, version, separate ? "document" : null],
+      `INSERT INTO director.reviews(report_id,version,framework,initiated_by,origin,stage,status) SELECT $1,$2,$3,$4,$5,CASE WHEN $3='document' AND understanding_ready THEN 4 ELSE 0 END,CASE WHEN $3='document' AND understanding_ready THEN 'complete' ELSE 'queued' END FROM director.reports WHERE id=$1 ON CONFLICT(report_id,version) DO UPDATE SET version=reviews.version RETURNING id,(xmax=0) AS created`,
+      [report.id, version, separate ? "document" : null, user.id, origin],
     );
     if (review.created)
       await c.query(
@@ -235,12 +238,14 @@ export async function startFramework(
       [reportId, JSON.stringify(parent.context), JSON.stringify(parent.claims)],
     );
   const [review] = await query<{ id: string; created: boolean }>(
-    `INSERT INTO director.reviews(report_id,version,framework,stage) VALUES($1,$2,$3,$4) ON CONFLICT(report_id,version) DO UPDATE SET version=reviews.version RETURNING id,(xmax=0) AS created`,
+    `INSERT INTO director.reviews(report_id,version,framework,stage,initiated_by,origin) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(report_id,version) DO UPDATE SET version=reviews.version RETURNING id,(xmax=0) AS created`,
     [
       reportId,
       (framework === "report" ? REPORT_VERSION : VERSION) + "-" + framework,
       framework,
       framework === "report" ? 16 : framework === "claims" ? 4 : 9,
+      user.id,
+      await activityOrigin(user),
     ],
   );
   if (user.emailVerified && user.email) {

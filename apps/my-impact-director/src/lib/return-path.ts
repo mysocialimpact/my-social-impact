@@ -13,6 +13,7 @@ export function safeReturnPath(value?: string, fallback = "/reviews") {
       url.pathname === "/account" ||
       url.pathname === "/account/security" ||
       url.pathname === "/founder" ||
+      /^\/founder\/people(?:\/[a-zA-Z0-9_-]+)?$/.test(url.pathname) ||
       url.pathname === "/admin" ||
       url.pathname === "/review" ||
       url.pathname === "/")

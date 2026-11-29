@@ -4,14 +4,18 @@ import { useEffect, useState } from "react";
 import { useSession, api } from "./session";
 import { AdminContributions } from "./admin-contributions";
 import { frameworkNames } from "@/lib/rubric";
+import { scopeLabels, type Scope } from "@/lib/founder-filters";
 type Row = Record<string, string | number | boolean | null>;
 type Overview = {
   metrics: Row;
+  feedback: Row[];
+  attention: Row[];
   frameworks: Row[];
   funnel: { count: number; rate: number | null; dropoff: number | null }[];
 };
 type Costs = {
   summary: Row[];
+  attribution: Row[];
   daily: Row[];
   frameworks: Row[];
   documents: Row;
@@ -55,6 +59,7 @@ const framework = (v: unknown) =>
     : String(v || "Legacy assessment"));
 export function FounderDashboard() {
   const { user, loading, error: sessionError } = useSession(),
+    [scope, setScope] = useState<Scope>("customer"),
     [section, setSection] = useState<Section>("overview"),
     [data, setData] = useState<Overview | Costs | Row[] | null>(null),
     [q, setQ] = useState(""),
@@ -72,6 +77,7 @@ export function FounderDashboard() {
     setError("");
     const params = new URLSearchParams({
       section,
+      scope: section === "overview" ? scope : "all",
       q: search,
       days: String(days),
       status,
@@ -88,7 +94,17 @@ export function FounderDashboard() {
     return () => {
       active = false;
     };
-  }, [user?.founder, section, search, days, status, page, owner, refresh]);
+  }, [
+    user?.founder,
+    section,
+    search,
+    days,
+    status,
+    page,
+    owner,
+    refresh,
+    scope,
+  ]);
   function chooseSection(key: Section) {
     if (key === section) return;
     setSection(key);
@@ -136,7 +152,9 @@ export function FounderDashboard() {
           <h1>
             The whole <em>picture.</em>
           </h1>
-          <p>People. Progress. Possibilities.</p>
+          <Link className="button primary" href="/founder/people">
+            People &amp; Clients →
+          </Link>
         </div>
         <p>
           Private to your verified Founder account.
@@ -200,6 +218,24 @@ export function FounderDashboard() {
             </button>
           </div>
         </div>
+        {section === "overview" && (
+          <div className="crm-scopes" aria-label="Activity scope">
+            {Object.entries(scopeLabels).map(([key, label]) => (
+              <button
+                key={key}
+                aria-pressed={scope === key}
+                onClick={() => {
+                  if (key !== scope) {
+                    setData(null);
+                    setScope(key as Scope);
+                  }
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {owner && (
           <p className="alert">
             Showing the selected account’s records.{" "}
@@ -257,13 +293,13 @@ export function FounderDashboard() {
         {section === "overview" &&
           data &&
           !Array.isArray(data) &&
-          "metrics" in data && <OverviewPanel data={data} />}
+          "metrics" in data && <OverviewPanel data={data} scope={scope} />}
         {section === "accounts" && data && (
           <>
             <p className="fine-print">
-              Known test accounts are archived separately. Ambiguous accounts
-              are preserved pending review. An email is shown as verified only
-              after ownership is confirmed.
+              All classifications are included. Open People &amp; Clients to
+              filter by account and engagement. An email is shown as verified
+              only after ownership is confirmed.
             </p>
             <Table
               columns={[
@@ -279,7 +315,13 @@ export function FounderDashboard() {
               {rows.map((r) => (
                 <tr key={String(r.id)}>
                   <td>
-                    <strong>{String(r.name || "Name not supplied")}</strong>
+                    <Link
+                      href={
+                        "/founder/people/" + encodeURIComponent(String(r.id))
+                      }
+                    >
+                      {String(r.name || "Name not supplied")}
+                    </Link>
                     <br />
                     {String(r.email)}
                     <br />
@@ -386,7 +428,7 @@ export function FounderDashboard() {
                     <strong>{String(r.action).replaceAll("-", " ")}</strong>
                     <p>
                       {String(r.detail)} ·{" "}
-                      {String(r.email || "Temporary visitor")}
+                      {String(r.email || "Actor not established")}
                     </p>
                   </div>
                 </li>
@@ -567,28 +609,46 @@ function Empty() {
     </p>
   );
 }
-function OverviewPanel({ data }: { data: Overview }) {
+function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
   const m = data.metrics;
+  const feedbackTask = data.feedback.find(
+    (r) =>
+      scope === "all" ||
+      r.class === scope ||
+      (scope === "uncertain" &&
+        ["unclassified", "test"].includes(String(r.class))),
+  );
   return (
     <>
+      <p className="crm-context">
+        {scopeLabels[scope]} · All time unless labelled
+      </p>
       <div className="founder-metrics">
         {[
-          ["Registered accounts", m.accounts],
+          [
+            scope === "customer"
+              ? "External customer accounts"
+              : "Registered accounts",
+            m.accounts,
+          ],
           ["New today", m.today],
           ["New this week", m.week],
-          ["New this month", m.month],
           ["Active in 30 days", m.active],
           ["Reports uploaded", m.uploads],
-          ["Assessments started", m.started],
           ["Assessments complete", m.completed],
-          ["Assessments failed", m.failed],
           ["Service enquiries", m.enquiries],
-          ["Marked converted", m.conversions],
-          ["Live payments", m.payments],
+          ["Paying accounts", m.paying_people],
+          [
+            "Revenue after refunds",
+            gbp(Number(m.gross_pence) - Number(m.refunded_pence)),
+          ],
+          ["Feedback needing attention", m.feedback_count],
         ].map(([label, value]) => (
           <div key={String(label)}>
             <span>{String(label)}</span>
-            <strong>{count(value)}</strong>
+            <strong>
+              {label === "Revenue after refunds" ? String(value) : count(value)}
+            </strong>
           </div>
         ))}
       </div>
@@ -608,24 +668,89 @@ function OverviewPanel({ data }: { data: Overview }) {
           </strong>
         </div>
         <div>
-          <span>Recorded AI costs · includes tests</span>
+          <span>AI cost estimate · all activity</span>
           <strong>{usd(m.ai_cost_usd)}</strong>
         </div>
       </div>
       <p className="fine-print">
-        Accounts and report totals exclude classified tests and retired
-        workspaces; linked identities count once. Active means a signed-in
-        account seen within 30 days. Payment figures include only confirmed live
-        contributions, including later refunds. They are not service invoices,
-        profit or bank payouts.
+        Linked sign-ins count once. Report and assessment totals follow their
+        recorded initiator. Historical uploads without actor evidence appear
+        under Tests &amp; Unclassified. Active covers the last 30 days. Payment
+        figures include only confirmed live contributions, including later
+        refunds. They are not service invoices, profit or bank payouts.
       </p>
+      <div className="crm-panels">
+        <section className="founder-panel">
+          <h3>Feedback needing attention</h3>
+          <p>{count(m.inbox_count)} outstanding across all activity</p>
+          {data.feedback.map((r) => (
+            <Link
+              className="crm-task"
+              key={String(r.id)}
+              href={"/admin?feedback=" + r.id + "#feedback-learning"}
+            >
+              <strong>
+                {String(r.rating ? r.rating + " / 5" : "Feedback")} ·{" "}
+                {String(r.page)}
+              </strong>
+              <span>
+                {String(r.comment || r.theme || "Rating only").slice(0, 150)}
+              </span>
+              <small>
+                {[
+                  r.class,
+                  r.priority,
+                  r.framework,
+                  r.reply_consent ? "Personal reply requested" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}{" "}
+                →
+              </small>
+            </Link>
+          ))}
+          <Link href="/admin#feedback-learning">
+            Open full feedback inbox →
+          </Link>
+        </section>
+        <section className="founder-panel">
+          <h3>What needs your attention?</h3>
+          <p>Last 30 days · {scopeLabels[scope]}</p>
+          {feedbackTask && (
+            <Link
+              className="crm-task"
+              href={"/admin?feedback=" + feedbackTask.id + "#feedback-learning"}
+            >
+              Review outstanding feedback →
+            </Link>
+          )}
+          {data.attention.map((r, i) => (
+            <Link
+              className="crm-task"
+              key={i}
+              href={
+                "/founder/people/" +
+                encodeURIComponent(String(r.person)) +
+                "#" +
+                r.anchor
+              }
+            >
+              <strong>{String(r.label)} →</strong>
+              <small>{date(r.created_at)}</small>
+            </Link>
+          ))}
+          {!data.attention.length && !feedbackTask && (
+            <p>No recent follow-up items in this scope.</p>
+          )}
+        </section>
+      </div>
       <section className="founder-panel">
         <p className="eyebrow">The journey</p>
         <h3>From first visit to next step.</h3>
         <p>
-          <strong>{count(m.visitor_sessions)}</strong> recorded browser
-          sessions. Sessions are not unique people and include historic test
-          visits.
+          <strong>{count(m.visitor_sessions)}</strong> recorded browser sessions
+          across all activity. Sessions are not unique people and include
+          historic test visits.
         </p>
         <div className="founder-funnel">
           {data.funnel.map((r, i) => (
@@ -666,7 +791,12 @@ function OverviewPanel({ data }: { data: Overview }) {
         </p>
       </section>
       <section className="founder-panel">
-        <h3>Three perspectives. Real progress.</h3>
+        <h3>Assessment activity</h3>
+        <p>
+          {count(m.started)} started · {count(m.failed)} failed ·{" "}
+          {count(m.conversions)} enquiries marked converted · {count(m.month)}{" "}
+          accounts registered this month
+        </p>
         <Table columns={["Assessment", "Completed", "Preparing", "Failed"]}>
           {data.frameworks.map((r) => (
             <tr key={String(r.framework)}>
@@ -694,6 +824,14 @@ function CostsPanel({ data }: { data: Costs }) {
         identified below. No gateway fallback. Shared document preparation is
         counted once, separately from each framework.
       </p>
+      <Table columns={["Activity origin", "Estimated AI cost"]}>
+        {data.attribution.map((r) => (
+          <tr key={String(r.class)}>
+            <td>{String(r.class)}</td>
+            <td>{usd(r.cost_usd)}</td>
+          </tr>
+        ))}
+      </Table>
       <Table
         columns={[
           "Model",

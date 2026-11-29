@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readScope } from "@/lib/founder-filters";
 import { founder } from "@/lib/auth";
 import { query, transaction } from "@/lib/db";
 import { failure, sameOrigin, readJson } from "@/lib/security";
@@ -22,11 +23,22 @@ export async function GET(req: Request) {
       days = [0, 7, 30, 90].includes(Number(p.get("days")))
         ? Number(p.get("days"))
         : 30,
-      page = Math.max(1, Math.min(1000, Number(p.get("page")) || 1));
+      page = z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(1000000)
+        .parse(p.get("page") || 1);
     let data: unknown;
     switch (section) {
       case "accounts":
-        data = await founderAccounts(q, page);
+        data = await founderAccounts(
+          q,
+          page,
+          readScope(p.get("scope") || "all"),
+          p.get("filter") || "",
+          p.get("sort") || "",
+        );
         break;
       case "activity":
         data = await founderActivity(q, days);
@@ -41,7 +53,7 @@ export async function GET(req: Request) {
         data = await founderCosts(days);
         break;
       default:
-        data = await founderOverview();
+        data = await founderOverview(readScope(p.get("scope")));
     }
     return Response.json(
       { data },

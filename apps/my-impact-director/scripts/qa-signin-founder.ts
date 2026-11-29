@@ -98,7 +98,7 @@ try {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(base + "/founder", { waitUntil: "domcontentloaded" });
     await page
-      .getByText("Registered accounts", { exact: true })
+      .getByText("External customer accounts", { exact: true })
       .waitFor({ timeout: 30000 });
     for (const name of [
       "Overview",
@@ -159,7 +159,7 @@ try {
     .getByText("This dashboard is restricted to the Founder account.")
     .waitFor();
   assert.equal(
-    await page.getByText("Registered accounts", { exact: true }).count(),
+    await page.getByText("External customer accounts", { exact: true }).count(),
     0,
   );
   await context.close();

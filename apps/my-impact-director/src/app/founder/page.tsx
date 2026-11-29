@@ -1,8 +1,10 @@
+import { requireFounderPage } from "@/lib/founder-page";
 import { FounderDashboard } from "@/components/founder-dashboard";
 export const metadata = {
   title: "Founder Dashboard — My Impact Director",
   robots: { index: false, follow: false },
 };
-export default function Page() {
+export default async function Page() {
+  await requireFounderPage("/founder");
   return <FounderDashboard />;
 }

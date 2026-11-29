@@ -261,7 +261,7 @@ test(
       assert.equal(mergedFounder.id, FOUNDER_OWNER);
       assert.equal(mergedFounder.founder, true);
       assert.equal((await identity(req(signed))).id, FOUNDER_OWNER);
-      const overview = await founderOverview();
+      const overview = await founderOverview("founder");
       assert.ok(Number(overview.metrics.accounts) >= 1);
       assert.equal(overview.funnel[0].rate, null);
       for (const data of [
