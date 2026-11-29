@@ -1,0 +1,234 @@
+.report-lib {
+  max-width: 94rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 4rem);
+  color: #0b152a;
+}
+.lib-head,
+.lib-paging,
+.lib-source,
+.lib-head > div:last-child,
+.lib-filters {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.lib-head {
+  justify-content: space-between;
+  border-bottom: 3px solid;
+  padding-bottom: 1.5rem;
+  margin-bottom: 2rem;
+}
+.lib-head h1 {
+  font-size: clamp(3rem, 6vw, 6rem);
+  letter-spacing: -0.065em;
+  line-height: 1;
+  margin: 0;
+}
+.lib-head h1 span {
+  color: #fa5420;
+}
+.lib-head p,
+.lib-cover > p:first-child {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.lib-list,
+.lib-detail {
+  min-width: 0;
+}
+.lib-list > label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.45rem;
+}
+.lib-list > input {
+  width: 100%;
+  border: 1px solid #858998;
+  padding: 0.85rem;
+  font: inherit;
+  background: white;
+}
+.lib-filters {
+  gap: 0.4rem;
+  margin: 1rem 0;
+}
+.report-lib button {
+  cursor: pointer;
+  font: inherit;
+}
+.lib-filters button,
+.lib-source button,
+.lib-paging button,
+.lib-reader button {
+  background: white;
+  border: 1px solid #a6a9ae;
+  padding: 0.45rem 0.8rem;
+}
+.lib-filters button[aria-pressed="true"] {
+  background: #10192d;
+  color: white;
+  border-color: #10192d;
+}
+.lib-caption,
+.lib-title small,
+.lib-indicators small {
+  color: #50596a;
+}
+.lib-caption {
+  font-size: 0.875rem;
+}
+.lib-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.85rem 0.65rem;
+  background: white;
+  border: 0;
+  border-top: 1px solid #c6c8cd;
+  color: inherit;
+}
+.lib-row:hover,
+.lib-row[aria-expanded="true"] {
+  background: #f6f3ec;
+}
+.lib-title,
+.lib-indicators > span {
+  display: grid;
+  gap: 0.22rem;
+}
+.lib-title strong {
+  font-size: 1.14rem;
+  line-height: 1.25;
+}
+.lib-title small,
+.lib-indicators small {
+  font-size: 0.85rem;
+}
+.lib-title,
+.lib-cover h2 {
+  overflow-wrap: anywhere;
+}
+.lib-indicators {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.lib-score {
+  font-size: 0.93rem;
+  border-left: 3px solid #c2c5cb;
+  padding-left: 0.5rem;
+}
+.lib-paging {
+  justify-content: space-between;
+  margin: 1rem 0;
+}
+.lib-layout {
+  display: grid;
+  gap: 2rem;
+}
+.has-selection .lib-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+.has-selection .lib-row {
+  grid-template-columns: 1fr;
+}
+.lib-detail {
+  border-left: 1px solid #c4c6ce;
+  padding-left: 1.5rem;
+}
+.lib-detail article {
+  border-top: 1px solid #aeb2b9;
+  padding: 1rem 0;
+}
+.lib-detail article h3 {
+  margin: 0 0 0.65rem;
+  font-size: 1.25rem;
+}
+.lib-detail article > a,
+.lib-detail article > button {
+  margin-left: 0.75rem;
+}
+.lib-detail article small {
+  display: block;
+}
+.lib-detail summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+.lib-cover {
+  background: #10192d;
+  color: white;
+  padding: 1.5rem;
+  border-top: 4px solid #fc541e;
+}
+.lib-cover h2 {
+  font-size: clamp(1.65rem, 3vw, 3rem);
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+.lib-cover p {
+  margin: 0.5rem 0;
+}
+.lib-back {
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  padding: 0 0 1rem;
+}
+.lib-source {
+  margin: 0.85rem 0;
+}
+.lib-canvas {
+  width: 100%;
+  overflow: auto;
+}
+.lib-canvas canvas {
+  display: block;
+  height: auto;
+  max-width: none;
+}
+.lib-reader {
+  background: #f3f3f0;
+  padding: 0.55rem;
+}
+.report-lib button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (max-width: 800px) {
+  .has-selection .lib-layout {
+    grid-template-columns: 1fr;
+  }
+  .has-selection .lib-list {
+    display: none;
+  }
+  .lib-detail {
+    padding: 0;
+    border: 0;
+  }
+  .lib-row {
+    grid-template-columns: 1fr;
+  }
+  .lib-head {
+    align-items: start;
+  }
+  .has-selection .lib-head {
+    display: none;
+  }
+  .lib-indicators {
+    gap: 0.25rem;
+  }
+  .lib-row {
+    padding: 1rem 0;
+  }
+  .lib-paging {
+    gap: 0.35rem;
+  }
+}
