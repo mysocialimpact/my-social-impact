@@ -1,4 +1,5 @@
 "use client";
+import { AssessmentCheckout } from "./assessment-checkout";
 import { PageHero } from "./page-hero";
 import Link from "next/link";
 import { ReviewExperience, type ExperienceReview } from "./review-experience";
@@ -44,9 +45,11 @@ const phases = [
 export function ReviewView({
   id,
   sourcePage,
+  checkout,
 }: {
   id: string;
   sourcePage?: number;
+  checkout?: { live: boolean; selling: boolean };
 }) {
   const setReportAction = useReportAction();
   const { user, loading, error: sessionError } = useSession(),
@@ -116,10 +119,19 @@ export function ReviewView({
   if (!review) return <p role="status">Loading your review…</p>;
   if (review.framework && sourcePage === undefined)
     return (
-      <ReviewExperience
-        key={review.id}
-        review={review as unknown as ExperienceReview}
-      />
+      <>
+        <ReviewExperience
+          key={review.id}
+          review={review as unknown as ExperienceReview}
+        />
+        {checkout &&
+          user.emailVerified &&
+          !user.anonymous &&
+          review.status === "complete" &&
+          review.framework !== "document" && (
+            <AssessmentCheckout key={id + user.id} review={id} {...checkout} />
+          )}
+      </>
     );
   async function remove() {
     if (!window.confirm("Delete this report and its assessments permanently?"))

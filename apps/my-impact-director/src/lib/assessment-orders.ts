@@ -8,6 +8,7 @@ import {
   assessmentEntitlement,
   assessmentQuote,
   eligibleAssessmentPayments,
+  assessmentTierNames,
   assessmentTiers,
   type AssessmentTier,
   type SettledAssessmentPayment,
@@ -45,6 +46,8 @@ export const assessmentOrderInput = z
 type OrderInput = z.infer<typeof assessmentOrderInput>;
 
 type OrderScope = {
+  livemode: boolean;
+  stripe_account: string;
   owner_id: string | null;
   report_id: string;
   framework: Framework;
@@ -54,12 +57,11 @@ export type AssessmentOrder = OrderScope &
     id: string;
     review_id: string;
     state: "creating" | "open" | "expired" | "paid";
-    stripe_account: string;
     msi_attribution: boolean;
     stripe_session_id: string | null;
     stripe_intent_id: string | null;
-    stripe_price_id: string;
-    stripe_product_id: string;
+    stripe_price_id: string | null;
+    stripe_product_id: string | null;
     promo_code: string | null;
     stripe_promo_id: string | null;
     expires_at: Date;
@@ -100,9 +102,9 @@ export async function settledAssessmentPayments(
   >(
     `SELECT tier, paid_pence, refunded_pence, blocked_pence, discount_pence, dispute_status
     FROM director.assessment_orders
-    WHERE owner_id=$1 AND report_id=$2 AND framework=$3 AND state='paid'
+    WHERE owner_id=$1 AND report_id=$2 AND framework=$3 AND stripe_account=$4 AND livemode=$5 AND state='paid'
     ORDER BY paid_at, id`,
-    scopeParameters(scope),
+    [...scopeParameters(scope), scope.stripe_account, scope.livemode],
   );
   return rows;
 }
@@ -111,6 +113,7 @@ async function purchaseScope(
   client: PoolClient,
   user: Identity,
   review: string,
+  config: AssessmentStripeConfig,
 ) {
   if (user.anonymous || !user.emailVerified)
     throw new AppError(
@@ -124,16 +127,16 @@ async function purchaseScope(
       FROM director.reviews v JOIN director.reports r ON r.id=v.report_id
       WHERE v.id=$1 AND v.framework IN ('claims','excellence','report')
       AND v.status='complete' AND jsonb_typeof(v.result->'scores'->v.framework)='object'
-      AND r.expires_at>now()
+      AND r.expires_at>now() AND (NOT $4::boolean OR EXISTS (SELECT 1 FROM jsonb_array_elements(r.pages) page WHERE page->>'readable'='true' AND length(trim(page->>'text'))>=12))
       AND (r.owner_id=ANY($3::text[]) OR EXISTS (
         SELECT 1 FROM director.review_grants g JOIN director.reviews gv ON gv.id=g.review_id
         WHERE gv.report_id=r.id AND g.owner_id=ANY($3::text[])
       ))`,
-    [review, user.id, user.accessIds || [user.id]],
+    [review, user.id, user.accessIds || [user.id], config.live],
   );
   if (!scope)
     throw new AppError(404, "Open a completed assessment from My Reports.");
-  return scope;
+  return { ...scope, stripe_account: config.account, livemode: config.live };
 }
 
 async function availablePromotion(
@@ -169,16 +172,16 @@ async function availablePromotion(
 async function pendingOrder(client: PoolClient, scope: OrderScope) {
   await client.query(
     `UPDATE director.assessment_orders SET state='expired', updated_at=now()
-     WHERE owner_id=$1 AND report_id=$2 AND framework=$3
+     WHERE owner_id=$1 AND report_id=$2 AND framework=$3 AND stripe_account=$4 AND livemode=$5
        AND state='creating' AND stripe_session_id IS NULL AND expires_at<=now()`,
-    scopeParameters(scope),
+    [...scopeParameters(scope), scope.stripe_account, scope.livemode],
   );
   const {
     rows: [pending],
   } = await client.query<AssessmentOrder>(
     `SELECT * FROM director.assessment_orders
-     WHERE owner_id=$1 AND report_id=$2 AND framework=$3 AND state IN ('creating','open')`,
-    scopeParameters(scope),
+     WHERE owner_id=$1 AND report_id=$2 AND framework=$3 AND stripe_account=$4 AND livemode=$5 AND state IN ('creating','open')`,
+    [...scopeParameters(scope), scope.stripe_account, scope.livemode],
   );
   return pending;
 }
@@ -253,9 +256,11 @@ async function newQuote(
 }
 
 export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
-  requireAssessmentStripe();
+  const config = requireAssessmentStripe();
   return transaction(async (client) => {
-    const scope = await purchaseScope(client, user, input.review);
+    if (config.live && input.tier === "human")
+      throw new AppError(409, "Human Intelligence booking is coming soon.");
+    const scope = await purchaseScope(client, user, input.review, config);
     if (user.founder) return { internal: true as const, tier: input.tier };
     await lockAssessmentScope(client, scope);
     const pending = await pendingOrder(client, scope);
@@ -276,7 +281,9 @@ export async function openAssessmentOrder(
   const config = requireAssessmentStripe();
   await verifyAssessmentMerchant(config);
   const order = await transaction(async (client) => {
-    const scope = await purchaseScope(client, user, input.review);
+    if (config.live && input.tier === "human")
+      throw new AppError(409, "Human Intelligence booking is coming soon.");
+    const scope = await purchaseScope(client, user, input.review, config);
     if (user.founder) return null;
     await lockAssessmentScope(client, scope);
     const pending = await pendingOrder(client, scope);
@@ -299,10 +306,13 @@ export async function openAssessmentOrder(
         409,
         "Your price has changed. Refresh the calculation before continuing.",
       );
-    const price = await assessmentStripePrice(config, input.tier);
-    const stripePromo = promo
-      ? await verifiedStripePromotion(config, promo, price.product)
-      : null;
+    const price = config.live
+      ? null
+      : await assessmentStripePrice(config, input.tier);
+    const stripePromo =
+      promo && price
+        ? await verifiedStripePromotion(config, promo, price.product)
+        : null;
     const now = Math.floor(Date.now() / 1000);
     const expiresAt = Math.min(
       now + 3600,
@@ -319,16 +329,16 @@ export async function openAssessmentOrder(
     } = await client.query<AssessmentOrder>(
       `INSERT INTO director.assessment_orders
         (owner_id, report_id, framework, review_id, tier, stripe_account, stripe_price_id, stripe_product_id,
-         list_pence, promo_code, stripe_promo_id, discount_pence, credit_pence, amount_pence, expires_at, msi_attribution)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_timestamp($15),true)
+         list_pence, promo_code, stripe_promo_id, discount_pence, credit_pence, amount_pence, expires_at, msi_attribution, livemode)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_timestamp($15),true,$16)
       RETURNING *`,
       [
         ...scopeParameters(scope),
         scope.review_id,
         input.tier,
         config.account,
-        price.id,
-        price.product,
+        price?.id ?? null,
+        price?.product ?? null,
         quote.list,
         promo?.code ?? null,
         stripePromo?.id ?? null,
@@ -336,6 +346,7 @@ export async function openAssessmentOrder(
         quote.credit,
         quote.due,
         expiresAt,
+        config.live,
       ],
     );
     return reserved;
@@ -383,7 +394,7 @@ async function stripeCheckoutForOrder(
     ui_mode: "embedded",
     redirect_on_completion: "never",
     "adaptive_pricing[enabled]": "false",
-    "payment_method_types[0]": "card",
+    ...(config.live ? {} : { "payment_method_types[0]": "card" }),
     "line_items[0][quantity]": "1",
     expires_at: String(Math.floor(order.expires_at.getTime() / 1000)),
     client_reference_id: order.id,
@@ -398,14 +409,26 @@ async function stripeCheckoutForOrder(
       tier: order.tier,
       framework: order.framework,
     });
-  if (order.credit_pence > 0) {
+  if (config.live) {
+    params.set("line_items[0][price_data][currency]", "gbp");
+    params.set(
+      "line_items[0][price_data][unit_amount]",
+      String(order.amount_pence),
+    );
+    params.set(
+      "line_items[0][price_data][product_data][name]",
+      "MSI · My Impact Director · " + assessmentTierNames[order.tier],
+    );
+  } else if (order.credit_pence > 0 && order.stripe_product_id) {
     params.set("line_items[0][price_data][currency]", "gbp");
     params.set(
       "line_items[0][price_data][unit_amount]",
       String(order.list_pence - order.credit_pence),
     );
     params.set("line_items[0][price_data][product]", order.stripe_product_id);
-  } else params.set("line_items[0][price]", order.stripe_price_id);
+  } else if (order.stripe_price_id)
+    params.set("line_items[0][price]", order.stripe_price_id);
+  else throw new AppError(409, "Missing assessment price.");
   if (order.stripe_promo_id)
     params.set("discounts[0][promotion_code]", order.stripe_promo_id);
   const session = await assessmentStripe<AssessmentStripeSession>(
@@ -446,7 +469,7 @@ function checkoutResponse(
         ? session.client_secret
         : null,
     publishableKey: config.publishableKey,
-    sandbox: true as const,
+    sandbox: !config.live,
   };
 }
 
@@ -455,9 +478,11 @@ function validateSession(
   session: AssessmentStripeSession,
 ) {
   if (
-    !/^cs_test_[A-Za-z0-9]+$/.test(session.id) ||
+    !(
+      order.livemode ? /^cs_live_[A-Za-z0-9]+$/ : /^cs_test_[A-Za-z0-9]+$/
+    ).test(session.id) ||
     (order.stripe_session_id && order.stripe_session_id !== session.id) ||
-    session.livemode !== false ||
+    session.livemode !== order.livemode ||
     session.currency !== "gbp" ||
     session.mode !== "payment" ||
     session.amount_total !== order.amount_pence ||
@@ -473,9 +498,9 @@ function validateSession(
 }
 
 export function assessmentLevel(user: Identity, reviewId: string) {
-  requireAssessmentStripe();
+  const config = requireAssessmentStripe(true);
   return transaction(async (client) => {
-    const scope = await purchaseScope(client, user, reviewId);
+    const scope = await purchaseScope(client, user, reviewId, config);
     if (user.founder) return "internal";
     await lockAssessmentScope(client, scope);
     return assessmentEntitlement(
@@ -485,10 +510,10 @@ export function assessmentLevel(user: Identity, reviewId: string) {
 }
 
 export async function assessmentOrderStatus(user: Identity, id: string) {
-  const config = requireAssessmentStripe();
+  const config = requireAssessmentStripe(true);
   const [order] = await query<AssessmentOrder>(
-    "SELECT * FROM director.assessment_orders WHERE id=$1 AND owner_id=$2 AND stripe_account=$3",
-    [id, user.id, config.account],
+    "SELECT * FROM director.assessment_orders WHERE id=$1 AND owner_id=$2 AND stripe_account=$3 AND livemode=$4",
+    [id, user.id, config.account, config.live],
   );
   if (!order) throw new AppError(404, "This assessment order is unavailable.");
   // Stripe may confirm an unpaid session has expired. Only a verified webhook
@@ -533,7 +558,10 @@ export async function settleAssessmentEvent(
   config: AssessmentStripeConfig,
   event: AssessmentStripeEvent,
 ) {
-  if (event.livemode || (event.account && event.account !== config.account)) {
+  if (
+    event.livemode !== config.live ||
+    (event.account && event.account !== config.account)
+  ) {
     throw new AppError(400, "Unexpected payment environment.");
   }
   const object = event.data.object;
@@ -544,6 +572,7 @@ export async function settleAssessmentEvent(
       "checkout.session.completed",
       "checkout.session.expired",
       "checkout.session.async_payment_succeeded",
+      "checkout.session.async_payment_failed",
     ].includes(event.type)
   ) {
     const metadata = object.metadata as Record<string, unknown> | undefined;
@@ -560,8 +589,8 @@ export async function settleAssessmentEvent(
     )
       return;
     const [existing] = await query<{ id: string }>(
-      "SELECT id FROM director.assessment_orders WHERE stripe_intent_id=$1 AND stripe_account=$2",
-      [object.payment_intent, config.account],
+      "SELECT id FROM director.assessment_orders WHERE stripe_intent_id=$1 AND stripe_account=$2 AND livemode=$3",
+      [object.payment_intent, config.account, config.live],
     );
     orderId = existing?.id;
     if (!orderId) {
@@ -579,8 +608,8 @@ export async function settleAssessmentEvent(
     const {
       rows: [initial],
     } = await client.query<AssessmentOrder>(
-      "SELECT * FROM director.assessment_orders WHERE id=$1 AND stripe_account=$2",
-      [parsed.data, config.account],
+      "SELECT * FROM director.assessment_orders WHERE id=$1 AND stripe_account=$2 AND livemode=$3",
+      [parsed.data, config.account, config.live],
     );
     if (!initial)
       throw new AppError(409, "The assessment order could not be found.");
@@ -604,7 +633,14 @@ export async function settleAssessmentEvent(
       throw new AppError(503, "The checkout is still being recorded.");
     const session = await readAssessmentSession(config, reference);
     validateSession(order, session);
-    if (session.status === "expired") {
+    if (
+      session.status === "expired" ||
+      (event.type === "checkout.session.async_payment_failed" &&
+        session.status === "complete" &&
+        session.payment_status === "unpaid" &&
+        typeof session.payment_intent === "object" &&
+        session.payment_intent?.status === "requires_payment_method")
+    ) {
       await client.query(
         "UPDATE director.assessment_orders SET state='expired', stripe_session_id=$2, updated_at=now() WHERE id=$1 AND state IN ('open','creating')",
         [order.id, session.id],
@@ -666,6 +702,13 @@ export async function settleAssessmentEvent(
         fee,
       ],
     );
+    if (order.tier !== "human" && order.owner_id) {
+      await client.query(
+        `INSERT INTO director.paid_assessments(order_id,review_id)
+         SELECT $1,id FROM director.reviews WHERE id=$2 ON CONFLICT DO NOTHING`,
+        [order.id, order.review_id],
+      );
+    }
     if (order.tier === "human" && order.owner_id) {
       await client.query(
         `INSERT INTO director.assessment_project_credits(human_order_id, owner_id, report_id, framework, starts_at, ends_at)

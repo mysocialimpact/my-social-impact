@@ -5,13 +5,20 @@ import {
   manageAssessmentCommerce,
 } from "@/lib/assessment-commerce-admin";
 import { requireAssessmentStripe } from "@/lib/assessment-stripe";
-import { failure, rateLimit, readJson, sameOrigin } from "@/lib/security";
+import {
+  AppError,
+  failure,
+  rateLimit,
+  readJson,
+  sameOrigin,
+} from "@/lib/security";
 
 const headers = { "cache-control": "no-store" };
 
 export async function GET(req: Request) {
   try {
-    requireAssessmentStripe();
+    if (requireAssessmentStripe().live)
+      throw new AppError(404, "Sandbox tools are unavailable.");
     await founder(req);
     return Response.json(await assessmentCommerceOverview(), { headers });
   } catch (e) {
@@ -21,7 +28,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    requireAssessmentStripe();
+    if (requireAssessmentStripe().live)
+      throw new AppError(404, "Sandbox tools are unavailable.");
     sameOrigin(req);
     const user = await founder(req);
     await rateLimit("assessment-commerce-admin:" + user.id, 30, 900);

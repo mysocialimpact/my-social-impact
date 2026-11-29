@@ -56,9 +56,13 @@ CREATE TABLE IF NOT EXISTS director.assessment_orders (
  CHECK (state <> 'paid' OR stripe_intent_id IS NOT NULL)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS assessment_orders_one_checkout
- ON director.assessment_orders(owner_id, report_id, framework)
- WHERE state IN ('creating','open');
+DO $$ BEGIN
+ IF to_regclass('director.assessment_orders_open_by_merchant') IS NULL THEN
+  CREATE UNIQUE INDEX IF NOT EXISTS assessment_orders_one_checkout
+   ON director.assessment_orders(owner_id, report_id, framework)
+   WHERE state IN ('creating','open');
+ END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS assessment_orders_scope
  ON director.assessment_orders(owner_id, report_id, framework, paid_at);
 CREATE INDEX IF NOT EXISTS assessment_orders_promotion

@@ -6,7 +6,7 @@ export default function Reviews() {
   return (
     <>
       <SavedReviews />
-      {assessmentStripeConfig() && <AssessmentProjectCredits />}
+      {assessmentStripeConfig()?.live === false && <AssessmentProjectCredits />}
     </>
   );
 }

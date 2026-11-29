@@ -7,7 +7,8 @@ import {
   assessmentTiers,
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
-import { api, useSession } from "./session";
+import type { PurchasedReport } from "@/lib/paid-assessments";
+import { api } from "./session";
 
 type Quote = {
   tier: AssessmentTier;
@@ -45,7 +46,7 @@ function EmbeddedAssessmentCheckout({
   onComplete: () => void;
 }) {
   const mount = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState("Opening Stripe Sandbox…");
+  const [status, setStatus] = useState("Opening secure checkout…");
   useEffect(() => {
     if (!session.clientSecret) return;
     let active = true;
@@ -86,14 +87,51 @@ function EmbeddedAssessmentCheckout({
   );
 }
 
-export function AssessmentCheckoutSandbox({ review }: { review: string }) {
-  const { user } = useSession();
-  return user?.emailVerified && !user.anonymous ? (
-    <AssessmentCheckout key={user.id} review={review} />
-  ) : null;
-}
-
-function AssessmentCheckout({ review }: { review: string }) {
+export function AssessmentCheckout({
+  review,
+  live,
+  selling,
+}: {
+  review: string;
+  live: boolean;
+  selling: boolean;
+}) {
+  const [reports, setReports] = useState<PurchasedReport[]>([]);
+  const [refresh, setRefresh] = useState(0);
+  const [level, setLevel] = useState("");
+  const [readError, setReadError] = useState("");
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function load() {
+      try {
+        const data = await post("/status", { review });
+        if (!active) return;
+        setReports(data.reports);
+        setLevel(data.level);
+        setReadError("");
+        if (data.level === "advanced") setTier("ultimate");
+        if (
+          data.reports.some(
+            (report: PurchasedReport) => report.status === "preparing",
+          )
+        )
+          timer = setTimeout(load, 15000);
+      } catch (e) {
+        if (active)
+          setReadError(
+            e instanceof Error
+              ? e.message
+              : "Could not load your paid reports.",
+          );
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [review, refresh]);
   const [tier, setTier] = useState<AssessmentTier>("advanced");
   const [promotion, setPromotion] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -112,7 +150,8 @@ function AssessmentCheckout({ review }: { review: string }) {
         const data = await post("/status", { id: orderId });
         if (!active) return;
         if (data.state === "paid") {
-          setNotice("Stripe confirmed your Sandbox payment.");
+          setNotice("Stripe confirmed your payment.");
+          setRefresh((n) => n + 1);
           setSession(null);
           setQuote(null);
           setOrderId("");
@@ -199,14 +238,65 @@ function AssessmentCheckout({ review }: { review: string }) {
   }
 
   return (
-    <section className="section" aria-labelledby="assessment-sandbox-title">
-      <h2 id="assessment-sandbox-title">
-        Assessment checkout · Stripe Sandbox
-      </h2>
-      <p>
-        For testing. Use Stripe test cards only. Payments here do not start an
-        assessment or book a meeting.
-      </p>
+    <section className="section" aria-labelledby="assessment-checkout-title">
+      <h2 id="assessment-checkout-title">Advanced and Ultimate AI reports</h2>
+      {live ? (
+        <p>
+          One payment for this report and framework. Payments go to The Ideas
+          Shed Limited for MSI.
+        </p>
+      ) : (
+        <p>Stripe Sandbox. Use a test card.</p>
+      )}
+      {reports.map((report) => (
+        <article key={report.tier}>
+          <h3>{assessmentTierNames[report.tier]}</h3>
+          {report.result ? (
+            <>
+              <p>{report.result.summary}</p>
+              {report.result.sections.map((section) => (
+                <section key={section.principle}>
+                  <h4>{section.principle}</h4>
+                  <p>{section.finding}</p>
+                  <p>{section.uncertainty}</p>
+                  <p>
+                    <strong>Recommended change</strong> {section.action}
+                  </p>
+                  <details>
+                    <summary>Source evidence</summary>
+                    {section.evidence.map((e) => (
+                      <blockquote key={e.page + e.quote}>
+                        {e.quote}{" "}
+                        <a href={`/reviews/${review}/source?page=${e.page}`}>
+                          Page {e.page}
+                        </a>
+                      </blockquote>
+                    ))}
+                  </details>
+                </section>
+              ))}
+            </>
+          ) : report.status === "needs_help" ? (
+            <p>
+              Your payment is saved.{" "}
+              <a href="/feedback">
+                Contact us about completing your assessment.
+              </a>
+            </p>
+          ) : (
+            <p role="status">
+              Preparing your assessment. You can return to this report in My
+              Reports.
+            </p>
+          )}
+        </article>
+      ))}
+      {readError && (
+        <p role="alert">
+          {readError}{" "}
+          <button onClick={() => setRefresh((n) => n + 1)}>Try again</button>
+        </p>
+      )}
       <div role="status">{notice}</div>
       {error && <p role="alert">{error}</p>}
       {session ? (
@@ -223,7 +313,9 @@ function AssessmentCheckout({ review }: { review: string }) {
             Close payment form
           </button>
         </>
-      ) : (
+      ) : selling &&
+        level &&
+        (!live || (level !== "ultimate" && level !== "human")) ? (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -239,11 +331,18 @@ function AssessmentCheckout({ review }: { review: string }) {
                 setQuote(null);
               }}
             >
-              {assessmentTiers.map((choice) => (
-                <option value={choice} key={choice}>
-                  {assessmentTierNames[choice]}
-                </option>
-              ))}
+              {assessmentTiers
+                .filter(
+                  (choice) =>
+                    !live ||
+                    (choice !== "human" &&
+                      !(choice === "advanced" && level === "advanced")),
+                )
+                .map((choice) => (
+                  <option value={choice} key={choice}>
+                    {assessmentTierNames[choice]}
+                  </option>
+                ))}
             </select>
           </label>
           {tier === "human" && (
@@ -263,7 +362,7 @@ function AssessmentCheckout({ review }: { review: string }) {
             {busy ? "Checking price…" : "Calculate my price"}
           </button>
         </form>
-      )}
+      ) : null}
       {quote && (
         <div className="notice">
           <h3>{assessmentTierNames[quote.tier]}</h3>
@@ -292,7 +391,7 @@ function AssessmentCheckout({ review }: { review: string }) {
             >
               {busy
                 ? "Opening checkout…"
-                : `Review the ${money(quote.due)} test payment`}
+                : `Review the ${money(quote.due)} ${live ? "payment" : "test payment"}`}
             </button>
           )}
         </div>

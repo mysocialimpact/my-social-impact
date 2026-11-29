@@ -1,3 +1,4 @@
+import { purchasedReports } from "@/lib/paid-assessments";
 import { z } from "zod";
 import { identity } from "@/lib/auth";
 import {
@@ -16,7 +17,7 @@ import {
 
 export async function POST(req: Request) {
   try {
-    requireAssessmentStripe();
+    const config = requireAssessmentStripe(true);
     sameOrigin(req);
     const user = await identity(req);
     if (!user.emailVerified || user.anonymous)
@@ -32,8 +33,11 @@ export async function POST(req: Request) {
     const data = id
       ? await assessmentOrderStatus(user, id)
       : review
-        ? { level: await assessmentLevel(user, review) }
-        : { credits: await customerProjectCredits(user) };
+        ? {
+            level: await assessmentLevel(user, review),
+            reports: await purchasedReports(user, review, config),
+          }
+        : { credits: config.live ? [] : await customerProjectCredits(user) };
     return Response.json(data, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     return failure(e);

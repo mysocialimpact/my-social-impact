@@ -1,3 +1,4 @@
+import { assessmentStripeConfig } from "@/lib/assessment-stripe";
 import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function PricingPage() {
+  const live = assessmentStripeConfig()?.live === true;
   const founding = assessmentQuote("human", 0, foundingOffer.discountPence);
   const upgradeExamples = [
     {
@@ -75,8 +77,8 @@ export default function PricingPage() {
       >
         <h2>AI Intelligence</h2>
         <p>
-          Compare the depth of review. A more detailed assessment can raise or
-          lower your score.
+          Choose the depth of analysis for one framework. Paid assessments
+          examine the evidence behind your findings and recommend changes.
         </p>
         <div className="ai-comparison">
           {aiOffers.map((t, i) => (
@@ -91,6 +93,8 @@ export default function PricingPage() {
               <p>{t.detail}</p>
               {i === 0 ? (
                 <Link href="/review">Try your first free review →</Link>
+              ) : live ? (
+                <Link href="/reviews">Upgrade a completed report →</Link>
               ) : (
                 <span className="availability">Coming soon</span>
               )}

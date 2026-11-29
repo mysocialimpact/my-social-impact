@@ -23,13 +23,13 @@ const creditProjection = `
              SELECT max(o.list_pence - o.discount_pence)
              FROM director.assessment_orders o
              WHERE o.owner_id=c.owner_id AND o.report_id=c.report_id AND o.framework=c.framework
-               AND o.tier='human' AND o.state='paid' AND o.paid_pence>o.refunded_pence
+               AND o.tier='human' AND o.state='paid' AND NOT o.livemode AND o.paid_pence>o.refunded_pence
                AND o.blocked_pence=0
                AND o.list_pence-o.discount_pence <= (
                  SELECT sum(p.paid_pence-p.refunded_pence-p.blocked_pence)
                  FROM director.assessment_orders p
                  WHERE p.owner_id=c.owner_id AND p.report_id=c.report_id AND p.framework=c.framework
-                   AND p.state='paid'
+                   AND p.state='paid' AND NOT p.livemode
                )
            ),0)::int AS qualifying
     FROM director.assessment_project_credits c
@@ -62,8 +62,8 @@ export async function assessmentCommerceOverview() {
       COALESCE(sum(paid_pence),0)::int AS gross, COALESCE(sum(refunded_pence),0)::int AS refunded,
       COALESCE(sum(blocked_pence),0)::int AS disputed, COALESCE(sum(stripe_fee_pence),0)::int AS stripe_fees,
       count(*) FILTER(WHERE state='paid' AND stripe_fee_pence IS NULL)::int AS unknown_fees
-      FROM director.assessment_orders GROUP BY tier ORDER BY tier`),
-    query(`SELECT p.*, count(o.id) FILTER (WHERE o.state='paid')::int AS redeemed,
+      FROM director.assessment_orders WHERE NOT livemode GROUP BY tier ORDER BY tier`),
+    query(`SELECT p.*, count(o.id) FILTER (WHERE o.state='paid' AND NOT o.livemode)::int AS redeemed,
       count(o.id) FILTER (WHERE o.state='open' OR (o.state='creating' AND o.expires_at>now()))::int AS reserved
       FROM director.assessment_promotions p
       LEFT JOIN director.assessment_orders o ON o.promo_code=p.code
@@ -193,7 +193,11 @@ export async function manageAssessmentCommerce(
     );
     if (!scope?.owner_id)
       throw new AppError(404, "This project credit is unavailable.");
-    await lockAssessmentScope(client, scope);
+    await lockAssessmentScope(client, {
+      ...scope,
+      livemode: false,
+      stripe_account: requireAssessmentStripe().account,
+    });
     const {
       rows: [credit],
     } = await client.query<{

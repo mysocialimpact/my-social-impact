@@ -15,7 +15,7 @@ export default async function AdminPage({
     <>
       <PageIntro label="Founder control centre" title="The useful overview." />
       <section className="section founder-workspace">
-        <Admin assessmentSandbox={!!assessmentStripeConfig()} feedback={p.feedback} review={p.review} />
+        <Admin assessmentSandbox={assessmentStripeConfig()?.live === false} feedback={p.feedback} review={p.review} />
       </section>
     </>
   );

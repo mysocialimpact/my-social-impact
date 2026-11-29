@@ -197,7 +197,8 @@ export default async function Profile({
                 id={"payment-" + c.id}
               >
                 <strong>
-                  {crmMoney(c.amount_pence)} · {String(c.status)}
+                  {String(c.source)} · {crmMoney(c.amount_pence)} ·{" "}
+                  {String(c.status)}
                 </strong>
                 <small>
                   {c.livemode ? "Live" : "Test"} ·{" "}

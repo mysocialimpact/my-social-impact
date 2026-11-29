@@ -15,7 +15,7 @@ export function IntelligenceOffers() {
     >
       <h2 id="intelligence-title">Take your review further.</h2>
       <p>
-        Everyday AI is free. Upcoming options include {aiOffers[1].name} (
+        Everyday AI is free. Review options include {aiOffers[1].name} (
         {aiOffers[1].price}) for a closer look at the evidence,{" "}
         {aiOffers[2].name} ({aiOffers[2].price}) for our most thorough analysis,
         or {assessmentTierNames.human} ({money(assessmentPrices.human)}) to work

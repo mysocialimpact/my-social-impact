@@ -14,6 +14,10 @@
     {
       "path": "/api/impact/refresh",
       "schedule": "15 0 * * *"
+    },
+    {
+      "path": "/api/assessment-checkout/worker",
+      "schedule": "* * * * *"
     }
   ]
 }

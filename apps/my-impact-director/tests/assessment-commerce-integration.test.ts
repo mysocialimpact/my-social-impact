@@ -2,6 +2,12 @@ import { createHmac, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PDFDocument } from "pdf-lib";
+import {
+  purchasedReports,
+  processPaidAssessment,
+} from "../src/lib/paid-assessments";
+import { requireAssessmentStripe } from "../src/lib/assessment-stripe";
+import { criteria } from "../src/lib/rubric";
 import { createReview } from "../src/lib/reviews";
 import { database, query } from "../src/lib/db";
 import type { Identity } from "../src/lib/auth";
@@ -64,6 +70,8 @@ test(
     const tag = "assessment-qa-" + randomUUID();
     const env = {
       REVIEWS_ENABLED: "true",
+      OPENAI_API_KEY: "synthetic-contract-only",
+      CRON_SECRET: "synthetic-contract-only",
       VERCEL_ENV: "preview",
       VERCEL_TARGET_ENV: "preview",
       ASSESSMENT_CHECKOUT_SANDBOX: "true",
@@ -88,14 +96,45 @@ test(
       ["promo_last", { code: "QALAST", max: 1 }],
     ]);
     let stripeCreates = 0;
+    let live = false;
+    const models: string[] = [];
     const originalFetch = globalThis.fetch;
 
     globalThis.fetch = async (input, options) => {
       const endpoint = new URL(String(input));
+      if (endpoint.origin === "https://api.openai.com") {
+        const { model } = JSON.parse(String(options?.body));
+        models.push(model);
+        const result = {
+          summary:
+            "This is a synthetic evidence-grounded report for the test fixture.",
+          sections: [
+            ...new Set(criteria("claims").map((c) => c.principle)),
+          ].map((principle) => ({
+            principle,
+            finding:
+              "The supplied report records a specific observation about its programme.",
+            uncertainty: "Independent corroboration is unavailable.",
+            action: "Record corroborating evidence in the next report.",
+            sourceIds: ["P1.1"],
+          })),
+        };
+        return Response.json({
+          id: "synthetic",
+          model,
+          choices: [
+            {
+              finish_reason: "stop",
+              message: { content: JSON.stringify(result) },
+            },
+          ],
+          usage: { prompt_tokens: 10, completion_tokens: 10 },
+        });
+      }
       assert.equal(endpoint.origin, "https://api.stripe.com");
       assert.equal(
         new Headers(options?.headers).get("authorization"),
-        "Bearer " + env.ASSESSMENT_STRIPE_SECRET_KEY,
+        "Bearer " + process.env.ASSESSMENT_STRIPE_SECRET_KEY,
       );
       const path = endpoint.pathname.replace("/v1/", "");
       if (path === "account")
@@ -150,7 +189,7 @@ test(
         creating.add(key);
         await new Promise((resolve) => setTimeout(resolve, 80));
         creating.delete(key);
-        const id = "cs_test_" + ++stripeCreates;
+        const id = (live ? "cs_live_" : "cs_test_") + ++stripeCreates;
         const params = options?.body as URLSearchParams;
         const amount =
           Number(params.get("line_items[0][price_data][unit_amount]")) ||
@@ -168,10 +207,12 @@ test(
           business_line: "MSI",
           product: "my-impact-director",
           income_stream: "report_sale",
-          assessment_tier: (params.get("line_items[0][price]") ||
-            params.get("line_items[0][price_data][product]"))!
-            .split("_")
-            .at(-1),
+          assessment_tier: live
+            ? params.get("metadata[assessment_tier]")
+            : (params.get("line_items[0][price]") ||
+                params.get("line_items[0][price_data][product]"))!
+                .split("_")
+                .at(-1),
           assessment_order: params.get("client_reference_id"),
           assessment_framework: params.get("metadata[assessment_framework]"),
         })) {
@@ -187,12 +228,14 @@ test(
           /^MSI · My Impact Director · (Advanced AI|Ultimate AI|Human Intelligence)$/,
         );
         assert.equal(params.get("adaptive_pricing[enabled]"), "false");
+        assert.equal(params.get("ui_mode"), "embedded");
+        assert.equal(params.get("redirect_on_completion"), "never");
         const session = {
           id,
           metadata,
           client_secret: id + "_secret_fixture",
           currency: "gbp",
-          livemode: false,
+          livemode: live,
           mode: "payment",
           status: "open",
           payment_status: "unpaid",
@@ -262,7 +305,7 @@ test(
       const body = JSON.stringify({
         id: eventId,
         type,
-        livemode: false,
+        livemode: live,
         data: { object },
       });
       const seconds = Math.floor(Date.now() / 1000);
@@ -713,6 +756,93 @@ test(
       );
       assert.equal(seeded?.max_redemptions, 20);
       assert.equal(seeded?.active, false);
+      // Run production-mode branches against local transports only. A test
+      // purchase in the same scope must never pay for a live entitlement.
+      live = true;
+      Object.assign(process.env, {
+        VERCEL_ENV: "production",
+        VERCEL_TARGET_ENV: "production",
+        ASSESSMENT_CHECKOUT_SANDBOX: "false",
+        ASSESSMENT_STRIPE_SECRET_KEY: "rk_live_contract_only",
+        ASSESSMENT_STRIPE_PUBLISHABLE_KEY: "pk_live_contract_only",
+      });
+      const config = requireAssessmentStripe();
+      const sampleText =
+        "The programme recorded attendance at all twelve workshops.";
+      await query("UPDATE director.reports SET pages=$2 WHERE id=$1", [
+        fixture.report,
+        JSON.stringify([
+          { page: 1, readable: true, extraction: "text", text: sampleText },
+        ]),
+      ]);
+      assert.equal(
+        await assessmentLevel(fixture.user, fixture.review),
+        "everyday",
+      );
+      await assert.rejects(
+        quoteAssessmentOrder(fixture.user, {
+          review: fixture.review,
+          tier: "human",
+        }),
+        { status: 409 },
+      );
+      for (const [tier, due] of [
+        ["advanced", 1900],
+        ["ultimate", 1000],
+      ] as const) {
+        const order = await openAssessmentOrder(fixture.user, {
+          review: fixture.review,
+          tier,
+          due,
+        });
+        const intent = await capture(order);
+        assert.equal(intent.amount_received, due);
+        const [before] = await purchasedReports(
+          fixture.user,
+          fixture.review,
+          config,
+        );
+        assert.equal(before.status, "preparing");
+        assert.deepEqual(
+          (
+            await Promise.all([
+              processPaidAssessment(),
+              processPaidAssessment(),
+            ])
+          ).sort(),
+          [false, true],
+        );
+        const [ready] = await purchasedReports(
+          fixture.user,
+          fixture.review,
+          config,
+        );
+        assert.equal(ready.status, "ready");
+        assert.equal(ready.tier, tier);
+        assert.equal(ready.result?.sections[0].evidence[0].quote, sampleText);
+        assert.deepEqual(
+          await purchasedReports(candidates[0].user, fixture.review, config),
+          [],
+        );
+        if (tier === "ultimate") {
+          intent.latest_charge.amount_refunded = due;
+          assert.equal(
+            (
+              await signedEvent("charge.refunded", {
+                payment_intent: intent.id,
+              })
+            ).status,
+            200,
+          );
+          assert.deepEqual(
+            (await purchasedReports(fixture.user, fixture.review, config)).map(
+              (r) => r.tier,
+            ),
+            ["advanced"],
+          );
+        }
+      }
+      assert.deepEqual(models, ["gpt-6.1-sol", "gpt-6-astra"]);
     } finally {
       globalThis.fetch = originalFetch;
       await query(

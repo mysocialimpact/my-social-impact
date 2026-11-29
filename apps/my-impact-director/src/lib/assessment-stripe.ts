@@ -3,19 +3,35 @@ import { assessmentPrices, type AssessmentTier } from "./assessment-pricing";
 import { AppError } from "./security";
 
 export type AssessmentStripeConfig = {
+  live: boolean;
   account: string;
   secret: string;
   publishableKey: string;
   webhookSecret: string;
 };
 
-// The paid assessment runner and the appointment workflow are separate
-// releases. This checkout can only use Stripe Sandbox credentials.
-export function assessmentStripeConfig(): AssessmentStripeConfig | null {
+export function assessmentStripeConfig(
+  acceptExisting = false,
+): AssessmentStripeConfig | null {
+  const live = process.env.VERCEL_ENV === "production";
   if (
-    process.env.VERCEL_ENV === "production" ||
-    process.env.VERCEL_TARGET_ENV === "production" ||
-    process.env.ASSESSMENT_CHECKOUT_SANDBOX !== "true"
+    process.env.VERCEL_TARGET_ENV &&
+    (process.env.VERCEL_TARGET_ENV === "production") !== live
+  )
+    return null;
+  if (
+    live
+      ? process.env.ASSESSMENT_CHECKOUT_SANDBOX === "true"
+      : process.env.ASSESSMENT_CHECKOUT_SANDBOX !== "true"
+  )
+    return null;
+  if (
+    live &&
+    !acceptExisting &&
+    (process.env.ASSESSMENT_CHECKOUT_ENABLED === "false" ||
+      process.env.REVIEWS_ENABLED !== "true" ||
+      !process.env.OPENAI_API_KEY ||
+      !process.env.CRON_SECRET)
   )
     return null;
   const {
@@ -25,17 +41,17 @@ export function assessmentStripeConfig(): AssessmentStripeConfig | null {
     ASSESSMENT_STRIPE_ACCOUNT: account = "",
   } = process.env;
   if (
-    !/^(?:sk|rkcs)_test_/.test(secret) ||
-    !publishableKey.startsWith("pk_test_") ||
+    !(live ? /^(?:sk|rk)_live_/ : /^(?:sk|rk|rkcs)_test_/).test(secret) ||
+    !publishableKey.startsWith(live ? "pk_live_" : "pk_test_") ||
     !webhookSecret.startsWith("whsec_") ||
     !/^acct_[a-zA-Z0-9]+$/.test(account)
   )
     return null;
-  return { account, secret, publishableKey, webhookSecret };
+  return { live, account, secret, publishableKey, webhookSecret };
 }
 
-export function requireAssessmentStripe() {
-  const config = assessmentStripeConfig();
+export function requireAssessmentStripe(acceptExisting = false) {
+  const config = assessmentStripeConfig(acceptExisting);
   if (!config)
     throw new AppError(503, "Paid assessment checkout is coming soon.");
   return config;
@@ -215,8 +231,12 @@ export function readAssessmentSession(
   config: AssessmentStripeConfig,
   id: string,
 ) {
-  if (!/^cs_test_[A-Za-z0-9]+$/.test(id)) {
-    throw new AppError(409, "Invalid Stripe Sandbox session.");
+  if (
+    !(config.live ? /^cs_live_[A-Za-z0-9]+$/ : /^cs_test_[A-Za-z0-9]+$/).test(
+      id,
+    )
+  ) {
+    throw new AppError(409, "Invalid Stripe checkout session.");
   }
   return assessmentStripe<AssessmentStripeSession>(
     config,

@@ -75,7 +75,7 @@ test("refunds and disputes reduce entitlements and qualifying project balances w
   assert.equal(assessmentEntitlement(payments), "everyday");
 });
 
-test("assessment checkout requires explicit Sandbox configuration and can never accept production or live Stripe credentials", (t) => {
+test("sandbox checkout rejects production deployments and live credentials", (t) => {
   const settings = {
     ASSESSMENT_CHECKOUT_SANDBOX: "true",
     ASSESSMENT_STRIPE_ACCOUNT: "acct_assessmentfixture",
@@ -117,6 +117,7 @@ test("only a matching anonymous Stripe Sandbox can proceed without live charge c
   const account = "acct_assessmentfixture";
   const config = {
     account,
+    live: false,
     secret: "rkcs_test_fixture",
     publishableKey: "pk_test_fixture",
     webhookSecret: "whsec_fixture",

@@ -87,7 +87,7 @@ export async function createReview(
        FROM director.reports r WHERE r.owner_id=ANY($1::text[]) AND r.expires_at>now()`,
       [user.accessIds || [user.id]],
     );
-    const sandbox = !!assessmentStripeConfig();
+    const sandbox = assessmentStripeConfig()?.live === false;
     if (sandbox && !user.founder) {
       const allowanceOwner = user.emailVerified
         ? user.email.toLowerCase()

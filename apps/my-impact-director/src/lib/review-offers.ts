@@ -34,6 +34,6 @@ export const aiOffers = [
     name: assessmentTierNames.ultimate,
     price: money(assessmentPrices.ultimate),
     detail:
-      "Our most thorough planned AI assessment of one framework. It examines conflicting evidence and explains where the conclusions still leave room for judgement.",
+      "Our most thorough AI assessment of one framework. It examines conflicting evidence and explains where the conclusions still leave room for judgement.",
   },
 ] as const;

@@ -14,7 +14,7 @@ const eventSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const config = requireAssessmentStripe();
+    const config = requireAssessmentStripe(true);
     const reader = req.body?.getReader();
     if (!reader) throw new AppError(400, "Missing event.");
     const chunks: Uint8Array[] = [];
