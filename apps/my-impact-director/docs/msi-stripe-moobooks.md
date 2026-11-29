@@ -6,6 +6,10 @@ Record all income from **MSI** and **The Ideas Shed** in the existing **THE IDEA
 
 Use the underlying order, invoice or booking to identify the business line. For My Impact Director, show **MSI** as the line and **My Impact Director** as the product on receipts, in the income filter and in exports. Display the assessment tier on report sales and identify voluntary support separately. For The Ideas Shed’s own sales, show **The Ideas Shed** as the line. Keep a receipt with ambiguous attribution in the company’s reconciliation queue until its source is confirmed.
 
+## Stripe event destinations
+
+For report fulfilment, configure the company’s live Stripe destination at `https://www.myimpactdirector.com/api/assessment-checkout/webhook`. The bare domain redirects. Subscribe to checkout.session.completed, checkout.session.expired, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, charge.refunded and charge.dispute.* events. Save this destination’s signing secret in the My Impact Director project. MooBooks uses its own destination and signing secret on the same merchant account.
+
 ## Stripe fields supplied by My Impact Director
 
 New checkout reservations put the following fields on both the Checkout Session and its PaymentIntent. The PaymentIntent description starts with “MSI · My Impact Director”.
