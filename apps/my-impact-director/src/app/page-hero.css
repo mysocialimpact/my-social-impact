@@ -138,10 +138,6 @@
 #main .hero-form label {
   display: block;
 }
-#main .dedicated-feedback .listening-inner {
-  display: block;
-  max-width: 44rem;
-}
 
 @media (max-width: 50rem) {
   #main .page-hero {
