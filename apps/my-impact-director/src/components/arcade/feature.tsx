@@ -25,9 +25,12 @@ export function ArcadeFeature() {
             One creative brief. Four independently created AI games. One
             human-directed evolution.
           </p>
+        </div>
+        <Gallery slots={["A"]} featured />
+        <div className={styles.featureTools}>
           {game.instructions && (
-            <div className={styles.fieldGuide}>
-              <h3>How to play {game.title}</h3>
+            <details className={styles.fieldGuide}>
+              <summary>How to play {game.title}</summary>
               <p>{game.instructions.goal}</p>
               <dl>
                 <dt>Start</dt>
@@ -37,11 +40,10 @@ export function ArcadeFeature() {
                 <dt>Touch</dt>
                 <dd>{game.instructions.touch}</dd>
               </dl>
-            </div>
+            </details>
           )}
           <Link href="/games">Explore all five games</Link>
         </div>
-        <Gallery slots={["A"]} featured />
       </div>
     </section>
   );
