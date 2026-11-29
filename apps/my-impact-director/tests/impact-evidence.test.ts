@@ -13,7 +13,7 @@ import {
 import { measurementLabel, metricIds } from "../src/lib/impact-definitions";
 import { FOUNDER_OWNER } from "../src/lib/founder-policy";
 test("a missing measurement and a measured zero remain distinct", () => {
-  assert.equal(measurementLabel(undefined), "Awaiting verification");
+  assert.equal(measurementLabel(undefined), "Not yet measured");
   assert.equal(measurementLabel(0), "0");
 });
 test(

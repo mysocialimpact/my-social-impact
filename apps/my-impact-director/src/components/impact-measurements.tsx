@@ -1,6 +1,5 @@
 import {
   definitions,
-  metricIds,
   measurementLabel,
   type Metric,
 } from "@/lib/impact-definitions";
@@ -58,33 +57,40 @@ export function ImpactMeasurements({ snapshot }: { snapshot?: Snapshot }) {
           "Awaiting the first available verified snapshot."
         )}
       </p>
-      <div className="impact-numbers">{metricIds.slice(0, 3).map(metric)}</div>
+      <div className="impact-numbers impact-headline-values">
+        {(["organisations", "reports", "assessments", "feedback"] as const).map(
+          metric,
+        )}
+      </div>
       <details className="impact-secondary">
-        <summary>Assessment usage by framework</summary>
-        <div className="impact-numbers">
-          {metricIds.slice(3, 6).map(metric)}
-        </div>
+        <summary>Further measures and counting rules</summary>
+        <details className="impact-secondary">
+          <summary>Assessment usage by framework</summary>
+          <div className="impact-numbers">
+            {(["claims", "excellence", "design"] as const).map(metric)}
+          </div>
+        </details>
+        <details className="impact-secondary">
+          <summary>Learning and professional services</summary>
+          <div className="impact-numbers">
+            {(["enquiries", "engagements"] as const).map(metric)}
+          </div>
+        </details>
+        <details className="impact-secondary">
+          <summary>
+            Evidence coverage
+            {snapshot && snapshot.measurements.pending !== undefined
+              ? ` · ${snapshot.measurements.pending} reports awaiting attribution`
+              : ""}
+          </summary>
+          {metric("pending")}
+        </details>
+        <p className="impact-fine">
+          These totals cover verified activity in retained records. Historical
+          activity with uncertain provenance is excluded. A zero means no
+          qualifying record at the time shown.
+        </p>
       </details>
-      <details className="impact-secondary">
-        <summary>Learning and professional services</summary>
-        <div className="impact-numbers">
-          {metricIds.slice(6, 9).map(metric)}
-        </div>
-      </details>
-      <details className="impact-secondary">
-        <summary>
-          Evidence coverage
-          {snapshot && snapshot.measurements.pending !== undefined
-            ? ` · ${snapshot.measurements.pending} reports awaiting attribution`
-            : ""}
-        </summary>
-        {metric("pending")}
-      </details>
-      <p className="impact-fine">
-        These totals cover verified activity in retained records. Historical
-        activity with uncertain provenance is excluded. A zero means no
-        qualifying record at the time shown.
-      </p>
     </div>
   );
 }

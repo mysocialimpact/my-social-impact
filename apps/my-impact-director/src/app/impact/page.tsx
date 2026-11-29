@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import { ImpactMeasurements } from "@/components/impact-measurements";
@@ -26,74 +27,65 @@ export const metadata = {
     images: ["/impact/share.png"],
   },
 };
-const audiences = [
-  "See what the evidence says about the organisations, programmes and investments you support. Use it to ask better questions about your portfolio.",
-  "Show supporters and the people you serve where your work made a difference, and where the evidence is still thin.",
-  "Substantiate social and environmental claims and make your reporting more useful. Our reviews are separate from B Corp certification.",
-  "Understand, demonstrate and improve the change you create through enterprise.",
-  "Bring evidence and accountability to the way you communicate social and environmental impact.",
+const audienceCopy = [
+  "Understand the difference your funding makes.",
+  "Show supporters what changed.",
+  "Substantiate your impact claims.",
+  "Track the change your enterprise creates.",
+  "Evidence your public commitments.",
 ];
-const stages = [
-  ["Access", "Make useful report analysis affordable and widely available."],
-  [
-    "Understanding",
-    "Help organisations recognise strengths, gaps and opportunities.",
-  ],
-  [
-    "Better evidence",
-    "Encourage stronger measurement and more defensible claims.",
-  ],
-  [
-    "Better decisions",
-    "Bring evidence into strategy and day-to-day management.",
-  ],
-  [
-    "Better impact",
-    "Seek better outcomes for people, communities and the environment.",
-  ],
+const excellenceUrl = "https://www.mysocialimpact.org/social-impact-excellence";
+const methods = [
+  {
+    name: "Social Impact Claims Code",
+    logo: "claims-code.png",
+    question: "Can your impact claims be trusted?",
+    copy: "We examine evidence, proportion, transparency, balance and learning.",
+    href: "https://www.mysocialimpact.org/social-impact-claims-code",
+  },
+  {
+    name: "Social Impact Excellence",
+    logo: "excellence.png",
+    question: "What does your report reveal about how you manage impact?",
+    copy: "We look for evidence of purpose, leadership, data, delivery and communications. The assessment is limited to what your report demonstrates.",
+    href: excellenceUrl,
+  },
 ];
-function ReviewLink() {
-  return (
-    <Link className="button primary" href="/review">
-      Review your impact report — free <Arrow />
-    </Link>
-  );
-}
 export default async function ImpactPage() {
   const snapshot = await latestSnapshot().catch(() => undefined);
   return (
     <div className="campaign creative-home impact-public">
       <header
-        className="home-mast"
         id="introduction"
-        data-chapter="Introduction"
+        data-chapter="Our mission"
+        className="home-mast"
       >
         <div className="mast-spread">
           <div className="meet-identity">
-            <p className="chapter-label">MY IMPACT DIRECTOR / OUR IMPACT</p>
+            <p className="chapter-label">My Impact Director / Our mission</p>
             <h1>
-              IF IMPACT
-              <br />
-              MATTERS,
-              <br />
-              <span>PROVE IT.</span>
+              We’re here to make a difference.{" "}
+              <span>Not just measure one.</span>
             </h1>
           </div>
           <div className="meet-proposition">
-            <h2>
-              Make impact as measurable, useful and accountable as financial
-              performance.
-            </h2>
+            <p className="mission-origin">
+              A social enterprise initiative from{" "}
+              <a href="https://www.mysocialimpact.org">My Social Impact</a>.
+            </p>
             <p>
-              We ask organisations to show their evidence. Here’s where we share
-              ours.
+              We believe social impact deserves the same rigour, evidence and
+              attention as financial performance. We’re making it easier for
+              organisations to understand, demonstrate and improve the
+              difference they make.
             </p>
             <a className="impact-jump" href="#evidence">
-              Explore our evidence ↓
+              See our evidence ↓
             </a>
           </div>
         </div>
       </header>
+
       <section
         id="audiences"
         data-chapter="Who we serve"
@@ -101,98 +93,132 @@ export default async function ImpactPage() {
       >
         <div className="campaign-width">
           <p className="impact-kicker">Who we’re here for</p>
+          <h2>
+            Impact reporting is <em>for everyone.</em>
+          </h2>
           <div className="impact-feature">
-            <h2>{sectors[0]}</h2>
-            <p>{audiences[0]}</p>
+            <h3>{sectors[0]}</h3>
+            <p>{audienceCopy[0]}</p>
           </div>
           <div className="impact-audiences">
             {sectors.slice(1).map((s, i) => (
               <article key={s}>
                 <h3>{s}</h3>
-                <p>{audiences[i + 1]}</p>
+                <p>{audienceCopy[i + 1]}</p>
               </article>
             ))}
           </div>
-          <div className="impact-invite">
-            <div>
-              <h3>Your impact report can make a difference.</h3>
+          <Link className="button primary" href="/review">
+            Review your impact report — free <Arrow />
+          </Link>
+        </div>
+      </section>
+
+      <section
+        id="partnerships"
+        data-chapter="SDG 17"
+        className="impact-section impact-paper"
+      >
+        <div className="campaign-width goal-spread">
+          <div className="goal-art">
+            {/* Original English UN web artwork distributed by ITU Project Resilience:
+                github.com/Project-Resilience/platform/blob/7b6ae4393a2ed77109642f4a6c2b257e4a078d09/images/sdgs/E-WEB-Goal-17.png */}
+            <Image
+              src="/impact/E-WEB-Goal-17.png"
+              width={1500}
+              height={1500}
+              unoptimized
+              alt="United Nations Sustainable Development Goal 17 — Partnerships for the Goals"
+            />
+            <a href="https://www.un.org/sustainabledevelopment/globalpartnerships/">
+              Explore UN Goal 17 <Arrow diagonal />
+            </a>
+          </div>
+          <div>
+            <p className="impact-kicker">SDG 17 — Partnerships for the Goals</p>
+            <h2>
+              Better evidence. <em>Stronger partnerships.</em>
+            </h2>
+            <p>
+              We’re exploring how shared evidence can strengthen collaboration
+              and contribute to SDG 17.
+            </p>
+            <div className="goal-invite">
+              <h3>Your impact report can help us make a difference, too.</h3>
               <p>
-                Discover what it demonstrates, where it can improve and how its
-                evidence stands up to scrutiny. You can also choose to
-                contribute anonymised assessment information.
+                Your review is free. Choose whether anonymised insights
+                contribute to cross-sector research.
               </p>
+              <Link className="button primary" href="/review">
+                Review your report. Help us learn. <Arrow />
+              </Link>
             </div>
-            <ReviewLink />
+            <details className="goal-credit">
+              <summary>About the UN artwork</summary>
+              <p>
+                The content of this publication has not been approved by the
+                United Nations and does not reflect the views of the United
+                Nations or its officials or Member States.
+              </p>
+              <a href="https://www.un.org/sustainabledevelopment/news/communications-material/">
+                UN communications materials <Arrow diagonal />
+              </a>
+            </details>
           </div>
         </div>
       </section>
+
       <section
         id="purpose"
-        data-chapter="Our purpose"
-        className="impact-section impact-paper"
-      >
-        <div className="campaign-width">
-          <p className="impact-kicker">Our theory of change</p>
-          <h2>
-            From access to <em>action.</em>
-          </h2>
-          <p className="impact-lead">
-            Impact deserves the same attention as financial performance. Our
-            ambition is to make evidence a part of everyday management, beyond
-            the annual report.
-          </p>
-          <ol className="impact-chain">
-            {stages.map(([name, copy]) => (
-              <li key={name}>
-                <h3>{name}</h3>
-                <p>{copy}</p>
-              </li>
-            ))}
-          </ol>
-          <p>
-            Platform activity tells us who takes the first steps. Better
-            decisions and outcomes need follow-up evidence from organisations.
-            This is the change we hope to see.
-          </p>
-          <a href="https://www.mysocialimpact.org/social-impact-excellence">
-            Explore the Social Impact Excellence management methodology ↗
-          </a>
-        </div>
-      </section>
-      <section
-        id="evidence"
-        data-chapter="Public evidence"
+        data-chapter="Our approach"
         className="impact-section"
       >
         <div className="campaign-width">
-          <p className="impact-kicker">
-            Public evidence / Planned launch · 30 November 2026
-          </p>
+          <p className="impact-kicker">Our approach</p>
           <h2>
-            Our impact. <em>In the open.</em>
+            What does the <em>evidence say?</em>
           </h2>
-          <p className="impact-lead">
-            We’re at the beginning of our own journey. We’ll measure what we do,
-            learn from the evidence and publish meaningful progress as the
-            platform develops.
+          <p>We apply two frameworks developed by My Social Impact.</p>
+          <div className="impact-methods">
+            {methods.map((m, i) => (
+              <article key={m.name}>
+                <div className="method-source">
+                  <Image
+                    src={"/brand/" + m.logo}
+                    width={84}
+                    height={84}
+                    sizes="84px"
+                    loading="eager"
+                    alt=""
+                  />
+                  <a href={m.href}>
+                    {m.name} <Arrow diagonal />
+                  </a>
+                </div>
+                <h3>{m.question}</h3>
+
+                {i === 0 && (
+                  <p className="method-principle">
+                    “Make the strongest claim the evidence allows. No stronger.”
+                  </p>
+                )}
+                <details>
+                  <summary>What we examine</summary>
+                  <p>{m.copy}</p>
+                </details>
+              </article>
+            ))}
+          </div>
+          <p className="impact-design-note">
+            A third assessment,{" "}
+            <Link href="/methodology/impact-report-excellence">
+              The Impact Design Review
+            </Link>
+            , examines communication and visual effectiveness.
           </p>
-          <ImpactMeasurements snapshot={snapshot} />
-          <details className="impact-secondary">
-            <summary>What we still need to measure</summary>
-            <p>
-              We need stronger coverage before publishing sector breakdowns,
-              free versus paid assessment usage, return visits, feedback themes
-              and engagement with recommendations. Contributions alone do not
-              establish a paid assessment.
-            </p>
-            <p>
-              Organisational improvements, partnerships and wider outcomes need
-              documented follow-up. We’ll publish changes in reporting quality
-              once we have comparable assessments and verified evidence.
-            </p>
-          </details>
         </div>
       </section>
+
       <section
         id="benchmarking"
         data-chapter="Benchmarks"
@@ -200,105 +226,68 @@ export default async function ImpactPage() {
       >
         <div className="campaign-width impact-spread">
           <div>
-            <p className="impact-kicker">Sector benchmarking</p>
+            <p className="impact-kicker">
+              Sector benchmarking · In development
+            </p>
             <h2>
-              How does your report <em>compare?</em>
+              How good is <em>your impact report?</em>
             </h2>
           </div>
           <div>
-            <h3>Building our benchmark dataset.</h3>
             <p>
-              We want to show the median and spread of scores among comparable
-              reports, using the same framework, methodology version, report
-              type and reporting period. Organisations can belong to several
-              sectors.
-            </p>
-            <p>
-              Each group needs at least 20 eligible, consented reports from
-              independent organisations. We’ll withhold small or identifiable
-              groups and review the evidence before publication.
+              We’re developing privacy-safe benchmarks so you can compare your
+              reporting with similar organisations across all five sectors.
             </p>
           </div>
         </div>
       </section>
-      <section
-        id="partnerships"
-        data-chapter="SDG 17"
-        className="impact-section"
-      >
-        <div className="campaign-width impact-spread">
-          <div>
-            <p className="impact-kicker">Sustainable Development Goals</p>
-            <div className="impact-seventeen" aria-hidden="true">
-              17<span>.</span>
-            </div>
-          </div>
-          <div>
-            <h2>Partnerships for the Goals.</h2>
-            <p>
-              Shared evidence can help partners understand what they achieve
-              together. We want to explore how impact information might align
-              with recognised statistical standards.
-            </p>
-            <p>
-              Official indicators have precise scopes. Indicator 17.16.1
-              concerns country-level reporting on development effectiveness.
-              Indicator 17.17.1 concerns financial commitments to infrastructure
-              partnerships. Our platform activity measures our own work.
-            </p>
-            <a href="https://sdgs.un.org/goals/goal17">
-              Read the UN’s Goal 17 and indicators ↗
-            </a>
-          </div>
-        </div>
-      </section>
+
       <section
         id="follow-up"
-        data-chapter="Follow-up"
+        data-chapter="Better decisions"
         className="impact-section impact-paper"
       >
         <div className="campaign-width impact-spread">
           <h2>
-            From better reports to <em>better evidence.</em>
+            Better reports.
+            <br />
+            Better evidence.
+            <br />
+            <em>Better decisions.</em>
           </h2>
           <div>
-            <h3>In development</h3>
             <p>
-              We want to revisit the same organisation’s reports, compare
-              like-for-like assessments and check which recommendations were
-              implemented. A score change needs context before anyone can
-              attribute it to our support.
+              Use reporting evidence to guide everyday management decisions.
             </p>
-            <p>
-              We’re also planning discovery work on bringing the existing Social
-              Impact Excellence management tools into My Impact Director.
-            </p>
+            <a href={excellenceUrl}>
+              Explore Social Impact Excellence <Arrow diagonal />
+            </a>
           </div>
         </div>
       </section>
+
       <section
-        id="contribute"
-        data-chapter="Take part"
+        id="evidence"
+        data-chapter="Public evidence"
         className="impact-section"
       >
-        <div className="campaign-width impact-spread">
+        <div className="campaign-width">
+          <p className="impact-kicker">
+            Public evidence · Planned launch 30 November 2026
+          </p>
           <h2>
-            Your report can help us <em>all learn.</em>
+            Our impact. <em>In the open.</em>
           </h2>
-          <div>
+          <ImpactMeasurements snapshot={snapshot} />
+          <details className="impact-secondary">
+            <summary>Reporting improvements · Not yet measured</summary>
             <p>
-              Get practical insights into your report. With your separate
-              permission, anonymised assessment information can also help
-              organisations learn from one another. Your free review is
-              available whatever you choose.
+              We need verified follow-up evidence from comparable assessments.
             </p>
-            <ReviewLink />
-            <p>
-              <Link href="/account/research">
-                Review or withdraw research permission →
-              </Link>
-            </p>
-          </div>
+          </details>
+          <Link className="research-choice" href="/account/research">
+            Manage research permission →
+          </Link>
         </div>
       </section>
     </div>
