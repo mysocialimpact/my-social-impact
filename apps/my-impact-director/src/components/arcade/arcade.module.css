@@ -513,60 +513,89 @@
 
 /* Homepage cabinet. The gallery and the submitted game keep their original presentation. */
 .feature {
-  --paper: #fff;
-  --ink: #141414;
-  --rule: #c7c7c3;
-  padding-block: clamp(1.5rem, 4vh, 4rem);
+  --paper: #19191a;
+  --ink: #171717;
+  --rule: #565553;
+  background: var(--paper);
+  color: #fffaf5;
+  padding: clamp(1rem, 2.4svh, 2.5rem) var(--home-gutter);
+  border-top: 4px solid #ff592b;
 }
 .featureLayout {
-  max-width: 96rem;
-  grid-template-columns: minmax(0, 0.97fr) minmax(0, 1.03fr);
-  gap: clamp(2rem, 5vw, 6rem);
+  max-width: 90rem;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  column-gap: clamp(2rem, 4vw, 5rem);
+  row-gap: 0;
+  grid-template-rows: auto auto;
+}
+.featureIntro {
+  align-self: end;
+}
+.featureTools {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+}
+.feature .grid {
+  grid-column: 2;
+  grid-row: 1 / 3;
 }
 .featureIntro .featureLabel {
-  margin: 0 0 0.9rem;
-  font-size: 0.82rem;
+  color: #ff936c;
+  font-size: 0.9rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-weight: 700;
+  margin: 0 0 1.2rem;
 }
 .featureIntro h2 {
   font:
-    750 clamp(2.75rem, min(4.9vw, 8vh), 6rem)/0.98 "DM Sans",
+    750 clamp(2.7rem, 4.8vw, 5.6rem)/0.97 "DM Sans",
     sans-serif;
   letter-spacing: -0.065em;
 }
 .featureIntro > p:not(.featureLabel) {
-  font-size: clamp(1rem, 1.35vw, 1.35rem);
-  line-height: 1.4;
-  max-width: 38ch;
+  font-size: clamp(1.1rem, 1.5vw, 1.45rem);
+  line-height: 1.45;
+  max-width: 34ch;
+  color: #e9e6e1;
 }
 .fieldGuide {
-  margin: 1.2rem 0 1rem;
-  border-top: 2px solid;
-  padding-top: 0.7rem;
-  max-width: 53ch;
+  margin: 0.25rem 0 0.6rem;
+  max-width: 40ch;
+  border-block: 1px solid #66635e;
 }
-.fieldGuide h3 {
-  margin: 0;
-  font-size: 1.02rem;
+.fieldGuide summary,
+.featureBallot summary {
+  padding-block: 0.82rem;
+  cursor: pointer;
+  font-weight: 650;
 }
 .fieldGuide p,
 .fieldGuide dl {
-  margin: 0.38rem 0;
-  font-size: 0.92rem;
-  line-height: 1.38;
+  font-size: 1rem;
+  line-height: 1.45;
+  margin: 0.4rem 0 1rem;
 }
 .fieldGuide dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.3rem 0.9rem;
+  gap: 0.5rem 1rem;
 }
 .fieldGuide dt {
   font-weight: 700;
 }
 .fieldGuide dd {
   margin: 0;
+}
+.featureTools a {
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ffac89;
 }
 .feature .grid {
   width: min(
@@ -576,39 +605,103 @@
       calc(
         (
             100svh - var(--header-height, 88px) -
-              var(--section-nav-height, 40px) - 11rem
+              var(--section-nav-height, 40px) - var(--workspace-height, 0px) -
+              9rem
           ) *
           1.25
       ),
-      54rem
+      56rem
     )
   );
   justify-self: end;
 }
 .feature .card {
-  background: white;
-  border: 1px solid #252525;
+  border: 1px solid #5b5855;
+  background: #262626;
 }
-.featureBallot summary {
-  padding: 0.75rem 1rem;
+.feature .bar {
+  background: #242424;
+}
+.feature .bar h2 span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+  color: #ddd;
+}
+.feature .bar h2 small {
+  font:
+    700 1.15rem/1.15 "DM Sans",
+    sans-serif;
+  color: white;
+}
+.feature .bar button {
   font-weight: 650;
-  cursor: pointer;
 }
 .feature .bar i,
 .feature .bar button span {
   display: none;
 }
+.feature .placard button {
+  background: #ff673c;
+  border: 2px solid #121212;
+  font-size: 1.1rem;
+  padding: 0.7rem 1.7rem;
+}
+.feature .placard button:hover {
+  background: #ff936c;
+}
+.featureBallot {
+  color: #fff;
+}
+.featureBallot summary {
+  padding-inline: 1rem;
+}
+.featureBallot[open] > div {
+  background: #fff;
+  color: #171717;
+}
 @media (max-width: 800px) {
-  .featureLayout {
-    grid-template-columns: 1fr;
-    gap: 1rem;
+  .feature {
+    padding-block: 2.25rem 1.25rem;
   }
-  .feature .grid {
-    width: min(100%, 38rem);
-    justify-self: start;
+  .featureLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .featureLayout {
+    grid-template-rows: auto auto auto;
+  }
+  .feature .grid,
+  .featureTools {
+    grid-column: 1;
+    grid-row: auto;
   }
   .featureIntro h2 {
-    font-size: clamp(2.8rem, 8.6vw, 5rem);
+    font-size: clamp(2.7rem, 8.8vw, 4.3rem);
+  }
+  .featureIntro > p:not(.featureLabel) {
+    margin-block: 0.85rem;
+  }
+  .fieldGuide {
+    margin: 0.8rem 0 0;
+    max-width: none;
+  }
+  .feature .grid {
+    width: 100%;
+  }
+}
+@media (max-width: 440px) {
+  .feature .grid {
+    width: calc(100% + 1.5rem);
+    justify-self: center;
+  }
+  .feature .bar h2 span {
+    flex-wrap: wrap;
+    gap: 0.1rem 0.5rem;
+  }
+  .featureIntro h2 {
+    font-size: clamp(2.3rem, 10vw, 2.85rem);
   }
 }
 .featureError {
