@@ -4,21 +4,44 @@ import { Gallery } from "./gallery";
 import styles from "./arcade.module.css";
 
 export function ArcadeFeature() {
-  if (!currentGame("A")) return null;
+  const game = currentGame("A");
+  if (!game) return null;
   return (
-    <section id="play-arcade" className={styles.feature} aria-labelledby="arcade-title">
+    <section
+      id="play-arcade"
+      data-chapter="Arcade"
+      className={styles.feature}
+      aria-labelledby="arcade-title"
+    >
       <div className={styles.featureLayout}>
         <div className={styles.featureIntro}>
-          <h2 id="arcade-title">One prompt, <em>four originals.</em></h2>
+          <p className={styles.featureLabel}>The arcade</p>
+          <h2 id="arcade-title">
+            Different intelligence.
+            <br />
+            Same challenge.
+          </h2>
           <p>
-            We gave different intelligences the same prompt to make an arcade
-            game about impact. In RIPPLE//RUN, one small action sets a ripple in
-            motion. Play it here, then try the other three originals and a
-            fifth game shaped by human creative direction.
+            One creative brief. Four independently created AI games. One
+            human-directed evolution.
           </p>
+          {game.instructions && (
+            <div className={styles.fieldGuide}>
+              <h3>How to play {game.title}</h3>
+              <p>{game.instructions.goal}</p>
+              <dl>
+                <dt>Start</dt>
+                <dd>{game.instructions.start}</dd>
+                <dt>Keyboard</dt>
+                <dd>{game.instructions.keyboard}</dd>
+                <dt>Touch</dt>
+                <dd>{game.instructions.touch}</dd>
+              </dl>
+            </div>
+          )}
           <Link href="/games">Explore all five games</Link>
         </div>
-        <Gallery slots={["A"]} />
+        <Gallery slots={["A"]} featured />
       </div>
     </section>
   );
