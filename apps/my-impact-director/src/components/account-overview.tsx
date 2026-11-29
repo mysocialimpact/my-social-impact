@@ -93,6 +93,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
             <a className="account-text-link" href="#review-upgrades">
               Explore upgrades
             </a>
+            <Link href="/account/research">Research permissions</Link>
           </div>
         </div>
         <aside className="plan-includes" aria-labelledby="account-includes">

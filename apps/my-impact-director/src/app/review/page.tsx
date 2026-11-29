@@ -49,6 +49,13 @@ export default function Review() {
             Your report stays private. We’ll use your account email for
             delivery, so you only enter it once.
           </p>
+          <p>
+            Research is optional. After uploading, you can{" "}
+            <a href="/account/research">
+              manage research permission for each report
+            </a>
+            .
+          </p>
         </div>
         <div className="start-review-intake">
           <Intake enabled={ready()} hero />

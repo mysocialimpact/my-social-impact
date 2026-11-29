@@ -173,15 +173,23 @@ export function FounderDashboard() {
           Dashboard section
           <select
             value={section}
-            onChange={(event) => chooseSection(event.target.value as Section)}
+            onChange={(event) =>
+              event.target.value.startsWith("/")
+                ? window.location.assign(event.target.value)
+                : chooseSection(event.target.value as Section)
+            }
           >
             {tabs.map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
               </option>
             ))}
+            <option value="/founder/impact">Impact</option>
+            <option value="/founder/roadmap">Roadmap</option>
           </select>
         </label>
+        <Link href="/founder/impact">Impact</Link>
+        <Link href="/founder/roadmap">Roadmap</Link>
         {tabs.map(([key, label]) => (
           <button
             key={key}

@@ -119,6 +119,20 @@ export default function Privacy() {
             records an audit reason. Infrastructure administrators may need
             restricted technical access to operate or secure the service.
           </p>
+          <h2 id="research" data-chapter="Research">
+            Optional aggregate research
+          </h2>
+          <p>
+            You can choose whether an individual report’s scores and broad
+            organisation characteristics may contribute to anonymised research
+            and sector benchmarks. This permission is separate from marketing
+            and detailed report inspection. The free review is available either
+            way. Withdrawal excludes the report from future analysis. Previously
+            published, non-identifiable aggregates may remain.
+          </p>
+          <p>
+            <a href="/account/research">Review your research permissions</a>
+          </p>
           <h2 id="retention" data-chapter="Retention">
             Retention and deletion
           </h2>
