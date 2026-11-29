@@ -88,7 +88,7 @@ async function buildAuth(origin: string) {
     secret: process.env.AUTH_SECRET!,
     baseURL: origin,
     basePath: "/api/auth",
-    trustedOrigins: [origin],
+    trustedOrigins: [origin, "https://appleid.apple.com"],
     database: {
       dialect: new PostgresDialect({
         pool: database() as unknown as PostgresPool,

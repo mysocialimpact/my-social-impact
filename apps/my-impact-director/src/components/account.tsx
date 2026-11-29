@@ -148,7 +148,7 @@ export function Account({
               Continue with email
             </button>
           </div>
-          {options && (!options.google || !options.apple) && (
+          {options && !options.google && !options.apple && (
             <p className="fine-print">
               {options.email
                 ? "Google and Apple aren’t available yet. Use email to sign in or create your free account."
