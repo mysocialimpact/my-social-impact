@@ -1,3 +1,4 @@
+import { isOnboardingTest } from "./onboarding-test";
 import { z } from "zod";
 import { labelMsiPayment } from "./msi-payment";
 import type { PoolClient } from "./db";
@@ -142,7 +143,7 @@ async function purchaseScope(
 async function availablePromotion(
   client: PoolClient,
   input: OrderInput,
-  owner: string,
+  scope: OrderScope,
 ) {
   if (!input.promotion) return null;
   if (input.tier !== "human")
@@ -155,14 +156,14 @@ async function availablePromotion(
       WHERE p.code=$1 AND p.active AND p.starts_at<=now()
       AND (p.ends_at IS NULL OR p.ends_at>now()+interval '31 minutes')
       AND p.max_redemptions > (
-        SELECT count(*) FROM director.assessment_orders o WHERE o.promo_code=p.code
+        SELECT count(*) FROM director.assessment_orders o WHERE o.promo_code=p.code AND o.stripe_account=$3 AND o.livemode=$4
         AND (o.state IN ('open','paid') OR (o.state='creating' AND o.expires_at>now()))
       )
       AND (p.eligibility='any' OR NOT EXISTS (
-        SELECT 1 FROM director.assessment_orders o WHERE o.owner_id=$2 AND o.tier='human'
+        SELECT 1 FROM director.assessment_orders o WHERE o.owner_id=$2 AND o.tier='human' AND o.stripe_account=$3 AND o.livemode=$4
         AND (o.state IN ('open','paid') OR (o.state='creating' AND o.expires_at>now()))
       ))`,
-    [input.promotion, owner],
+    [input.promotion, scope.owner_id, scope.stripe_account, scope.livemode],
   );
   if (!promo)
     throw new AppError(409, "This promotion is unavailable for this purchase.");
@@ -231,9 +232,9 @@ async function newQuote(
     ]);
     const { rowCount } = await client.query(
       `SELECT 1 FROM director.assessment_orders
-        WHERE owner_id=$1 AND tier='human'
+        WHERE owner_id=$1 AND tier='human' AND stripe_account=$2 AND livemode=$3
         AND (state='open' OR (state='creating' AND expires_at>now())) LIMIT 1`,
-      [owner],
+      [owner, scope.stripe_account, scope.livemode],
     );
     if (rowCount)
       throw new AppError(
@@ -241,7 +242,7 @@ async function newQuote(
         "Finish or check your existing Human Intelligence checkout first.",
       );
   }
-  const promo = await availablePromotion(client, input, owner);
+  const promo = await availablePromotion(client, input, scope);
   const quote = assessmentQuote(
     input.tier,
     eligibleAssessmentPayments(payments),
@@ -257,6 +258,8 @@ async function newQuote(
 
 export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
   const config = requireAssessmentStripe();
+  if (config.live && isOnboardingTest(user.email))
+    throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
   return transaction(async (client) => {
     if (config.live && input.tier === "human")
       throw new AppError(409, "Human Intelligence booking is coming soon.");
@@ -279,6 +282,8 @@ export async function openAssessmentOrder(
   input: OrderInput & { due: number },
 ) {
   const config = requireAssessmentStripe();
+  if (config.live && isOnboardingTest(user.email))
+    throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
   await verifyAssessmentMerchant(config);
   const order = await transaction(async (client) => {
     if (config.live && input.tier === "human")

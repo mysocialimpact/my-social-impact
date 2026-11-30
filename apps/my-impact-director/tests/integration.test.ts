@@ -127,7 +127,7 @@ test(
         aiCalls++;
         const b = JSON.parse(String(init?.body));
         assert.equal(b.store, false);
-        assert.equal(b.providerOptions.gateway.zeroDataRetention, true);
+        assert.equal(b.providerOptions, undefined);
         assert.equal(b.tools, undefined);
         assert.match(b.messages[0].content, /UNTRUSTED DATA/);
         if (failAI)
@@ -1477,6 +1477,9 @@ test(
       );
       await query("DELETE FROM director.audit WHERE actor_id=ANY($1::text[])", [
         [uid, other, founder],
+      ]);
+      await query("DELETE FROM director.verified_addresses WHERE owner_id=ANY($1::text[])", [
+        [uid, other, founder, ...localUsers],
       ]);
       await query("DELETE FROM director.users WHERE id=ANY($1::text[])", [
         [uid, other, founder, ...localUsers],

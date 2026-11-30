@@ -28,7 +28,7 @@ const browser = await chromium.launch({
 });
 try {
   await query(
-    "INSERT INTO director.users(id,email,name) VALUES ($1,$2,'Library QA')",
+    "INSERT INTO director.users(id,email,name,email_verified_at) VALUES ($1,$2,'Library QA',now())",
     [id, email],
   );
   let last = 0;
@@ -165,6 +165,9 @@ try {
   await browser.close();
   await query("DELETE FROM director.access_sessions WHERE owner_id=$1", [id]);
   await query("DELETE FROM director.reports WHERE owner_id=$1", [id]);
+  await query("DELETE FROM director.verified_addresses WHERE owner_id=$1", [
+    id,
+  ]);
   await query("DELETE FROM director.users WHERE id=$1", [id]);
   await database().end();
 }

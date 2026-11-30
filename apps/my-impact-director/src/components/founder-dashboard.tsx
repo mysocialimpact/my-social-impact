@@ -154,7 +154,8 @@ export function FounderDashboard() {
           </h1>
           <Link className="button primary" href="/founder/people">
             People &amp; Clients →
-          </Link>
+          </Link>{" "}
+          <Link href="/founder/people#onboarding">Test onboarding →</Link>
         </div>
         <p>
           Private to your verified Founder account.

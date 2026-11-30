@@ -125,10 +125,8 @@ try {
       "/admin",
     ]) {
       await p.goto(base + path);
-      assert.equal(
-        await p.locator("#public-feedback").count(),
-        path === "/admin" ? 0 : 1,
-      );
+      if (path === "/admin") assert.equal(new URL(p.url()).pathname, "/login");
+      assert.equal(await p.locator("#public-feedback").count(), 1);
       if (path === "/" || path === "/impact") {
         assert.equal(await email.count(), 0);
         if (width === 1502)

@@ -64,7 +64,7 @@ export default function PricingPage() {
         </p>
       </PageHero>
       <nav aria-label="Pricing sections" className="price-index price-wrap">
-        <a href="#ai">AI assessments ↓</a>
+        <a href="#ai">Compare all four tiers ↓</a>
         <a href="#human">Human Intelligence ↓</a>
         <a href="#credits">Upgrade credits ↓</a>
         <a href="#report-services">Report services ↓</a>
@@ -72,13 +72,13 @@ export default function PricingPage() {
       </nav>
       <section
         id="ai"
-        data-chapter="AI assessments"
+        data-chapter="Compare tiers"
         className="price-wrap price-ai"
       >
-        <h2>AI Intelligence</h2>
+        <h2>Choose your level of review.</h2>
         <p>
-          Choose the depth of analysis for one framework. Paid assessments
-          examine the evidence behind your findings and recommend changes.
+          Start with a free report. Go deeper on one framework with AI, or work
+          through the findings with a professional.
         </p>
         <div className="ai-comparison">
           {aiOffers.map((t, i) => (
@@ -100,6 +100,17 @@ export default function PricingPage() {
               )}
             </section>
           ))}
+          <section>
+            <h3>{assessmentTierNames.human}</h3>
+            <p className="big-price">{money(founding.list)}</p>
+            <p className="price-unit">One framework · 30-minute consultation</p>
+            <p>
+              Ultimate AI, professional preparation and a written summary of
+              next steps. {money(founding.due)} for the first{" "}
+              {foundingOffer.places} eligible purchasers at launch.
+            </p>
+            <a href="#human">Booking coming soon · Offer details ↓</a>
+          </section>
         </div>
       </section>
       <section
@@ -125,9 +136,7 @@ export default function PricingPage() {
               {assessmentTierNames.human} · Coming soon
             </p>
             <h2>
-              Good intelligence informs.
-              <br />
-              <em>Human intelligence transforms.</em>
+              Your review, <em>in conversation.</em>
             </h2>
             <p>
               What does the evidence mean for your organisation? Marcus brings
@@ -173,8 +182,8 @@ export default function PricingPage() {
           </h2>
           <p>
             Eligible payments for the same report and framework count once
-            towards the next package. Here’s what you would pay when upgrades
-            open.
+            towards the next package. These examples show the additional amount
+            due.
           </p>
         </div>
         <div>

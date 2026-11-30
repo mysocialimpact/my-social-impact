@@ -1,3 +1,4 @@
+import { isOnboardingTest } from "./onboarding-test";
 import { randomBytes } from "node:crypto";
 import type { Identity } from "./auth";
 import { transaction } from "./db";
@@ -11,6 +12,11 @@ export async function prepareWorkspaceLink(user: Identity) {
     throw new AppError(
       401,
       "Sign in to the workspace you want to connect first.",
+    );
+  if (isOnboardingTest(user.email))
+    throw new AppError(
+      409,
+      "Onboarding test accounts have independent workspaces.",
     );
   const token = randomBytes(32).toString("base64url");
   await transaction(async (c) => {
@@ -29,7 +35,13 @@ export async function prepareWorkspaceLink(user: Identity) {
 }
 export async function connectOwnedWorkspace(req: Request, user: Identity) {
   const token = accessToken(req, WORKSPACE_COOKIE);
-  if (!token || !user.emailVerified || user.anonymous) return user;
+  if (
+    !token ||
+    !user.emailVerified ||
+    user.anonymous ||
+    isOnboardingTest(user.email)
+  )
+    return user;
   const targetOwner = await transaction(async (c) => {
     await c.query(
       "SELECT pg_advisory_xact_lock(hashtextextended('mid:workspace-link',0))",

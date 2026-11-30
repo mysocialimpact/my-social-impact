@@ -42,7 +42,7 @@ export default async function Profile({
     contacts,
   } = data;
   return (
-    <main className="crm">
+    <div className="crm">
       <header className="crm-head" id="overview">
         <Link href="/founder/people">← People &amp; Clients</Link>
         <h1>{String(p.name || "Unnamed account")}</h1>
@@ -244,6 +244,6 @@ export default async function Profile({
           ))}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

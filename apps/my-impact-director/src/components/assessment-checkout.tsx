@@ -48,17 +48,18 @@ function EmbeddedAssessmentCheckout({
   const mount = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState("Opening secure checkout…");
   useEffect(() => {
-    if (!session.clientSecret) return;
+    const clientSecret = session.clientSecret;
+    if (!clientSecret) return;
     let active = true;
     let checkout: StripeEmbeddedCheckout | undefined;
     void (async () => {
       try {
         const { loadStripe } = await import("@stripe/stripe-js");
         const stripe = await loadStripe(session.publishableKey);
-        if (!stripe || !session.clientSecret || !active || !mount.current)
-          return;
+        if (!active || !mount.current) return;
+        if (!stripe) throw new Error("Stripe is unavailable");
         checkout = await stripe.initEmbeddedCheckout({
-          clientSecret: session.clientSecret,
+          clientSecret,
           onComplete,
         });
         if (!active || !mount.current) {
@@ -325,6 +326,7 @@ export function AssessmentCheckout({
           <label>
             Assessment level
             <select
+              disabled={busy}
               value={tier}
               onChange={(event) => {
                 setTier(event.target.value as AssessmentTier);
@@ -349,6 +351,7 @@ export function AssessmentCheckout({
             <label>
               Promotion code
               <input
+                disabled={busy}
                 value={promotion}
                 maxLength={32}
                 onChange={(event) => {

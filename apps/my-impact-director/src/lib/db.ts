@@ -41,6 +41,9 @@ export function database() {
       idleTimeoutMillis: 10000,
       statement_timeout: 20000,
     });
+    connection.on("error", () => {
+      console.error("An idle database connection closed unexpectedly.");
+    });
     attachDatabasePool(connection);
     pool = connection;
   }

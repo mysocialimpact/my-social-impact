@@ -1,3 +1,4 @@
+import { onboardingTestAddress } from "@/lib/onboarding-test";
 import { Account } from "@/components/account";
 export const metadata = {
   title: "Sign in — My Impact Director",
@@ -10,6 +11,7 @@ export default async function Login({
     next?: string;
     auth_error?: string;
     connect?: string;
+    rehearsal?: string;
   }>;
 }) {
   const q = await searchParams;
@@ -50,7 +52,10 @@ export default async function Login({
             you just authorised, including its existing reports.
           </p>
         )}
-        <Account next={q.next} />
+        <Account
+          next={q.next}
+          email={onboardingTestAddress(q.rehearsal || "")}
+        />
       </div>
     </section>
   );
