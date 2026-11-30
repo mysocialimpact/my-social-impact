@@ -15,6 +15,12 @@ test("login returns only to internal product destinations", () => {
     safeReturnPath("/reviews/aaa?results=1"),
     "/reviews/aaa?results=1",
   );
+  for (const destination of [
+    "/book?slot=2026-12-02T10%3A00%3A00.000Z&promo=BCORP",
+    "/founder/promo-codes",
+    "/founder/meetings",
+  ])
+    assert.equal(safeReturnPath(destination), destination);
   assert.equal(safeReturnPath("/account"), "/account");
   assert.equal(safeReturnPath("/#upload"), "/#upload");
 });

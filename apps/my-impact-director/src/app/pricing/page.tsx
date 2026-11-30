@@ -7,6 +7,7 @@ import {
   assessmentTierNames,
 } from "@/lib/assessment-pricing";
 import { assessmentStripeConfig } from "@/lib/assessment-stripe";
+import { publishedOffers } from "@/lib/consultation-promotions";
 import { foundingOffer, money } from "@/lib/review-offers";
 import { supportTiers } from "@/lib/services";
 import "./pricing.css";
@@ -48,11 +49,15 @@ const ongoing = {
   ],
 } as const;
 
-export default function PricingPage() {
+export default async function PricingPage() {
   const checkout = assessmentStripeConfig();
   const live = checkout?.live === true;
   const booking = live && checkout.bridge === true;
-  const human = assessmentQuote("human", 0, foundingOffer.discountPence);
+  const offer = booking ? (await publishedOffers()).founding : foundingOffer;
+  const human = assessmentQuote("human", 0, offer?.discountPence);
+  const audience = offer?.places
+    ? "for the first " + offer.places + " eligible purchasers"
+    : "for eligible purchasers";
   return (
     <article className="pricing-page">
       <header className="price-mast">
@@ -109,12 +114,15 @@ export default function PricingPage() {
             </h2>
             <p className="price-amount">{money(human.packageTotal)}</p>
             <p className="price-unit">
-              <strong>
-                Founding price for the first {foundingOffer.places} eligible
-                purchasers
-              </strong>
-              <br />
-              Standard price {money(human.list)}
+              {offer ? (
+                <>
+                  <strong>Founding price {audience}</strong>
+                  <br />
+                  Standard price {money(human.list)}
+                </>
+              ) : (
+                "Per consultation"
+              )}
             </p>
             <p>
               One framework, a prepared consultation and written next steps.
@@ -187,17 +195,28 @@ export default function PricingPage() {
               written summary of agreed next steps.
             </p>
             <p className="price-human-fee">
-              <strong>{money(human.packageTotal)}</strong> founding price
+              <strong>{money(human.packageTotal)}</strong>{" "}
+              {offer ? "founding price" : "per consultation"}
             </p>
-            <p>
-              For the first {foundingOffer.places} eligible purchasers. Standard
-              consultation price {money(human.list)}.
-            </p>
+            {offer && (
+              <p>
+                Available {audience}. Standard consultation price{" "}
+                {money(human.list)}.
+              </p>
+            )}
             <p className="price-terms" id="meeting-calendar">
               {booking ? (
                 <>
-                  Use {foundingOffer.code} when booking. Pay a £50 deposit, with
-                  the balance invoiced separately.
+                  {offer && (
+                    <>
+                      Use{" "}
+                      <Link href={"/book?promo=" + offer.code}>
+                        {offer.code}
+                      </Link>{" "}
+                      when booking.{" "}
+                    </>
+                  )}
+                  Pay a £50 deposit, with the balance invoiced separately.
                 </>
               ) : (
                 "Booking coming soon."

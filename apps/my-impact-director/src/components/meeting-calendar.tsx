@@ -1,8 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { foundingOffer } from "@/lib/review-offers";
-import { assessmentQuote } from "@/lib/assessment-pricing";
 import { api, useSession } from "./session";
 import {
   EmbeddedAssessmentCheckout,
@@ -16,11 +14,6 @@ const money = (p: number) =>
     maximumFractionDigits: 2,
     minimumFractionDigits: 0,
   }).format(p / 100);
-const foundingConsultation = assessmentQuote(
-  "human",
-  0,
-  foundingOffer.discountPence,
-);
 const names: Record<string, string> = {
   claims: "Social Impact Claims Code",
   excellence: "Social Impact Excellence",
@@ -48,9 +41,19 @@ const post = (data: object) =>
   });
 export function MeetingCalendar({
   initialReview = "",
+  initialPromo = "",
+  community = [],
+  founding,
   initialSlot = "",
 }: {
   initialReview?: string;
+  initialPromo?: string;
+  founding?: {
+    code: string;
+    discountPence: number;
+    places: number | null;
+  } | null;
+  community?: { code: string; audience: string; discount: number }[];
   initialSlot?: string;
 }) {
   const { user, loading } = useSession();
@@ -67,11 +70,16 @@ export function MeetingCalendar({
     [busy, setBusy] = useState(false);
   const [options, setOptions] = useState<Options>(),
     [review, setReview] = useState(initialReview),
-    [promo, setPromo] = useState(""),
+    [promo, setPromo] = useState(initialPromo),
+    [promoOpen, setPromoOpen] = useState(!!initialPromo),
     [quote, setQuote] = useState<Quote>(),
     [session, setSession] = useState<Session>(),
     [pending, setPending] = useState("");
   const [receipt, setReceipt] = useState("");
+  const previewDiscount =
+    promo.trim() === founding?.code
+      ? founding.discountPence
+      : community.find((c) => c.code === promo.trim())?.discount;
   const signed = !!user && !user.anonymous;
   useEffect(() => {
     setZone(
@@ -213,6 +221,7 @@ export function MeetingCalendar({
         if (result.clientSecret) setSession(result);
         else setPending(result.id);
       } else {
+        if (result.pending) setPromo(result.pending.promotion || "");
         setQuote(result.quote);
         if (result.pending?.slot) setSlot(result.pending.slot);
       }
@@ -244,13 +253,68 @@ export function MeetingCalendar({
           invoice the balance after the meeting.
         </p>
         <p>
-          <strong>
-            {money(foundingConsultation.packageTotal)} founding price
-          </strong>{" "}
-          for the first {foundingOffer.places} eligible purchasers with code{" "}
-          <strong>{foundingOffer.code}</strong>. Standard consultation price{" "}
-          {money(foundingConsultation.list)}.
+          {previewDiscount ? (
+            <>
+              <strong>
+                {money(14900 - previewDiscount)} with {promo.trim()}
+              </strong>{" "}
+              · £50 deposit and {money(9900 - previewDiscount)} after the
+              meeting, subject to eligibility and any report credits.
+            </>
+          ) : founding ? (
+            <>
+              <strong>
+                {money(14900 - founding.discountPence)} founding price
+              </strong>{" "}
+              {founding.places
+                ? "for the first " + founding.places + " eligible purchasers"
+                : "for eligible purchasers"}{" "}
+              with{" "}
+              <button
+                className="text-link"
+                type="button"
+                disabled={!!session || !!pending}
+                onClick={() => {
+                  setPromo(founding.code);
+                  setPromoOpen(true);
+                  setQuote(undefined);
+                  setError("");
+                }}
+              >
+                {founding.code}
+              </button>
+              . Standard consultation price £149.
+            </>
+          ) : (
+            <>
+              <strong>£149 total</strong> · £99 balance at the standard rate
+              before eligible credits.
+            </>
+          )}
         </p>
+        {community.length > 0 && !session && !pending && (
+          <details>
+            <summary>Community discounts</summary>
+            <ul className="community-codes">
+              {community.map((c) => (
+                <li key={c.code}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPromo(c.code);
+                      setPromoOpen(true);
+                      setQuote(undefined);
+                      setError("");
+                    }}
+                  >
+                    {c.code}
+                  </button>{" "}
+                  {c.audience} · {money(c.discount)} off
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
       <div className="meeting-picker">
         {calendarStatus ? (
@@ -326,6 +390,31 @@ export function MeetingCalendar({
             </div>
           </>
         )}
+        {!session && !pending && (
+          <details
+            className="meeting-promo"
+            open={promoOpen}
+            onToggle={(e) => setPromoOpen(e.currentTarget.open)}
+          >
+            <summary>Have a promo code?</summary>
+            <label>
+              Promo code
+              <input
+                value={promo}
+                maxLength={32}
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => {
+                  setPromo(e.target.value.toUpperCase());
+                  setQuote(undefined);
+                  setError("");
+                }}
+              />
+            </label>
+            <small>Your code is checked before you pay the £50 deposit.</small>
+          </details>
+        )}
         {!loading && !signed ? (
           <Link
             className="button primary"
@@ -336,6 +425,7 @@ export function MeetingCalendar({
                   new URLSearchParams({
                     ...(initialReview ? { review: initialReview } : {}),
                     ...(slot ? { slot } : {}),
+                    ...(promo.trim() ? { promo: promo.trim() } : {}),
                   }).toString(),
               )
             }
@@ -366,19 +456,6 @@ export function MeetingCalendar({
                       ))}
                     </select>
                   </label>
-                  <details>
-                    <summary>Have an offer code?</summary>
-                    <label>
-                      Offer code
-                      <input
-                        value={promo}
-                        onChange={(e) => {
-                          setPromo(e.target.value);
-                          setQuote(undefined);
-                        }}
-                      />
-                    </label>
-                  </details>
                   {slot && (
                     <p>
                       <strong>
@@ -394,6 +471,14 @@ export function MeetingCalendar({
                   )}
                   {quote && (
                     <p>
+                      {quote.discount > 0 && (
+                        <>
+                          <strong>
+                            {promo} · {money(quote.discount)} off
+                          </strong>
+                          <br />
+                        </>
+                      )}
                       £50 deposit today · {money(quote.due - 5000)} invoiced
                       after the meeting.
                       {quote.credit > 0
