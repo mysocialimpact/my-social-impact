@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { readScope } from "@/lib/founder-filters";
+import { readCostScope, readScope } from "@/lib/founder-filters";
 import { founder } from "@/lib/auth";
 import { query, transaction } from "@/lib/db";
 import { failure, sameOrigin, readJson } from "@/lib/security";
@@ -50,7 +50,13 @@ export async function GET(req: Request) {
         data = await founderEnquiries(q, status, days, owner);
         break;
       case "costs":
-        data = await founderCosts(days, q, page);
+        data = await founderCosts(
+          days,
+          q,
+          page,
+          readCostScope(p.get("work")),
+          p.get("kind") === "preparation",
+        );
         break;
       default:
         data = await founderOverview(readScope(p.get("scope")));

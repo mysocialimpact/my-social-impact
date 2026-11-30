@@ -10,3 +10,16 @@ export function readScope(value: string | null): Scope {
     ? (value as Scope)
     : "customer";
 }
+
+export const costScopeLabels = {
+  all: "All work",
+  mine: "My work",
+  others: "Other people",
+  uncertain: "Tests & unattributed",
+} as const;
+export type CostScope = keyof typeof costScopeLabels;
+export function readCostScope(value: string | null): CostScope {
+  return value && Object.hasOwn(costScopeLabels, value)
+    ? (value as CostScope)
+    : "all";
+}
