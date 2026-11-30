@@ -14,7 +14,7 @@ export function money(pence: number) {
 export const foundingOffer = {
   code: "FOUNDING50",
   discountPence: 5000,
-  places: 20,
+  places: 50,
 } as const;
 
 export const aiOffers = [

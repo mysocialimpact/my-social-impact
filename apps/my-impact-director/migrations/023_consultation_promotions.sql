@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS director.consultation_promotions (
   CHECK(ends_at IS NULL OR ends_at > starts_at)
 );
 INSERT INTO director.consultation_promotions(code,discount_pence,max_redemptions,eligibility,active)
-VALUES ('FOUNDING50',5000,20,'first_human_purchase',true)
+SELECT code,discount_pence,max_redemptions,eligibility,true FROM director.assessment_promotions WHERE code='FOUNDING50'
 ON CONFLICT DO NOTHING;
 INSERT INTO director.consultation_promotions(code,discount_pence,eligibility,active,audience)
 SELECT code,5000,'any',true,audience FROM (VALUES

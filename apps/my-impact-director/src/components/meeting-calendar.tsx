@@ -48,7 +48,11 @@ export function MeetingCalendar({
 }: {
   initialReview?: string;
   initialPromo?: string;
-  founding?: { code: string; discountPence: number } | null;
+  founding?: {
+    code: string;
+    discountPence: number;
+    places: number | null;
+  } | null;
   community?: { code: string; audience: string; discount: number }[];
   initialSlot?: string;
 }) {
@@ -256,6 +260,30 @@ export function MeetingCalendar({
               </strong>{" "}
               · £50 deposit and {money(9900 - previewDiscount)} after the
               meeting, subject to eligibility and any report credits.
+            </>
+          ) : founding ? (
+            <>
+              <strong>
+                {money(14900 - founding.discountPence)} founding price
+              </strong>{" "}
+              {founding.places
+                ? "for the first " + founding.places + " eligible purchasers"
+                : "for eligible purchasers"}{" "}
+              with{" "}
+              <button
+                className="text-link"
+                type="button"
+                disabled={!!session || !!pending}
+                onClick={() => {
+                  setPromo(founding.code);
+                  setPromoOpen(true);
+                  setQuote(undefined);
+                  setError("");
+                }}
+              >
+                {founding.code}
+              </button>
+              . Standard consultation price £149.
             </>
           ) : (
             <>

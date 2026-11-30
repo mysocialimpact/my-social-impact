@@ -55,13 +55,9 @@ export default async function PricingPage() {
   const booking = live && checkout.bridge === true;
   const offer = booking ? (await publishedOffers()).founding : foundingOffer;
   const human = assessmentQuote("human", 0, offer?.discountPence);
-  const foundingTerms = offer
-    ? "Founding price " +
-      money(human.packageTotal) +
-      (offer.places
-        ? " for the first " + offer.places + " eligible purchasers."
-        : " for eligible purchasers.")
-    : "";
+  const audience = offer?.places
+    ? "for the first " + offer.places + " eligible purchasers"
+    : "for eligible purchasers";
   return (
     <article className="pricing-page">
       <header className="price-mast">
@@ -116,13 +112,21 @@ export default async function PricingPage() {
             <h2>
               Human Intelligence <small>+ Ultimate AI</small>
             </h2>
-            <p className="price-amount">{money(human.list)}</p>
-            <p className="price-unit">One framework · one consultation</p>
-            <p>
-              Professional judgement, a prepared conversation and written next
-              steps.
+            <p className="price-amount">{money(human.packageTotal)}</p>
+            <p className="price-unit">
+              {offer ? (
+                <>
+                  <strong>Founding price {audience}</strong>
+                  <br />
+                  Standard price {money(human.list)}
+                </>
+              ) : (
+                "Per consultation"
+              )}
             </p>
-            {offer && <p className="price-terms">{foundingTerms}</p>}
+            <p>
+              One framework, a prepared consultation and written next steps.
+            </p>
             <a href="#human" className="price-action">
               Learn more ↓
             </a>
@@ -191,10 +195,16 @@ export default async function PricingPage() {
               written summary of agreed next steps.
             </p>
             <p className="price-human-fee">
-              <strong>{money(human.list)}</strong> per consultation
+              <strong>{money(human.packageTotal)}</strong>{" "}
+              {offer ? "founding price" : "per consultation"}
             </p>
+            {offer && (
+              <p>
+                Available {audience}. Standard consultation price{" "}
+                {money(human.list)}.
+              </p>
+            )}
             <p className="price-terms" id="meeting-calendar">
-              {foundingTerms}{" "}
               {booking ? (
                 <>
                   {offer && (
