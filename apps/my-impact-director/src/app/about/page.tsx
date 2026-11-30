@@ -1,219 +1,241 @@
-import { PageHero } from "@/components/page-hero";
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CopyMarcusEmail } from "@/components/service-contact";
-import { Enquiry } from "@/components/enquiry";
-import {
-  contactService,
-  serviceMailto,
-  validReviewReference,
-} from "@/lib/services";
+import { AboutIntroCalendar } from "@/components/about-intro-calendar";
+import { contactService, serviceMailto } from "@/lib/services";
+import { requireFounderPage } from "@/lib/founder-page";
 import "./about.css";
-
-export const metadata: Metadata = {
-  title: "About us — Marcus Warry and Dr Chris Arnold",
+export const metadata = {
+  title: "About My Impact Director · Marcus Warry and Dr Chris Arnold",
   description:
-    "Meet the people behind My Impact Director and get in touch with My Social Impact about your review, your evidence or your next steps.",
+    "Why My Social Impact built My Impact Director, how people shape its intelligence, and how to meet Marcus Warry and Dr Chris Arnold.",
   alternates: { canonical: "/about" },
 };
-
 const founders = [
   {
     name: "Marcus Warry ACA",
-    image: "/brand/marcus-warry.jpg",
-    email: "marcus@mysocialimpact.org",
+    photo: "/brand/marcus-warry.jpg",
     role: "Chartered Accountant and Social Impact Consultant",
-    bio: "Marcus brings the discipline of financial reporting to social impact. His work in accounting, audit and finance shaped the questions he asks about evidence. Strategy and entrepreneurship taught him to ask what an organisation can actually change.",
-    practice:
-      "He helps teams choose measures they can use, account for what happened and turn their findings into practical decisions.",
+    bio: "Marcus brings the discipline of accounting and audit to impact strategy. He asks what the evidence supports, who is accountable and what a team can do differently as a result.",
   },
   {
     name: "Dr Chris Arnold",
-    image: "/brand/chris-arnold.webp",
-    email: "chris@mysocialimpact.org",
-    role: "Creative Strategist, Social Impact Strategist and Thought Architect",
-    bio: "Chris is a former creative and board director at Saatchi & Saatchi. His work spans ethical marketing, communication, community engagement and behavioural change.",
-    practice:
-      "He helps teams question familiar assumptions. Listening to the people closest to a problem can change how you describe it, the story you tell and what you try next.",
+    photo: "/brand/chris-arnold.webp",
+    role: "Creative strategist, social impact strategist and thought architect",
+    bio: "A former creative and board director at Saatchi & Saatchi, Chris brings behavioural understanding and a communicator’s eye. He challenges assumptions and asks whose perspective might change the story.",
   },
 ];
-
 export default async function AboutPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    service?: string | string[];
-    review?: string | string[];
-  }>;
+  searchParams: Promise<{ service?: string | string[]; intro?: string }>;
 }) {
-  const params = await searchParams;
-  const service =
-    typeof params.service === "string" && params.service !== "general"
-      ? contactService(params.service)
-      : "general";
-  const reviewId = validReviewReference(params.review);
+  const { service, intro } = await searchParams;
+  const preview = intro === "preview";
+  if (preview) await requireFounderPage("/about?intro=preview#intro-chat");
+  const acceptBookings =
+    preview || process.env.MID_ABOUT_INTRO_ENABLED === "true";
+  const email =
+    typeof service === "string" && service !== "general"
+      ? serviceMailto(contactService(service))
+      : "mailto:marcus@mysocialimpact.org";
   return (
-    <article className="about-page">
-      <PageHero>
-        <div>
-          <p className="about-kicker">About My Impact Director</p>
+    <article className="about-story">
+      <header
+        id="introduction"
+        data-chapter="Our belief"
+        className="about-cover"
+      >
+        <div className="about-frame">
           <h1>
-            Behind the intelligence,
-            <br />
-            <em>there are people.</em>
+            Make the most of AI.<span>Never lose the human.</span>
           </h1>
+          <div className="about-cover-copy">
+            <p>
+              We believe artificial intelligence should do as much of the heavy
+              lifting as possible — making expert analysis faster, more
+              affordable and accessible to everyone.
+            </p>
+            <p>
+              But real progress happens between people. Through conversations,
+              relationships, judgement, creativity and the ability to turn
+              intelligence into meaningful action.
+            </p>
+          </div>
         </div>
-        <div className="about-lede">
-          <p>
-            We believe every organisation deserves access to better intelligence
-            about its impact.
-          </p>
-          <p>
-            My Impact Director brings together powerful AI, professional
-            experience, creativity and human judgement to help organisations
-            understand their impact and make meaningful improvements.
-          </p>
-          <p className="about-philosophy">
-            <a href="#human-judgement">
-              Good intelligence informs. Human intelligence transforms.
-            </a>
-          </p>
-        </div>
-      </PageHero>
+      </header>
       <section
-        className="about-wrap founders"
-        id="our-people"
-        data-chapter="Our people"
-        aria-label="Meet the founders"
+        id="origin"
+        data-chapter="Our origin"
+        className="about-frame about-spread"
       >
-        {founders.map((f) => (
-          <article key={f.name} className="founder-profile">
-            <div className="founder-photo">
-              <Image
-                src={f.image}
-                alt={f.name}
-                width={1122}
-                height={1402}
-                sizes="(max-width: 650px) 90vw, (max-width: 1400px) 45vw, 590px"
-              />
-            </div>
-            <div className="founder-caption">
-              <p className="about-kicker">Co-founder, My Social Impact</p>
-              <h2>{f.name}</h2>
-              <p className="founder-role">{f.role}</p>
-              <p>{f.bio}</p>
-              <p>{f.practice}</p>
-              <a href={"mailto:" + f.email}>{f.email}</a>
-            </div>
-          </article>
-        ))}
-      </section>
-      <section
-        className="about-wrap about-purpose"
-        id="our-purpose"
-        data-chapter="Our purpose"
-        aria-labelledby="purpose-title"
-      >
-        <h2 id="purpose-title">Our purpose</h2>
+        <h2>
+          Born from a <span>simple belief.</span>
+        </h2>
         <div>
-          <p>
-            My Impact Director is developed by{" "}
-            <a href="https://www.mysocialimpact.org/">My Social Impact</a>, a
-            consultancy working to make impact measurement, evidence, reporting
-            and professional support accessible to organisations of every size.
+          <p className="about-lead">
+            Better intelligence should be available to everyone.
           </p>
           <p>
-            A small charity or social enterprise can start with a free AI review
-            of its report. We’re developing more advanced paid reviews for teams
-            that want deeper analysis. Our human-led services are available now
-            for organisations that want to work through the findings with a
-            professional.
+            At My Social Impact, our work in measurement, accounting, strategy
+            and creative communication kept bringing us back to two
+            difficulties. Credible evidence takes time and money to produce.
+            Even a well-evidenced report can leave a team wondering what to
+            change.
           </p>
-          <Link href="/pricing#ai">Explore the intelligence options</Link>
+          <p>
+            AI offered a way to bring detailed analysis within reach. Our
+            experience showed how much difference a good question, a
+            conversation and professional judgement make. My Impact Director
+            grew from the ambition to bring those together.
+          </p>
         </div>
       </section>
       <section
-        className="about-together"
-        id="our-thinking"
-        data-chapter="Our thinking"
+        id="our-purpose"
+        data-chapter="Purpose & vision"
+        className="about-declarations"
       >
-        <div className="about-wrap about-pair">
+        <div className="about-frame">
           <div>
+            <p className="about-label">Our purpose</p>
+            <h2>Make better impact intelligence accessible to everyone.</h2>
+            <p>
+              We help organisations understand their impact, strengthen their
+              evidence and communicate what they achieve more credibly, whatever
+              their size or budget. My Social Impact developed this initiative
+              with a social-enterprise purpose.
+            </p>
+          </div>
+          <div>
+            <p className="about-label">Our vision</p>
             <h2>
-              Different minds.
-              <br />
-              <em>Shared purpose.</em>
+              A world where impact matters as much as financial performance.
             </h2>
             <p>
-              Marcus might ask what evidence supports a claim. Chris might ask
-              whose experience the evidence leaves out. Together, those
-              questions help a team tell a more credible story and decide where
-              to act.
+              Impact information should guide decisions, strengthen
+              accountability and improve what organisations achieve throughout
+              the year.
+            </p>
+            <Link href="/impact">Explore our public impact evidence ↗</Link>
+          </div>
+        </div>
+      </section>
+      <section
+        id="our-thinking"
+        data-chapter="AI & people"
+        className="about-frame about-thinking"
+      >
+        <h2 id="human-judgement">
+          Good intelligence informs.<span>Human intelligence transforms.</span>
+        </h2>
+        <div className="about-columns">
+          <div>
+            <h3>Artificial intelligence</h3>
+            <p>
+              AI helps examine reports, check evidence and spot patterns at a
+              speed and cost that opens up expert analysis to more
+              organisations. We automate the work we can do reliably.
             </p>
           </div>
-          <div className="about-human" id="human-judgement">
-            <h3>
-              Good intelligence informs.
-              <br />
-              <em>Human intelligence transforms.</em>
-            </h3>
+          <div>
+            <h3>Human intelligence</h3>
             <p>
-              AI can review a document, analyse evidence and suggest
-              improvements. Understanding an organisation takes time with its
-              people. We listen, ask difficult questions and build the trust it
-              takes to put a decision into practice.
+              People shape the methods, choose the questions and interpret what
+              matters. They bring imagination and accountability to a
+              conversation, and build the relationships that turn a finding into
+              action.
             </p>
           </div>
         </div>
       </section>
       <section
-        className="about-contact"
+        id="our-people"
+        data-chapter="Our people"
+        className="about-people"
+      >
+        <div className="about-frame">
+          <h2>
+            Different minds.<span>One shared ambition.</span>
+          </h2>
+          <p>
+            Marcus and Chris co-founded My Social Impact. Their complementary
+            approaches shape the questions and methods built into My Impact
+            Director.
+          </p>
+          <div className="about-columns">
+            {founders.map((f) => (
+              <article key={f.name}>
+                <Image
+                  src={f.photo}
+                  alt={f.name}
+                  width={840}
+                  height={900}
+                  sizes="(max-width: 700px) 90vw, 44vw"
+                />
+                <h3>{f.name}</h3>
+                <p className="about-role">{f.role}</p>
+                <p>{f.bio}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section
         id="contact"
         data-chapter="Contact"
         tabIndex={-1}
-        aria-labelledby="about-contact-title"
+        className="about-contact"
       >
-        <div className="about-wrap about-contact-grid">
+        <div className="about-frame about-spread">
           <div>
-            <p className="about-kicker">Contact</p>
-            <h2 id="about-contact-title">
-              Let’s talk about
-              <br />
-              <em>your impact.</em>
-            </h2>
-            <p>
-              Whether you have a question about your review, want help improving
-              your report, or simply have an idea you’d like to explore, we’d be
-              delighted to hear from you.
+            <h2>Let’s talk.</h2>
+            <p className="about-lead">
+              Sometimes the best place to start is a conversation.
             </p>
-            <address>
-              {founders.map((f) => (
-                <div key={f.email}>
-                  <strong>{f.name}</strong>
-                  <a
-                    href={
-                      service === "general"
-                        ? "mailto:" + f.email
-                        : serviceMailto(service, f.email)
-                    }
-                  >
-                    {f.email}
-                  </a>
-                </div>
-              ))}
-            </address>
-            <CopyMarcusEmail />
-            <p className="about-booking">
-              Sending an enquiry is free. A Human Intelligence appointment is a
-              separate paid service.
+            <p>
+              Whether you have a question, an idea or something you’d like to
+              explore, I’d be delighted to hear from you.
             </p>
           </div>
-          <Enquiry
-            key={service + ":" + reviewId}
-            service={service}
-            reviewId={reviewId}
-          />
+          <div className="about-signature">
+            <Image
+              src={founders[0].photo}
+              alt="Marcus Warry"
+              width={100}
+              height={118}
+            />
+            <div>
+              <h3>Marcus Warry ACA</h3>
+              <p>Co-founder, My Social Impact</p>
+            </div>
+            <a className="about-address" href={email}>
+              marcus@mysocialimpact.org
+            </a>
+            <div className="about-contact-actions">
+              <a href={email}>Email Marcus ↗</a>
+              <CopyMarcusEmail />
+            </div>
+          </div>
+        </div>
+        <div
+          id="intro-chat"
+          data-chapter="Introductory chat"
+          className="about-frame about-spread about-chat"
+        >
+          <div>
+            <h2>Got ten minutes?</h2>
+            <p className="about-lead">A free introductory chat with Marcus.</p>
+            <p>
+              Tell me what you’re working on, ask a question or explore whether
+              we might be able to help.
+            </p>
+            <p>
+              For a prepared report review, Ultimate AI and written next steps,{" "}
+              <Link href="/book">book a professional consultation</Link>.
+            </p>
+          </div>
+          <AboutIntroCalendar acceptBookings={acceptBookings} />
         </div>
       </section>
     </article>
