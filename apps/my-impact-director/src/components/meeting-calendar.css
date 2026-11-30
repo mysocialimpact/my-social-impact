@@ -95,3 +95,29 @@
     font-size: 1.1rem;
   }
 }
+.mid-meeting .meeting-promo {
+  margin: 1rem 0;
+}
+.mid-meeting .meeting-promo summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.mid-meeting .meeting-promo small {
+  display: block;
+  margin-top: 0.35rem;
+}
+.community-codes {
+  padding: 0;
+  list-style: none;
+  line-height: 1.6;
+}
+.community-codes button {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

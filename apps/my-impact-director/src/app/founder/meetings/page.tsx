@@ -26,6 +26,7 @@ export default async function Meetings() {
     <div className="crm">
       <Link href="/founder">← Founder Dashboard</Link>
       <h1>Meetings and invoices</h1>
+      <Link href="/founder/promo-codes">Manage consultation promo codes →</Link>
       <MeetingCheckoutCheck />
       <p>
         <a href="https://moobooks.theideasshed.com">Open MooBooks →</a>

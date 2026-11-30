@@ -7,6 +7,7 @@ import {
   assessmentTierNames,
 } from "@/lib/assessment-pricing";
 import { assessmentStripeConfig } from "@/lib/assessment-stripe";
+import { publishedOffers } from "@/lib/consultation-promotions";
 import { foundingOffer, money } from "@/lib/review-offers";
 import { supportTiers } from "@/lib/services";
 import "./pricing.css";
@@ -48,11 +49,19 @@ const ongoing = {
   ],
 } as const;
 
-export default function PricingPage() {
+export default async function PricingPage() {
   const checkout = assessmentStripeConfig();
   const live = checkout?.live === true;
   const booking = live && checkout.bridge === true;
-  const human = assessmentQuote("human", 0, foundingOffer.discountPence);
+  const offer = booking ? (await publishedOffers()).founding : foundingOffer;
+  const human = assessmentQuote("human", 0, offer?.discountPence);
+  const foundingTerms = offer
+    ? "Founding price " +
+      money(human.packageTotal) +
+      (offer.places
+        ? " for the first " + offer.places + " eligible purchasers."
+        : " for eligible purchasers.")
+    : "";
   return (
     <article className="pricing-page">
       <header className="price-mast">
@@ -113,10 +122,7 @@ export default function PricingPage() {
               Professional judgement, a prepared conversation and written next
               steps.
             </p>
-            <p className="price-terms">
-              Founding price {money(human.packageTotal)} for the first{" "}
-              {foundingOffer.places} eligible purchasers.
-            </p>
+            {offer && <p className="price-terms">{foundingTerms}</p>}
             <a href="#human" className="price-action">
               Learn more ↓
             </a>
@@ -188,12 +194,19 @@ export default function PricingPage() {
               <strong>{money(human.list)}</strong> per consultation
             </p>
             <p className="price-terms" id="meeting-calendar">
-              Founding price {money(human.packageTotal)} for the first{" "}
-              {foundingOffer.places} eligible purchasers.{" "}
+              {foundingTerms}{" "}
               {booking ? (
                 <>
-                  Use {foundingOffer.code} when booking. Pay a £50 deposit, with
-                  the balance invoiced separately.
+                  {offer && (
+                    <>
+                      Use{" "}
+                      <Link href={"/book?promo=" + offer.code}>
+                        {offer.code}
+                      </Link>{" "}
+                      when booking.{" "}
+                    </>
+                  )}
+                  Pay a £50 deposit, with the balance invoiced separately.
                 </>
               ) : (
                 "Booking coming soon."

@@ -156,6 +156,7 @@ export function FounderDashboard() {
             People &amp; Clients →
           </Link>{" "}
           <Link href="/founder/meetings">Meetings &amp; invoices →</Link>
+          <Link href="/founder/promo-codes">Consultation promo codes →</Link>
           <Link href="/founder/people#onboarding">Test onboarding →</Link>
         </div>
         <p>

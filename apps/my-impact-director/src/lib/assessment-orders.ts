@@ -1,3 +1,4 @@
+import { promotionUsage, bookingCode } from "./consultation-promotions";
 import { recordBookEvent } from "./meeting-books";
 import { shed } from "./shed-service";
 import { isOnboardingTest } from "./onboarding-test";
@@ -60,6 +61,7 @@ export type AssessmentOrder = OrderScope &
   SettledAssessmentPayment & {
     meeting_credit_pence: number;
     meeting_discount_pence: number;
+    consultation_promo_code: string | null;
     meeting_promo_code: string | null;
     meeting_at: Date | null;
     meeting_email: string | null;
@@ -162,16 +164,16 @@ async function availablePromotion(
   const {
     rows: [promo],
   } = await client.query<AssessmentPromotion>(
-    `SELECT p.* FROM director.assessment_promotions p
-      WHERE p.code=$1 AND (p.active OR ($4::boolean AND p.code='FOUNDING50' AND p.discount_pence=5000 AND p.max_redemptions=20 AND p.eligibility='first_human_purchase')) AND p.starts_at<=now()
+    `SELECT p.* FROM ${scope.livemode ? "director.consultation_promotions" : "director.assessment_promotions"} p
+      WHERE p.code=$1 AND p.active AND p.starts_at<=now()
       AND (p.ends_at IS NULL OR p.ends_at>now()+interval '31 minutes')
-      AND p.max_redemptions > (
-        SELECT count(*) FROM director.assessment_orders o WHERE coalesce(o.meeting_promo_code,o.promo_code)=p.code AND o.stripe_account=$3 AND o.livemode=$4
-        AND (o.state='open' OR (o.state='paid' AND o.paid_pence>o.refunded_pence AND o.meeting_state IS DISTINCT FROM 'refunded') OR (o.state='creating' AND o.expires_at>now()))
-      )
+      AND (p.max_redemptions IS NULL OR p.max_redemptions > (
+        SELECT count(*) FROM director.assessment_orders o WHERE ${bookingCode}=p.code AND o.stripe_account=$3 AND o.livemode=$4
+        AND ${promotionUsage}
+      ))
       AND (p.eligibility='any' OR NOT EXISTS (
         SELECT 1 FROM director.assessment_orders o WHERE o.owner_id=$2 AND o.tier='human' AND o.stripe_account=$3 AND o.livemode=$4
-        AND (o.state='open' OR (o.state='paid' AND o.paid_pence>o.refunded_pence AND o.meeting_state IS DISTINCT FROM 'refunded') OR (o.state='creating' AND o.expires_at>now()))
+        AND ${promotionUsage}
       ))`,
     [input.promotion, scope.owner_id, scope.stripe_account, scope.livemode],
   );
@@ -262,6 +264,11 @@ async function newQuote(
     eligibleAssessmentPayments(payments),
     promo?.discount_pence,
   );
+  if (scope.livemode && input.tier === "human" && quote.due < 5000)
+    throw new AppError(
+      409,
+      "This discount and your previous payments leave less than the £50 deposit. Contact us to book at your credited price.",
+    );
   if (quote.due < 30)
     throw new AppError(
       409,
@@ -285,7 +292,10 @@ export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
       return {
         pending: {
           id: pending.id,
-          promotion: pending.meeting_promo_code || pending.promo_code,
+          promotion:
+            pending.consultation_promo_code ||
+            pending.meeting_promo_code ||
+            pending.promo_code,
           slot: pending.meeting_at?.toISOString(),
         },
         quote: priceFromOrder(pending),
@@ -316,8 +326,9 @@ export async function openAssessmentOrder(
     if (pending) {
       if (
         pending.tier !== input.tier ||
-        (pending.meeting_promo_code || pending.promo_code) !==
-          (input.promotion || null) ||
+        (pending.consultation_promo_code ||
+          pending.meeting_promo_code ||
+          pending.promo_code) !== (input.promotion || null) ||
         pending.amount_pence + pending.invoice_balance_pence !== input.due ||
         (meeting && pending.meeting_at?.toISOString() !== input.slot) ||
         pending.stripe_account !== config.account
@@ -362,7 +373,7 @@ export async function openAssessmentOrder(
     } = await client.query<AssessmentOrder>(
       `INSERT INTO director.assessment_orders
         (owner_id, report_id, framework, review_id, tier, stripe_account, stripe_price_id, stripe_product_id,
-         list_pence, promo_code, stripe_promo_id, discount_pence, credit_pence, amount_pence, expires_at, msi_attribution, livemode, meeting_at, meeting_email, invoice_balance_pence,meeting_credit_pence,meeting_discount_pence,meeting_promo_code)
+         list_pence, promo_code, stripe_promo_id, discount_pence, credit_pence, amount_pence, expires_at, msi_attribution, livemode, meeting_at, meeting_email, invoice_balance_pence,meeting_credit_pence,meeting_discount_pence,consultation_promo_code)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_timestamp($15),true,$16,$17,$18,$19,$20,$21,$22)
       RETURNING *`,
       [

@@ -1,3 +1,7 @@
+import {
+  consultationCodes,
+  saveConsultationCode,
+} from "../src/lib/consultation-promotions";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -49,6 +53,7 @@ test(
       promotion: "FOUNDING50",
       slot: slot.toISOString(),
     };
+    const adminCode = "QA_" + id.replaceAll("-", "").slice(0, 12).toUpperCase();
     const oldFetch = globalThis.fetch;
     let session: Record<string, any> = {},
       confirmations = 0,
@@ -123,6 +128,48 @@ test(
         "INSERT INTO director.reviews(id,report_id,framework,version,status,result) VALUES($1,$2,'claims','qa','complete',$3)",
         [review, report, JSON.stringify({ scores: { claims: {} } })],
       );
+      const custom = {
+        code: adminCode,
+        audience: null,
+        discount: 3500,
+        limit: 2,
+        active: true,
+        starts: new Date(Date.now() - 3600000).toISOString(),
+        ends: null,
+        eligibility: "any" as const,
+        create: true,
+      };
+      const community = await quoteAssessmentOrder(user, {
+        ...input,
+        promotion: "BCORP",
+      });
+      assert.equal(community.quote?.due, 9900);
+      await saveConsultationCode(id, custom);
+      await assert.rejects(saveConsultationCode(id, custom), /already exists/);
+      assert.equal(
+        (await quoteAssessmentOrder(user, { ...input, promotion: adminCode }))
+          .quote?.due,
+        11400,
+      );
+      await saveConsultationCode(id, {
+        ...custom,
+        create: false,
+        active: false,
+      });
+      await assert.rejects(
+        quoteAssessmentOrder(user, { ...input, promotion: adminCode }),
+        /unavailable/,
+      );
+      await saveConsultationCode(id, {
+        ...custom,
+        create: false,
+        active: true,
+        discount: 5000,
+      });
+      assert.equal(
+        (await consultationCodes(adminCode))[0].discount_pence,
+        5000,
+      );
       const offer = await quoteAssessmentOrder(user, input);
       assert.equal(offer.quote?.due, 9900);
       const [a, b] = await Promise.all([
@@ -132,6 +179,7 @@ test(
       assert.ok("id" in a && "id" in b);
       assert.equal(a.id, b.id);
       assert.equal(opens, 1);
+      assert.ok((await consultationCodes("FOUNDING50"))[0].reserved >= 1);
       const ref = a.id;
       assert.equal((await assessmentOrderStatus(user, ref)).state, "open");
       session.status = "complete";
@@ -188,6 +236,10 @@ test(
       ]);
       await query("DELETE FROM director.reports WHERE id=$1", [report]);
       await query("DELETE FROM director.users WHERE id=$1", [id]);
+      await query(
+        "DELETE FROM director.consultation_promotions WHERE code=$1",
+        [adminCode],
+      );
       await database().end();
     }
   },

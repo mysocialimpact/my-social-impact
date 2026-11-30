@@ -7,8 +7,13 @@ import {
 import { aiOffers, foundingOffer, money } from "@/lib/review-offers";
 import { Arrow } from "./icons";
 
-export function PricingPreview() {
-  const founding = assessmentQuote("human", 0, foundingOffer.discountPence);
+import { assessmentStripeConfig } from "@/lib/assessment-stripe";
+import { publishedOffers } from "@/lib/consultation-promotions";
+
+export async function PricingPreview() {
+  const live = assessmentStripeConfig()?.bridge === true;
+  const offer = live ? (await publishedOffers()).founding : foundingOffer;
+  const founding = assessmentQuote("human", 0, offer?.discountPence);
   return (
     <section
       className="pricing-preview"
@@ -44,13 +49,19 @@ export function PricingPreview() {
               <dt>{assessmentTierNames.human}</dt>
               <dd>{money(assessmentPrices.human)}</dd>
             </div>
-            <div className="preview-founding">
-              <dt>Founding customer offer</dt>
-              <dd>{money(founding.due)}</dd>
-            </div>
+            {offer && (
+              <div className="preview-founding">
+                <dt>Founding customer offer</dt>
+                <dd>{money(founding.due)}</dd>
+              </div>
+            )}
           </dl>
           <p className="preview-caption">
-            Paid assessments and the founding offer are coming soon.
+            {live ? (
+              <Link href="/book">Book a consultation with a £50 deposit →</Link>
+            ) : (
+              "Paid assessments and the founding offer are coming soon."
+            )}
           </p>
           <p className="preview-services">
             Available by enquiry:{" "}
