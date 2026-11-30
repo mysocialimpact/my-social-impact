@@ -9,6 +9,7 @@ import { after } from "next/server";
 import { visitor, assertReviewAccount, reviewAccount } from "@/lib/auth";
 import {
   getReview,
+  recordedAssessmentModels,
   retryReview,
   deleteReview,
   startFramework,
@@ -21,7 +22,8 @@ type Context = { params: Promise<{ id: string }> };
 export async function GET(req: Request, ctx: Context) {
   try {
     const user = await visitor(req);
-    const r = await getReview(user, (await ctx.params).id);
+    const { id } = await ctx.params;
+    const r = await getReview(user, id);
     const full = await reviewAccess(user, r);
     const { lease_token, engine_state, ...safe } = r;
     void lease_token;
@@ -70,12 +72,11 @@ export async function GET(req: Request, ctx: Context) {
       r.result &&
       r.framework &&
       r.framework !== "document"
-        ? (
-            await query<{ model: string }>(
-              "SELECT DISTINCT model FROM director.processing_events WHERE review_id=$1 AND status='complete' AND model IS NOT NULL ORDER BY model",
-              [r.id],
-            )
-          ).map(({ model }) => model)
+        ? await recordedAssessmentModels(
+            id,
+            (r.result as import("@/lib/pipeline").ReviewResult)
+              .assessmentProcess?.models,
+          )
         : [];
     const [ingestion] = r.framework
       ? await query(

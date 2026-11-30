@@ -502,6 +502,7 @@ test(
               { params: Promise.resolve({ id: selected.id }) },
             );
             const snapshot = await response.json();
+            assert.deepEqual(snapshot.assessmentModels, ["gpt-5.4-mini"]);
             assert.equal(snapshot.findings, undefined);
             assert.equal(snapshot.pages, null);
             assert.equal(
@@ -596,10 +597,9 @@ test(
             (await managePublication(sharingUser, selected.id, "POST")).path,
             shared.path,
           );
-          assert.equal(
-            (await readPublication(key, false)).report?.framework,
-            "claims",
-          );
+          const publication = await readPublication(key, false);
+          assert.equal(publication.report?.framework, "claims");
+          assert.deepEqual(publication.assessmentModels, ["gpt-5.4-mini"]);
           await assert.rejects(() => readPublication(key + "x", false), {
             status: 404,
           });

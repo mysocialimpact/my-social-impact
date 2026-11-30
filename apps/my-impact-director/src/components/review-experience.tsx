@@ -276,7 +276,13 @@ function EmailInvitation({
     </section>
   );
 }
-export function ReviewExperience({ review: r }: { review: ExperienceReview }) {
+export function ReviewExperience({
+  review: r,
+  checkout,
+}: {
+  review: ExperienceReview;
+  checkout?: React.ReactNode;
+}) {
   const { user: accountUser, loading: accountLoading } = useSession();
   const searchParams = useSearchParams();
   const [view, setView] = useState<"learning" | "results" | null>(null),
@@ -639,10 +645,16 @@ export function ReviewExperience({ review: r }: { review: ExperienceReview }) {
             <ReportPublication
               framework={framework}
               result={r.result}
+              models={r.assessmentModels || []}
               hasDetails={r.full}
               canShare={r.full && !!accountUser?.emailVerified}
               id={r.id}
             />
+            <IntelligenceOffers
+              framework={framework}
+              hasCheckout={!!checkout}
+            />
+            {checkout}
             {framework === "report" && r.result.version !== REPORT_VERSION && (
               <div className="notice">
                 <p>
@@ -699,7 +711,6 @@ export function ReviewExperience({ review: r }: { review: ExperienceReview }) {
               models={r.assessmentModels}
               legacyDesign={r.result.version !== REPORT_VERSION}
             />
-            <IntelligenceOffers />
             {r.full && accountUser?.emailVerified && (
               <SharePublication id={r.id} />
             )}
