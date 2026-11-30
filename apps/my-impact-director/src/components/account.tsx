@@ -46,7 +46,8 @@ export function Account({
       const result = await authClient.signIn.social({
         provider,
         callbackURL: `/auth/complete?next=${encodeURIComponent(destination)}`,
-        errorCallbackURL: "/login?auth_error=1",
+        errorCallbackURL:
+          "/login?auth_error=1&next=" + encodeURIComponent(destination),
       });
       if (result.error)
         throw new Error(
@@ -99,6 +100,8 @@ export function Account({
             We’ve sent a secure sign-in link to <strong>{address}</strong>. Open
             it to continue. It works once and expires in 30 minutes.
           </>
+        ) : embedded && destination === "/review#upload" ? (
+          "Sign in to upload your report. We’ll create your free account if you’re new here."
         ) : (
           "New here or coming back? Sign in below. We’ll create your free account if you need one, or take you straight back to your reports."
         )}
