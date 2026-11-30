@@ -37,3 +37,11 @@ New checkout reservations put the following fields on both the Checkout Session 
 In the sandbox, record a £19 MSI Advanced sale and a separate £40 sale backed by a The Ideas Shed invoice. Before fees, refunds or tax adjustments, the receipts view and export should show £19 for MSI, £40 for The Ideas Shed and £59 for THE IDEAS SHED LIMITED. Replay both events and verify the same totals.
 
 Run isolated sandbox cases for Advanced, Ultimate after credit, voluntary support, duplicate and out-of-order events, a partial and full refund, a dispute and reversal, a payout, an unrelated Stripe payment and a wrong-account event. Confirm MSI totals and visible labels in the MooBooks income view and export. Demonstrate that sandbox data cannot enter the live books. Record the tested source revision, environment and evidence of an imported test receipt. No real charge is required.
+
+## Human Intelligence consultations
+
+The shared Shed merchant creates the £50 embedded GBP deposit checkout. Three calendars are checked before an opaque hold is placed. A paid session is read from Stripe before the hold becomes a Google Meet invitation. A conflicting appointment triggers an idempotent deposit refund.
+
+The meeting order records the report, framework, deposit, eligible prior payments, founding discount and invoice balance separately. The existing financial order records only the £50 collected. A £149 consultation has £99 left to invoice. Under the eligible £99 founding offer the balance is £49. Previous payments reduce the remaining balance for the same report and framework.
+
+Verified deposits enqueue booking and payment events atomically. The meeting worker sends them to the existing signed MooBooks company integration in order, preserving the booking reference, Stripe Checkout Session, PaymentIntent and event ID on retry. A full refund queues its own event. Inspect partial refunds and disputes against the processor record. Founder → Meetings and invoices marks delivered consultations ready for invoicing. Staff issue the balance in MooBooks under THE IDEAS SHED LIMITED. My Impact Director does not issue a second balance invoice. A deposit receipt, work still to invoice, and an issued invoice are separate accounting states.

@@ -1,3 +1,4 @@
+import { MeetingCalendar } from "@/components/meeting-calendar";
 import { assessmentStripeConfig } from "@/lib/assessment-stripe";
 import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
@@ -107,9 +108,9 @@ export default function PricingPage() {
             <p>
               Ultimate AI, professional preparation and a written summary of
               next steps. {money(founding.due)} for the first{" "}
-              {foundingOffer.places} eligible purchasers at launch.
+              {foundingOffer.places} eligible purchasers.
             </p>
-            <a href="#human">Booking coming soon · Offer details ↓</a>
+            <a href="#meeting-calendar">Choose a meeting time ↓</a>
           </section>
         </div>
       </section>
@@ -133,7 +134,7 @@ export default function PricingPage() {
           </figure>
           <div>
             <p className="price-kicker">
-              {assessmentTierNames.human} · Coming soon
+              {assessmentTierNames.human} · 30 minutes
             </p>
             <h2>
               Your review, <em>in conversation.</em>
@@ -160,7 +161,7 @@ export default function PricingPage() {
               </div>
             </dl>
             <p className="founding-terms">
-              At launch, use <strong>{foundingOffer.code}</strong> for{" "}
+              Use <strong>{foundingOffer.code}</strong> for{" "}
               {money(foundingOffer.discountPence)} off your first eligible Human
               Intelligence purchase. Limited to the first {foundingOffer.places}{" "}
               eligible purchases.
@@ -168,6 +169,7 @@ export default function PricingPage() {
           </div>
         </div>
       </section>
+      <MeetingCalendar />
       <section
         id="credits"
         data-chapter="Credits"

@@ -1,3 +1,5 @@
+import { recordBookEvent } from "./meeting-books";
+import { shed } from "./shed-service";
 import { isOnboardingTest } from "./onboarding-test";
 import { z } from "zod";
 import { labelMsiPayment } from "./msi-payment";
@@ -35,6 +37,7 @@ const promoScope = "assessment-promotion:";
 export const assessmentOrderInput = z
   .object({
     review: z.uuid(),
+    slot: z.iso.datetime().optional(),
     tier: z.enum(assessmentTiers),
     promotion: z
       .string()
@@ -55,6 +58,13 @@ type OrderScope = {
 };
 export type AssessmentOrder = OrderScope &
   SettledAssessmentPayment & {
+    meeting_credit_pence: number;
+    meeting_discount_pence: number;
+    meeting_promo_code: string | null;
+    meeting_at: Date | null;
+    meeting_email: string | null;
+    meeting_state: string | null;
+    invoice_balance_pence: number;
     id: string;
     review_id: string;
     state: "creating" | "open" | "expired" | "paid";
@@ -101,9 +111,9 @@ export async function settledAssessmentPayments(
   const { rows } = await client.query<
     SettledAssessmentPayment & { dispute_status: string | null }
   >(
-    `SELECT tier, paid_pence, refunded_pence, blocked_pence, discount_pence, dispute_status
+    `SELECT tier, paid_pence, refunded_pence, blocked_pence, discount_pence, dispute_status,meeting_state
     FROM director.assessment_orders
-    WHERE owner_id=$1 AND report_id=$2 AND framework=$3 AND stripe_account=$4 AND livemode=$5 AND state='paid'
+    WHERE owner_id=$1 AND report_id=$2 AND framework=$3 AND stripe_account=$4 AND livemode=$5 AND state='paid' AND (meeting_at IS NULL OR meeting_state='confirmed')
     ORDER BY paid_at, id`,
     [...scopeParameters(scope), scope.stripe_account, scope.livemode],
   );
@@ -153,15 +163,15 @@ async function availablePromotion(
     rows: [promo],
   } = await client.query<AssessmentPromotion>(
     `SELECT p.* FROM director.assessment_promotions p
-      WHERE p.code=$1 AND p.active AND p.starts_at<=now()
+      WHERE p.code=$1 AND (p.active OR ($4::boolean AND p.code='FOUNDING50' AND p.discount_pence=5000 AND p.max_redemptions=20 AND p.eligibility='first_human_purchase')) AND p.starts_at<=now()
       AND (p.ends_at IS NULL OR p.ends_at>now()+interval '31 minutes')
       AND p.max_redemptions > (
-        SELECT count(*) FROM director.assessment_orders o WHERE o.promo_code=p.code AND o.stripe_account=$3 AND o.livemode=$4
-        AND (o.state IN ('open','paid') OR (o.state='creating' AND o.expires_at>now()))
+        SELECT count(*) FROM director.assessment_orders o WHERE coalesce(o.meeting_promo_code,o.promo_code)=p.code AND o.stripe_account=$3 AND o.livemode=$4
+        AND (o.state='open' OR (o.state='paid' AND o.paid_pence>o.refunded_pence AND o.meeting_state IS DISTINCT FROM 'refunded') OR (o.state='creating' AND o.expires_at>now()))
       )
       AND (p.eligibility='any' OR NOT EXISTS (
         SELECT 1 FROM director.assessment_orders o WHERE o.owner_id=$2 AND o.tier='human' AND o.stripe_account=$3 AND o.livemode=$4
-        AND (o.state IN ('open','paid') OR (o.state='creating' AND o.expires_at>now()))
+        AND (o.state='open' OR (o.state='paid' AND o.paid_pence>o.refunded_pence AND o.meeting_state IS DISTINCT FROM 'refunded') OR (o.state='creating' AND o.expires_at>now()))
       ))`,
     [input.promotion, scope.owner_id, scope.stripe_account, scope.livemode],
   );
@@ -190,11 +200,15 @@ async function pendingOrder(client: PoolClient, scope: OrderScope) {
 function priceFromOrder(order: AssessmentOrder) {
   return {
     tier: order.tier,
-    list: order.list_pence,
-    discount: order.discount_pence,
-    credit: order.credit_pence,
-    due: order.amount_pence,
-    packageTotal: order.list_pence - order.discount_pence,
+    list: order.meeting_at ? 14900 : order.list_pence,
+    discount: order.meeting_at
+      ? order.meeting_discount_pence
+      : order.discount_pence,
+    credit: order.meeting_at ? order.meeting_credit_pence : order.credit_pence,
+    due: order.amount_pence + order.invoice_balance_pence,
+    packageTotal: order.meeting_at
+      ? 14900 - order.meeting_discount_pence
+      : order.list_pence - order.discount_pence,
   };
 }
 
@@ -261,7 +275,7 @@ export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
   if (config.live && isOnboardingTest(user.email))
     throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
   return transaction(async (client) => {
-    if (config.live && input.tier === "human")
+    if (config.live && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human Intelligence booking is coming soon.");
     const scope = await purchaseScope(client, user, input.review, config);
     if (user.founder) return { internal: true as const, tier: input.tier };
@@ -269,7 +283,11 @@ export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
     const pending = await pendingOrder(client, scope);
     if (pending)
       return {
-        pending: { id: pending.id, promotion: pending.promo_code },
+        pending: {
+          id: pending.id,
+          promotion: pending.meeting_promo_code || pending.promo_code,
+          slot: pending.meeting_at?.toISOString(),
+        },
         quote: priceFromOrder(pending),
       };
     const { quote, current } = await newQuote(client, scope, user.id, input);
@@ -286,8 +304,11 @@ export async function openAssessmentOrder(
     throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
   await verifyAssessmentMerchant(config);
   const order = await transaction(async (client) => {
-    if (config.live && input.tier === "human")
+    if (config.live && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human Intelligence booking is coming soon.");
+    const meeting = input.tier === "human" && config.bridge;
+    if (meeting && !input.slot)
+      throw new AppError(400, "Choose a meeting time.");
     const scope = await purchaseScope(client, user, input.review, config);
     if (user.founder) return null;
     await lockAssessmentScope(client, scope);
@@ -295,8 +316,10 @@ export async function openAssessmentOrder(
     if (pending) {
       if (
         pending.tier !== input.tier ||
-        pending.promo_code !== (input.promotion || null) ||
-        pending.amount_pence !== input.due ||
+        (pending.meeting_promo_code || pending.promo_code) !==
+          (input.promotion || null) ||
+        pending.amount_pence + pending.invoice_balance_pence !== input.due ||
+        (meeting && pending.meeting_at?.toISOString() !== input.slot) ||
         pending.stripe_account !== config.account
       )
         throw new AppError(
@@ -306,6 +329,11 @@ export async function openAssessmentOrder(
       return pending;
     }
     const { quote, promo } = await newQuote(client, scope, user.id, input);
+    if (meeting && quote.due < 5000)
+      throw new AppError(
+        409,
+        "Contact us to settle this discounted appointment.",
+      );
     if (input.due !== quote.due)
       throw new AppError(
         409,
@@ -334,8 +362,8 @@ export async function openAssessmentOrder(
     } = await client.query<AssessmentOrder>(
       `INSERT INTO director.assessment_orders
         (owner_id, report_id, framework, review_id, tier, stripe_account, stripe_price_id, stripe_product_id,
-         list_pence, promo_code, stripe_promo_id, discount_pence, credit_pence, amount_pence, expires_at, msi_attribution, livemode)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_timestamp($15),true,$16)
+         list_pence, promo_code, stripe_promo_id, discount_pence, credit_pence, amount_pence, expires_at, msi_attribution, livemode, meeting_at, meeting_email, invoice_balance_pence,meeting_credit_pence,meeting_discount_pence,meeting_promo_code)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_timestamp($15),true,$16,$17,$18,$19,$20,$21,$22)
       RETURNING *`,
       [
         ...scopeParameters(scope),
@@ -344,14 +372,20 @@ export async function openAssessmentOrder(
         config.account,
         price?.id ?? null,
         price?.product ?? null,
-        quote.list,
-        promo?.code ?? null,
-        stripePromo?.id ?? null,
-        quote.discount,
-        quote.credit,
-        quote.due,
+        meeting ? 5000 : quote.list,
+        meeting ? null : (promo?.code ?? null),
+        meeting ? null : (stripePromo?.id ?? promo?.stripe_code_id ?? null),
+        meeting ? 0 : quote.discount,
+        meeting ? 0 : quote.credit,
+        meeting ? 5000 : quote.due,
         expiresAt,
         config.live,
+        meeting ? input.slot : null,
+        meeting ? user.email : null,
+        meeting ? quote.due - 5000 : 0,
+        meeting ? quote.credit : 0,
+        meeting ? quote.discount : 0,
+        meeting ? (promo?.code ?? null) : null,
       ],
     );
     return reserved;
@@ -373,6 +407,13 @@ export async function openAssessmentOrder(
         "This checkout has expired. Request a new calculation.",
       );
     return stripeCheckoutForOrder(client, current, config);
+  }).catch(async (error) => {
+    if (order.meeting_at && error instanceof AppError && error.status === 409)
+      await query(
+        "UPDATE director.assessment_orders SET state='expired' WHERE id=$1 AND state='creating' AND stripe_session_id IS NULL",
+        [order.id],
+      );
+    throw error;
   });
 }
 
@@ -436,12 +477,27 @@ async function stripeCheckoutForOrder(
   else throw new AppError(409, "Missing assessment price.");
   if (order.stripe_promo_id)
     params.set("discounts[0][promotion_code]", order.stripe_promo_id);
-  const session = await assessmentStripe<AssessmentStripeSession>(
-    config,
-    "checkout/sessions",
-    params,
-    "mid-assessment-" + order.id,
-  );
+  const session = config.bridge
+    ? await shed<AssessmentStripeSession>("create", {
+        order: order.id,
+        tier: order.tier,
+        framework: order.framework,
+        amount: String(order.amount_pence),
+        expires: String(Math.floor(order.expires_at.getTime() / 1000)),
+        ...(order.meeting_at
+          ? {
+              slot: order.meeting_at.toISOString(),
+              email: order.meeting_email!,
+              balance: String(order.invoice_balance_pence),
+            }
+          : {}),
+      })
+    : await assessmentStripe<AssessmentStripeSession>(
+        config,
+        "checkout/sessions",
+        params,
+        "mid-assessment-" + order.id,
+      );
   validateSession(order, session);
   const {
     rows: [recorded],
@@ -491,7 +547,8 @@ function validateSession(
     session.currency !== "gbp" ||
     session.mode !== "payment" ||
     session.amount_total !== order.amount_pence ||
-    session.total_details?.amount_discount !== order.discount_pence ||
+    session.total_details?.amount_discount !==
+      (order.meeting_at ? 0 : order.discount_pence) ||
     session.total_details.amount_tax !== 0 ||
     session.metadata?.payment_type !== metadataType ||
     session.metadata.assessment_order !== order.id
@@ -521,9 +578,19 @@ export async function assessmentOrderStatus(user: Identity, id: string) {
     [id, user.id, config.account, config.live],
   );
   if (!order) throw new AppError(404, "This assessment order is unavailable.");
-  // Stripe may confirm an unpaid session has expired. Only a verified webhook
-  // can create a paid entitlement.
-  if (
+  if (config.bridge && order.state === "open" && order.stripe_session_id) {
+    const session = await readAssessmentSession(
+      config,
+      order.stripe_session_id,
+    );
+    if (await reconcileSession(config, order, session)) {
+      const [latest] = await query<AssessmentOrder>(
+        "SELECT * FROM director.assessment_orders WHERE id=$1",
+        [id],
+      );
+      Object.assign(order, latest);
+    }
+  } else if (
     order.state === "open" &&
     order.stripe_session_id &&
     order.expires_at.getTime() <= Date.now()
@@ -547,8 +614,62 @@ export async function assessmentOrderStatus(user: Identity, id: string) {
     state: order.state,
     refunded: order.refunded_pence,
     dispute: order.dispute_status,
+    meetingState: order.meeting_state,
     quote: priceFromOrder(order),
   };
+}
+
+async function reconcileSession(
+  config: AssessmentStripeConfig,
+  order: AssessmentOrder,
+  session: AssessmentStripeSession,
+) {
+  validateSession(order, session);
+  const paid = session.payment_status === "paid",
+    expired = session.status === "expired";
+  if (!paid && !expired) return false;
+  const intent =
+    typeof session.payment_intent === "object" ? session.payment_intent : null;
+  const charge = intent?.latest_charge;
+  // Webhook and reconciliation take the same lock and independently verify current Stripe state.
+  await settleAssessmentEvent(config, {
+    id:
+      "reconcile_" +
+      session.id +
+      "_" +
+      session.status +
+      "_" +
+      (typeof charge === "object" && charge ? charge.amount_refunded : 0) +
+      "_" +
+      (typeof charge === "object" && charge ? String(charge.disputed) : ""),
+    type: expired ? "checkout.session.expired" : "checkout.session.completed",
+    livemode: config.live,
+    data: { object: { id: session.id, metadata: session.metadata } },
+  });
+  return true;
+}
+
+export async function reconcileSharedPayments() {
+  if (!process.env.MID_SHED_SERVICE_KEY) return 0;
+  const config = requireAssessmentStripe(true);
+  if (!config.bridge) return 0;
+  const rows = await query<AssessmentOrder>(
+    `WITH todo AS (SELECT id FROM director.assessment_orders WHERE stripe_account=$1 AND livemode=$2 AND stripe_session_id IS NOT NULL
+    AND ((state='open' AND coalesce(checked_at,created_at)<now()-interval '1 minute') OR (state='paid' AND coalesce(checked_at,created_at)<now()-interval '12 hours'))
+    ORDER BY coalesce(checked_at,created_at) LIMIT 5 FOR UPDATE SKIP LOCKED)
+    UPDATE director.assessment_orders o SET checked_at=now() FROM todo WHERE o.id=todo.id RETURNING o.*`,
+    [config.account, config.live],
+  );
+  await Promise.allSettled(
+    rows.map(async (order) =>
+      reconcileSession(
+        config,
+        order,
+        await readAssessmentSession(config, order.stripe_session_id!),
+      ),
+    ),
+  );
+  return rows.length;
 }
 
 export type AssessmentStripeEvent = {
@@ -646,6 +767,8 @@ export async function settleAssessmentEvent(
         typeof session.payment_intent === "object" &&
         session.payment_intent?.status === "requires_payment_method")
     ) {
+      if (order.meeting_at && session.status === "expired")
+        await shed("release", { id: session.id });
       await client.query(
         "UPDATE director.assessment_orders SET state='expired', stripe_session_id=$2, updated_at=now() WHERE id=$1 AND state IN ('open','creating')",
         [order.id, session.id],
@@ -707,14 +830,45 @@ export async function settleAssessmentEvent(
         fee,
       ],
     );
-    if (order.tier !== "human" && order.owner_id) {
+    if (
+      order.meeting_at &&
+      refunded === 0 &&
+      dispute.blocked === 0 &&
+      !order.meeting_state
+    ) {
+      const booked = await shed<{
+        state: "confirmed" | "refunded";
+        meet?: string;
+      }>("confirm", { id: session.id });
+      await client.query(
+        "UPDATE director.assessment_orders SET meeting_state=$2,meet_url=$3 WHERE id=$1",
+        [order.id, booked.state, booked.meet || null],
+      );
+      order.meeting_state = booked.state;
+    }
+    if (order.meeting_at && config.bridge) {
+      const captured = new Date(charge.created * 1000);
+      if (order.meeting_state === "confirmed")
+        await recordBookEvent(client, order.id, "booking.confirmed", captured);
+      await recordBookEvent(client, order.id, "deposit.paid", captured);
+      if (refunded === order.amount_pence)
+        await recordBookEvent(client, order.id, "deposit.refunded", new Date());
+    }
+    if (
+      (order.tier !== "human" || order.meeting_state === "confirmed") &&
+      order.owner_id
+    ) {
       await client.query(
         `INSERT INTO director.paid_assessments(order_id,review_id)
          SELECT $1,id FROM director.reviews WHERE id=$2 ON CONFLICT DO NOTHING`,
         [order.id, order.review_id],
       );
     }
-    if (order.tier === "human" && order.owner_id) {
+    if (
+      order.tier === "human" &&
+      (!order.meeting_at || order.meeting_state === "confirmed") &&
+      order.owner_id
+    ) {
       await client.query(
         `INSERT INTO director.assessment_project_credits(human_order_id, owner_id, report_id, framework, starts_at, ends_at)
         VALUES ($1,$2,$3,$4,to_timestamp($5),to_timestamp($5)+interval '60 days')

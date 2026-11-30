@@ -1,0 +1,97 @@
+.mid-meeting {
+  margin: clamp(2rem, 6vw, 6rem) auto;
+  padding: clamp(1.2rem, 4vw, 3.75rem);
+  max-width: 82rem;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(1.25rem, 5vw, 5rem);
+  background: #f4f0e8;
+  color: #15222d;
+  border-block: 2px solid #192731;
+}
+.meeting-intro h2 {
+  font: 650 clamp(2.2rem, 4.4vw, 4.4rem)/1 var(--sans);
+  letter-spacing: -0.05em;
+  margin: 0 0 1rem;
+}
+.mid-meeting p {
+  line-height: 1.5;
+}
+.meeting-picker label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 650;
+  margin: 1rem 0;
+}
+.meeting-picker select,
+.meeting-picker input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  font: inherit;
+  border: 1px solid #777;
+  background: white;
+  color: #17202b;
+}
+.meeting-picker details {
+  margin: 1rem 0;
+}
+.meeting-dates,
+.meeting-times {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+.meeting-dates button,
+.meeting-times button {
+  font: inherit;
+  cursor: pointer;
+  color: #14212b;
+  background: #fff;
+  border: 1px solid #999;
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+}
+.meeting-dates button:not(:first-child):not(:last-child) {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+}
+.meeting-dates strong {
+  font-size: 1.5rem;
+}
+.meeting-dates button:disabled,
+.meeting-times button:disabled {
+  opacity: 0.5;
+}
+.meeting-dates [aria-pressed="true"],
+.meeting-times [aria-pressed="true"] {
+  background: #192731;
+  color: white;
+  border-bottom: 4px solid #ff572b;
+}
+.meeting-times {
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.meeting-picker :focus-visible {
+  outline: 3px solid #a83b13;
+  outline-offset: 2px;
+}
+.meeting-picker .text-link {
+  margin-left: 0.5rem;
+}
+@media (max-width: 760px) {
+  .mid-meeting {
+    grid-template-columns: 1fr;
+  }
+  .meeting-dates button {
+    padding: 0.25rem;
+  }
+  .meeting-dates {
+    gap: 0.2rem;
+  }
+  .meeting-dates strong {
+    font-size: 1.1rem;
+  }
+}

@@ -1,3 +1,5 @@
+import { syncMeetingBooks } from "@/lib/meeting-books";
+import { reconcileSharedPayments } from "@/lib/assessment-orders";
 import { processPaidAssessment } from "@/lib/paid-assessments";
 import { secretMatches } from "@/lib/security";
 export const maxDuration = 240;
@@ -11,5 +13,10 @@ export async function GET(req: Request) {
     )
   )
     return Response.json({ error: "Unauthorised" }, { status: 401 });
-  return Response.json({ processed: await processPaidAssessment() });
+  const [reconciled, processed, books] = await Promise.all([
+    reconcileSharedPayments(),
+    processPaidAssessment(),
+    syncMeetingBooks(),
+  ]);
+  return Response.json({ reconciled, processed, books });
 }

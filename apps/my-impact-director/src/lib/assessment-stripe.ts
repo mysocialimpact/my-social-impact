@@ -1,8 +1,10 @@
+import { shed, shedConnected, shedMerchant } from "./shed-service";
 import { stripeRequest } from "./contributions";
 import { assessmentPrices, type AssessmentTier } from "./assessment-pricing";
 import { AppError } from "./security";
 
 export type AssessmentStripeConfig = {
+  bridge?: boolean;
   live: boolean;
   account: string;
   secret: string;
@@ -40,6 +42,15 @@ export function assessmentStripeConfig(
     ASSESSMENT_STRIPE_WEBHOOK_SECRET: webhookSecret = "",
     ASSESSMENT_STRIPE_ACCOUNT: account = "",
   } = process.env;
+  if (shedConnected() && publishableKey.startsWith("pk_live_"))
+    return {
+      bridge: true,
+      live: true,
+      account: shedMerchant,
+      secret: "",
+      publishableKey,
+      webhookSecret: process.env.MID_SHED_SERVICE_KEY!,
+    };
   if (
     !(live ? /^(?:sk|rk)_live_/ : /^(?:sk|rk|rkcs)_test_/).test(secret) ||
     !publishableKey.startsWith(live ? "pk_live_" : "pk_test_") ||
@@ -63,6 +74,18 @@ export function assessmentStripe<T>(
   params?: URLSearchParams,
   idempotency?: string,
 ) {
+  if (config.bridge) {
+    if (path === "account") return shed<T>("merchant");
+    if (path.startsWith("checkout/sessions/"))
+      return shed<T>("session", { id: path.split("/")[2].split("?")[0] });
+    if (path.startsWith("payment_intents/"))
+      return shed<T>("intent", { id: path.split("/")[1] });
+    if (path.startsWith("disputes?"))
+      return shed<T>("disputes", {
+        id: new URLSearchParams(path.split("?")[1]).get("payment_intent") || "",
+      });
+    throw new AppError(503, "Unsupported shared merchant operation.");
+  }
   return stripeRequest<T>(path, params, idempotency, config.secret);
 }
 

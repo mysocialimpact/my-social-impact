@@ -1,0 +1,467 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { api, useSession } from "./session";
+import {
+  EmbeddedAssessmentCheckout,
+  type Session,
+} from "./assessment-checkout";
+import "./meeting-calendar.css";
+const money = (p: number) =>
+  new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+  }).format(p / 100);
+const names: Record<string, string> = {
+  claims: "Social Impact Claims Code",
+  excellence: "Social Impact Excellence",
+  report: "Impact Design Review",
+};
+type Options = {
+  reports: { id: string; title: string; framework: string }[];
+  appointments: {
+    id: string;
+    review_id: string;
+    meeting_at: string;
+    meeting_state: string | null;
+    state: string;
+    invoice_balance_pence: number;
+    meet_url: string | null;
+    refunded_pence: number;
+  }[];
+};
+type Quote = { due: number; discount: number; credit: number };
+const post = (data: object) =>
+  api("/api/assessment-checkout", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(data),
+  });
+export function MeetingCalendar({
+  initialReview = "",
+  initialSlot = "",
+}: {
+  initialReview?: string;
+  initialSlot?: string;
+}) {
+  const { user, loading } = useSession();
+  const [slots, setSlots] = useState<string[]>([]),
+    [zone, setZone] = useState("Europe/London"),
+    [day, setDay] = useState(""),
+    [slot, setSlot] = useState(initialSlot),
+    [page, setPage] = useState(0),
+    [refresh, reload] = useState(0);
+  const [calendarStatus, setCalendarStatus] = useState(
+      "Checking availability…",
+    ),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const [options, setOptions] = useState<Options>(),
+    [review, setReview] = useState(initialReview),
+    [promo, setPromo] = useState(""),
+    [quote, setQuote] = useState<Quote>(),
+    [session, setSession] = useState<Session>(),
+    [pending, setPending] = useState("");
+  const [receipt, setReceipt] = useState("");
+  const signed = !!user && !user.anonymous;
+  useEffect(() => {
+    setZone(
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London",
+    );
+    let on = true;
+    api("/api/meetings")
+      .then((v) => {
+        if (on) {
+          setSlots(v.slots);
+          setCalendarStatus(
+            v.slots.length
+              ? ""
+              : "No appointments are available in the current booking window.",
+          );
+        }
+      })
+      .catch(() => {
+        if (on)
+          setCalendarStatus(
+            "The diary is temporarily unavailable. Please try again.",
+          );
+      });
+    return () => {
+      on = false;
+    };
+  }, [refresh]);
+  useEffect(() => {
+    if (!signed) return;
+    let on = true;
+    api("/api/meetings/options")
+      .then((v: Options) => {
+        if (on) {
+          setOptions(v);
+          setReview((old) =>
+            v.reports.some((r) => r.id === old) ? old : v.reports[0]?.id || "",
+          );
+        }
+      })
+      .catch((e) => {
+        if (on) setError(e.message);
+      });
+    return () => {
+      on = false;
+    };
+  }, [signed, receipt]);
+  const fmt = (iso: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { ...options, timeZone: zone }).format(
+      new Date(iso),
+    );
+  const dateKey = (iso: string) =>
+    fmt(iso, { day: "2-digit", month: "short", year: "numeric" });
+  const days = [...new Set(slots.map(dateKey))],
+    activeDay = days.includes(day)
+      ? day
+      : (slots.includes(slot) ? dateKey(slot) : days[page * 5]) || "";
+  const finish = useCallback(() => {
+    if (session) {
+      setPending(session.id);
+      setSession(undefined);
+    }
+  }, [session]);
+  useEffect(() => {
+    if (!pending) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let count = 0;
+    async function poll() {
+      try {
+        const d = await api("/api/assessment-checkout/status", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id: pending }),
+        });
+        if (stopped) return;
+        if (d.meetingState === "confirmed" && !d.refunded) {
+          setReceipt(
+            "Your meeting is confirmed. Look for the Google Calendar invitation in your inbox.",
+          );
+          setPending("");
+          return;
+        }
+        if (
+          d.refunded ||
+          d.meetingState === "refunded" ||
+          d.state === "expired"
+        ) {
+          setReceipt(
+            d.state === "expired"
+              ? "Your checkout expired. Choose a new time."
+              : "A conflict prevented confirmation. Your deposit was refunded.",
+          );
+          setPending("");
+          return;
+        }
+        if (++count < 20) timer = setTimeout(poll, 2500);
+        else {
+          setReceipt(
+            "We’re checking your deposit. Your booking status will appear here when you return.",
+          );
+          setPending("");
+        }
+      } catch {
+        if (!stopped) {
+          setError(
+            "Payment status is temporarily unavailable. Return here to check your booking.",
+          );
+          setPending("");
+        }
+      }
+    }
+    void poll();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [pending]);
+  async function calculate(checkout = false) {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await post({
+        action: checkout ? "checkout" : "quote",
+        tier: "human",
+        review,
+        slot,
+        ...(promo.trim() ? { promotion: promo.trim() } : {}),
+        ...(checkout && quote ? { due: quote.due } : {}),
+      });
+      if (result.internal) {
+        setError("Use a customer account for a paid appointment.");
+        return;
+      }
+      if (result.pending && result.quote.tier !== "human") {
+        setError("Finish your existing assessment checkout before booking.");
+        return;
+      }
+      if (checkout) {
+        if (result.clientSecret) setSession(result);
+        else setPending(result.id);
+      } else {
+        setQuote(result.quote);
+        if (result.pending?.slot) setSlot(result.pending.slot);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Please retry.");
+      if (checkout) {
+        setQuote(undefined);
+        reload((x) => x + 1);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+  const pick = (s: string) => {
+    setSlot(s);
+    setQuote(undefined);
+    setError("");
+  };
+  return (
+    <section
+      className="mid-meeting"
+      id="meeting-calendar"
+      aria-labelledby="booking-title"
+    >
+      <div className="meeting-intro">
+        <h2 id="booking-title">Book your review with Marcus.</h2>
+        <p>
+          30 minutes on Google Meet. Pay a £50 deposit to reserve your time. We
+          invoice the balance after the meeting.
+        </p>
+        <p>
+          <strong>£149 total</strong> · £99 balance at the standard rate before
+          eligible credits.
+        </p>
+      </div>
+      <div className="meeting-picker">
+        {calendarStatus ? (
+          <p role="status">
+            {calendarStatus}{" "}
+            {!calendarStatus.startsWith("Checking") && (
+              <button
+                className="text-link"
+                onClick={() => reload((x) => x + 1)}
+              >
+                Refresh dates
+              </button>
+            )}
+          </p>
+        ) : (
+          <>
+            <div className="meeting-dates">
+              <button
+                aria-label="Previous dates"
+                disabled={!page || !!session}
+                onClick={() => {
+                  setPage(page - 1);
+                  setDay(days[(page - 1) * 5]);
+                  pick("");
+                }}
+              >
+                ←
+              </button>
+              {days.slice(page * 5, page * 5 + 5).map((d) => {
+                const v = slots.find((s) => dateKey(s) === d)!;
+                return (
+                  <button
+                    key={d}
+                    disabled={!!session}
+                    aria-pressed={d === activeDay}
+                    onClick={() => {
+                      setDay(d);
+                      pick("");
+                    }}
+                  >
+                    <small>{fmt(v, { weekday: "short" })}</small>
+                    <strong>{fmt(v, { day: "numeric" })}</strong>
+                    <small>{fmt(v, { month: "short" })}</small>
+                  </button>
+                );
+              })}
+              <button
+                aria-label="Next dates"
+                disabled={(page + 1) * 5 >= days.length || !!session}
+                onClick={() => {
+                  setPage(page + 1);
+                  setDay(days[(page + 1) * 5]);
+                  pick("");
+                }}
+              >
+                →
+              </button>
+            </div>
+            <p>Times in {zone.replaceAll("_", " ")}</p>
+            <div className="meeting-times">
+              {slots
+                .filter((s) => dateKey(s) === activeDay)
+                .map((s) => (
+                  <button
+                    key={s}
+                    disabled={!!session}
+                    aria-pressed={slot === s}
+                    onClick={() => pick(s)}
+                  >
+                    {fmt(s, { hour: "2-digit", minute: "2-digit" })}
+                  </button>
+                ))}
+            </div>
+          </>
+        )}
+        {!loading && !signed ? (
+          <Link
+            className="button primary"
+            href={
+              "/login?next=" +
+              encodeURIComponent(
+                "/book?" +
+                  new URLSearchParams({
+                    ...(initialReview ? { review: initialReview } : {}),
+                    ...(slot ? { slot } : {}),
+                  }).toString(),
+              )
+            }
+          >
+            Sign in to book
+          </Link>
+        ) : (
+          signed &&
+          options &&
+          !session &&
+          !pending && (
+            <>
+              {options.reports.length ? (
+                <>
+                  <label>
+                    Report and assessment
+                    <select
+                      value={review}
+                      onChange={(e) => {
+                        setReview(e.target.value);
+                        setQuote(undefined);
+                      }}
+                    >
+                      {options.reports.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title} · {names[r.framework]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <details>
+                    <summary>Have an offer code?</summary>
+                    <label>
+                      Offer code
+                      <input
+                        value={promo}
+                        onChange={(e) => {
+                          setPromo(e.target.value);
+                          setQuote(undefined);
+                        }}
+                      />
+                    </label>
+                  </details>
+                  {slot && (
+                    <p>
+                      <strong>
+                        {fmt(slot, {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "long",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </strong>
+                    </p>
+                  )}
+                  {quote && (
+                    <p>
+                      £50 deposit today · {money(quote.due - 5000)} invoiced
+                      after the meeting.
+                      {quote.credit > 0
+                        ? " Includes " +
+                          money(quote.credit) +
+                          " in previous payments."
+                        : ""}
+                    </p>
+                  )}
+                  <button
+                    className="button primary"
+                    disabled={!slot || !review || busy}
+                    onClick={() => calculate(!!quote)}
+                  >
+                    {busy
+                      ? "Checking…"
+                      : quote
+                        ? "Pay £50 deposit"
+                        : "Check my price"}
+                  </button>
+                </>
+              ) : (
+                <Link href="/review" className="button primary">
+                  Complete a free review to book
+                </Link>
+              )}
+            </>
+          )
+        )}
+        {session && (
+          <EmbeddedAssessmentCheckout session={session} onComplete={finish} />
+        )}
+        {pending && (
+          <p role="status">Confirming your deposit and diary booking…</p>
+        )}
+        {receipt && <p role="status">{receipt}</p>}
+        {error && <p role="alert">{error}</p>}
+        {!!options?.appointments.length && (
+          <div>
+            <h3>Your appointments</h3>
+            {options.appointments.map((a) => (
+              <p key={a.id}>
+                {fmt(a.meeting_at, {
+                  day: "numeric",
+                  month: "long",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}{" "}
+                ·{" "}
+                {a.refunded_pence || a.meeting_state === "refunded"
+                  ? "Refunded"
+                  : a.meeting_state === "confirmed"
+                    ? "Confirmed"
+                    : "Awaiting payment confirmation"}
+                {a.meeting_state === "confirmed" &&
+                  !a.refunded_pence &&
+                  a.meet_url && (
+                    <>
+                      {" "}
+                      · <a href={a.meet_url}>Join Google Meet</a>
+                    </>
+                  )}
+                {a.state !== "paid" && (
+                  <button
+                    className="text-link"
+                    onClick={() => {
+                      setReview(a.review_id);
+                      setDay(dateKey(a.meeting_at));
+                      pick(a.meeting_at);
+                    }}
+                  >
+                    Resume this appointment
+                  </button>
+                )}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
