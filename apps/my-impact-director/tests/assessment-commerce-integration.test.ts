@@ -819,6 +819,7 @@ test(
         );
         assert.equal(ready.status, "ready");
         assert.equal(ready.tier, tier);
+        assert.equal(ready.model, models.at(-1));
         assert.equal(ready.result?.sections[0].evidence[0].quote, sampleText);
         assert.deepEqual(
           await purchasedReports(candidates[0].user, fixture.review, config),

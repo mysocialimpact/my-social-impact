@@ -259,6 +259,11 @@ export function AssessmentCheckout({
           <h3>{assessmentTierNames[report.tier]}</h3>
           {report.result ? (
             <>
+              <p>
+                {report.model
+                  ? `Model used for this follow-up: ${report.model}.`
+                  : "The model used for this follow-up was not recorded."}
+              </p>
               <p>{report.result.summary}</p>
               {report.result.sections.map((section) => (
                 <section key={section.principle}>

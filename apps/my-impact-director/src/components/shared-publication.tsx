@@ -10,6 +10,7 @@ import { ReviewResults } from "./review-results";
 import { ContextualOffers } from "./contextual-offers";
 export function SharedPublication() {
   const [report, setReport] = useState<ReviewResult | null>(null),
+    [models, setModels] = useState<string[]>([]),
     [message, setMessage] = useState("Opening the shared report…");
   useEffect(() => {
     let active = true,
@@ -31,6 +32,7 @@ export function SharedPublication() {
         const data = await response.json();
         if (active && seq === sequence && data.report) {
           loaded = true;
+          setModels(data.assessmentModels || []);
           setReport(data.report);
         }
       } catch {
@@ -94,8 +96,10 @@ export function SharedPublication() {
         result={report}
         framework={report.framework}
         id=""
+        models={models}
         hasDetails
       />
+      <IntelligenceOffers framework={report.framework} />
       <details
         className="full-review-details"
         id="supporting-evidence"
@@ -108,7 +112,6 @@ export function SharedPublication() {
         framework={report.framework}
         legacyDesign={report.version !== REPORT_VERSION}
       />
-      <IntelligenceOffers />
       <ContextualOffers showPortrait={false} framework={report.framework} />
     </div>
   );

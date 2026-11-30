@@ -1,11 +1,28 @@
 import Link from "next/link";
 import {
+  assessmentUpgradeModels,
   assessmentPrices,
   assessmentTierNames,
 } from "@/lib/assessment-pricing";
 import { aiOffers, money } from "@/lib/review-offers";
+import { frameworkNames, type Framework } from "@/lib/rubric";
 
-export function IntelligenceOffers() {
+const reviewLimits: Record<Framework, string> = {
+  claims:
+    "A claim can fit the evidence in your report and still need independent verification. A second reading can help you spot where a claim needs stronger support.",
+  excellence:
+    "A policy described in your report is one piece of evidence. To judge how consistently people use it, you also need evidence from day-to-day practice.",
+  report:
+    "A design review can miss how a reader interprets a chart or navigates a page. The paid follow-up draws on the original visual observations. It does not inspect the images again.",
+};
+
+export function IntelligenceOffers({
+  framework,
+  hasCheckout = false,
+}: {
+  framework: Framework;
+  hasCheckout?: boolean;
+}) {
   return (
     <section
       id="intelligence"
@@ -13,17 +30,47 @@ export function IntelligenceOffers() {
       className="report-pricing-note"
       aria-labelledby="intelligence-title"
     >
-      <h2 id="intelligence-title">Take your review further.</h2>
+      <h2 id="intelligence-title">Would a second reading help?</h2>
+      <p>{reviewLimits[framework]}</p>
       <p>
-        Everyday AI is free. Review options include {aiOffers[1].name} (
-        {aiOffers[1].price}) for a closer look at the evidence,{" "}
-        {aiOffers[2].name} ({aiOffers[2].price}) for our most thorough analysis,
-        or the {assessmentTierNames.human} consultation (
-        {money(assessmentPrices.human)}) with Marcus.
+        A paid follow-up adds written feedback on{" "}
+        <strong>{frameworkNames[framework]}</strong> for this report. It works
+        from the existing findings and selected passages. Your original score
+        stays the same.
       </p>
-      <Link href="/pricing#credits">
-        Compare review options and upgrade credits →
-      </Link>
+      <dl className="report-upgrade-levels">
+        <div>
+          <dt>
+            {assessmentTierNames.advanced} · {money(assessmentPrices.advanced)}
+          </dt>
+          <dd>
+            {assessmentUpgradeModels.advanced.replace("openai/", "")} examines
+            what supports or weakens each main finding and suggests what to
+            change.
+          </dd>
+        </div>
+        <div>
+          <dt>
+            {assessmentTierNames.ultimate} · {money(assessmentPrices.ultimate)}
+          </dt>
+          <dd>
+            {assessmentUpgradeModels.ultimate.replace("openai/", "")} also
+            weighs conflicting evidence and alternative explanations, with more
+            reasoning effort.
+          </dd>
+        </div>
+      </dl>
+      <p>
+        Both can help you decide what to investigate. Either model can miss
+        something or reach the same conclusion as the free review.
+      </p>
+      {hasCheckout ? (
+        <a href="#assessment-checkout-title">
+          View my options for this assessment →
+        </a>
+      ) : (
+        <Link href="/pricing#ai">Compare paid review options →</Link>
+      )}
     </section>
   );
 }

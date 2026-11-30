@@ -1,3 +1,4 @@
+import { assessmentUpgradeModels } from "./assessment-pricing";
 import { z } from "zod";
 import type { Identity } from "./auth";
 import type { Page } from "./assessment";
@@ -44,6 +45,7 @@ export type PurchasedReport = {
   tier: "advanced" | "ultimate";
   status: "ready" | "preparing" | "needs_help";
   result: PaidReport | null;
+  model: string | null;
 };
 
 // An upgrade can have been partly paid by an earlier order. Re-evaluate the
@@ -59,7 +61,7 @@ export function purchasedReports(
   config: AssessmentStripeConfig,
 ) {
   return query<PurchasedReport>(
-    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, j.result,
+    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, j.result, j.model,
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id
     JOIN director.reports r ON r.id=o.report_id
@@ -121,7 +123,7 @@ export async function processPaidAssessment() {
       undefined,
       [],
       {
-        model: ultimate ? "openai/gpt-6-astra" : "openai/gpt-6.1-sol",
+        model: assessmentUpgradeModels[ultimate ? "ultimate" : "advanced"],
         reasoningEffort: ultimate ? "high" : "medium",
         maxOutputTokens: 11000,
       },

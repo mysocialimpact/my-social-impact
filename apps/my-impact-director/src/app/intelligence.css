@@ -588,6 +588,18 @@
 .report-human-note p {
   max-width: 66ch;
 }
+.report-upgrade-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1.25rem;
+  max-width: 66ch;
+}
+.report-upgrade-levels dt {
+  font-weight: 700;
+}
+.report-upgrade-levels dd {
+  margin: 0.35rem 0 0;
+}
 .report-human-note > a {
   display: inline-block;
   margin-top: 0.75rem;

@@ -13,12 +13,14 @@ export function ReportPublication({
   result,
   framework,
   id,
+  models,
   hasDetails = false,
   canShare = false,
 }: {
   result: ReviewResult;
   framework: Framework;
   id: string;
+  models: readonly string[];
   hasDetails?: boolean;
   canShare?: boolean;
 }) {
@@ -64,6 +66,13 @@ export function ReportPublication({
         {framework !== "report" &&
           "Automated assessment. Independent assurance requires professional review."}
       </p>
+      <p className="pub-note">
+        <strong>Free Everyday AI review. </strong>
+        {models.length
+          ? `Recorded ${models.length === 1 ? "model" : "models"}: ${models.join(", ")}.`
+          : "The model used for this review was not recorded."}{" "}
+        <a href="#intelligence">What would a paid follow-up add?</a>
+      </p>
       <nav className="publication-nav" aria-label="Report contents">
         <a href="#pillar-scores">Scores</a>
         <a href="#priorities">Priorities</a>
@@ -74,7 +83,6 @@ export function ReportPublication({
           </a>
         )}
         {canShare && <a href="#share-report">Share</a>}
-        <a href="#intelligence">Intelligence options</a>
         <a href="#professional-support">Expert help</a>
       </nav>
       <button

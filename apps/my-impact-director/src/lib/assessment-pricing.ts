@@ -11,6 +11,11 @@ export const assessmentTierNames: Record<AssessmentTier, string> = {
   human: "Human Intelligence",
 };
 
+export const assessmentUpgradeModels = {
+  advanced: "openai/gpt-6.1-sol",
+  ultimate: "openai/gpt-6-astra",
+} as const;
+
 export type SettledAssessmentPayment = {
   meeting_state?: string | null;
   tier: AssessmentTier;

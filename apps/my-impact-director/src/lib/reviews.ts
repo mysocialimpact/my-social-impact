@@ -226,6 +226,23 @@ export async function getReview(user: Identity, id: string) {
   }
   return row;
 }
+export async function recordedAssessmentModels(
+  id: string,
+  savedModels: readonly string[] = [],
+) {
+  const events = await query<{ model: string }>(
+    "SELECT DISTINCT model FROM director.processing_events WHERE review_id=$1 AND status='complete' AND model IS NOT NULL ORDER BY model",
+    [id],
+  );
+  return [
+    ...new Set(
+      [...savedModels, ...events.map(({ model }) => model)]
+        .map((model) => model.trim().replace(/^openai\//, ""))
+        .filter(Boolean),
+    ),
+  ];
+}
+
 export async function retryReview(user: Identity, id: string) {
   await getReview(user, id);
   await rateLimit(`retry:${user.id}`, 3, 86400);
