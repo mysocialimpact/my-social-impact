@@ -56,3 +56,12 @@ export async function api(url: string, init?: RequestInit) {
     throw new Error("We couldn’t read the response. Please try again.");
   return d;
 }
+
+export async function logOut() {
+  await api("/api/account", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "logout" }),
+  });
+  window.location.assign("/");
+}

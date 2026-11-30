@@ -16,6 +16,7 @@ export function WorkspaceTracker() {
     [workspaceOwner, setWorkspaceOwner] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const strip = useRef<HTMLElement>(null);
   const path = usePathname();
   const id = path.match(/^\/reviews\/([0-9a-f-]{36})(?:\/|$)/i)?.[1];
@@ -167,6 +168,7 @@ export function WorkspaceTracker() {
       className="workspace-tracker"
       aria-label="Your Impact Director workspace"
       data-report={workspace.id}
+      data-expanded={expanded}
     >
       <div className="workspace-heading">
         <Link href={"/reviews/" + workspace.root_id}>MY REPORTS</Link>
@@ -176,8 +178,18 @@ export function WorkspaceTracker() {
           </span>{" "}
           <span className="workspace-document">{workspace.title}</span>
         </p>
+        <button
+          className="tracker-disclosure"
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="workspace-assessments"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          Review status <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+        </button>
       </div>
       <div
+        id="workspace-assessments"
         className="workspace-assessments"
         aria-live="polite"
         aria-atomic="true"

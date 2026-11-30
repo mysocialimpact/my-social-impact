@@ -1,176 +1,199 @@
 import { PageIntro } from "@/components/shell";
 export default function Privacy() {
   return (
-    <section className="section">
+    <>
       <PageIntro
         label="Privacy notice · Version 3.2 · 16 November 2026"
         title="Your report stays yours."
       />
-      <div className="content-prose">
-        <p>
-          My Impact Director is developed by My Social Impact and built by The
-          Ideas Shed. Contact{" "}
-          <a href="mailto:marcus@mysocialimpact.org">
-            marcus@mysocialimpact.org
-          </a>{" "}
-          for privacy questions, access requests or deletion support.
-        </p>
-        <h2>What we process and why</h2>
-        <p>
-          Create a free account or log in before uploading a new report or
-          starting a new review. We use your account email for saving and report
-          delivery. We process the report, extracted content, assessment
-          findings and minimal processing records to deliver the review. An
-          unguessable browser session protects your access. A report may contain
-          information about other people. Only submit documents you are entitled
-          to share for this purpose. Remove unnecessary personal or sensitive
-          information first.
-        </p>
-        <p>
-          Essential, secure cookies keep guest reviews available in the same
-          browser for seven days. Optional email delivery sends a verification
-          link valid for 30 minutes. Once you confirm your address, we associate
-          it with your report and send the selected detailed assessment when it
-          is ready. Delivery uses a background queue with retries. New reviews
-          require an account; detailed report delivery requires email
-          verification. Existing private guest reviews remain accessible until
-          their displayed expiry. Previously completed combined reviews retain
-          their existing access. Opening it gives you a 30-day saved-review
-          session. Normal sign-in uses email and password through your shared My
-          Social Impact account. We do not store those passwords in this
-          application. Existing saved email links remain valid. After you verify
-          ownership of an email-link workspace, you can connect it to password
-          login without losing reports. Password recovery resets your shared My
-          Social Impact password. We do not add advertising trackers or
-          subscribe you to marketing.
-        </p>
-        <p>
-          Larger uploads are transferred in private parts to the same protected
-          application database. Unfinished uploads expire after one hour and are
-          deleted by the scheduled cleanup. Once your review is created,
-          temporary parts are removed; your report follows the retention period
-          below.
-        </p>
-        <h2>Document processing and providers</h2>
-        <p>
-          The application is hosted on Vercel. Report files, extracted text and
-          results are kept in a private Neon PostgreSQL database, separate from
-          other product databases. The current database region is the United
-          States.
-        </p>
-        <p>
-          When you request a review, report content is sent directly to OpenAI
-          for extraction and assessment. Response storage is disabled. OpenAI’s
-          API data-retention controls for the configured organisation apply.
-          Your saved review follows our retention periods below.
-        </p>
-        <p>
-          Public report discovery sends the organisation name to an AI
-          web-search service. It does not send an uploaded private document to
-          web search. Accessible sources are retrieved only after checking
-          public-network addresses and website access rules.
-        </p>
-        <p>
-          Resend sends a private account link to your verified email address. A
-          report stays private until you create a sharing link. Anyone with that
-          link can read that assessment and its quoted evidence until you revoke
-          it or the report expires. It does not grant access to your account or
-          original upload.
-        </p>
-        <h2>Usage and security</h2>
-        <p>
-          We count daily totals for review starts, completions, first result
-          views, methodology selections, snapshots, email verification and
-          delivery, service contact-link clicks, browser sessions, enquiries and
-          feedback. A local browser flag helps estimate returning sessions; it
-          is not a visitor identifier. These aggregate counts contain no visitor
-          identifiers. To enforce fair-use limits we store keyed, rotating
-          hashes of network addresses, never raw network addresses in our
-          application rate-limit records. Hosting providers may keep their own
-          security logs.
-        </p>
-        <p>
-          Clicking a professional-service contact or email link records
-          interest, not proof that an email was sent. For a verified signed-in
-          account we record the service interest with your account so the team
-          can follow up. You may explicitly link a completed review; this
-          records its reference, not permission to read its findings. Anonymous
-          contact clicks are aggregate only. Email subjects never include report
-          contents.
-        </p>
-        <h2>Who can see your report</h2>
-        <p>
-          Your uploads and assessments are private to the browser session that
-          created them, your existing account, or an email recipient you
-          explicitly choose. Knowing a review URL alone does not grant access.
-          An email recipient who opens the private saving link can read and
-          delete that review. Founder dashboards show operational metadata such
-          as account, organisation, status and scores. Detailed quality
-          inspection requires your optional consent or your explicit choice to
-          share the linked review in a service enquiry. Each inspection records
-          an audit reason. Infrastructure administrators may need restricted
-          technical access to operate or secure the service.
-        </p>
-        <h2>Retention and deletion</h2>
-        <p>
-          Anonymous reports and assessments expire after seven days. Opening an
-          optional saving link retains that report for 180 days from that time.
-          Reports uploaded through an existing signed-in account expire after
-          180 days. Expired reports cannot be accessed; a scheduled worker
-          deletes their files and associated records. You can delete them sooner
-          from the review page. Deletion also removes extracted pages and
-          processing records. An enquiry may remain so the team can complete the
-          conversation; deleting its report removes the assessment link.
-        </p>
-        <p>
-          Account, enquiry, feedback and minimal security/audit records are
-          retained for service administration. Contact us to request deletion or
-          a copy, including closure of the existing shared account. Provider
-          backups or recovery history may retain deleted information temporarily
-          according to their retention policies; deletion from the active
-          application is not a promise of instant removal from every backup.
-        </p>
-        <h2>Optional financial support</h2>
-        <p>
-          If you choose to contribute, Stripe handles your payment details. We
-          do not collect or store card numbers. We keep a minimal contribution
-          record: amount, currency, payment status, refunds, Stripe references
-          and, where available, your account and the assessment you supported. A
-          verified account email may be used for your payment receipt; otherwise
-          Stripe asks for the receipt details it needs. Contributing does not
-          subscribe you to marketing or share your report findings. Financial
-          records may need to remain for accounting and payment reconciliation
-          after a report is deleted; the report link is removed. Stripe’s
-          privacy notice also applies to its handling of payments.
-        </p>
-        <p>
-          <a href="https://stripe.com/privacy">
-            Read Stripe’s privacy notice →
-          </a>
-        </p>
-        <h2>Feedback</h2>
-        <p>
-          Optional feedback is stored in the founder inbox with your rating,
-          comment and the page path. You do not need to provide a name or email.
-          Feedback does not share your assessment findings or grant access to
-          your private report. Please leave out personal or confidential
-          information.
-        </p>
-        <h2>Enquiries and your choices</h2>
-        <p>
-          When you submit an enquiry, we use the name, email and message you
-          provide to respond. Sharing the assessment is a separate choice. We do
-          not publish your report or send it to another customer. You can
-          request correction, access, deletion or restriction of your data, and
-          raise a concern with the relevant data-protection authority.
-        </p>
-        <h2>Changes</h2>
-        <p>
-          We retain the privacy notice version accepted with each uploaded
-          report. Material changes to processing or sharing will be explained
-          before they apply.
-        </p>
-      </div>
-    </section>
+      <section className="section">
+        <div className="content-prose">
+          <p>
+            My Impact Director is developed by My Social Impact and built by The
+            Ideas Shed. Contact{" "}
+            <a href="mailto:marcus@mysocialimpact.org">
+              marcus@mysocialimpact.org
+            </a>{" "}
+            for privacy questions, access requests or deletion support.
+          </p>
+          <h2 id="processing" data-chapter="Processing">
+            What we process and why
+          </h2>
+          <p>
+            Create a free account or log in before uploading a new report or
+            starting a new review. We use your account email for saving and
+            report delivery. We process the report, extracted content,
+            assessment findings and minimal processing records to deliver the
+            review. An unguessable browser session protects your access. A
+            report may contain information about other people. Only submit
+            documents you are entitled to share for this purpose. Remove
+            unnecessary personal or sensitive information first.
+          </p>
+          <p>
+            Essential, secure cookies keep guest reviews available in the same
+            browser for seven days. Optional email delivery sends a verification
+            link valid for 30 minutes. Once you confirm your address, we
+            associate it with your report and send the selected detailed
+            assessment when it is ready. Delivery uses a background queue with
+            retries. New reviews require an account; detailed report delivery
+            requires email verification. Existing private guest reviews remain
+            accessible until their displayed expiry. Previously completed
+            combined reviews retain their existing access. Opening it gives you
+            a 30-day saved-review session. Normal sign-in uses email and
+            password through your shared My Social Impact account. We do not
+            store those passwords in this application. Existing saved email
+            links remain valid. After you verify ownership of an email-link
+            workspace, you can connect it to password login without losing
+            reports. Password recovery resets your shared My Social Impact
+            password. We do not add advertising trackers or subscribe you to
+            marketing.
+          </p>
+          <p>
+            Larger uploads are transferred in private parts to the same
+            protected application database. Unfinished uploads expire after one
+            hour and are deleted by the scheduled cleanup. Once your review is
+            created, temporary parts are removed; your report follows the
+            retention period below.
+          </p>
+          <h2 id="providers" data-chapter="Providers">
+            Document processing and providers
+          </h2>
+          <p>
+            The application is hosted on Vercel. Report files, extracted text
+            and results are kept in a private Neon PostgreSQL database, separate
+            from other product databases. The current database region is the
+            United States.
+          </p>
+          <p>
+            When you request a review, report content is sent directly to OpenAI
+            for extraction and assessment. Response storage is disabled.
+            OpenAI’s API data-retention controls for the configured organisation
+            apply. Your saved review follows our retention periods below.
+          </p>
+          <p>
+            Public report discovery sends the organisation name to an AI
+            web-search service. It does not send an uploaded private document to
+            web search. Accessible sources are retrieved only after checking
+            public-network addresses and website access rules.
+          </p>
+          <p>
+            Resend sends a private account link to your verified email address.
+            A report stays private until you create a sharing link. Anyone with
+            that link can read that assessment and its quoted evidence until you
+            revoke it or the report expires. It does not grant access to your
+            account or original upload.
+          </p>
+          <h2>Usage and security</h2>
+          <p>
+            We count daily totals for review starts, completions, first result
+            views, methodology selections, snapshots, email verification and
+            delivery, service contact-link clicks, browser sessions, enquiries
+            and feedback. A local browser flag helps estimate returning
+            sessions; it is not a visitor identifier. These aggregate counts
+            contain no visitor identifiers. To enforce fair-use limits we store
+            keyed, rotating hashes of network addresses, never raw network
+            addresses in our application rate-limit records. Hosting providers
+            may keep their own security logs.
+          </p>
+          <p>
+            Clicking a professional-service contact or email link records
+            interest, not proof that an email was sent. For a verified signed-in
+            account we record the service interest with your account so the team
+            can follow up. You may explicitly link a completed review; this
+            records its reference, not permission to read its findings.
+            Anonymous contact clicks are aggregate only. Email subjects never
+            include report contents.
+          </p>
+          <h2 id="access" data-chapter="Access">
+            Who can see your report
+          </h2>
+          <p>
+            Your uploads and assessments are private to the browser session that
+            created them, your existing account, or an email recipient you
+            explicitly choose. Knowing a review URL alone does not grant access.
+            An email recipient who opens the private saving link can read and
+            delete that review. Founder dashboards show operational metadata
+            such as account, organisation, status and scores. Detailed quality
+            inspection requires your optional consent or your explicit choice to
+            share the linked review in a service enquiry. Each inspection
+            records an audit reason. Infrastructure administrators may need
+            restricted technical access to operate or secure the service.
+          </p>
+          <h2 id="retention" data-chapter="Retention">
+            Retention and deletion
+          </h2>
+          <p>
+            Anonymous reports and assessments expire after seven days. Opening
+            an optional saving link retains that report for 180 days from that
+            time. Reports uploaded through an existing signed-in account expire
+            after 180 days. Expired reports cannot be accessed; a scheduled
+            worker deletes their files and associated records. You can delete
+            them sooner from the review page. Deletion also removes extracted
+            pages and processing records. An enquiry may remain so the team can
+            complete the conversation; deleting its report removes the
+            assessment link.
+          </p>
+          <p>
+            Account, enquiry, feedback and minimal security/audit records are
+            retained for service administration. Contact us to request deletion
+            or a copy, including closure of the existing shared account.
+            Provider backups or recovery history may retain deleted information
+            temporarily according to their retention policies; deletion from the
+            active application is not a promise of instant removal from every
+            backup.
+          </p>
+          <h2>Optional financial support</h2>
+          <p>
+            If you choose to contribute, Stripe handles your payment details. We
+            do not collect or store card numbers. We keep a minimal contribution
+            record: amount, currency, payment status, refunds, Stripe references
+            and, where available, your account and the assessment you supported.
+            A verified account email may be used for your payment receipt;
+            otherwise Stripe asks for the receipt details it needs. Contributing
+            does not subscribe you to marketing or share your report findings.
+            Financial records may need to remain for accounting and payment
+            reconciliation after a report is deleted; the report link is
+            removed. Stripe’s privacy notice also applies to its handling of
+            payments.
+          </p>
+          <p>
+            <a href="https://stripe.com/privacy">
+              Read Stripe’s privacy notice →
+            </a>
+          </p>
+          <h2>Feedback</h2>
+          <p>
+            Feedback is private. We store your rating or comment, the page, and
+            the time of submission. On an authorised report we may also record
+            the review reference, framework, methodology, model and the finding
+            you question. Feedback gives no additional access to the report.
+            Please leave out personal or confidential details.
+          </p>
+          <p>
+            We may send the comment and limited context to OpenAI to identify
+            themes and draft a reply. A person reviews and approves replies. If
+            you give permission, we use your email through our email delivery
+            service to respond to this feedback. It is kept separate from
+            marketing.
+          </p>
+          <h2 id="choices" data-chapter="Your choices">
+            Enquiries and your choices
+          </h2>
+          <p>
+            When you submit an enquiry, we use the name, email and message you
+            provide to respond. Sharing the assessment is a separate choice. We
+            do not publish your report or send it to another customer. You can
+            request correction, access, deletion or restriction of your data,
+            and raise a concern with the relevant data-protection authority.
+          </p>
+          <h2>Changes</h2>
+          <p>
+            We retain the privacy notice version accepted with each uploaded
+            report. Material changes to processing or sharing will be explained
+            before they apply.
+          </p>
+        </div>
+      </section>
+    </>
   );
 }

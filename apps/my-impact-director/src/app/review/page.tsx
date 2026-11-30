@@ -1,34 +1,37 @@
+import { PageHero } from "@/components/page-hero";
 import { Intake } from "@/components/intake";
 import { ready } from "@/lib/reviews";
 export const dynamic = "force-dynamic";
 export default function Review() {
   return (
     <div className="start-review-page">
-      <section className="workspace-welcome">
-        <div className="campaign-width welcome-columns">
-          <div>
-            <p className="eyebrow">YOUR FIRST JOB. THREE FRESH PERSPECTIVES.</p>
-            <h1>
-              Your report
-              <br />
-              starts <em>here.</em>
-            </h1>
-          </div>
-          <div>
-            <p className="welcome-lead">
-              Let’s discover what your impact report reveals.
-            </p>
-            <p>
-              Create your free account or log in, then drop in your PDF. We’ll
-              keep your reviews, progress and results together.
-            </p>
-            <p>
-              One upload. Three complementary assessments. Practical next steps.
-            </p>
-          </div>
+      <PageHero className="workspace-welcome">
+        <div>
+          <p className="eyebrow">YOUR FIRST JOB. THREE FRESH PERSPECTIVES.</p>
+          <h1>
+            Your report
+            <br />
+            starts <em>here.</em>
+          </h1>
         </div>
-      </section>
-      <section className="campaign-width start-review-content">
+        <div>
+          <p className="welcome-lead">
+            Let’s discover what your impact report reveals.
+          </p>
+          <p>
+            Create your free account or log in, then drop in your PDF. We’ll
+            keep your reviews, progress and results together.
+          </p>
+          <p>
+            One upload. Three complementary assessments. Practical next steps.
+          </p>
+        </div>
+      </PageHero>
+      <section
+        className="campaign-width start-review-content"
+        id="start-review"
+        data-chapter="Start review"
+      >
         <div className="start-review-notes">
           <p className="eyebrow">A LITTLE CLARITY. A USEFUL NEXT STEP.</p>
           <h2>

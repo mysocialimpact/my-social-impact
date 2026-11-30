@@ -1,9 +1,9 @@
+import { PageHero } from "@/components/page-hero";
 import { Contact } from "@/components/contact";
 import { Arrow } from "@/components/icons";
 import Image from "next/image";
 import Link from "next/link";
-import { SupportIntroduction } from "@/components/support-introduction";
-import { ReportServices } from "@/components/report-services";
+import { PricingPreview } from "@/components/pricing-preview";
 import { ChapterMotion } from "@/components/chapter-motion";
 
 export const dynamic = "force-dynamic";
@@ -48,53 +48,53 @@ export default function Home() {
   return (
     <div className="campaign creative-home">
       <ChapterMotion />
-      <section
+      <PageHero
         id="introduction"
         className="meet-director"
-        aria-labelledby="director-title"
+        labelledBy="director-title"
       >
-        <div className="campaign-width meet-composition">
-          <div className="meet-identity" data-reveal>
-            <p className="chapter-label">01 / MEET YOUR IMPACT DIRECTOR</p>
-            <h1 id="director-title">
-              MY IMPACT
-              <br />
-              <span>DIRECTOR.</span>
-            </h1>
-            <p className="meet-signature">
-              Human-led. <em>AI-powered.</em>
-            </p>
-          </div>
-          <div className="meet-proposition" data-reveal>
-            <h2>
-              Imagine every organisation having its own{" "}
-              <em>Impact Director.</em>
-            </h2>
-            <p>
-              We’re building an intelligent Impact Director that combines AI
-              with experienced human professionals to help organisations
-              understand, manage and improve their impact.
-            </p>
-            <p className="meet-credit">
-              A social enterprise initiative developed by{" "}
-              <a href="https://mysocialimpact.org">
-                My Social Impact <Arrow diagonal />
-              </a>
-            </p>
-          </div>
-          <a className="first-job-cue" href="#first-job">
-            <span>Your Impact Director’s first job is ready.</span>
-            <span className="cue-discover">
-              Discover it{" "}
-              <span className="cue-arrow" aria-hidden="true">
-                ↓
-              </span>
-            </span>
-          </a>
+        <div className="meet-identity">
+          <Image
+            className="fold-art"
+            src="/brand/folded-paper.webp"
+            width={800}
+            height={1200}
+            alt=""
+            priority
+            sizes="(max-width: 700px) 38vw, 26vw"
+          />
+          <p className="chapter-label">01 / MEET YOUR IMPACT DIRECTOR</p>
+          <h1 id="director-title">
+            MY IMPACT
+            <br />
+            <span>DIRECTOR.</span>
+          </h1>
+          <p className="meet-signature">
+            Human-led. <em>AI-powered.</em> Accessible to everyone.
+          </p>
         </div>
-      </section>
+        <div className="meet-proposition">
+          <h2>
+            Imagine every organisation having its own <em>Impact Director.</em>
+          </h2>
+          <p>
+            Review your impact report for free. See what the evidence supports,
+            what your report demonstrates and how clearly it communicates.
+          </p>
+          <Link className="button primary" href="/review">
+            Try your first free review <Arrow />
+          </Link>
+          <p className="meet-credit">
+            A social enterprise initiative developed by{" "}
+            <a href="https://mysocialimpact.org">
+              My Social Impact <Arrow diagonal />
+            </a>
+          </p>
+        </div>
+      </PageHero>
       <section
         id="first-job"
+        data-chapter="Free review"
         className="review-studio"
         aria-labelledby="first-job-title"
       >
@@ -168,8 +168,25 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <ReportServices />
-      <SupportIntroduction />
+      <section
+        className="home-intelligence-statement"
+        id="our-intelligence"
+        data-chapter="Intelligence"
+        aria-labelledby="intelligence-statement-title"
+      >
+        <div className="campaign-width" data-reveal>
+          <h2 id="intelligence-statement-title">
+            Good intelligence informs. <em>Human intelligence transforms.</em>
+          </h2>
+          <p>
+            AI can examine evidence, identify patterns, challenge claims and
+            suggest improvements. People bring relationships, experience,
+            perspective and judgement, and help turn those insights into
+            meaningful change.
+          </p>
+        </div>
+      </section>
+      <PricingPreview />
       <Contact />
     </div>
   );

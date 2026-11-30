@@ -1,7 +1,11 @@
 "use client";
+import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
 import type { ReviewResult } from "@/lib/pipeline";
 import { ReportPublication } from "./report-publication";
+import { ReviewMethodology } from "./report-intelligence";
+import { IntelligenceOffers } from "./intelligence-offers";
+import { REPORT_VERSION } from "@/lib/report-methodology";
 import { ReviewResults } from "./review-results";
 import { ContextualOffers } from "./contextual-offers";
 export function SharedPublication() {
@@ -64,10 +68,10 @@ export function SharedPublication() {
   }, []);
   if (!report?.framework)
     return (
-      <section className="section narrow">
+      <PageHero>
         <h1>Shared report</h1>
         <p role="status">{message}</p>
-      </section>
+      </PageHero>
     );
   return (
     <div
@@ -92,11 +96,20 @@ export function SharedPublication() {
         id=""
         hasDetails
       />
-      <ContextualOffers framework={report.framework} />
-      <details className="full-review-details" id="supporting-evidence">
+      <details
+        className="full-review-details"
+        id="supporting-evidence"
+        data-chapter="Evidence"
+      >
         <summary>Explore the complete criterion-level assessment</summary>
         <ReviewResults id="" result={report} appendix />
       </details>
+      <ReviewMethodology
+        framework={report.framework}
+        legacyDesign={report.version !== REPORT_VERSION}
+      />
+      <IntelligenceOffers />
+      <ContextualOffers showPortrait={false} framework={report.framework} />
     </div>
   );
 }

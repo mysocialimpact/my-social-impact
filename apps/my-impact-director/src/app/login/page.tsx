@@ -7,11 +7,9 @@ export default async function Login({
 }) {
   const q = await searchParams;
   return (
-    <section className="section auth-page">
-      <Account
-        next={q.next}
-        initialMode={q.mode === "signup" ? "signup" : "login"}
-      />
-    </section>
+    <Account
+      next={q.next}
+      initialMode={q.mode === "signup" ? "signup" : "login"}
+    />
   );
 }
