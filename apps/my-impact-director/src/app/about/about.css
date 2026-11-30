@@ -299,3 +299,10 @@
 .about-contact h2 + p {
   margin-top: 1.15rem;
 }
+
+.about-contact h2,.about-contact h2 em {
+  font-family:"DM Sans",Arial,sans-serif;
+  font-weight:750;
+  letter-spacing:-.055em;
+  font-style:normal;
+}

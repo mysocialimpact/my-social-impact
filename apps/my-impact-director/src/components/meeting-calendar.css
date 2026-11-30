@@ -1,5 +1,5 @@
 .mid-meeting {
-  margin: clamp(2rem, 6vw, 6rem) auto;
+  margin: 0 auto;
   padding: clamp(1.2rem, 4vw, 3.75rem);
   max-width: 82rem;
   display: grid;
@@ -9,8 +9,11 @@
   color: #15222d;
   border-block: 2px solid #192731;
 }
-.meeting-intro h2 {
-  font: 650 clamp(2.2rem, 4.4vw, 4.4rem)/1 var(--sans);
+.meeting-intro h1 {
+  font:
+    800 clamp(2.6rem, 5.5vw, 5.7rem)/0.98 "DM Sans",
+    Arial,
+    sans-serif;
   letter-spacing: -0.05em;
   margin: 0 0 1rem;
 }
@@ -120,4 +123,8 @@
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.meeting-intro h1 span {
+  color: #a33916;
 }

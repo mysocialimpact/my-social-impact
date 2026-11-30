@@ -18,27 +18,13 @@ export default async function Login({
   return (
     <section className="signin-page">
       <div className="signin-story">
-        <p className="eyebrow">Your free Impact Director</p>
         <h1>
-          Good to
-          <br />
-          have you <em>here.</em>
+          Your report <em>workspace.</em>
         </h1>
         <p>
-          One upload. Three perspectives.
-          <br />A clearer way forward.
+          Start a free review, pick up a report in progress or revisit your
+          results.
         </p>
-        <div className="signin-benefits">
-          <p>
-            <span>01</span> All your reports, together.
-          </p>
-          <p>
-            <span>02</span> Pick up where you left off.
-          </p>
-          <p>
-            <span>03</span> Private until you choose to share.
-          </p>
-        </div>
       </div>
       <div className="signin-panel">
         {q.auth_error && (

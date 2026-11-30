@@ -112,7 +112,7 @@ export function PageIntro({
   children?: React.ReactNode;
 }) {
   return (
-    <PageHero>
+    <PageHero className="reading-intro">
       <div>
         <p className="eyebrow">{label}</p>
         <h1>{title}</h1>

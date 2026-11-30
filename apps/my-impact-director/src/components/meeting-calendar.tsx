@@ -247,10 +247,12 @@ export function MeetingCalendar({
       aria-labelledby="booking-title"
     >
       <div className="meeting-intro">
-        <h2 id="booking-title">Book your review with Marcus.</h2>
+        <h1 id="booking-title">
+          Book your review <span>with Marcus.</span>
+        </h1>
         <p>
-          30 minutes on Google Meet. Pay a £50 deposit to reserve your time. We
-          invoice the balance after the meeting.
+          Discuss one completed assessment with Marcus on Google Meet for 30
+          minutes. Pay a £50 deposit to book. We invoice the balance afterwards.
         </p>
         <p>
           {previewDiscount ? (
