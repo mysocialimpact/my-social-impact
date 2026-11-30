@@ -123,6 +123,22 @@ test(
         "INSERT INTO director.reviews(id,report_id,framework,version,status,result) VALUES($1,$2,'claims','qa','complete',$3)",
         [review, report, JSON.stringify({ scores: { claims: {} } })],
       );
+      // Fill all 50 places with other pending bookings, then release the final place.
+      const holds = await query<{ id: string }>(
+        `INSERT INTO director.assessment_orders
+         (report_id,review_id,framework,tier,stripe_account,livemode,state,list_pence,amount_pence,discount_pence,credit_pence,meeting_promo_code,expires_at)
+         SELECT gen_random_uuid(),$1,'claims','human',$2,true,'creating',5000,5000,0,0,$3,now()+interval '1 hour'
+         FROM generate_series(1,50) RETURNING id`,
+        [review, shedMerchant, input.promotion],
+      );
+      await assert.rejects(
+        quoteAssessmentOrder(user, input),
+        /promotion is unavailable/,
+      );
+      await query(
+        "UPDATE director.assessment_orders SET state='expired' WHERE id=$1",
+        [holds[0].id],
+      );
       const offer = await quoteAssessmentOrder(user, input);
       assert.equal(offer.quote?.due, 9900);
       const [a, b] = await Promise.all([
@@ -175,6 +191,10 @@ test(
       assert.equal(sends, 3);
     } finally {
       globalThis.fetch = oldFetch;
+      await query(
+        "DELETE FROM director.assessment_orders WHERE review_id=$1 AND owner_id IS NULL",
+        [review],
+      );
       await query(
         "DELETE FROM director.assessment_payment_events WHERE order_id IN (SELECT id FROM director.assessment_orders WHERE owner_id=$1)",
         [id],

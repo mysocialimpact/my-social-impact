@@ -116,6 +116,9 @@
   line-height: 0.96;
   letter-spacing: -0.075em;
 }
+.human-tier .price-amount {
+  color: var(--flame);
+}
 .price-tier .price-unit {
   width: 100%;
   border-bottom: 1px solid #12121254;

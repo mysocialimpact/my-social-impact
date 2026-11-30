@@ -1,3 +1,4 @@
+import { foundingOffer } from "./review-offers";
 import { recordBookEvent } from "./meeting-books";
 import { shed } from "./shed-service";
 import { isOnboardingTest } from "./onboarding-test";
@@ -163,7 +164,7 @@ async function availablePromotion(
     rows: [promo],
   } = await client.query<AssessmentPromotion>(
     `SELECT p.* FROM director.assessment_promotions p
-      WHERE p.code=$1 AND (p.active OR ($4::boolean AND p.code='FOUNDING50' AND p.discount_pence=5000 AND p.max_redemptions=20 AND p.eligibility='first_human_purchase')) AND p.starts_at<=now()
+      WHERE p.code=$1 AND (p.active OR ($4::boolean AND p.code=$5 AND p.discount_pence=$6 AND p.max_redemptions=$7 AND p.eligibility='first_human_purchase')) AND p.starts_at<=now()
       AND (p.ends_at IS NULL OR p.ends_at>now()+interval '31 minutes')
       AND p.max_redemptions > (
         SELECT count(*) FROM director.assessment_orders o WHERE coalesce(o.meeting_promo_code,o.promo_code)=p.code AND o.stripe_account=$3 AND o.livemode=$4
@@ -173,7 +174,15 @@ async function availablePromotion(
         SELECT 1 FROM director.assessment_orders o WHERE o.owner_id=$2 AND o.tier='human' AND o.stripe_account=$3 AND o.livemode=$4
         AND (o.state='open' OR (o.state='paid' AND o.paid_pence>o.refunded_pence AND o.meeting_state IS DISTINCT FROM 'refunded') OR (o.state='creating' AND o.expires_at>now()))
       ))`,
-    [input.promotion, scope.owner_id, scope.stripe_account, scope.livemode],
+    [
+      input.promotion,
+      scope.owner_id,
+      scope.stripe_account,
+      scope.livemode,
+      foundingOffer.code,
+      foundingOffer.discountPence,
+      foundingOffer.places,
+    ],
   );
   if (!promo)
     throw new AppError(409, "This promotion is unavailable for this purchase.");
