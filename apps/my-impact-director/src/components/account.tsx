@@ -92,8 +92,7 @@ export function Account({
     <div
       className={`account-card unified-account ${embedded ? "is-embedded" : ""}`}
     >
-      <p className="eyebrow">Your private workspace</p>
-      <h2>{sent ? "Check your inbox." : "Log in or create your account."}</h2>
+      <h2>{sent ? "Check your inbox." : "Sign in or create an account."}</h2>
       <p>
         {sent ? (
           <>
@@ -101,14 +100,48 @@ export function Account({
             it to continue. It works once and expires in 30 minutes.
           </>
         ) : embedded && destination === "/review#upload" ? (
-          "Sign in to upload your report. We’ll create your free account if you’re new here."
+          "We’ll send a secure link to your email, or you can use Google or Apple."
         ) : (
-          "New here or coming back? Sign in below. We’ll create your free account if you need one, or take you straight back to your reports."
+          "Sign in to see your saved reports. If you’re new here, we’ll create your free account."
         )}
       </p>
       {!sent && (
         <>
           <div className="social-signin-options">
+            <button
+              type="button"
+              className="button social-signin email-choice"
+              disabled={!options?.email || !!busy}
+              aria-expanded={showEmail}
+              onClick={() => setShowEmail(!showEmail)}
+            >
+              <span className="provider-mark" aria-hidden="true">
+                @
+              </span>
+              Continue with email
+            </button>
+            {showEmail && (
+              <form onSubmit={emailSignIn}>
+                <label htmlFor={emailId}>Email address</label>
+                <input
+                  id={emailId}
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                />
+                <button className="button primary" disabled={!!busy}>
+                  {busy === "email"
+                    ? "Sending your link…"
+                    : "Email my sign-in link →"}
+                </button>
+                <p className="fine-print">
+                  No password to remember. No marketing subscription.
+                </p>
+              </form>
+            )}
             <button
               type="button"
               className="button social-signin"
@@ -139,17 +172,6 @@ export function Account({
               </svg>
               {busy === "apple" ? "Opening Apple…" : "Continue with Apple"}
             </button>
-            <button
-              type="button"
-              className="button social-signin"
-              disabled={!options?.email || !!busy}
-              onClick={() => setShowEmail(true)}
-            >
-              <span className="provider-mark" aria-hidden="true">
-                @
-              </span>
-              Continue with email
-            </button>
           </div>
           {options && !options.google && !options.apple && (
             <p className="fine-print">
@@ -157,28 +179,6 @@ export function Account({
                 ? "Google and Apple aren’t available yet. Use email to sign in or create your free account."
                 : "Sign-in is temporarily unavailable. Please try again shortly."}
             </p>
-          )}
-          {showEmail && (
-            <form onSubmit={emailSignIn}>
-              <label htmlFor={emailId}>Email address</label>
-              <input
-                id={emailId}
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-                required
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-              />
-              <button className="button primary" disabled={!!busy}>
-                {busy === "email"
-                  ? "Sending your link…"
-                  : "Email my sign-in link →"}
-              </button>
-              <p className="fine-print">
-                No password to remember. No marketing subscription.
-              </p>
-            </form>
           )}
         </>
       )}
@@ -205,8 +205,8 @@ export function Account({
         </p>
       )}
       <p className="fine-print">
-        Your account and reviews are free. By continuing, you agree to our{" "}
-        <Link href="/terms">terms</Link> and{" "}
+        Your account and first report review are free. By continuing, you agree
+        to our <Link href="/terms">terms</Link> and{" "}
         <Link href="/privacy">privacy notice</Link>. Marketing is optional and
         separate.
       </p>

@@ -74,9 +74,7 @@ export default function Home() {
               <em>Impact Director.</em>
             </h2>
             <p>
-              Review your impact report for free. See what the evidence
-              supports, what your report demonstrates and how clearly it
-              communicates.
+              Upload your impact report for three free assessments. See which claims your evidence supports and what to improve next.
             </p>
             <Link className="button primary" href="/review">
               Try your first free review <Arrow />

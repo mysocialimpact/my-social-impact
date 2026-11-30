@@ -165,13 +165,25 @@ export function Header() {
           {signedIn ? "My account" : "Log in / Sign up"}
         </Link>
         <Link
-          href={inReview ? "/reviews" : "/review"}
+          href={
+            inReview
+              ? "/reviews"
+              : path === "/review"
+                ? "/review#upload"
+                : "/review"
+          }
           className="header-review"
           onClick={(e) => {
             setOpen(false);
           }}
         >
-          {inReview ? "My review workspace" : "Try your first free review"}
+          {inReview
+            ? "My review workspace"
+            : path === "/review"
+              ? signedIn
+                ? "Go to upload"
+                : "Sign in to start your review"
+              : "Try your first free review"}
         </Link>
         <button
           ref={toggle}

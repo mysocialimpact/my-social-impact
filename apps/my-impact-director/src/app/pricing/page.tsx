@@ -96,12 +96,12 @@ export default async function PricingPage() {
               <p className="price-unit">One report · one framework</p>
               <p>{detail}</p>
               <p className="price-terms">
-                Planned founding price {money(planned)} for the first 50
-                eligible report submissions. Currently unavailable.
+                The planned {money(planned)} founding rate for the first 50
+                eligible report submissions hasn’t opened yet.
               </p>
               {live ? (
                 <Link className="price-action" href="/reviews">
-                  View {assessmentTierNames[tier]} upgrade →
+                  Upgrade a completed report →
                 </Link>
               ) : (
                 <p className="price-status">Coming soon</p>

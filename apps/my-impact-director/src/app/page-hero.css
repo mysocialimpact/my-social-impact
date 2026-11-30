@@ -170,3 +170,10 @@
     animation: none;
   }
 }
+
+/* Reading pages show the start of the text immediately after the title. */
+#main .page-hero.reading-intro {--hero-height:clamp(15rem,34svh,24rem);background:#121212}
+@media(max-width:50rem){
+  #main .page-hero.reading-intro {--hero-height:auto}
+  #main .reading-intro .hero-spread {padding-block:clamp(2.1rem,7vw,3.4rem);gap:1rem}
+}

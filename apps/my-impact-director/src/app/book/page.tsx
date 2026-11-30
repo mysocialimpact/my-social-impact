@@ -17,19 +17,16 @@ export default async function Book({
     ? await publishedOffers()
     : null;
   return (
-    <>
-      <h1 className="sr-only">Human Intelligence consultation</h1>
-      <MeetingCalendar
-        community={offers?.community}
-        founding={offers?.founding}
-        initialPromo={
-          typeof promo === "string" && /^[a-z0-9_-]{3,32}$/i.test(promo)
-            ? promo.toUpperCase()
-            : ""
-        }
-        initialSlot={initialSlot}
-        initialReview={review}
-      />
-    </>
+    <MeetingCalendar
+      community={offers?.community}
+      founding={offers?.founding}
+      initialPromo={
+        typeof promo === "string" && /^[a-z0-9_-]{3,32}$/i.test(promo)
+          ? promo.toUpperCase()
+          : ""
+      }
+      initialSlot={initialSlot}
+      initialReview={review}
+    />
   );
 }
