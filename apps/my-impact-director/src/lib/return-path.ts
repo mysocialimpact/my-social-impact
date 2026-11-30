@@ -12,6 +12,7 @@ export function safeReturnPath(value?: string, fallback = "/reviews") {
     (/^\/reviews(?:\/|$)/.test(url.pathname) ||
       url.pathname === "/account" ||
       [
+        "/about",
         "/book",
         "/account/research",
         "/founder/impact",

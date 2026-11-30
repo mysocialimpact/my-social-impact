@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { founder } from "@/lib/auth";
 import { privateNetworkKey } from "@/lib/access";
 import {
   AppError,
@@ -64,6 +65,11 @@ export async function POST(req: Request) {
   try {
     sameOrigin(req);
     const d = operations.parse(await readJson(req, 2500));
+    if (
+      process.env.MID_ABOUT_INTRO_ENABLED !== "true" &&
+      (d.operation === "verify" || d.operation === "create")
+    )
+      await founder(req);
     const ip = privateNetworkKey(req);
     await rateLimit("about-intro-action:" + ip, 80, 3600);
     if (d.operation === "verify") {

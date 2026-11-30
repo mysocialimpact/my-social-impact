@@ -3,11 +3,11 @@ import Link from "next/link";
 export function ServiceStories() {
   return (
     <div className="service-lines">
-      <Link href="/services/discussion">
+      <Link href="/book">
         <span>01</span>
         <div>
           <h3>Let’s discuss your report.</h3>
-          <p>Free introductory conversation. No obligation.</p>
+          <p>A prepared consultation with Marcus. £50 deposit.</p>
         </div>
         <Arrow diagonal />
       </Link>

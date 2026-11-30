@@ -34,12 +34,16 @@ export function ContextualOffers({
       >
         <h2>{identity[framework].invitation}</h2>
         <p>
-          Talk through these findings with Marcus Warry ACA in a free
-          introductory conversation.
+          Discuss these findings with Marcus Warry ACA in a prepared
+          professional consultation.
         </p>
-        <ServiceContact {...link} service="discussion">
-          Let’s discuss my report
-        </ServiceContact>
+        <a
+          href={
+            reviewId ? "/book?review=" + encodeURIComponent(reviewId) : "/book"
+          }
+        >
+          Book a report consultation
+        </a>
         <a href="/pricing#report-services">
           Explore professional report services
         </a>
@@ -80,7 +84,7 @@ export function ContextualOffers({
             )}
             <ServiceContact {...link} service={o.service}>
               {o.service === "discussion"
-                ? "Let’s discuss my report"
+                ? "Book a professional consultation"
                 : o.service === "preparation"
                   ? "Let’s make my next report"
                   : o.cta}

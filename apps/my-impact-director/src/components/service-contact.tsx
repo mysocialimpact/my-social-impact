@@ -46,7 +46,11 @@ export function ServiceContact({
           (destination ?? (source === "contact" ? "email" : "contact")) ===
           "email"
             ? serviceMailto(service)
-            : serviceContactUrl(service, linkReview ? reviewId : undefined)
+            : service === "discussion"
+              ? linkReview && reviewId
+                ? "/book?review=" + encodeURIComponent(reviewId)
+                : "/book"
+              : serviceContactUrl(service, linkReview ? reviewId : undefined)
         }
         onClick={() => {
           // Contact navigation is immediate. Tracking never blocks it or claims an enquiry was sent.
