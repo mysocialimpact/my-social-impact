@@ -24,7 +24,7 @@ export function Account({
     email: boolean;
   } | null>(null);
   const [address, setAddress] = useState(email),
-    [showEmail, setShowEmail] = useState(false),
+    [showEmail, setShowEmail] = useState(!!email),
     [sent, setSent] = useState(false),
     [busy, setBusy] = useState(""),
     [error, setError] = useState("");

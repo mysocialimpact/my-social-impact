@@ -74,6 +74,13 @@
       send("ready");
     if (event.data.type === "activate") activate();
     if (event.data.type === "pause") pause();
+    if (game === "fun-police" && event.data.type === "wonder-bests" && active) {
+      window.dispatchEvent(
+        new CustomEvent("wonder-bests", {
+          detail: { easy: event.data.easy, hard: event.data.hard },
+        }),
+      );
+    }
   });
   window.addEventListener("pagehide", pause);
   document.addEventListener("visibilitychange", () => {
@@ -81,6 +88,27 @@
   });
   document.addEventListener("DOMContentLoaded", () => send("ready-probe"));
   if (game === "fun-police") {
+    window.addEventListener("wonder-bests-request", () => {
+      if (active) send("wonder-bests-request");
+    });
+    window.addEventListener("wonder-best", ({ detail }) => {
+      if (
+        active &&
+        ["easy", "hard"].includes(detail?.difficulty) &&
+        Number.isSafeInteger(detail.score) &&
+        detail.score > 0
+      ) {
+        parent.postMessage(
+          {
+            protocol,
+            type: "wonder-best",
+            difficulty: detail.difficulty,
+            score: detail.score,
+          },
+          host,
+        );
+      }
+    });
     // E reports its first intentional in-game shot from its own input handler.
     window.addEventListener("wonder-played", () => {
       if (active) send("played");

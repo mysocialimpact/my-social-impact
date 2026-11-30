@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
 import { useSession, api, logOut } from "./session";
 import { SaveReview } from "./save-review";
@@ -26,15 +27,32 @@ export function AccountSettings() {
     }
   }, [user?.id, user?.anonymous]);
   if (loading) return <p role="status">Opening your account…</p>;
+  if (error && !user)
+    return (
+      <div className="simple-account" role="alert">
+        {error}{" "}
+        <button
+          className="button secondary"
+          onClick={() => window.location.reload()}
+        >
+          Try again
+        </button>
+      </div>
+    );
   if (!user || user.anonymous)
     return (
-      <div className="simple-account">
-        <h1>Your account.</h1>
-        <p>All your reviews. One secure sign-in.</p>
-        <Link className="button primary" href="/login?next=/account">
-          Log in / Sign up →
-        </Link>
-      </div>
+      <PageHero className="account-entry">
+        <h1>Account settings.</h1>
+        <div>
+          <p>
+            Sign in to manage your email preferences and connected sign-in
+            methods.
+          </p>
+          <Link className="button primary" href="/login?next=/account/security">
+            Log in / Sign up →
+          </Link>
+        </div>
+      </PageHero>
     );
   async function connect(provider?: "google" | "apple") {
     setBusy(true);
@@ -43,12 +61,12 @@ export function AccountSettings() {
       if (provider && user?.socialAccount) {
         const result = await authClient.linkSocial({
           provider,
-          callbackURL: "/auth/complete?next=/account",
+          callbackURL: "/auth/complete?next=/account/security",
         });
         if (result.error) throw new Error(result.error.message);
       } else {
         await api("/api/account/link-workspace", { method: "POST" });
-        window.location.assign("/login?connect=1&next=/account");
+        window.location.assign("/login?connect=1&next=/account/security");
       }
     } catch (e) {
       setFailure(e instanceof Error ? e.message : "Please try again.");

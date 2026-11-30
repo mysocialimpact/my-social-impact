@@ -13,6 +13,8 @@ export function Header() {
     nav = useRef<HTMLElement>(null);
   const { user } = useSession(),
     signedIn = !!user && !user.anonymous;
+  const inFounderWorkspace =
+    path === "/admin" || path === "/founder" || path.startsWith("/founder/");
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
   useEffect(() => {
     recordVisit();
@@ -97,6 +99,13 @@ export function Header() {
             About
           </Link>
           <Link
+            href="/impact"
+            aria-current={path === "/impact" ? "page" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            Impact
+          </Link>
+          <Link
             href="/pricing"
             aria-current={path === "/pricing" ? "page" : undefined}
             onClick={() => setOpen(false)}
@@ -129,9 +138,7 @@ export function Header() {
               <Link
                 href="/reviews"
                 aria-label="User workspace"
-                aria-current={
-                  !["/founder", "/admin"].includes(path) ? "true" : undefined
-                }
+                aria-current={!inFounderWorkspace ? "true" : undefined}
                 onClick={() => setOpen(false)}
               >
                 User
@@ -139,9 +146,7 @@ export function Header() {
               <Link
                 href="/founder"
                 aria-label="Founder workspace"
-                aria-current={
-                  ["/founder", "/admin"].includes(path) ? "true" : undefined
-                }
+                aria-current={inFounderWorkspace ? "true" : undefined}
                 onClick={() => setOpen(false)}
               >
                 Founder

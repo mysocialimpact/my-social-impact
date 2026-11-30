@@ -1,3 +1,5 @@
+import { OnboardingTests } from "@/components/onboarding-tests";
+import { query } from "@/lib/db";
 import Link from "next/link";
 import { founderAccounts } from "@/lib/founder-data";
 import { requireFounderPage } from "@/lib/founder-page";
@@ -9,7 +11,7 @@ export default async function People({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requireFounderPage("/founder/people");
+  const actor = await requireFounderPage("/founder/people");
   const p = await searchParams,
     scope = readScope(p.scope || null),
     q = String(p.q || "")
@@ -18,17 +20,24 @@ export default async function People({
     page = Math.min(1000000, Math.max(1, Math.floor(Number(p.page) || 1))),
     sort = p.sort || "active",
     filter = p.filter || "";
-  const rows = await founderAccounts(q, page, scope, filter, sort);
+  const [rows, tests] = await Promise.all([
+    founderAccounts(q, page, scope, filter, sort),
+    query<{ id: string }>(
+      "SELECT resource_id AS id FROM director.audit WHERE actor_id=$1 AND action='onboarding-test-created' ORDER BY id DESC LIMIT 5",
+      [actor.id],
+    ),
+  ]);
   const pageUrl = (n: number) =>
     "?" + new URLSearchParams({ scope, q, sort, filter, page: String(n) });
   return (
-    <main className="crm">
+    <div className="crm">
       <header className="crm-head">
         <Link href="/founder">← Founder Dashboard</Link>
         <h1>
           People &amp; <em>Clients.</em>
         </h1>
       </header>
+      <OnboardingTests recent={tests.map((test) => test.id)} />
       <form className="crm-filters">
         <label>
           Search people and reports
@@ -167,6 +176,6 @@ export default async function People({
           )}
         </nav>
       </section>
-    </main>
+    </div>
   );
 }

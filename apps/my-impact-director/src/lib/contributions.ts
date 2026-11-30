@@ -1,5 +1,7 @@
+import { isOnboardingTest } from "./onboarding-test";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { labelMsiPayment } from "./msi-payment";
 import { query, transaction } from "./db";
 import type { Identity } from "./auth";
 import { AppError } from "./security";
@@ -34,6 +36,7 @@ export type Contribution = {
   report_id: string | null;
   review_id: string | null;
   attempt_key: string;
+  msi_attribution: boolean;
   amount_pence: number;
   currency: string;
   livemode: boolean;
@@ -86,9 +89,9 @@ export async function stripeRequest<T>(
   path: string,
   params?: URLSearchParams,
   idempotency?: string,
+  secret = process.env.STRIPE_SECRET_KEY || "",
 ): Promise<T> {
-  const secret = process.env.STRIPE_SECRET_KEY || "";
-  if (!/^sk_(test|live)_/.test(secret))
+  if (!/^(?:(?:sk|rk)_(?:test|live)|rkcs_test)_/.test(secret))
     throw new AppError(503, "Secure payment is unavailable.");
   let response: Response;
   try {
@@ -158,7 +161,8 @@ export async function contributionReview(user: Identity, id: string) {
 }
 export async function supportSummary(user: Identity, reviewId: string) {
   const config = contributionConfig();
-  if (!config.available) return { available: false };
+  if (!config.available || (config.live && isOnboardingTest(user.email)))
+    return { available: false };
   const review = await contributionReview(user, reviewId);
   const merchant = await verifiedMerchant();
   const [support] = await query<{ supported: boolean }>(
@@ -198,6 +202,8 @@ export async function openContribution(
   user: Identity,
   input: { review: string; amount: string; attempt: string },
 ) {
+  if (contributionConfig().live && isOnboardingTest(user.email))
+    throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
   const config = await verifiedMerchant(),
     review = await contributionReview(user, input.review);
   let amount: number;
@@ -248,7 +254,7 @@ export async function openContribution(
     const {
       rows: [created],
     } = await c.query<Contribution>(
-      "INSERT INTO director.contributions(owner_id,report_id,review_id,attempt_key,amount_pence,livemode,stripe_account,merchant_name,receipt_email) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",
+      "INSERT INTO director.contributions(owner_id,report_id,review_id,attempt_key,amount_pence,livemode,stripe_account,merchant_name,receipt_email,msi_attribution) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,true) RETURNING *",
       [
         user.id,
         review.report_id,
@@ -301,6 +307,8 @@ export async function openContribution(
       "payment_intent_data[metadata][payment_type]": "voluntary_support",
       "payment_intent_data[metadata][contribution_id]": contribution.id,
     });
+    if (contribution.msi_attribution)
+      labelMsiPayment(params, { stream: "voluntary_support" });
     if (contribution.receipt_email)
       params.set("customer_email", contribution.receipt_email);
     session = await stripeRequest<StripeSession>(

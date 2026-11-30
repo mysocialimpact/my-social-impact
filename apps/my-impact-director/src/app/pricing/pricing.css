@@ -88,7 +88,7 @@
 }
 .ai-comparison {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 2px solid var(--navy);
   border-bottom: 1px solid #a8adb4;
 }
@@ -254,6 +254,14 @@
 .social-spread p:first-child {
   margin-top: 0;
 }
+@media (min-width: 701px) and (max-width: 1040px) {
+  .ai-comparison {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ai-comparison section {
+    border-bottom: 1px solid #b5b9bf;
+  }
+}
 @media (max-width: 700px) {
   .price-opening,
   .credits-spread,
@@ -314,4 +322,9 @@
 }
 .credits-spread .project-credit {
   margin-top: 1.1rem;
+}
+
+.pricing-page .ai-comparison section:last-child a {
+  color: #fff1e2;
+  text-underline-offset: 0.2em;
 }

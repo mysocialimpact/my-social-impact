@@ -1,7 +1,6 @@
 import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import Image from "next/image";
-import { Arrow } from "./icons";
 export { Header } from "./header";
 export function Brand({ className = "" }: { className?: string }) {
   return (
@@ -19,52 +18,56 @@ export function Footer() {
   return (
     <footer className="signature-footer">
       <div className="signature-inner">
-        <p className="signature-statement">
-          <span>Good intelligence informs.</span>{" "}
-          <em>Human intelligence transforms.</em>
-        </p>
         <div className="signature-pair">
-          <a href="https://www.mysocialimpact.org/">
-            <span className="signature-credit">
-              Developed by My Social Impact
-            </span>
-            <span className="signature-art">
-              <Image
-                src="/brand/my-social-impact-stacked.png"
-                alt="My Social Impact"
-                width={958}
-                height={644}
-                sizes="280px"
+          <p className="signature-statement">
+            <strong>Good intelligence informs.</strong>{" "}
+            <em>Human intelligence transforms.</em>
+          </p>
+          <div className="signature-credits">
+            <a href="https://www.mysocialimpact.org/">
+              <span className="signature-art">
+                <Image
+                  src="/brand/my-social-impact-stacked.png"
+                  alt="My Social Impact"
+                  width={958}
+                  height={644}
+                  sizes="(max-width: 600px) 90px, 142px"
+                />
+              </span>
+              <span>
+                Developed by <strong>My Social Impact</strong>
+              </span>
+            </a>
+            <svg
+              className="signature-thread"
+              viewBox="0 0 112 40"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 30C32 32 37 7 56 9C68 10 64 25 54 20C47 16 66 5 105 8"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
               />
-            </span>
-            <p>
-              Our professional assessment frameworks are developed by My Social
-              Impact, bringing strategy, reporting, evidence and human support
-              together.
-            </p>
-            <strong>
-              Explore My Social Impact <Arrow diagonal />
-            </strong>
-          </a>
-          <a href="https://www.theideasshed.com/">
-            <span className="signature-credit">Built by The Ideas Shed</span>
-            <span className="signature-art shed-art">
-              <Image
-                src="/brand/the-ideas-shed.png"
-                alt="The Ideas Shed"
-                width={1254}
-                height={1254}
-                sizes="(max-width: 700px) 130px, 175px"
-              />
-            </span>
-            <p>
-              The Ideas Shed turns ideas into working websites, software, apps
-              and useful AI-powered tools.
-            </p>
-            <strong>
-              See what else we’re building. <Arrow diagonal />
-            </strong>
-          </a>
+              <circle cx="5" cy="30" r="2.7" fill="currentColor" />
+              <circle cx="106" cy="8" r="3.3" fill="currentColor" />
+            </svg>
+            <a href="https://www.theideasshed.com/">
+              <span className="signature-art shed-art">
+                <Image
+                  src="/brand/the-ideas-shed.png"
+                  alt="The Ideas Shed"
+                  width={1254}
+                  height={1254}
+                  sizes="(max-width: 600px) 100px, 150px"
+                />
+              </span>
+              <span>
+                Built by <strong>The Ideas Shed</strong>
+              </span>
+            </a>
+          </div>
         </div>
         <div className="signature-end">
           <div>
@@ -78,6 +81,7 @@ export function Footer() {
           <nav aria-label="Footer navigation">
             {[
               ["About", "/about"],
+              ["Impact", "/impact"],
               ["Pricing", "/pricing"],
               ["Contact", "/about#contact"],
               ["Methodology", "/methodology"],

@@ -505,3 +505,258 @@ h1 {
     transition: none !important;
   }
 }
+
+/* The title keeps the right-hand side of the illustrated poster clear. */
+#poster {
+  top: 8%;
+  width: 43%;
+}
+.tagline {
+  margin-top: 2cqw;
+  font-size: max(11px, 2.85cqw);
+}
+#introAction {
+  left: 6.5%;
+  bottom: 5.5%;
+  width: 49%;
+}
+.difficulties {
+  display: flex;
+  gap: 1cqw;
+  margin-bottom: 1.6cqw;
+}
+.difficulties button {
+  flex: 1;
+  display: grid;
+  text-align: left;
+  padding: 0.9cqw 1.6cqw;
+  color: #ffedd0;
+  border: 1px solid #ceb6ac;
+  border-radius: 0.7cqw;
+  background: #332539f0;
+}
+.difficulties button[aria-pressed="true"] {
+  background: #ffecce;
+  color: #332439;
+  border-color: #ffe57b;
+  box-shadow: inset 0 -0.55cqw #efa63f;
+}
+.difficulties strong {
+  font-weight: 900;
+  font-size: 2.7cqw;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.difficulties small {
+  margin-top: 0.45cqw;
+  font-size: max(10px, 1.95cqw);
+  line-height: 1.1;
+}
+#introAction .guide {
+  margin: 1.55cqw 0 0;
+  font-size: max(10px, 2.1cqw);
+}
+.guide strong {
+  font-family: monospace;
+  color: #ffe47d;
+}
+.runline {
+  position: absolute;
+  top: 10.5%;
+  left: 2.4%;
+  display: flex;
+  align-items: center;
+  gap: 1.1cqw;
+  max-width: 93%;
+  padding: 0.5cqw 1.2cqw;
+  border-radius: 0.55cqw;
+  background: #302639ed;
+  color: #ffefd3;
+  font-size: max(9px, 2cqw);
+  line-height: 1.15;
+}
+.level-number,
+#difficultyLabel {
+  font-weight: 700;
+  color: #ffdb88;
+}
+#difficultyLabel,
+.hud-best,
+.escaped {
+  padding-left: 1.05cqw;
+  border-left: 1px solid #9d8288;
+}
+.hud-best {
+  color: #ffecc7;
+}
+.hud-best b {
+  font-family: monospace;
+}
+#difficultyLabel {
+  text-transform: capitalize;
+}
+#fire {
+  display: flex;
+  position: absolute;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8cqw;
+  right: 20.5%;
+  bottom: 2.1%;
+  min-height: 8.3cqw;
+  padding: 0.5cqw 1.8cqw;
+  background: #ffdf83;
+  color: #372437;
+  border: 0.35cqw solid #57364b;
+  box-shadow: 0 0 0 0.22cqw #ffd3a8;
+  border-radius: 1cqw;
+  text-transform: uppercase;
+  font-size: max(11px, 2.45cqw);
+  font-weight: 900;
+}
+#fire svg {
+  width: 3.2cqw;
+  height: 3.2cqw;
+}
+#power {
+  left: 2.1%;
+  transform: none;
+  bottom: 12.8%;
+}
+#fire:active {
+  background: #ffa566;
+}
+#cabinet[data-difficulty="hard"] #love {
+  width: 17%;
+  min-height: 8.3cqw;
+  justify-content: center;
+  font-size: 1.8cqw;
+  padding-inline: 0.7cqw;
+}
+#ready,
+#celebration,
+.message {
+  top: 17%;
+}
+.paper {
+  display: flex;
+  flex-direction: column;
+  width: 87%;
+  max-height: 94%;
+  padding: 3cqw 3.6cqw;
+}
+.paper h2 {
+  font-size: 5.85cqw;
+  line-height: 0.98;
+  margin-bottom: 1.1cqw;
+}
+#sheetBody {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+.paper p {
+  font-size: max(11px, 2.5cqw);
+  margin-block: 0.75cqw;
+  line-height: 1.18;
+}
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7cqw 1.3cqw;
+  margin: 1.35cqw 0 0;
+}
+.result-stats div {
+  border-top: 1px solid #ac7b76;
+  padding-top: 0.65cqw;
+}
+.result-stats dt {
+  font-size: max(9px, 1.9cqw);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #713e4b;
+}
+.result-stats dd {
+  margin: 0.35cqw 0 0;
+  font: 800 max(11px, 2.65cqw)/1.05 monospace;
+}
+.paper .result-score {
+  font-weight: 900;
+  color: #6a2541;
+}
+.sheet-actions {
+  flex: none;
+  margin-top: 2cqw;
+}
+.sheet-actions .link {
+  font-size: max(10px, 2.4cqw);
+  min-height: 7cqw;
+}
+@container (max-width: 380px) {
+  #poster {
+    width: 43%;
+    top: 7%;
+  }
+  #introAction {
+    width: 50%;
+    bottom: 4.5%;
+  }
+  .difficulties button {
+    min-height: 8.8cqw;
+    padding-block: 1.1cqw;
+  }
+  #primary {
+    min-height: 10.5cqw;
+  }
+  .difficulties strong {
+    font-size: 3.5cqw;
+  }
+  .runline {
+    top: 13%;
+    left: 1.7%;
+  }
+  #ready,
+  #celebration,
+  .message {
+    top: 20%;
+  }
+  .ticker {
+    gap: 1.65cqw;
+    padding: 1.3cqw;
+  }
+  .ticker strong {
+    font-size: 3.1cqw;
+  }
+  #love {
+    min-height: 44px;
+  }
+  #cabinet[data-difficulty="hard"] #love {
+    width: max(44px, 11.3cqw);
+    min-height: max(44px, 11.3cqw);
+  }
+  #cabinet[data-difficulty="hard"] #love span:last-child {
+    display: none;
+  }
+  #fire {
+    right: calc(2.2% + max(44px, 11.3cqw) + 1.5cqw);
+    width: max(44px, 11.3cqw);
+    min-height: max(44px, 11.3cqw);
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px;
+  }
+  #power {
+    bottom: 15.3%;
+  }
+  .paper {
+    width: 92%;
+    padding: 2.6cqw 3.25cqw;
+  }
+  .paper h2 {
+    font-size: 6.1cqw;
+  }
+  .sheet-actions .action {
+    min-height: 8.6cqw;
+  }
+}

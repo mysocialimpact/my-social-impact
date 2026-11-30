@@ -11,6 +11,7 @@
     <link rel="icon" href="data:," />
     <title>Fun Police · World of Wonder</title>
     <link rel="stylesheet" href="style.css" />
+    <script defer src="stories.js"></script>
     <script defer src="art.js"></script>
     <script defer src="sound.js"></script>
     <script defer src="game.js"></script>
@@ -26,13 +27,13 @@
         width="600"
         height="480"
         role="application"
-        aria-label="Festival avenue. Aim at grey officials with a pointer or the arrow keys. X selects a person, Enter fires, Space spreads love."
+        aria-label="Festival street. Aim at grey officials, press F to fire, and press Space to spread love when charged."
         tabindex="0"
       ></canvas>
       <div id="hud" hidden>
         <div class="impact">
           <div class="impact-ends">
-            <span>Dull World</span><b id="impactValue">12%</b
+            <span>Dull World</span><b id="impactValue">0%</b
             ><span>World of Wonder</span>
           </div>
           <div
@@ -41,16 +42,35 @@
             aria-label="Impact"
             aria-valuemin="0"
             aria-valuemax="100"
-            aria-valuenow="12"
+            aria-valuenow="0"
           >
             <i></i>
           </div>
         </div>
+        <div class="runline">
+          <span class="level-number">Level <b id="stage">1/5</b></span>
+          <strong id="levelTitle">Applause Alley</strong>
+          <span id="difficultyLabel">Easy</span>
+          <span class="hud-best">Best <b id="bestHud">000000</b></span>
+          <span class="escaped">Escaped <b id="strikes">0</b></span>
+        </div>
         <div class="ticker">
           <div><small>Score</small><strong id="score">000000</strong></div>
-          <div><small>Parade</small><strong id="stage">01</strong></div>
-          <div><small>Citations</small><strong id="strikes">0/5</strong></div>
+          <div><small>Time</small><strong id="time">0:00</strong></div>
         </div>
+        <button id="fire" type="button" aria-label="Fire colour cannon" hidden>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <circle cx="12" cy="12" r="6" />
+            <circle cx="12" cy="12" r="1" fill="currentColor" />
+            <path d="M12 1v6m0 10v6M1 12h6m10 0h6" /></svg
+          ><span>Fire</span>
+        </button>
         <button
           id="love"
           type="button"
@@ -122,13 +142,21 @@
             </svg>
             <span class="subtitle">World of Wonder</span>
           </h1>
-          <p class="tagline">Make an impact.<br />Cause a little chaos.</p>
+          <p class="tagline">Five levels to the<br />neighbourhood festival.</p>
         </div>
         <div id="introAction">
-          <button id="primary" class="action">
+          <div class="difficulties" role="group" aria-label="Choose difficulty">
+            <button id="easy" type="button" aria-pressed="true">
+              <strong>Easy</strong><small>Direct aim</small>
+            </button>
+            <button id="hard" type="button" aria-pressed="false">
+              <strong>Hard</strong><small>Aim cannon</small>
+            </button>
+          </div>
+          <button id="primary" class="action" type="button">
             <i aria-hidden="true"></i> Start parade
           </button>
-          <p class="guide">Tap grey officials &nbsp;·&nbsp; Catch pink cows</p>
+          <p class="guide">Personal best <strong id="best">000000</strong></p>
         </div>
       </div>
       <div id="sheet" hidden>

@@ -37,47 +37,127 @@
   const keys = new Set(),
     aim = { x: 300, y: 270, active: false };
   const impactFill = el("impactMeter").firstElementChild;
+
+  const stories = window.WonderStories;
+  const muzzle = { x: 300, y: 436 };
+  const maxAngle = (68 * Math.PI) / 180;
+  const levels = {
+    easy: {
+      start: [34, 33, 31, 29, 27],
+      gain: [12, 8, 5, 4, 3],
+      escape: [6, 7, 8, 9, 10],
+      friend: [8, 9, 10, 12, 14],
+      tempo: 0.88,
+    },
+    hard: {
+      start: [34, 33, 32, 31, 30],
+      gain: [10, 7, 5, 4, 3],
+      escape: [8, 9, 10, 11, 12],
+      friend: [12, 13, 14, 15, 16],
+      tempo: 1.04,
+    },
+  };
+  const best = { easy: 0, hard: 0 };
   let mode = "title",
     sheet = "",
     pausedMode = "play",
-    helpReturn = "title";
+    helpReturn = "title",
+    difficulty = "easy";
   let time = 0,
     last = 0,
     seenInput = false,
-    muted = false,
-    best = 0;
+    muted = false;
   let actors = [],
     fx = [],
+    projectiles = [],
     serial = 0,
     chosen = null,
     run,
+    level;
+  let angle = 0,
+    desiredAngle = 0,
+    guide = 0,
     notice = "",
-    noticeTime = 0;
-  let lastHud = "",
+    noticeTime = 0,
+    lastHud = "",
     lastRendered = "",
     ratio = 1;
-  try {
-    best = Number(localStorage.getItem("wonder-parade-best")) || 0;
-    muted = localStorage.getItem("wonder-parade-muted") === "true";
-  } catch {
-    /* The opaque arcade frame keeps settings local to this visit. */
+  const fmtTime = (seconds) => {
+    const tenths = Math.floor(Math.max(0, seconds) * 10);
+    return (
+      Math.floor(tenths / 600) +
+      ":" +
+      pad(Math.floor(tenths / 10) % 60, 2) +
+      "." +
+      (tenths % 10)
+    );
+  };
+  function updateBests(values) {
+    for (const key of ["easy", "hard"]) {
+      if (Number.isSafeInteger(values?.[key]) && values[key] >= 0)
+        best[key] = Math.max(best[key], values[key]);
+    }
+    if (run) {
+      refresh();
+      if (["summary", "win", "over"].includes(mode)) resultSheet(mode, false);
+    }
   }
-
+  const storageKey = (key) => "wonder-parade-v2-best-" + key;
+  try {
+    updateBests({
+      easy: Number(localStorage.getItem(storageKey("easy"))),
+      hard: Number(localStorage.getItem(storageKey("hard"))),
+    });
+    muted = localStorage.getItem("wonder-parade-muted") === "true";
+  } catch {}
+  window.addEventListener("wonder-bests", (e) => updateBests(e.detail));
+  window.addEventListener("storage", (e) => {
+    for (const key of ["easy", "hard"])
+      if (e.key === storageKey(key)) updateBests({ [key]: Number(e.newValue) });
+  });
   function save(key, value) {
     try {
       localStorage.setItem("wonder-parade-" + key, String(value));
     } catch {}
   }
+  function saveBest() {
+    if (run.score <= best[difficulty]) return;
+    try {
+      const previous =
+        Number(localStorage.getItem(storageKey(difficulty))) || 0;
+      best[difficulty] = Math.max(previous, run.score);
+      localStorage.setItem(storageKey(difficulty), String(best[difficulty]));
+    } catch {
+      best[difficulty] = run.score;
+    }
+    window.dispatchEvent(
+      new CustomEvent("wonder-best", {
+        detail: { difficulty, score: best[difficulty] },
+      }),
+    );
+  }
   function setMode(next) {
     mode = next;
     cabinet.dataset.mode = next;
+    cabinet.dataset.difficulty = difficulty;
     keys.clear();
     const active = next === "play" || next === "celebrate";
     el("cover").hidden = next !== "title";
     el("hud").hidden = !active;
     el("pause").hidden = !active;
     el("help").hidden = next !== "title" && !active;
-    el("sheet").hidden = next !== "pause" && next !== "over";
+    el("sheet").hidden = active || next === "title";
+    el("fire").hidden = next !== "play" || difficulty !== "hard";
+    lastHud = "";
+    refresh();
+  }
+  function selectMode(value) {
+    if (mode !== "title") return;
+    difficulty = value;
+    cabinet.dataset.difficulty = value;
+    for (const k of ["easy", "hard"])
+      el(k).setAttribute("aria-pressed", String(k === value));
+    el("difficultyLabel").textContent = value;
     lastHud = "";
     refresh();
   }
@@ -146,7 +226,10 @@
       depth,
       phase: random(0, Math.PI * 2),
       tempo: random(0.85, 1.75),
-      speed: random(0.048, 0.062),
+      speed: random(0.041, 0.072),
+      age: 0,
+      role: "",
+      returned: false,
       dir: Math.random() < 0.5 ? -1 : 1,
       joy: 0,
       flinch: 0,
@@ -157,67 +240,120 @@
     actors.push(a);
     return a;
   }
+  const tuning = (key) => levels[difficulty][key][run.stage - 1];
+  const story = () => stories[run.stage - 1];
   function newRun() {
     serial = 0;
     actors = [];
-    fx = [];
-    chosen = null;
     seenInput = false;
-    aim.x = 300;
-    aim.y = 270;
-    aim.active = false;
-    notice = "";
-    noticeTime = 0;
     run = {
       stage: 1,
       score: 0,
-      strikes: 0,
-      impact: 12,
       look: 0.06,
-      chain: 0,
-      chainTime: 0,
+      totalTime: 0,
+      totalTurns: 0,
+    };
+    setupLevel();
+  }
+  function setupLevel() {
+    const i = run.stage - 1;
+    level = {
+      elapsed: 0,
+      startScore: run.score,
+      impact: tuning("start"),
+      work: 0,
       count: 0,
-      spawn: 0.95,
-      goodSpawn: 4,
-      cowIn: 5.8,
+      leaks: 0,
+      friends: 0,
+      shots: 0,
+      accurate: 0,
+      chain: 0,
+      bestChain: 0,
+      cowCaught: false,
+      chainTime: 0,
+      spawn: 1.05,
+      goodSpawn: 3.3,
+      cowIn: 5.7,
       boost: 0,
       ready: false,
       celebrate: 0,
       fireIn: 0,
-      stageTime: 0,
-      stageHits: 0,
       wave: 0,
-      bonus: 0,
+      event: null,
+      block: 0,
+      protect: 0,
+      dispatcher: 0,
+      care: 0,
+      speed: 0,
+      love: 0,
+      loveCount: 0,
     };
-    seedStreet();
+    fx = [];
+    projectiles = [];
+    chosen = null;
+    notice = "";
+    noticeTime = 0;
+    angle = desiredAngle = 0;
+    guide = 0;
+    Object.assign(aim, { x: 300, y: 263, active: false });
+    const lateHard = difficulty === "hard" && run.stage >= 4;
+    const returning = actors
+      .filter((a) => a.joined)
+      .slice(-Math.min(lateHard ? 2 : 3, i));
+    actors = [];
+    returning.forEach((a, j) => {
+      a.role = "ally";
+      a.returned = true;
+      a.lane = [-0.96, 0.94, -0.51][j];
+      a.depth = 0.46 + j * 0.055;
+      a.age = 0;
+      a.hold = 0;
+      a.joy = 0.55;
+      a.flinch = 0;
+      a.dir = j % 2 ? -1 : 1;
+      project(a);
+      actors.push(a);
+    });
+    const opening = addPerson("cop", -0.32, 0.71, 0);
+    opening.role = "taper";
+    opening.tapeIn = 2.3;
+    addPerson("cop", 0.68, 0.45, 1);
+    addPerson("good", -0.83, 0.61, 1);
+    const steward = addPerson("good", 0.86, 0.57, 3);
+    steward.role = "steward";
+    steward.speed = 0.033;
+    addPerson("good", 0.04, 0.27, (i + 2) % 6);
+    for (let n = 0; n < i - (lateHard ? 1 : 0); n++)
+      addPerson(
+        "cop",
+        [-0.7, 0.29, 0.92, -0.12][n],
+        0.28 + 0.075 * n,
+        (n + i + 1) % 6,
+      );
+    for (let n = 0; n < Math.floor((i + 1) / 2); n++)
+      addPerson("good", [-0.41, 0.49][n], 0.42 + 0.14 * n, (i + n) % 6);
+    sortActors();
   }
-  function seedStreet() {
-    addPerson("good", -0.8, 0.68, 1);
-    addPerson("good", 0.83, 0.63, 0);
-    addPerson("good", 0.14, 0.24, 3);
-    addPerson("cop", -0.25, 0.69, 0);
-    addPerson("cop", 0.74, 0.36, 1);
-    if (run.stage > 1) addPerson("cop", -0.56, 0.21, run.stage % 6);
+  function sortActors() {
+    actors.sort((a, b) => a.y - b.y);
   }
-  const laneOrder = [-0.6, 0.25, 0.84, -0.16, -0.86, 0.52, 0.02, -0.42, 0.7];
+  const lanes = [
+    -0.71, 0.34, 0.85, -0.15, -0.9, 0.57, 0.05, -0.44, 0.72, -0.58,
+  ];
   function spawnCop() {
-    const lane = laneOrder[run.wave % laneOrder.length];
-    // Stagger the entrances; two clerks occasionally sneak in from the side.
-    const depth = run.wave % 6 === 4 ? random(0.38, 0.49) : random(0.09, 0.26);
-    const a = addPerson(
-      "cop",
-      lane + random(-0.1, 0.1),
-      depth,
-      (run.wave + 2) % 6,
-    );
-    if (run.wave % 6 === 4) {
-      a.lane = a.lane < 0 ? -1.08 : 1.08;
-      a.dir = -Math.sign(a.lane);
+    const n = level.wave++,
+      lane = lanes[n % lanes.length] + random(-0.09, 0.09);
+    const depth = n % 5 === 3 ? random(0.36, 0.53) : random(0.16, 0.29);
+    const a = addPerson("cop", lane, depth, (n + 2) % 6);
+    if (n % 4 === 2) {
+      a.role = "taper";
+      a.tapeIn = random(1.7, 2.8);
     }
-    run.wave++;
+    // Couriers, meanderers and stragglers have different approach speeds.
+    a.speed *= [1.18, 0.86, 1.3, 0.96, 1.08][n % 5];
   }
   function spawnCow() {
-    const dir = run.wave % 2 ? 1 : -1;
+    const dir = level.wave % 2 ? 1 : -1;
     actors.push({
       id: ++serial,
       kind: "cow",
@@ -232,23 +368,59 @@
       flinch: 0,
       urgent: false,
     });
-    message("Pink cow! Tap to catch", 1.8);
+    message(
+      difficulty === "hard"
+        ? "Pink cow! Aim a colour pulse to catch"
+        : "Pink cow! Tap to catch",
+      1.8,
+    );
   }
-  function start() {
-    newRun();
-    sound.reset();
+  function playLevel() {
     setMode("play");
     canvas.focus({ preventScroll: true });
     sound.wake();
     sound.effect("start");
-    message("Tap grey officials before they pass", 3.2);
     last = 0;
+    message(
+      run.stage === 1
+        ? "Stop red tape · Spare green stewards"
+        : story().returning,
+      3.4,
+    );
+  }
+  function start() {
+    newRun();
+    sound.reset();
+    playLevel();
+  }
+  function nextLevel() {
+    run.stage++;
+    setupLevel();
+    playLevel();
+  }
+  function incident(type, workDelta) {
+    level.event = { type, age: 0 };
+    level.work = clamp(level.work + workDelta, 0, 1);
+  }
+  function streetScore() {
+    // Restoring the same lost progress twice cannot farm new points.
+    const kept = Math.max(0, level.impact - tuning("start"));
+    run.score =
+      level.startScore +
+      kept * (6 + run.stage) +
+      level.bestChain * 18 +
+      (level.cowCaught ? 250 : 0);
   }
   function changeImpact(amount) {
-    if (run.ready) return;
-    run.impact = clamp(run.impact + amount, 0, 100);
-    if (run.impact === 100) {
-      run.ready = true;
+    if (level.ready || mode !== "play") return;
+    level.impact = clamp(level.impact + amount, 0, 100);
+    streetScore();
+    if (level.impact === 0) {
+      finish();
+      return;
+    }
+    if (level.impact === 100) {
+      level.ready = true;
       sound.effect("ready");
       speak(
         "Love Bomb ready! Press Space or tap the heart to spread the love!",
@@ -256,211 +428,426 @@
     }
   }
   function turn(a, fromLove = false) {
+    const cutTape = a.role === "taper";
     a.kind = "good";
+    a.role = "ally";
     a.joined = true;
     a.joy = 1;
-    a.hold = 1.35;
-    a.dir = a.x < 300 ? -1 : 1;
+    a.hold = 0.8;
     a.urgent = false;
+    a.dir = a.x < 300 ? -1 : 1;
     decorate("transform", a.x, a.y - 45 * a.s, 0.9);
-    run.count++;
+    level.count++;
+    run.totalTurns++;
     if (fromLove) return;
-    run.stageHits++;
-    run.chain = Math.min(8, run.chainTime > 0 ? run.chain + 1 : 1);
-    run.chainTime = 2.9;
-    const points = 90 + run.chain * 20;
-    run.score += points;
-    changeImpact(9 + Math.min(2, run.chain - 1) + (run.boost > 0 ? 1 : 0));
-    const label =
-      run.chain > 1 ? "+" + points + "  ×" + run.chain : remarks[a.variant];
-    decorate("label", a.x, a.y - 88 * a.s, 1, label);
+    level.chain = Math.min(8, level.chainTime > 0 ? level.chain + 1 : 1);
+    level.chainTime = 2.8;
+    level.bestChain = Math.max(level.bestChain, level.chain);
+    const timelyCut =
+      difficulty === "hard" &&
+      cutTape &&
+      level.block > 0 &&
+      level.dispatcher === a.id;
+    const gain = tuning("gain") + (timelyCut ? 2 : 0);
+    const previousScore = run.score;
+    incident("hit", (gain / (100 - tuning("start"))) * (cutTape ? 1.08 : 0.97));
+    if (cutTape && (level.block <= 0 || level.dispatcher === a.id)) {
+      level.block = 0;
+      level.protect = 3;
+      message(
+        timelyCut
+          ? "Tape cut in time · +" + gain + "% impact"
+          : "Red tape lifted · " + story().hit,
+        1.6,
+      );
+    } else if (level.count === 1 || level.count % 3 === 0)
+      message(story().hit, 1.35);
+    changeImpact(gain);
+    decorate(
+      "label",
+      a.x,
+      a.y - 80 * a.s,
+      1,
+      level.chain > 1
+        ? (run.score > previousScore
+            ? "+" + (run.score - previousScore)
+            : "+" + gain + "%") +
+            "  ×" +
+            level.chain
+        : remarks[a.variant],
+    );
+  }
+  function misfire(a, x, y) {
+    if (a.flinch > 0.73 || a.joy > 0.65) return;
+    level.friends++;
+    level.chain = 0;
+    level.chainTime = 0;
+    a.flinch = 1;
+    const steward = a.role === "steward";
+    if (steward) {
+      level.protect = 0;
+      level.block = 4.7;
+      level.dispatcher = 0;
+    }
+    a.hold = steward ? 3 : 1.1;
+    incident("misfire", (-tuning("friend") / (100 - tuning("start"))) * 1.35);
+    decorate("oops", x, y, 0.55);
+    decorate("label", x, y - 18, 1, steward ? "Steward on duty!" : "Friend!");
+    message(
+      steward ? "Steward interrupted · Crossing closed" : story().misfire,
+      1.55,
+    );
+    sound.effect("oops");
+    changeImpact(-tuning("friend"));
   }
   function catchCow(a) {
     actors = actors.filter((b) => b !== a);
-    decorate("cow", a.x, a.y - 30 * a.s, 1.25);
-    run.boost = 8;
-    run.score += 250;
-    message("MOOOOOO!  MOO-ZOOKA +250", 1.9);
+    decorate("cow", a.x, a.y - 30 * a.s, 1.22);
+    level.boost = 8;
+    const firstCatch = !level.cowCaught;
+    level.cowCaught = true;
+    streetScore();
+    message("MOOOOOO!  MOO-ZOOKA" + (firstCatch ? " +250" : ""), 1.9);
     sound.effect("cow");
   }
   function centre(a) {
-    return { x: a.x, y: a.y - (a.kind === "cow" ? 32 : 46) * a.s };
+    return { x: a.x, y: a.y - (a.kind === "cow" ? 29 : 43) * a.s };
   }
   function selectNext() {
-    const targets = [...actors]
-      .filter((a) => a.x > 5 && a.x < 595)
-      .sort((a, b) => b.y - a.y);
+    if (difficulty !== "easy" || level.ready) return;
+    const targets = [...actors].filter((a) => a.x > 4 && a.x < 596).reverse();
     if (!targets.length) return;
-    const idx = targets.findIndex((a) => a.id === chosen);
-    const target = targets[(idx + 1) % targets.length];
+    const idx = targets.findIndex((a) => a.id === chosen),
+      target = targets[(idx + 1) % targets.length];
     chosen = target.id;
     Object.assign(aim, centre(target), { active: true });
     speak(
       target.kind === "cow"
         ? "Pink cow"
-        : (target.kind === "cop" ? inspectors : revellers)[target.variant],
+        : target.role === "steward"
+          ? "Friendly clipboard steward"
+          : (target.kind === "cop" ? inspectors : revellers)[target.variant],
     );
   }
   function targetAt(x, y, touch) {
-    // Paint order and hit order match. A nearer person can screen a distant one.
-    // Forgiving edges help on touchscreens without selecting through the crowd.
-    const padding = touch ? 6 : 2;
+    const padding = touch ? 5 : 1.5;
     for (let i = actors.length - 1; i >= 0; i--) {
       const a = actors[i],
         c = centre(a),
         cow = a.kind === "cow";
-      const halfW = (cow ? 44 : 24) * a.s + padding,
-        halfH = (cow ? 31 : 46) * a.s + padding;
-      if (Math.abs(x - c.x) <= halfW && Math.abs(y - c.y) <= halfH) return a;
+      if (
+        Math.abs(x - c.x) <= (cow ? 44 : 22) * a.s + padding &&
+        Math.abs(y - c.y) <= (cow ? 30 : 39) * a.s + padding
+      )
+        return a;
     }
     return null;
   }
-  function fire(x, y, event, keyboard = false) {
-    if (mode !== "play" || run.fireIn > 0) return;
-    reportInput(event);
-    const selected =
-      keyboard && chosen !== null ? actors.find((a) => a.id === chosen) : null;
-    const target = selected || targetAt(x, y, event.pointerType === "touch");
-    run.fireIn = 0.12;
+  function addFinaleInspectors() {
+    const n = actors.filter((a) => a.kind === "cop").length;
+    if (n < 2) addPerson("cop", -0.67, 0.48, 3);
+    if (!n) addPerson("cop", 0.66, 0.46, 4);
+    sortActors();
+    projectiles = [];
+  }
+  function resolveShot(target, x, y, powered) {
+    if (level.ready || mode !== "play") return;
     if (target?.kind === "cow") {
+      level.accurate++;
       catchCow(target);
       chosen = null;
       refresh();
       return;
     }
-    const powered = run.boost > 0;
-    decorate(powered ? "boost" : "shot", x, y, powered ? 0.48 : 0.29);
-    sound.effect(powered ? "wide" : "fire");
     if (target?.kind === "good") {
-      if (target.joy > 0.65) return;
-      run.chain = 0;
-      run.chainTime = 0;
-      target.flinch = 1;
-      changeImpact(-4);
-      decorate("oops", x, y, 0.5);
-      decorate("label", x, y - 22, 1, "Already grooving!");
-      message("Already grooving!  Chain broken", 1.05);
-      sound.effect("oops");
+      misfire(target, x, y);
       refresh();
       return;
     }
-    const wasReady = run.ready;
-    let transformed = 0;
+    let hits = 0;
     for (const a of actors) {
       if (a.kind !== "cop") continue;
       const c = centre(a);
-      if (a === target || (powered && Math.hypot(c.x - x, c.y - y) < 70)) {
+      if (a === target || (powered && Math.hypot(c.x - x, c.y - y) < 63)) {
         turn(a);
-        transformed++;
+        hits++;
       }
     }
-    if (!wasReady && run.ready) {
-      // The commotion draws the remaining inspectors out for the finale.
-      const onDuty = actors.filter((a) => a.kind === "cop").length;
-      if (onDuty < 2) addPerson("cop", -0.68, 0.44, 3);
-      if (!onDuty) addPerson("cop", 0.68, 0.39, 4);
-      actors.sort((a, b) => a.y - b.y);
-    }
-    if (transformed) {
-      sound.effect("transform", Math.max(1, run.chain));
+    if (hits) {
+      level.accurate++;
+      sound.effect("transform", Math.max(1, level.chain));
       chosen = null;
-    } else {
-      run.chain = 0;
-      run.chainTime = 0;
     }
+    if (level.ready) addFinaleInspectors();
     refresh();
   }
+  function steer(value) {
+    desiredAngle = clamp(value, -maxAngle, maxAngle);
+    guide = 1;
+  }
+  function pointAim(p) {
+    chosen = null;
+    if (difficulty === "hard")
+      steer(Math.atan2(p.x - muzzle.x, Math.max(0.01, muzzle.y - p.y)));
+    else Object.assign(aim, p, { active: true });
+  }
+  function fire(event, keyboard = false) {
+    if (mode !== "play" || level.ready || level.fireIn > 0) return;
+    reportInput(event);
+    level.shots++;
+    const powered = level.boost > 0;
+    sound.effect(powered ? "wide" : "fire");
+    if (difficulty === "hard") {
+      const speed = powered ? 555 : 490;
+      projectiles.push({
+        x: muzzle.x,
+        y: muzzle.y,
+        vx: Math.sin(angle) * speed,
+        vy: -Math.cos(angle) * speed,
+        powered,
+      });
+      level.fireIn = powered ? 0.18 : 0.26;
+      guide = 0.38;
+    } else {
+      level.fireIn = 0.14;
+      const selected =
+        keyboard && chosen !== null
+          ? actors.find((a) => a.id === chosen)
+          : null;
+      decorate(powered ? "boost" : "shot", aim.x, aim.y, powered ? 0.48 : 0.29);
+      resolveShot(
+        selected || targetAt(aim.x, aim.y, event.pointerType === "touch"),
+        aim.x,
+        aim.y,
+        powered,
+      );
+    }
+  }
+  // Find time of first contact on this step against a character's head, coat
+  // or legs. Sweeping the complete segment prevents tunnelling on slow frames.
+  const personParts = [
+    [0, -59, 12, 14],
+    [0, -34, 17, 16],
+    [-7, -12, 6, 12],
+    [7, -12, 6, 12],
+  ];
+  const cowParts = [
+    [3, -26, 31, 19],
+    [-29, -35, 17, 16],
+  ];
+  function contact(shot, dx, dy, a) {
+    let first = Infinity;
+    for (const [lx, ly, rx, ry] of a.kind === "cow" ? cowParts : personParts) {
+      const mirror = a.kind === "cow" && a.dir > 0 ? -1 : 1;
+      const width = rx * a.s + 2,
+        height = ry * a.s + 2;
+      const x = (shot.x - a.x - lx * a.s * mirror) / width,
+        y = (shot.y - a.y - ly * a.s) / height;
+      const vx = dx / width,
+        vy = dy / height;
+      const A = vx * vx + vy * vy,
+        B = x * vx + y * vy,
+        C = x * x + y * y - 1;
+      if (C <= 0) return 0;
+      const discriminant = B * B - A * C;
+      if (A > 0 && discriminant >= 0) {
+        const t = (-B - Math.sqrt(discriminant)) / A;
+        if (t >= 0 && t <= 1) first = Math.min(first, t);
+      }
+    }
+    return first;
+  }
+  function advanceProjectiles(dt) {
+    // In a tie the nearer actor (painted last) takes the contact.
+    for (const shot of [...projectiles]) {
+      if (level.ready || mode !== "play") break;
+      const dx = shot.vx * dt,
+        dy = shot.vy * dt;
+      let first = Infinity,
+        hit = null;
+      for (let i = actors.length - 1; i >= 0; i--) {
+        const a = actors[i],
+          t = contact(shot, dx, dy, a);
+        if (t < first) {
+          first = t;
+          hit = a;
+        }
+      }
+      if (hit) {
+        shot.x += dx * first;
+        shot.y += dy * first;
+        shot.done = true;
+        resolveShot(hit, shot.x, shot.y, shot.powered);
+      } else {
+        shot.x += dx;
+        shot.y += dy;
+        if (shot.x < 0 || shot.x > 600 || shot.y < 0) {
+          shot.done = true;
+        }
+      }
+    }
+    projectiles = projectiles.filter((p) => !p.done);
+  }
   function love(event) {
-    if (mode !== "play" || !run.ready) return;
+    if (mode !== "play" || !level.ready) return;
     reportInput(event);
     const cops = actors.filter((a) => a.kind === "cop");
-    run.bonus = 2000 + cops.length * 350 + run.stage * 250;
+    level.loveCount = cops.length;
+    level.love = 350 + run.stage * 60 + cops.length * 75;
+    // Care is worth several times the maximum time reward. The clock keeps
+    // ticking while the heart is ready, then stops on deliberate activation.
+    level.care = Math.max(
+      0,
+      850 + run.stage * 100 - level.friends * 235 - level.leaks * 180,
+    );
+    const par =
+      [28, 34, 40, 47, 54][run.stage - 1] + (difficulty === "hard" ? 8 : 0);
+    level.speed = Math.round(200 * clamp(1 - level.elapsed / (par * 2), 0, 1));
     cops.forEach((a) => turn(a, true));
-    run.score += run.bonus;
-    run.celebrate = 0;
-    run.boost = 0;
-    run.ready = false;
+    level.work = clamp(level.work + 0.018 * cops.length, 1 / story().goal, 1);
+    level.block = 0;
+    level.protect = 5;
+    run.score += level.love + level.care + level.speed;
+    run.totalTime += level.elapsed;
+    level.celebrate = 0;
+    level.boost = 0;
+    level.ready = false;
+    projectiles = [];
     chosen = null;
     aim.active = false;
-    decorate("love", 300, 257, 4.9);
+    decorate("love", 300, 257, 4.8);
     el("bonus").textContent =
       "+" +
-      run.bonus.toLocaleString("en-US") +
-      "  ·  " +
-      (cops.length
-        ? cops.length +
-          (cops.length === 1 ? " official" : " officials") +
-          " joined the dance"
-        : "The whole street is dancing");
+      level.love +
+      " Love · " +
+      cops.length +
+      (cops.length === 1 ? " official" : " officials") +
+      " joined the dance";
     setMode("celebrate");
+    saveBest();
     sound.effect("love");
     speak("Everybody dance! " + el("bonus").textContent);
     canvas.focus({ preventScroll: true });
   }
-  function nextStage() {
-    run.stage++;
-    run.strikes = Math.max(0, run.strikes - 2);
-    run.impact = 12;
-    run.chain = 0;
-    run.chainTime = 0;
-    run.stageTime = 0;
-    run.stageHits = 0;
-    run.spawn = 0.8;
-    run.cowIn = 8;
-    run.goodSpawn = 4;
-    // Two revellers lead the next parade with the outfits they earned.
-    actors = actors.filter((a) => a.joined).slice(-2);
-    actors.forEach((a, i) => {
-      a.lane = i === 0 ? -0.9 : 0.92;
-      a.depth = i === 0 ? 0.46 : 0.53;
-      a.dir = i === 0 ? 1 : -1;
-      project(a);
-    });
-    fx = [];
-    seedStreet();
-    setMode("play");
-    message("Parade " + pad(run.stage, 2) + " · Charge the next heart", 2.6);
+  function stats(items) {
+    return (
+      '<dl class="result-stats">' +
+      items
+        .map(
+          ([label, value]) =>
+            "<div><dt>" + label + "</dt><dd>" + value + "</dd></div>",
+        )
+        .join("") +
+      "</dl>"
+    );
   }
-  function showSheet(kind) {
+  function outcome() {
+    const units = Math.round(story().goal * level.work);
+    return units + " / " + story().goal + " " + story().units;
+  }
+  function resultSheet(kind, focus = true) {
+    const win = kind === "win",
+      over = kind === "over",
+      campaign = win || over;
     sheet = kind;
-    const help = kind === "help",
-      over = kind === "over";
-    let title, body;
-    if (help) {
-      title = "How to play";
-      body =
-        "<p><b>Click or tap grey officials</b> to turn their paperwork into a party. Let the colourful crowd dance. Five officials getting past you ends the parade.</p><p><b>Catch the pink cow</b> for eight seconds of MOO-ZOOKA colour waves. At 100% impact, press <b>Space</b> or tap the heart.</p><p><b>Keyboard</b> &nbsp; Arrows or WASD aim · X cycles people · Enter or F fires · P pauses · M mutes.</p>";
-    } else if (over) {
-      title = "Parade permit denied!";
-      body =
-        "<p>Five officials filed citations. You brought <b>" +
-        run.count +
-        "</b> " +
-        (run.count === 1 ? "person" : "people") +
-        " onto the dance floor.</p><p><b>" +
-        pad(run.score) +
-        "</b> points &nbsp;·&nbsp; Best <b>" +
-        pad(best) +
-        "</b></p>";
-    } else {
-      title = "Parade paused";
-      body =
-        "<p>Score <b>" +
-        pad(run.score) +
-        "</b> &nbsp;·&nbsp; Parade <b>" +
-        pad(run.stage, 2) +
-        "</b></p><p>Arrow keys aim, X cycles people and Enter fires. Space spreads the love when the heart is ready.</p>";
-    }
-    el("sheetTitle").textContent = title;
-    el("sheetBody").innerHTML = body;
-    el("continue").textContent = help
-      ? "Got it"
+    const title = win
+      ? "Congratulations!"
       : over
-        ? "Play again"
-        : "Resume parade";
-    el("restart").hidden = kind !== "pause";
-    setMode(over ? "over" : "pause");
-    speak(title);
+        ? "Game Over"
+        : "Level " + run.stage + " complete";
+    el("sheetTitle").textContent = title;
+    let lead = over
+      ? "Impact reached zero in " + story().place + "."
+      : story().outcome;
+    lead += " <b>" + outcome() + "</b>.";
+    if (win)
+      lead +=
+        " Across five streets, " +
+        run.totalTurns +
+        " people joined the parade.";
+    const rows = [
+      [
+        "Transformed",
+        level.loveCount
+          ? level.count + " (" + level.loveCount + " ♥)"
+          : level.count,
+      ],
+      [
+        "Accuracy",
+        (level.shots ? Math.round((100 * level.accurate) / level.shots) : 0) +
+          "% · " +
+          level.accurate +
+          "/" +
+          level.shots,
+      ],
+      ["Escaped", level.leaks],
+      ["Friendly hits", level.friends],
+      [over ? "Level time" : "Time to Love Bomb", fmtTime(level.elapsed)],
+    ];
+    if (!over)
+      rows.push(
+        ["Care bonus", "+" + level.care],
+        ["Speed bonus", "+" + level.speed],
+        ["Love bonus", "+" + level.love],
+        ["Level score", run.score - level.startScore],
+      );
+    if (campaign)
+      rows.push(
+        ["Total time", fmtTime(run.totalTime + (over ? level.elapsed : 0))],
+        ["Total score", run.score],
+      );
+    const recordLabel = (difficulty === "easy" ? "Easy" : "Hard") + " best";
+    el("sheetBody").innerHTML =
+      '<p class="result-story">' +
+      lead +
+      "</p>" +
+      stats(rows) +
+      '<p class="result-score">' +
+      (campaign ? "" : "Run total <b>" + run.score + "</b> · ") +
+      recordLabel +
+      " <b>" +
+      best[difficulty] +
+      "</b></p>";
+    el("continue").textContent = campaign ? "Play again" : "Next level";
+    el("restart").textContent = "Change difficulty";
+    el("restart").hidden = !campaign;
+    setMode(kind);
+    if (focus) {
+      speak(title + ". " + el("sheetBody").textContent);
+      el("continue").focus({ preventScroll: true });
+    }
+  }
+  function finish() {
+    if (mode !== "play") return;
+    projectiles = [];
+    level.boost = 0;
+    level.ready = false;
+    sound.effect("over");
+    saveBest();
+    resultSheet("over");
+  }
+  function modal(kind) {
+    sheet = kind;
+    const help = kind === "help";
+    el("sheetTitle").textContent = help ? "How to play" : "Parade paused";
+    const controls =
+      difficulty === "easy"
+        ? "Tap officials. Arrows aim, X cycles people, F or Enter fires."
+        : "Mouse aims, click fires. Touch or drag to steer, then tap Fire. A/D or ←/→ steer, F or Enter fires.";
+    el("sheetBody").innerHTML =
+      "<p><b>" +
+      (mode === "title" ? "Five streets, one festival." : story().place + ".") +
+      "</b> " +
+      (mode === "title"
+        ? "Turn red tape into joy across five levels."
+        : story().opening) +
+      "</p><p>" +
+      controls +
+      "</p><p>Spare green stewards. Escapes and friendly hits cost impact and points. Zero ends the run.</p><p>Catch the cow for a boost. At 100%, press Space or tap the heart. Care earns the largest bonus.</p>";
+    el("continue").textContent = help ? "Got it" : "Resume parade";
+    el("restart").hidden = help;
+    el("restart").textContent = "Restart run";
+    setMode("pause");
     el("continue").focus({ preventScroll: true });
   }
   function pause() {
@@ -468,17 +855,21 @@
     pausedMode = mode;
     sound.silence();
     last = 0;
-    showSheet("pause");
+    modal("pause");
   }
   function help() {
     if (!["title", "play", "celebrate"].includes(mode)) return;
     helpReturn = mode;
     if (mode !== "title") pausedMode = mode;
     sound.silence();
-    showSheet("help");
+    modal("help");
   }
   function resume() {
-    if (sheet === "over") {
+    if (mode === "summary") {
+      nextLevel();
+      return;
+    }
+    if (mode === "over" || mode === "win") {
       start();
       return;
     }
@@ -491,101 +882,176 @@
       sound.wake();
     }
   }
-  function finish() {
-    if (run.score > best) {
-      best = run.score;
-      save("best", best);
+  function secondary() {
+    if (mode === "pause") {
+      start();
+      return;
     }
-    sound.effect("over");
-    showSheet("over");
+    setMode("title");
+    selectMode(difficulty);
+    el(difficulty).focus({ preventScroll: true });
   }
   function refresh() {
-    if (!run) return;
-    const active = mode === "play" || mode === "celebrate";
-    const msg = mode === "play" && !run.ready && noticeTime > 0 ? notice : "";
-    const secs = mode === "play" ? Math.ceil(run.boost) : 0;
+    if (!run || !level) return;
+    const active = mode === "play" || mode === "celebrate",
+      msg = mode === "play" && !level.ready && noticeTime > 0 ? notice : "";
+    const secs = mode === "play" ? Math.ceil(level.boost) : 0;
+    const tm = fmtTime(level.elapsed);
     const key = [
       mode,
+      difficulty,
+      best[difficulty],
       run.stage,
       run.score,
-      run.strikes,
-      run.impact,
-      run.ready,
+      level.impact,
+      level.leaks,
+      level.ready,
       secs,
+      tm,
       msg,
     ].join("|");
     if (key === lastHud) return;
     lastHud = key;
     el("score").textContent = pad(run.score);
-    el("stage").textContent = pad(run.stage, 2);
-    el("strikes").textContent = run.strikes + "/5";
-    el("strikes").classList.toggle("danger", run.strikes >= 3);
-    el("impactValue").textContent = run.impact + "%";
-    impactFill.style.width = run.impact + "%";
-    el("impactMeter").setAttribute("aria-valuenow", String(run.impact));
-    el("love").toggleAttribute("data-charged", run.ready);
-    el("love").setAttribute("aria-disabled", String(!run.ready));
+    el("best").textContent = pad(best[difficulty]);
+    el("bestHud").textContent = pad(best[difficulty]);
+    el("time").textContent = tm;
+    el("stage").textContent = run.stage + "/5";
+    el("levelTitle").textContent = story().place;
+    el("strikes").textContent = String(level.leaks);
+    el("strikes").classList.toggle("danger", level.impact <= 15);
+    el("impactValue").textContent = level.impact + "%";
+    impactFill.style.width = level.impact + "%";
+    el("impactMeter").setAttribute("aria-valuenow", String(level.impact));
+    el("love").toggleAttribute("data-charged", level.ready);
+    el("love").setAttribute("aria-disabled", String(!level.ready));
     el("love").setAttribute(
       "aria-label",
-      run.ready
+      level.ready
         ? "Activate Love Bomb"
-        : "Love Bomb is charging, " + run.impact + " percent",
+        : "Love Bomb charging, " + level.impact + " percent",
     );
-    el("ready").hidden = !(mode === "play" && run.ready);
+    el("ready").hidden = !(mode === "play" && level.ready);
     el("celebration").hidden = mode !== "celebrate";
     el("power").hidden = !secs;
     el("power").textContent = "MOO-ZOOKA  ·  " + secs + "s";
     el("message").hidden = !active || !msg;
     el("message").textContent = msg;
   }
+  function crossing() {
+    return {
+      x: 300,
+      y: 313,
+      state:
+        level.block > 0 ? "blocked" : level.protect > 0 ? "protected" : "open",
+    };
+  }
   function stepActors(dt, dancing) {
+    level.block = Math.max(0, level.block - dt);
+    level.protect = Math.max(0, level.protect - dt);
     for (const a of actors) {
       a.joy = Math.max(0, a.joy - dt * 0.68);
-      a.flinch = Math.max(0, a.flinch - dt * 1.9);
-      if (dancing) continue;
+      a.flinch = Math.max(0, a.flinch - dt * 1.8);
+      if (dancing || level.ready) continue;
+      a.age += dt;
       if (a.kind === "cow") {
-        a.age += dt;
         a.x += a.dir * 76 * dt;
-        a.y = 152 + Math.sin(a.age * 2.5 + a.phase) * 12;
-        if (a.age > 9.2) a.gone = true;
+        a.y = 151 + Math.sin(a.age * 2.5 + a.phase) * 12;
+        if (a.age > 9.25) a.gone = true;
         continue;
       }
       a.hold = Math.max(0, a.hold - dt);
-      const difficulty = Math.min(2.25, 1 + (run.stage - 1) * 0.16);
+      if (a.role === "taper" && a.age >= a.tapeIn && !a.threw) {
+        a.threw = true;
+        level.block = 3.5;
+        level.protect = 0;
+        level.dispatcher = a.id;
+        message("Tape clerk blocks the crossing", 1.35);
+      }
+      if (
+        a.role === "steward" &&
+        !a.hold &&
+        a.age > 2 &&
+        level.block < 0.1 &&
+        level.protect <= 0
+      ) {
+        level.protect = 4.7;
+      }
+      const i = run.stage - 1,
+        tempo =
+          levels[difficulty].tempo *
+          (1 + (difficulty === "hard" ? 0.125 : 0.16) * i);
       if (!a.hold) {
-        a.depth += dt * a.speed * (a.kind === "cop" ? difficulty : 0.7);
-        if (a.kind === "good") a.lane += a.dir * dt * 0.047;
-        else if (a.variant === 4 || a.variant === 2)
-          a.lane += dt * a.dir * 0.037;
+        const queued =
+          a.kind === "good" &&
+          a.role !== "steward" &&
+          level.block > 0 &&
+          a.y > 268 &&
+          a.y < 320;
+        const stride =
+          a.kind === "cop"
+            ? tempo
+            : queued
+              ? 0.11
+              : level.protect > 0
+                ? 0.88
+                : 0.71;
+        a.depth += dt * a.speed * stride;
+        if (a.kind === "good" && !queued)
+          a.lane += a.dir * dt * (a.returned ? 0.065 : a.joined ? 0.19 : 0.037);
+        if (a.kind === "cop" && (a.variant === 2 || a.variant === 4))
+          a.lane += a.dir * dt * (0.021 + i * 0.004);
       }
       project(a);
-      if (a.depth >= 1 || Math.abs(a.lane) > 1.2) {
+      if (a.depth >= 1 || Math.abs(a.lane) > 1.21) {
         a.gone = true;
-        if (a.kind === "cop" && !run.ready) {
-          run.strikes++;
-          run.chain = 0;
-          run.chainTime = 0;
-          changeImpact(-3);
+        if (a.kind === "cop") {
+          level.leaks++;
+          level.chain = 0;
+          level.chainTime = 0;
+          incident(
+            "leak",
+            (-tuning("escape") / (100 - tuning("start"))) * 1.18,
+          );
+          message(story().leak + "  −" + tuning("escape") + "%", 1.55);
           sound.effect("citation");
-          message("Citation filed!  " + run.strikes + " / 5", 1.4);
+          changeImpact(-tuning("escape"));
+          if (mode !== "play") return;
+        } else if (a.returned && level.protect > 0) {
+          level.work = clamp(level.work + 0.035, 0, 1);
+          message("Returning ally delivers supplies", 1.1);
         }
       }
     }
-    actors = actors.filter((a) => !a.gone).sort((a, b) => a.y - b.y);
+    actors = actors.filter((a) => !a.gone);
+    sortActors();
   }
   function updateAim(dt) {
     const dx =
       Number(keys.has("ArrowRight") || keys.has("KeyD")) -
       Number(keys.has("ArrowLeft") || keys.has("KeyA"));
+    if (difficulty === "hard") {
+      if (dx) steer(angle + dx * dt * 1.28);
+      // The mount has a finite traverse rate. Fire samples its present angle,
+      // including when a pointer has just jumped to the far side of the road.
+      const traverse = 3.6 * dt;
+      angle += clamp(desiredAngle - angle, -traverse, traverse);
+      Object.assign(aim, {
+        active: true,
+        x: muzzle.x + Math.sin(angle) * 250,
+        y: muzzle.y - Math.cos(angle) * 250,
+      });
+      return;
+    }
     const dy =
       Number(keys.has("ArrowDown") || keys.has("KeyS")) -
       Number(keys.has("ArrowUp") || keys.has("KeyW"));
     if (dx || dy) {
       chosen = null;
       aim.active = true;
-      const speed = (dx && dy ? 190 : 260) * dt;
+      const speed = (dx && dy ? 178 : 247) * dt;
       aim.x = clamp(aim.x + dx * speed, 4, 596);
-      aim.y = clamp(aim.y + dy * speed, 47, 446);
+      aim.y = clamp(aim.y + dy * speed, 48, 446);
     }
     if (chosen !== null) {
       const a = actors.find((a) => a.id === chosen);
@@ -598,53 +1064,62 @@
     run.look +=
       ((dancing
         ? 1
-        : Math.min(
-            1,
-            run.impact / 100 + Math.min(0.22, (run.stage - 1) * 0.055),
-          )) -
+        : Math.min(1, level.impact / 100 + 0.025 * (run.stage - 1))) -
         run.look) *
-      Math.min(1, dt * 2.4);
+      Math.min(1, dt * 2.35);
     sound.tick(dt, run.look, dancing);
     noticeTime -= dt;
-    fx.forEach((effect) => (effect.age += dt));
-    fx = fx.filter((effect) => effect.age < effect.life);
+    guide = Math.max(0, guide - dt * 1.1);
+    fx.forEach((f) => (f.age += dt));
+    fx = fx.filter((f) => f.age < f.life);
+    if (level.event) level.event.age += dt;
     stepActors(dt, dancing);
     if (dancing) {
-      run.celebrate += dt;
-      if (run.celebrate >= 5) nextStage();
+      level.celebrate += dt;
+      if (level.celebrate >= 4.6) {
+        sound.silence();
+        resultSheet(run.stage === 5 ? "win" : "summary");
+      }
       return;
     }
-    if (run.strikes >= 5) {
-      run.strikes = 5;
-      finish();
-      return;
+    if (mode !== "play") return;
+    level.boost = Math.max(0, level.boost - dt);
+    level.fireIn = Math.max(0, level.fireIn - dt);
+    level.chainTime -= dt;
+    if (!level.ready) {
+      advanceProjectiles(dt);
+      if (mode !== "play" || level.ready) {
+        refresh();
+        return;
+      }
+      level.spawn -= dt;
+      level.goodSpawn -= dt;
+      level.cowIn -= dt;
+      if (level.spawn <= 0) {
+        if (actors.filter((a) => a.kind === "cop").length < 3 + run.stage)
+          spawnCop();
+        const rate =
+          (1.8 - (run.stage - 1) * 0.22) * (difficulty === "hard" ? 0.88 : 1);
+        level.spawn = rate * random(0.83, 1.14);
+        // Late inspection parties arrive in groups. A gap lets the barrel
+        // traverse the street and volunteers clear the shot before the next.
+        if (difficulty === "hard" && run.stage >= 4 && level.wave % 3 === 0)
+          level.spawn += run.stage === 5 ? 2.6 : 1.9;
+      }
+      if (level.goodSpawn <= 0) {
+        const crowd = actors.filter((a) => a.kind === "good");
+        if (crowd.length < 3 + run.stage) {
+          const a = addPerson("good", random(-0.92, 0.92), random(0.23, 0.5));
+          if (!crowd.some((a) => a.role === "steward")) a.role = "steward";
+        }
+        level.goodSpawn = 3.6 - (run.stage - 1) * 0.38;
+      }
+      if (level.cowIn <= 0) {
+        spawnCow();
+        level.cowIn = random(18, 22);
+      }
     }
-    run.stageTime += dt;
-    run.boost = Math.max(0, run.boost - dt);
-    run.fireIn = Math.max(0, run.fireIn - dt);
-    run.chainTime -= dt;
-    run.spawn -= dt;
-    run.cowIn -= dt;
-    run.goodSpawn -= dt;
-    if (run.spawn <= 0) {
-      if (
-        actors.filter((a) => a.kind === "cop").length <
-        Math.min(7, 4 + run.stage)
-      )
-        spawnCop();
-      run.spawn =
-        Math.max(0.85, 2.25 - (run.stage - 1) * 0.17) * random(0.81, 1.18);
-    }
-    if (run.goodSpawn <= 0) {
-      if (actors.filter((a) => a.kind === "good").length < 5)
-        addPerson("good", random(-0.9, 0.9), random(0.13, 0.41));
-      run.goodSpawn = random(3.2, 4.7);
-    }
-    if (run.cowIn <= 0) {
-      spawnCow();
-      run.cowIn = random(19, 24);
-    }
-    actors.sort((a, b) => a.y - b.y);
+    sortActors();
     updateAim(dt);
     refresh();
   }
@@ -658,8 +1133,16 @@
       stage: run.stage,
       actors,
       aim,
-      boost: run.boost,
-      celebration: clamp(run.celebrate / 5, 0, 1),
+      difficulty,
+      angle,
+      muzzle,
+      guide,
+      projectiles,
+      crossing: crossing(),
+      progress: level.work,
+      event: level.event,
+      boost: level.boost,
+      celebration: clamp(level.celebrate / 4.6, 0, 1),
       fx,
       reducedMotion: reduced,
     });
@@ -682,11 +1165,11 @@
     }
     if (
       run.stage === 1 &&
-      !run.stageHits &&
-      run.stageTime < 5 &&
-      !run.strikes
+      !level.count &&
+      level.elapsed < 4.5 &&
+      !level.leaks
     ) {
-      const first = actors.find((a) => a.kind === "cop" && a.variant === 0);
+      const first = actors.find((a) => a.kind === "cop" && a.role === "taper");
       if (first) {
         const x = first.x,
           y = first.y - 92 * first.s - 10;
@@ -694,7 +1177,7 @@
         ctx.strokeStyle = "#402840";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(x - 30, y - 10, 60, 17, 3);
+        ctx.roundRect(x - 42, y - 10, 84, 17, 3);
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();
@@ -704,17 +1187,19 @@
         ctx.fill();
         ctx.font = "900 10px Arial,sans-serif";
         ctx.fillStyle = "#472c43";
-        ctx.fillText("TAP GREY", x, y - 1);
+        ctx.fillText("STOP RED TAPE", x, y - 1);
       }
     }
     ctx.restore();
   }
   function frame(stamp) {
-    const dt = last ? Math.min(0.05, (stamp - last) / 1000) : 0;
+    const elapsed = last ? Math.max(0, (stamp - last) / 1000) : 0;
+    const dt = Math.min(0.1, elapsed);
     last = stamp;
     if (!document.hidden) {
       if (mode === "play" || mode === "celebrate" || mode === "title")
         time += dt;
+      if (mode === "play") level.elapsed += elapsed;
       if (mode === "play" || mode === "celebrate") step(dt);
       if (
         mode === "play" ||
@@ -747,34 +1232,52 @@
     };
   }
   canvas.addEventListener("pointermove", (e) => {
-    if (mode === "play") {
-      chosen = null;
-      Object.assign(aim, pointerPoint(e), { active: true });
-    }
+    if (mode === "play" && !level.ready) pointAim(pointerPoint(e));
   });
   canvas.addEventListener("pointerleave", () => {
-    if (chosen === null) aim.active = false;
+    if (chosen === null && difficulty === "easy") aim.active = false;
   });
   canvas.addEventListener("pointerdown", (e) => {
-    if (mode !== "play" || e.button !== 0) return;
+    if (mode !== "play" || e.button !== 0 || level.ready) return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
-    chosen = null;
-    const p = pointerPoint(e);
-    Object.assign(aim, p, { active: true });
-    fire(p.x, p.y, e);
+    if (difficulty === "easy") {
+      pointAim(pointerPoint(e));
+      fire(e);
+    } else if (e.pointerType === "mouse") fire(e);
+    else {
+      pointAim(pointerPoint(e));
+      canvas.setPointerCapture(e.pointerId);
+    }
   });
   canvas.addEventListener("pointerup", (e) => {
-    if (e.pointerType === "touch") aim.active = false;
+    if (e.pointerType === "touch" && difficulty === "easy") aim.active = false;
   });
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  function fireButton(e) {
+    if (difficulty !== "hard" || mode !== "play") return;
+    fire(e);
+    canvas.focus({ preventScroll: true });
+  }
+  // Secondary touches do not always synthesize a click while the first finger
+  // is steering. A pointer press fires once; keyboard activation uses click.
+  el("fire").addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    fireButton(e);
+  });
+  el("fire").addEventListener("click", (e) => {
+    if (e.detail === 0) fireButton(e);
+  });
   el("primary").onclick = start;
   el("continue").onclick = resume;
-  el("restart").onclick = start;
+  el("restart").onclick = secondary;
   el("love").onclick = love;
   el("help").onclick = help;
   el("pause").onclick = pause;
   el("sound").onclick = toggleSound;
+  el("easy").onclick = () => selectMode("easy");
+  el("hard").onclick = () => selectMode("hard");
   window.addEventListener("keydown", (e) => {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
     const k = e.code;
@@ -827,7 +1330,7 @@
       else if (k === "KeyX") selectNext();
       else {
         aim.active = true;
-        fire(aim.x, aim.y, e, true);
+        fire(e, true);
       }
     }
   });
@@ -848,6 +1351,8 @@
   newRun();
   soundButton();
   setMode("title");
+  selectMode("easy");
   fit();
+  window.dispatchEvent(new CustomEvent("wonder-bests-request"));
   requestAnimationFrame(frame);
 })();

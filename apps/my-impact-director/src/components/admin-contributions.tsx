@@ -100,7 +100,7 @@ export function AdminContributions({ owner = "" }: { owner?: string }) {
                   .join(" · ")
               : "No successful contributions recorded."}
           </p>
-          <div className="contribution-table">
+          <div className="contribution-table" role="region" aria-label="Contribution transactions" tabIndex={0}>
             <table className="admin-table">
               <caption>
                 Latest 100 contributions · {test ? "test mode" : "live mode"}

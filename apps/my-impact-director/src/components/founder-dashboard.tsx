@@ -154,7 +154,8 @@ export function FounderDashboard() {
           </h1>
           <Link className="button primary" href="/founder/people">
             People &amp; Clients →
-          </Link>
+          </Link>{" "}
+          <Link href="/founder/people#onboarding">Test onboarding →</Link>
         </div>
         <p>
           Private to your verified Founder account.
@@ -173,15 +174,23 @@ export function FounderDashboard() {
           Dashboard section
           <select
             value={section}
-            onChange={(event) => chooseSection(event.target.value as Section)}
+            onChange={(event) =>
+              event.target.value.startsWith("/")
+                ? window.location.assign(event.target.value)
+                : chooseSection(event.target.value as Section)
+            }
           >
             {tabs.map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
               </option>
             ))}
+            <option value="/founder/impact">Impact</option>
+            <option value="/founder/roadmap">Roadmap</option>
           </select>
         </label>
+        <Link href="/founder/impact">Impact</Link>
+        <Link href="/founder/roadmap">Roadmap</Link>
         {tabs.map(([key, label]) => (
           <button
             key={key}
@@ -639,7 +648,7 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
           ["Service enquiries", m.enquiries],
           ["Paying accounts", m.paying_people],
           [
-            "Revenue after refunds",
+            "MSI receipts after refunds",
             gbp(Number(m.gross_pence) - Number(m.refunded_pence)),
           ],
           ["Feedback needing attention", m.feedback_count],
@@ -647,7 +656,7 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
           <div key={String(label)}>
             <span>{String(label)}</span>
             <strong>
-              {label === "Revenue after refunds" ? String(value) : count(value)}
+              {label === "MSI receipts after refunds" ? String(value) : count(value)}
             </strong>
           </div>
         ))}
@@ -676,8 +685,7 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
         Linked sign-ins count once. Report and assessment totals follow their
         recorded initiator. Historical uploads without actor evidence appear
         under Tests &amp; Unclassified. Active covers the last 30 days. Payment
-        figures include only confirmed live contributions, including later
-        refunds. They are not service invoices, profit or bank payouts.
+        figures cover confirmed MSI report sales and voluntary support for The Ideas Shed Limited, with refunds deducted before fees.
       </p>
       <div className="crm-panels">
         <section className="founder-panel">
@@ -785,8 +793,7 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
         </div>
         <p className="fine-print">
           This is a sequential registered-account cohort: each stage must occur
-          after the previous stage. Payments cover voluntary contributions
-          recorded here. Visitor sessions are shown separately because they
+          after the previous stage. Payments cover MSI report sales and voluntary support. Visitor sessions are shown separately because they
           cannot reliably be matched to unique people.
         </p>
       </section>

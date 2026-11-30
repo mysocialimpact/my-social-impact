@@ -6,6 +6,12 @@ import type { Scope } from "./founder-filters";
 import { query } from "./db";
 export const PAID_STATUS_SQL =
   "paid_at IS NOT NULL AND status IN ('succeeded','partially_refunded','refunded')";
+const msiPayments = `(SELECT id,owner_id,amount_pence,refunded_pence,livemode,status,created_at,paid_at,
+ 'Voluntary support'::text AS source FROM director.contributions
+ UNION ALL SELECT id,owner_id,amount_pence,refunded_pence,livemode,
+ CASE WHEN state<>'paid' THEN state WHEN refunded_pence=paid_pence THEN 'refunded'
+ WHEN refunded_pence>0 THEN 'partially_refunded' ELSE 'succeeded' END,
+ created_at,paid_at,'MSI report · '||tier FROM director.assessment_orders)`;
 export function funnelRates(counts: number[]) {
   return counts.map((count, i) => ({
     count,
@@ -32,7 +38,7 @@ const commercialScope = `${accountScope},
  uploads AS (SELECT r.id,r.initiated_by,r.created_at FROM director.reports r LEFT JOIN members actor ON actor.id=r.initiated_by WHERE ${matchesScope(effectiveOrigin("r"), "$1")}),
  assessments AS (SELECT v.id,v.report_id,v.initiated_by,v.framework,v.status,(${completedResult}) AS completed,v.created_at,v.updated_at FROM director.reviews v LEFT JOIN members actor ON actor.id=v.initiated_by WHERE framework IS DISTINCT FROM 'document' AND ${matchesScope(effectiveOrigin("v"), "$1")}),
  enquiries AS (SELECT e.*,m.account_id FROM director.enquiries e JOIN members m ON m.id=e.owner_id WHERE service<>'feedback' AND ${matchesScope("m.class", "$1")}),
- payments AS (SELECT c.*,m.account_id FROM director.contributions c LEFT JOIN members m ON m.id=c.owner_id WHERE livemode AND ${PAID_STATUS_SQL} AND ${matchesScope("m.class", "$1")})`;
+ payments AS (SELECT c.*,m.account_id FROM ${msiPayments} c LEFT JOIN members m ON m.id=c.owner_id WHERE livemode AND ${PAID_STATUS_SQL} AND ${matchesScope("m.class", "$1")})`;
 export async function founderOverview(scope: Scope = "customer") {
   const [metrics] = await query(
     `${commercialScope} SELECT
@@ -73,7 +79,7 @@ export async function founderOverview(scope: Scope = "customer") {
     `${commercialScope}, tasks AS (
  SELECT e.created_at,'Service enquiry · '||e.service AS label,e.account_id AS person,'enquiry-'||e.id AS anchor,1 AS priority FROM enquiries e WHERE e.status='new'
  UNION ALL SELECT v.updated_at,'Assessment '||v.status,m.account_id,'report-'||r.id,CASE WHEN v.status='failed' THEN 2 ELSE 4 END FROM assessments v JOIN director.reports r ON r.id=v.report_id JOIN members m ON m.id=r.owner_id WHERE (v.status='failed' OR v.completed)
- UNION ALL SELECT paid_at,'Confirmed contribution',account_id,'payment-'||id,3 FROM payments
+ UNION ALL SELECT paid_at,source,account_id,'payment-'||id,3 FROM payments
  UNION ALL SELECT created_at,'New registration',id,'overview',5 FROM people)
  SELECT * FROM tasks WHERE person IS NOT NULL AND created_at>=now()-interval '30 days' ORDER BY priority,created_at DESC,person LIMIT 8`,
     [scope],
@@ -112,7 +118,7 @@ const directory = `${accountScope},
  enquiry_counts AS (SELECT m.account_id,count(*) AS n,(array_agg(e.status ORDER BY e.created_at DESC,e.id))[1] AS latest
  FROM director.enquiries e JOIN members m ON m.id=e.owner_id WHERE e.service<>'feedback' GROUP BY m.account_id),
  payment_counts AS (SELECT m.account_id,count(*) FILTER(WHERE ${PAID_STATUS_SQL}) AS n,(array_agg(c.status ORDER BY c.created_at DESC,c.id))[1] AS latest
- FROM director.contributions c JOIN members m ON m.id=c.owner_id WHERE c.livemode GROUP BY m.account_id),
+ FROM ${msiPayments} c JOIN members m ON m.id=c.owner_id WHERE c.livemode GROUP BY m.account_id),
  directory AS (SELECT a.*,u.name,u.email,u.organisation,u.email_verified_at,u.last_auth_method,a.class AS account_class,
  coalesce(rc.n,0) AS reports,coalesce(vc.n,0) AS assessments,coalesce(ec.n,0) AS enquiries,coalesce(pc.n,0) AS payments,ec.latest AS enquiry_status,pc.latest AS payment_status,
  (SELECT l.action FROM director.audit l JOIN members m ON m.id=l.actor_id WHERE m.account_id=a.id ORDER BY l.created_at DESC,l.id DESC LIMIT 1) AS latest_activity
@@ -156,7 +162,7 @@ export async function founderActivity(q: string, days: number) {
  UNION ALL SELECT g.created_at,'report-saved',g.owner_id,g.review_id::text,'Private account access' FROM director.review_grants g
  UNION ALL SELECT a.created_at,a.action,a.actor_id,a.resource_id,'Account event' FROM director.audit a WHERE a.action NOT LIKE 'service-intent:%'
  UNION ALL SELECT e.created_at,'enquiry-created',e.owner_id,e.id::text,e.service FROM director.enquiries e WHERE e.service<>'feedback'
- UNION ALL SELECT c.paid_at,'contribution-received',c.owner_id,c.id::text,(CASE WHEN c.livemode THEN 'Live' ELSE 'Test' END)||' · '||(c.amount_pence/100.0)::text||' GBP' FROM director.contributions c WHERE ${PAID_STATUS_SQL}
+ UNION ALL SELECT c.paid_at,c.source,c.owner_id,c.id::text,(CASE WHEN c.livemode THEN 'Live' ELSE 'Test' END)||' · '||(c.amount_pence/100.0)::text||' GBP' FROM ${msiPayments} c WHERE ${PAID_STATUS_SQL}
  ) SELECT a.*,u.email FROM activity a LEFT JOIN director.users u ON u.id=a.actor_id WHERE ($1='' OR u.email ILIKE $2 OR a.action ILIKE $2 OR a.detail ILIKE $2) AND ($3=0 OR a.created_at>=now()-make_interval(days=>$3)) ORDER BY a.created_at DESC LIMIT 100`,
     [q, `%${q}%`, days],
   );
@@ -254,7 +260,7 @@ export async function founderProfile(id: string) {
     [id],
   );
   const payments = await query(
-    `${accountScope} SELECT c.id,c.amount_pence,c.refunded_pence,c.livemode,c.status,c.created_at,c.paid_at FROM director.contributions c JOIN members m ON m.id=c.owner_id WHERE m.account_id=$1 ORDER BY c.created_at DESC`,
+    `${accountScope} SELECT c.source,c.id,c.amount_pence,c.refunded_pence,c.livemode,c.status,c.created_at,c.paid_at FROM ${msiPayments} c JOIN members m ON m.id=c.owner_id WHERE m.account_id=$1 ORDER BY c.created_at DESC`,
     [id],
   );
   const notes = await query(
@@ -274,7 +280,7 @@ export async function founderProfile(id: string) {
  UNION ALL SELECT g.created_at,'Review saved',NULL,NULL FROM director.review_grants g JOIN members m ON m.id=g.owner_id WHERE m.account_id=$1
  UNION ALL SELECT e.created_at,'Service enquiry',service,NULL FROM director.enquiries e JOIN members m ON m.id=e.owner_id WHERE m.account_id=$1 AND service<>'feedback'
  UNION ALL SELECT e.converted_at,'Enquiry marked converted',service,NULL FROM director.enquiries e JOIN members m ON m.id=e.owner_id WHERE m.account_id=$1 AND e.converted_at IS NOT NULL
- UNION ALL SELECT c.paid_at,'Confirmed contribution',c.status,NULL FROM director.contributions c JOIN members m ON m.id=c.owner_id WHERE m.account_id=$1 AND c.livemode AND ${PAID_STATUS_SQL}
+ UNION ALL SELECT c.paid_at,c.source,c.status,NULL FROM ${msiPayments} c JOIN members m ON m.id=c.owner_id WHERE m.account_id=$1 AND c.livemode AND ${PAID_STATUS_SQL}
  UNION ALL SELECT f.created_at,'Feedback submitted',f.status,f.id::text FROM director.feedback f JOIN members m ON m.id=f.owner_id WHERE m.account_id=$1
  UNION ALL SELECT coalesce(mail.accepted_at,mail.first_attempt),'Feedback reply',mail.state,f.id::text FROM director.feedback_mail mail JOIN director.feedback f ON f.id=mail.feedback_id JOIN members m ON m.id=f.owner_id WHERE m.account_id=$1 AND mail.kind='reply' AND coalesce(mail.accepted_at,mail.first_attempt) IS NOT NULL
  UNION ALL SELECT d.delivered_at,'Assessment email','Accepted by email provider',NULL FROM director.report_deliveries d JOIN members m ON m.id=d.owner_id WHERE m.account_id=$1 AND d.delivered_at IS NOT NULL)

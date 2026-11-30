@@ -112,6 +112,7 @@ try {
     doc,
     tag,
   ]);
+  await query("DELETE FROM director.verified_addresses WHERE owner_id=$1", [tag]);
   await query("DELETE FROM director.users WHERE id=$1", [tag]);
   await database().end();
 }

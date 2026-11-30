@@ -1,0 +1,328 @@
+.impact-public,
+.impact-workspace {
+  --impact-ink: #121212;
+  --impact-orange: #ff592b;
+  color: var(--impact-ink);
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+#main .impact-public .home-mast h1 {
+  font: 800 clamp(3.15rem, 6.35vw, 7.3rem)/0.96 var(--home-font);
+  letter-spacing: -0.067em;
+  white-space: normal;
+  text-wrap: balance;
+}
+.impact-public .home-mast h1 span {
+  display: block;
+}
+#main .impact-public .home-mast .chapter-label {
+  text-transform: uppercase;
+}
+#main .impact-public .meet-proposition p {
+  font-size: clamp(1.05rem, 1.55vw, 1.5rem);
+  line-height: 1.4;
+}
+#main .impact-public .meet-proposition .mission-origin {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.impact-public .meet-proposition a {
+  color: #fff;
+  text-underline-offset: 0.2em;
+}
+.impact-section {
+  padding-block: clamp(3.25rem, 6vw, 7rem);
+  background: white;
+}
+.impact-paper {
+  background: #f4f3ef;
+}
+.impact-dark {
+  background: #121212;
+  color: white;
+}
+#main .impact-public .impact-section h2,
+.impact-workspace h1 {
+  margin: 0;
+  font:
+    800 clamp(2.7rem, 5.1vw, 5.8rem)/0.99 "DM Sans",
+    sans-serif;
+  letter-spacing: -0.065em;
+  text-wrap: balance;
+}
+#main .impact-public .impact-section h2 em {
+  font: inherit;
+  letter-spacing: inherit;
+  color: #b73510;
+}
+#main .impact-public .impact-dark h2 em {
+  color: #ff7148;
+}
+.impact-section h3,
+.impact-workspace h2 {
+  font:
+    700 clamp(1.4rem, 2.1vw, 2.2rem)/1.08 "DM Sans",
+    sans-serif;
+  letter-spacing: -0.043em;
+  margin: 0 0 0.6rem;
+}
+.impact-section p,
+.impact-workspace p {
+  max-width: 65ch;
+  line-height: 1.5;
+}
+.impact-section p {
+  font-size: clamp(1.05rem, 1.25vw, 1.25rem);
+}
+.impact-section .impact-kicker,
+.impact-workspace .impact-kicker {
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  font-weight: 750;
+  text-transform: uppercase;
+  margin: 0 0 1.4rem;
+}
+.impact-feature,
+.impact-spread,
+.goal-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 6rem);
+  align-items: center;
+}
+.impact-feature {
+  margin-top: 2.3rem;
+  border-top: 3px solid var(--impact-orange);
+  padding-block: 1.3rem;
+}
+.impact-feature h3 {
+  font-size: clamp(1.9rem, 3.3vw, 3.35rem);
+  margin: 0;
+}
+.impact-feature p {
+  margin: 0;
+}
+.impact-audiences,
+.impact-methods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1rem, 2.4vw, 3rem);
+  margin-bottom: 1.4rem;
+}
+.impact-audiences article,
+.impact-methods article {
+  border-top: 1px solid #999;
+  padding-top: 1rem;
+}
+.impact-audiences h3 {
+  font-size: clamp(1.25rem, 1.85vw, 1.75rem);
+}
+.impact-audiences p,
+.impact-methods p {
+  margin: 0.55rem 0 1rem;
+}
+.goal-spread {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.4fr);
+  align-items: start;
+}
+.goal-art {
+  width: min(100%, 19rem);
+}
+.goal-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  margin-bottom: 0.8rem;
+}
+.goal-invite {
+  margin-top: 1.5rem;
+  border-top: 1px solid #b6b4ae;
+  padding-top: 1.3rem;
+}
+.goal-credit {
+  margin-top: 1.4rem;
+  font-size: 0.92rem;
+}
+.goal-credit summary {
+  cursor: pointer;
+}
+.impact-methods {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 2rem 0 0;
+}
+.method-source {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.method-source img {
+  width: 4.25rem;
+  height: 4.25rem;
+  object-fit: contain;
+}
+.impact-methods .method-principle {
+  font-weight: 650;
+}
+.impact-section .impact-design-note {
+  border-top: 1px solid #999;
+  padding-top: 1rem;
+  max-width: none;
+}
+.impact-section a:not(.button),
+.impact-workspace a {
+  text-underline-offset: 0.22em;
+  font-weight: 650;
+}
+.research-choice {
+  display: inline-block;
+  margin-top: 1rem;
+}
+.impact-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+}
+.impact-numbers article {
+  border-top: 3px solid var(--impact-orange);
+  padding: 1rem 0;
+}
+.impact-value {
+  display: block;
+  font-size: clamp(2.15rem, 5.5vw, 6rem);
+  font-weight: 750;
+  letter-spacing: -0.07em;
+  line-height: 1.05;
+  margin-bottom: 1rem;
+}
+.impact-numbers h3 {
+  font-size: 1.4rem;
+}
+.impact-measures {
+  margin: 2rem 0;
+}
+.impact-measures summary,
+.impact-secondary summary,
+.impact-workspace summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 0.65rem 0;
+}
+.impact-secondary {
+  border-top: 1px solid #aaa;
+}
+.impact-numbers dt {
+  font-weight: 700;
+}
+.impact-numbers dd {
+  margin: 0 0 0.6rem;
+}
+.impact-measures .impact-fine,
+.impact-dateline {
+  font-size: 0.9rem;
+}
+.impact-workspace {
+  padding: clamp(1.2rem, 5vw, 5rem);
+  max-width: 100rem;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.impact-workspace h1 {
+  margin: 2rem 0;
+}
+.impact-workspace section {
+  margin: 2.5rem 0;
+}
+.impact-workspace form {
+  display: grid;
+  gap: 1rem;
+  max-width: 48rem;
+  margin: 1rem 0;
+}
+.impact-workspace label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 650;
+}
+.impact-workspace :is(input, select, textarea) {
+  width: 100%;
+  font: inherit;
+  padding: 0.6rem;
+  color: #121212;
+  background: #fff;
+  border: 1px solid #888;
+}
+.impact-workspace button {
+  justify-self: start;
+}
+.impact-workspace details {
+  border-top: 1px solid #aaa;
+}
+.impact-scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+.impact-scroll table {
+  border-collapse: collapse;
+}
+.impact-scroll :is(th, td) {
+  padding: 0.55rem;
+  text-align: left;
+  border-bottom: 1px solid #ccc;
+}
+
+@media (max-width: 850px) {
+  .impact-audiences {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .impact-feature,
+  .impact-spread,
+  .goal-spread,
+  .impact-numbers,
+  .impact-methods {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .impact-feature {
+    gap: 0.4rem;
+  }
+  .goal-art {
+    width: min(65%, 12rem);
+  }
+  .goal-spread {
+    gap: 1.8rem;
+  }
+  .impact-audiences {
+    gap: 1rem;
+  }
+  #main .impact-public .home-mast h1 {
+    max-width: 14ch;
+  }
+}
+.impact-methods summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.impact-headline-values {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 850px) {
+  .impact-headline-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  .impact-headline-values {
+    grid-template-columns: 1fr;
+  }
+}
+
+.impact-section a:not(.button) svg {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}

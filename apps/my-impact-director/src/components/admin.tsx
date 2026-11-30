@@ -1,6 +1,7 @@
 "use client";
 import { pillarMaximum } from "@/lib/report-methodology";
 import { AdminFeedback } from "./admin-feedback";
+import { AssessmentCommerceAdmin } from "./assessment-commerce-admin";
 import { AdminContributions } from "./admin-contributions";
 import { useEffect, useState } from "react";
 import { useSession, api } from "./session";
@@ -65,9 +66,11 @@ type AdminData = {
 export function Admin({
   feedback = "",
   review = "",
+  assessmentSandbox = false,
 }: {
   feedback?: string;
   review?: string;
+  assessmentSandbox?: boolean;
 }) {
   const { user, loading, error: sessionError } = useSession(),
     [data, setData] = useState<AdminData | null>(null),
@@ -232,6 +235,8 @@ export function Admin({
       )}
       {data && (
         <>
+          <h2>Operational totals</h2>
+          <p>Includes customer, Founder and test activity. <a href="/founder">See external customer figures in the Founder Dashboard.</a></p>
           <div className="metrics">
             {[
               ["users", "Registered accounts"],
@@ -256,6 +261,7 @@ export function Admin({
           </div>
           <AdminFeedback />
           <AdminContributions />
+          {assessmentSandbox && <AssessmentCommerceAdmin />}
           <p className="fine-print">
             Completion:{" "}
             {Number(data.metrics.reviews)
@@ -336,7 +342,7 @@ export function Admin({
               application. No checkout or payment figures are inferred from
               interest.
             </p>
-            <div className="table-scroll">
+            <div className="table-scroll" role="region" aria-label="Contact activity" tabIndex={0}>
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -384,7 +390,7 @@ export function Admin({
               Detailed findings require the owner’s sharing consent and an audit
               reason.
             </p>
-            <div className="table-scroll">
+            <div className="table-scroll" role="region" aria-label="Report processing" tabIndex={0}>
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -498,7 +504,7 @@ export function Admin({
             <h2 id="enquiries" data-chapter="Enquiries">
               Enquiries
             </h2>
-            <div className="table-scroll">
+            <div className="table-scroll" role="region" aria-label="Service enquiries" tabIndex={0}>
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -583,7 +589,7 @@ export function Admin({
             <h2 id="members" data-chapter="Users">
               Registered users
             </h2>
-            <div className="table-scroll">
+            <div className="table-scroll" role="region" aria-label="Registered accounts" tabIndex={0}>
               <table className="admin-table">
                 <thead>
                   <tr>

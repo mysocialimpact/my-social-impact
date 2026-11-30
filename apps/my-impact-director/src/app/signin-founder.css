@@ -201,7 +201,8 @@
   border-top: 1px solid #ffffff38;
   gap: 0;
 }
-.founder-tabs button {
+.founder-tabs :is(button,a) {
+  text-decoration: none;
   color: #fff;
   padding: 20px 24px;
   background: none;
@@ -445,7 +446,7 @@
     grid-template-columns: 1fr;
     gap: 8px;
   }
-  .founder-tabs button {
+  .founder-tabs :is(button,a) {
     padding: 18px 16px;
   }
   .founder-filters input {
