@@ -88,4 +88,4 @@ Include the following fields in `private/submission.json`. Supply actual values,
 }
 ```
 
-Deliver the ZIP privately to the curator, including the original responses and build instructions in `source/`. The curator computes the SHA-256 of the final ZIP on receipt. Only the creator attribution becomes visible to a player who has played, submitted all four ratings and selected Reveal.
+Deliver the ZIP privately to the curator, including the original responses and build instructions in `source/`. The curator computes the SHA-256 of the final ZIP on receipt. The gallery displays the release’s player-facing creator attribution before play.

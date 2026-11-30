@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/arcade/route";
+import { arcadeCredits } from "@/lib/arcade-credits";
 import { currentGame, slots } from "@/lib/arcade";
 
 for (const slot of slots)
-  test(`Game ${slot} gates its credit by play and four release-specific scores`, async (t) => {
+  test(`Game ${slot} displays its credit before play and preserves its release-specific ballot`, async (t) => {
     const before = { ...process.env };
     const origin = "https://arcade.example";
     process.env.APP_ORIGIN = origin;
@@ -39,6 +40,7 @@ for (const slot of slots)
       });
       return POST(req);
     }
+    assert.deepEqual(arcadeCredits([slot]), { [slot]: "Test credit " + slot });
     const status = await call("status");
     assert.deepEqual(await status.json(), { played: false, scores: null });
     assert.equal((await call("reveal")).status, 403);

@@ -12,9 +12,11 @@ const bestKey = (difficulty: "easy" | "hard") =>
 
 export function Gallery({
   slots,
+  credits,
   featured = false,
 }: {
   slots: Slot[];
+  credits: Partial<Record<Slot, string>>;
   featured?: boolean;
 }) {
   const [active, setActive] = useState<Slot | null>(null);
@@ -48,6 +50,7 @@ export function Gallery({
           key={slot}
           featured={featured}
           slot={slot}
+          credit={credits[slot]}
           active={active === slot}
           activate={() => setActive(slot)}
           stop={() =>
@@ -63,6 +66,7 @@ export function Gallery({
 }
 
 function Cabinet({
+  credit,
   featured,
   slot,
   active,
@@ -70,6 +74,7 @@ function Cabinet({
   stop,
   isolate,
 }: {
+  credit?: string;
   featured: boolean;
   slot: Slot;
   active: boolean;
@@ -89,7 +94,6 @@ function Cabinet({
   const [progress, setProgress] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [creator, setCreator] = useState("");
   const [draft, setDraft] = useState<Partial<Scores>>({});
   const [loaded, setLoaded] = useState(false);
   const standalone = game?.url.startsWith("/games/") ?? false;
@@ -297,13 +301,12 @@ function Cabinet({
     setExpanded(!expanded);
   }
 
-  async function submit(action: "rate" | "reveal" | "played") {
+  async function submit(action: "rate" | "played") {
     setMessage("");
     setBusy(true);
     try {
       const data = await request(action, action === "rate" ? draft : undefined);
-      if (action === "reveal") setCreator(data.creator);
-      else setProgress(data);
+      setProgress(data);
     } catch {
       setMessage("Couldn’t save or retrieve your response. Please try again.");
     } finally {
@@ -374,19 +377,7 @@ function Cabinet({
             Save rating
           </button>
         )}
-        <button
-          type="button"
-          disabled={!progress.scores || busy || !!creator}
-          onClick={() => submit("reveal")}
-        >
-          {creator ? "Creator revealed" : "Reveal creator"}
-        </button>
       </div>
-      {creator && (
-        <p role="status">
-          Created by <strong>{creator}</strong>
-        </p>
-      )}
       {message &&
         (!featured || !message.startsWith("The game didn’t connect")) && (
           <p role="status">
@@ -409,6 +400,10 @@ function Cabinet({
       data-slot={slot}
       aria-label={`Game ${slot}`}
     >
+      <p className={styles.credit}>
+        <span>{slot === "E" ? "Human-directed edition" : "AI creator"}</span>{" "}
+        <strong>{credit || "Credit unavailable"}</strong>
+      </p>
       <dialog
         open
         ref={dialog}
@@ -549,7 +544,7 @@ function Cabinet({
       )}
       {featured ? (
         <details className={styles.featureBallot}>
-          <summary>Rate this game &amp; reveal its creator</summary>
+          <summary>Rate this game</summary>
           {ratingPanel}
         </details>
       ) : (
