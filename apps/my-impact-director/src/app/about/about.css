@@ -284,12 +284,6 @@
   }
 }
 
-.intro-email {
-  display: inline-block;
-  margin-top: 0.8rem;
-  font-weight: 700;
-}
-
 .intro-picker .intro-expand {
   background: transparent;
   border: 0;

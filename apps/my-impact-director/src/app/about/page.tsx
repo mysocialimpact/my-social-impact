@@ -3,7 +3,6 @@ import Link from "next/link";
 import { CopyMarcusEmail } from "@/components/service-contact";
 import { AboutIntroCalendar } from "@/components/about-intro-calendar";
 import { contactService, serviceMailto } from "@/lib/services";
-import { requireFounderPage } from "@/lib/founder-page";
 import "./about.css";
 export const metadata = {
   title: "About My Impact Director · Marcus Warry and Dr Chris Arnold",
@@ -28,13 +27,9 @@ const founders = [
 export default async function AboutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ service?: string | string[]; intro?: string }>;
+  searchParams: Promise<{ service?: string | string[] }>;
 }) {
-  const { service, intro } = await searchParams;
-  const preview = intro === "preview";
-  if (preview) await requireFounderPage("/about?intro=preview#intro-chat");
-  const acceptBookings =
-    preview || process.env.MID_ABOUT_INTRO_ENABLED === "true";
+  const { service } = await searchParams;
   const email =
     typeof service === "string" && service !== "general"
       ? serviceMailto(contactService(service))
@@ -235,7 +230,7 @@ export default async function AboutPage({
               <Link href="/book">book a professional consultation</Link>.
             </p>
           </div>
-          <AboutIntroCalendar acceptBookings={acceptBookings} />
+          <AboutIntroCalendar />
         </div>
       </section>
     </article>
