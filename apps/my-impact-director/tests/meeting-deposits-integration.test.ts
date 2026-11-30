@@ -171,8 +171,11 @@ test(
         5000,
       );
       // Legacy reservations count toward the editable live cap.
-      const places = (await consultationCodes(input.promotion))[0]
-        .max_redemptions;
+      const [founding] = await consultationCodes(input.promotion);
+      assert.ok(founding.max_redemptions);
+      const places =
+        founding.max_redemptions - founding.redeemed - founding.reserved;
+      assert.ok(places > 0);
       const holds = await query<{ id: string }>(
         `INSERT INTO director.assessment_orders
          (report_id,review_id,framework,tier,stripe_account,livemode,state,list_pence,amount_pence,discount_pence,credit_pence,meeting_promo_code,expires_at)
