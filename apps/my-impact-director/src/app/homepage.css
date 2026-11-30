@@ -443,3 +443,8 @@ body:has(.home-mast) .chapter-links a {
   padding-inline: clamp(0.75rem, 1.8vw, 1.7rem);
   background: #e9e5db;
 }
+
+/* Keep the closing phrase together on compact screens, including during font load. */
+@media (max-width: 410px) {
+  #main .home-mast .meet-signature span { display: block; }
+}

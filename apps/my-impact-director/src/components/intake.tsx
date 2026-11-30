@@ -175,7 +175,12 @@ export function Intake({
             {sessionError}
           </p>
         )}
-        <Account embedded initialMode="signup" onAuthenticated={() => {}} />
+        <Account
+          embedded
+          next="/review#upload"
+          initialMode="signup"
+          onAuthenticated={() => {}}
+        />
       </div>
     );
   return (

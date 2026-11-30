@@ -29,6 +29,14 @@ body:has(.chapter-index:not([hidden])) [data-chapter] {
 .chapter-index[hidden] {
   display: none;
 }
+/* Keep the space for the chapter menu while its links are discovered.
+   Pages without a chapter in their main content use the full viewport. */
+@media screen {
+  .chapter-index[hidden][data-discovering]:has(~ #main [data-chapter][id]:not(.page-hero, [hidden])) {
+    display: block;
+    visibility: hidden;
+  }
+}
 .chapter-index-inner {
   display: flex;
   align-items: center;

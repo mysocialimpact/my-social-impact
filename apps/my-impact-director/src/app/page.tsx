@@ -64,7 +64,8 @@ export default function Home() {
               <span>DIRECTOR.</span>
             </h1>
             <p className="meet-signature">
-              Human-led. <em>AI-powered.</em> Accessible to everyone.
+              Human-led. <em>AI-powered.</em>{" "}
+              <span>Accessible to everyone.</span>
             </p>
           </div>
           <div className="meet-proposition">

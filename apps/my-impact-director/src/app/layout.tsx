@@ -23,6 +23,7 @@ import "./art-direction.css";
 import "./public-signoff.css";
 import { SectionNavigation } from "@/components/section-navigation";
 import { PublicFeedback } from "@/components/feedback";
+import { SessionProvider } from "@/components/session";
 import { ActionShell } from "@/components/action-bar";
 import { Header, Footer } from "@/components/shell";
 import { WorkspaceTracker } from "@/components/workspace-tracker";
@@ -39,16 +40,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-GB">
       <body>
-        <ActionShell>
-          <Header />
-          <div className="global-workspace report-workspace">
-            <WorkspaceTracker />
-          </div>
-          <SectionNavigation />
-          <main id="main">{children}</main>
-          <PublicFeedback />
-          <Footer />
-        </ActionShell>
+        <SessionProvider>
+          <ActionShell>
+            <Header />
+            <div className="global-workspace report-workspace">
+              <WorkspaceTracker />
+            </div>
+            <SectionNavigation />
+            <main id="main">{children}</main>
+            <PublicFeedback />
+            <Footer />
+          </ActionShell>
+        </SessionProvider>
       </body>
     </html>
   );
