@@ -18,7 +18,7 @@ type Quote = {
   packageTotal: number;
   due: number;
 };
-type Session = {
+export type Session = {
   id: string;
   clientSecret: string | null;
   publishableKey: string;
@@ -38,7 +38,7 @@ function post(path: string, payload: object) {
   });
 }
 
-function EmbeddedAssessmentCheckout({
+export function EmbeddedAssessmentCheckout({
   session,
   onComplete,
 }: {
@@ -240,6 +240,11 @@ export function AssessmentCheckout({
 
   return (
     <section className="section" aria-labelledby="assessment-checkout-title">
+      <p>
+        <a href={"/book?review=" + encodeURIComponent(review)}>
+          Book a Human Intelligence consultation →
+        </a>
+      </p>
       <h2 id="assessment-checkout-title">Advanced and Ultimate AI reports</h2>
       {live ? (
         <p>

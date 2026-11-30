@@ -12,6 +12,7 @@ export const assessmentTierNames: Record<AssessmentTier, string> = {
 };
 
 export type SettledAssessmentPayment = {
+  meeting_state?: string | null;
   tier: AssessmentTier;
   paid_pence: number;
   refunded_pence: number;
@@ -65,7 +66,8 @@ export function assessmentEntitlement(
       payment.tier === "human" &&
       payment.paid_pence > payment.refunded_pence &&
       payment.blocked_pence === 0 &&
-      net >= assessmentPrices.human - payment.discount_pence,
+      (payment.meeting_state === "confirmed" ||
+        net >= assessmentPrices.human - payment.discount_pence),
   );
   if (purchasedHuman) return "human";
   if (net >= assessmentPrices.ultimate) return "ultimate";

@@ -49,9 +49,9 @@ export type PurchasedReport = {
 // An upgrade can have been partly paid by an earlier order. Re-evaluate the
 // full scope on every read and worker claim, including after a refund or dispute.
 const earned = `o.state='paid' AND o.paid_pence>o.refunded_pence+o.blocked_pence AND
-  (SELECT sum(p.paid_pence-p.refunded_pence-p.blocked_pence) FROM director.assessment_orders p
+  ((o.meeting_state='confirmed' AND o.refunded_pence=0 AND o.blocked_pence=0) OR (o.meeting_at IS NULL AND (SELECT sum(p.paid_pence-p.refunded_pence-p.blocked_pence) FROM director.assessment_orders p
    WHERE p.owner_id=o.owner_id AND p.report_id=o.report_id AND p.framework=o.framework
-   AND p.stripe_account=o.stripe_account AND p.livemode=o.livemode AND p.state='paid') >= o.list_pence`;
+   AND p.stripe_account=o.stripe_account AND p.livemode=o.livemode AND p.state='paid' AND (p.meeting_at IS NULL OR p.meeting_state='confirmed')) >= o.list_pence))`;
 
 export function purchasedReports(
   user: Identity,
@@ -59,7 +59,7 @@ export function purchasedReports(
   config: AssessmentStripeConfig,
 ) {
   return query<PurchasedReport>(
-    `SELECT o.tier, j.result,
+    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, j.result,
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id
     JOIN director.reports r ON r.id=o.report_id
@@ -105,7 +105,7 @@ export async function processPaidAssessment() {
     const passages = sourcePassages(job.pages);
     const rubric = criteria(job.framework, job.version);
     const principles = [...new Set(rubric.map((item) => item.principle))];
-    const ultimate = job.tier === "ultimate";
+    const ultimate = job.tier !== "advanced";
     const response = await structured(
       generated,
       "Reassess this report against its supplied framework. Write one evidence-based section for each of the five named principles in order. Weigh the earlier assessment against the source evidence. Identify an actionable change and the limits of each finding. Select source IDs only from supplied passages. Distinguish conclusions about visual design based on earlier observations from directly read text. " +

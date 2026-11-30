@@ -18,7 +18,7 @@ export function IntelligenceOffers() {
         Everyday AI is free. Review options include {aiOffers[1].name} (
         {aiOffers[1].price}) for a closer look at the evidence,{" "}
         {aiOffers[2].name} ({aiOffers[2].price}) for our most thorough analysis,
-        or the upcoming {assessmentTierNames.human} consultation (
+        or the {assessmentTierNames.human} consultation (
         {money(assessmentPrices.human)}) with Marcus.
       </p>
       <Link href="/pricing#credits">
@@ -41,7 +41,7 @@ export function AccountUpgradeList() {
     {
       name: assessmentTierNames.human,
       price: money(assessmentPrices.human),
-      copy: "Coming soon. An Ultimate assessment, professional preparation, a 30-minute consultation and a written summary.",
+      copy: "£50 deposit. An Ultimate assessment, professional preparation, a 30-minute consultation and a written summary.",
     },
   ];
   return (
