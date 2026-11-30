@@ -1,3 +1,4 @@
+import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
 import { founderReportCosts } from "./founder-report-costs";
 import { inspectionConsent } from "./founder-consent";
 import { reportTotal, reportScoreProjection } from "./report-total";
@@ -34,6 +35,17 @@ function effectiveOrigin(alias: "r" | "v") {
 }
 const completedResult = `v.status='complete' AND jsonb_typeof(v.result->'scores')='object' AND
  (v.framework IS NULL OR jsonb_typeof(v.result->'scores'->v.framework)='object')`;
+// Completion receipts survive report deletion. An order also identifies a buyer
+// who obtained the free result through a shared workspace or linked sign-in.
+const reviewCustomers = `review_customers AS (
+ SELECT m.account_id,bool_or(activity.upgraded) AS upgraded
+ FROM (
+   SELECT owner_id,false AS upgraded FROM director.completed_reports
+   UNION ALL
+   SELECT o.owner_id,(${earnedAssessmentOrder}) AS upgraded FROM director.assessment_orders o
+   WHERE o.livemode AND o.state='paid' AND o.paid_pence>0 AND (o.meeting_at IS NULL OR o.meeting_state='confirmed')
+ ) activity JOIN members m ON m.id=activity.owner_id GROUP BY m.account_id
+)`;
 const commercialScope = `${accountScope},
  people AS (SELECT * FROM accounts WHERE ${matchesScope("class", "$1")}),
  uploads AS (SELECT r.id,r.initiated_by,r.created_at FROM director.reports r LEFT JOIN members actor ON actor.id=r.initiated_by WHERE ${matchesScope(effectiveOrigin("r"), "$1")}),
@@ -42,7 +54,9 @@ const commercialScope = `${accountScope},
  payments AS (SELECT c.*,m.account_id FROM ${msiPayments} c LEFT JOIN members m ON m.id=c.owner_id WHERE livemode AND ${PAID_STATUS_SQL} AND ${matchesScope("m.class", "$1")})`;
 export async function founderOverview(scope: Scope = "customer") {
   const [metrics] = await query(
-    `${commercialScope} SELECT
+    `${commercialScope}, ${reviewCustomers} SELECT
+ (SELECT count(*) FROM review_customers c JOIN people p ON p.id=c.account_id) AS review_customers,
+ (SELECT count(*) FROM review_customers c JOIN people p ON p.id=c.account_id WHERE c.upgraded) AS upgraded_customers,
  (SELECT count(*) FROM people) AS accounts,
  (SELECT count(*) FROM people WHERE created_at>=date_trunc('day',now(),'Africa/Kampala')) AS today,
  (SELECT count(*) FROM people WHERE created_at>=date_trunc('week',now(),'Africa/Kampala')) AS week,
@@ -113,17 +127,17 @@ export async function costAttribution(days: number) {
     [days],
   );
 }
-const directory = `${accountScope},
+const directory = `${accountScope}, ${reviewCustomers},
  report_counts AS (SELECT m.account_id,count(*) AS n FROM director.reports r JOIN members m ON m.id=r.initiated_by GROUP BY m.account_id),
  review_counts AS (SELECT m.account_id,count(*) AS n FROM director.reviews v JOIN members m ON m.id=v.initiated_by WHERE v.framework IS DISTINCT FROM 'document' AND ${completedResult} GROUP BY m.account_id),
  enquiry_counts AS (SELECT m.account_id,count(*) AS n,(array_agg(e.status ORDER BY e.created_at DESC,e.id))[1] AS latest
  FROM director.enquiries e JOIN members m ON m.id=e.owner_id WHERE e.service<>'feedback' GROUP BY m.account_id),
  payment_counts AS (SELECT m.account_id,count(*) FILTER(WHERE ${PAID_STATUS_SQL}) AS n,(array_agg(c.status ORDER BY c.created_at DESC,c.id))[1] AS latest
  FROM ${msiPayments} c JOIN members m ON m.id=c.owner_id WHERE c.livemode GROUP BY m.account_id),
- directory AS (SELECT a.*,u.name,u.email,u.organisation,u.email_verified_at,u.last_auth_method,a.class AS account_class,
+ directory AS (SELECT a.*,CASE WHEN customers.upgraded THEN 'upgraded' WHEN customers.account_id IS NOT NULL THEN 'free' ELSE 'none' END AS review_plan,u.name,u.email,u.organisation,u.email_verified_at,u.last_auth_method,a.class AS account_class,
  coalesce(rc.n,0) AS reports,coalesce(vc.n,0) AS assessments,coalesce(ec.n,0) AS enquiries,coalesce(pc.n,0) AS payments,ec.latest AS enquiry_status,pc.latest AS payment_status,
  (SELECT l.action FROM director.audit l JOIN members m ON m.id=l.actor_id WHERE m.account_id=a.id ORDER BY l.created_at DESC,l.id DESC LIMIT 1) AS latest_activity
- FROM accounts a JOIN director.users u ON u.id=a.id LEFT JOIN report_counts rc ON rc.account_id=a.id LEFT JOIN review_counts vc ON vc.account_id=a.id
+ FROM accounts a JOIN director.users u ON u.id=a.id LEFT JOIN review_customers customers ON customers.account_id=a.id LEFT JOIN report_counts rc ON rc.account_id=a.id LEFT JOIN review_counts vc ON vc.account_id=a.id
  LEFT JOIN enquiry_counts ec ON ec.account_id=a.id LEFT JOIN payment_counts pc ON pc.account_id=a.id)`;
 export async function founderAccounts(
   q: string,
@@ -143,7 +157,7 @@ export async function founderAccounts(
  AND ($1='' OR EXISTS(SELECT 1 FROM members m JOIN director.users u ON u.id=m.id WHERE m.account_id=d.id AND strpos(lower(concat_ws(' ',u.name,u.email,u.organisation)),lower($1))>0)
  OR EXISTS(SELECT 1 FROM director.verified_addresses va JOIN members m ON m.id=va.owner_id WHERE m.account_id=d.id AND strpos(lower(va.email),lower($1))>0)
  OR EXISTS(SELECT 1 FROM director.reports r WHERE strpos(lower(r.title),lower($1))>0 AND ${associatedReports("d.id")}))
- AND CASE $4 WHEN 'reports' THEN reports>0 WHEN 'assessments' THEN assessments>0 WHEN 'enquiries' THEN enquiries>0 WHEN 'paid' THEN payments>0 WHEN 'recent' THEN last_seen>=now()-interval '30 days' ELSE true END
+ AND CASE $4 WHEN 'free' THEN review_plan='free' WHEN 'upgraded' THEN review_plan='upgraded' WHEN 'reports' THEN reports>0 WHEN 'assessments' THEN assessments>0 WHEN 'enquiries' THEN enquiries>0 WHEN 'paid' THEN payments>0 WHEN 'recent' THEN last_seen>=now()-interval '30 days' ELSE true END
  ORDER BY (class='customer') DESC,${order} DESC,id LIMIT 30 OFFSET $2`,
     [q, (page - 1) * 30, scope, filter],
   );

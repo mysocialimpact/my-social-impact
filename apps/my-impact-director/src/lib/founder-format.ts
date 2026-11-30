@@ -1,3 +1,8 @@
+export function reviewPlanLabel(plan: unknown) {
+  if (plan === "upgraded") return "Paid upgrade";
+  if (plan === "free") return "Free only";
+  return "No completed review";
+}
 export const crmDate = (value: unknown) =>
   value
     ? new Intl.DateTimeFormat("en-GB", {

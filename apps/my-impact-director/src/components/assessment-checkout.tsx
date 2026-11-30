@@ -194,7 +194,7 @@ export function AssessmentCheckout({
 
   const requestCompletion = useRef(() => setCompletion(true)).current;
 
-  async function request(action: "quote" | "checkout") {
+  async function request(action: "quote" | "checkout", choice = tier) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -202,8 +202,8 @@ export function AssessmentCheckout({
       const result = await post("", {
         action,
         review,
-        tier,
-        ...(tier === "human" && promotion.trim()
+        tier: choice,
+        ...(choice === "human" && promotion.trim()
           ? { promotion: promotion.trim() }
           : {}),
         ...(action === "checkout" && quote ? { due: quote.due } : {}),
@@ -240,11 +240,6 @@ export function AssessmentCheckout({
 
   return (
     <section className="section" aria-labelledby="assessment-checkout-title">
-      <p>
-        <a href={"/book?review=" + encodeURIComponent(review)}>
-          Book a Human Intelligence consultation →
-        </a>
-      </p>
       <h2 id="assessment-checkout-title">Advanced and Ultimate AI reports</h2>
       {live ? (
         <p>
@@ -253,6 +248,12 @@ export function AssessmentCheckout({
         </p>
       ) : (
         <p>Stripe Sandbox. Use a test card.</p>
+      )}
+      {live && level === "internal" && (
+        <p>Founder access is exempt from payment.</p>
+      )}
+      {live && !selling && level === "everyday" && (
+        <p>New paid upgrades are currently unavailable for this account.</p>
       )}
       {reports.map((report) => (
         <article key={report.tier}>
@@ -326,7 +327,32 @@ export function AssessmentCheckout({
         </>
       ) : selling &&
         level &&
-        (!live || (level !== "ultimate" && level !== "human")) ? (
+        live &&
+        (level === "everyday" || level === "advanced") ? (
+        <div
+          className="toolbar"
+          role="group"
+          aria-label="Choose a paid follow-up"
+        >
+          {(["advanced", "ultimate"] as const)
+            .filter((choice) => choice !== level)
+            .map((choice) => (
+              <button
+                className="button secondary"
+                type="button"
+                key={choice}
+                disabled={busy || completion}
+                onClick={() => {
+                  setTier(choice);
+                  setQuote(null);
+                  void request("quote", choice);
+                }}
+              >
+                See my {assessmentTierNames[choice]} price
+              </button>
+            ))}
+        </div>
+      ) : selling && level && !live ? (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -343,18 +369,11 @@ export function AssessmentCheckout({
                 setQuote(null);
               }}
             >
-              {assessmentTiers
-                .filter(
-                  (choice) =>
-                    !live ||
-                    (choice !== "human" &&
-                      !(choice === "advanced" && level === "advanced")),
-                )
-                .map((choice) => (
-                  <option value={choice} key={choice}>
-                    {assessmentTierNames[choice]}
-                  </option>
-                ))}
+              {assessmentTiers.map((choice) => (
+                <option value={choice} key={choice}>
+                  {assessmentTierNames[choice]}
+                </option>
+              ))}
             </select>
           </label>
           {tier === "human" && (
@@ -419,6 +438,11 @@ export function AssessmentCheckout({
           Check payment status
         </button>
       )}
+      <p>
+        <a href={"/book?review=" + encodeURIComponent(review)}>
+          Book a Human Intelligence consultation →
+        </a>
+      </p>
     </section>
   );
 }

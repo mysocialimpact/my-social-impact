@@ -4,7 +4,7 @@ import Link from "next/link";
 import { founderAccounts } from "@/lib/founder-data";
 import { requireFounderPage } from "@/lib/founder-page";
 import { scopeLabels, readScope } from "@/lib/founder-filters";
-import { crmDate } from "@/lib/founder-format";
+import { crmDate, reviewPlanLabel } from "@/lib/founder-format";
 export const metadata = { title: "People & Clients · Founder Dashboard" };
 export default async function People({
   searchParams,
@@ -64,6 +64,8 @@ export default async function People({
           <select name="filter" defaultValue={filter}>
             {[
               ["", "Any activity"],
+              ["free", "Free review only"],
+              ["upgraded", "Paid report upgrade"],
               ["reports", "Uploaded a report"],
               ["assessments", "Completed an assessment"],
               ["enquiries", "Made an enquiry"],
@@ -136,6 +138,7 @@ export default async function People({
                         </Link>
                         <small>{String(r.email || "Email unavailable")}</small>
                         <small>{String(r.account_class)}</small>
+                        <strong>{reviewPlanLabel(r.review_plan)}</strong>
                       </td>
                       <td data-label="Organisation">
                         {String(r.organisation || "Not supplied")}

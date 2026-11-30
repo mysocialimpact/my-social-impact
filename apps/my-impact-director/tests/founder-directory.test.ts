@@ -395,6 +395,61 @@ test(
       20,
     );
     assert.equal(first.reports[0].cost, null);
+    await t.test(
+      "paid report conversion counts people across linked accounts and follows live entitlements",
+      async () => {
+        assert.equal(Number(o.metrics.review_customers), 0);
+        await query(
+          "INSERT INTO director.completed_reports(report_id,owner_id) VALUES ($1,$2),(gen_random_uuid(),'alias'),(gen_random_uuid(),'person-1'),(gen_random_uuid(),$3)",
+          [report.id, nadia, knownTest],
+        );
+        // A voluntary supporter with a completed review is still free-only.
+        assert.equal(
+          (await founderAccounts("Nadia", 1, "customer", "free")).length,
+          1,
+        );
+        const [advanced] = await query<{ id: string }>(
+          `INSERT INTO director.assessment_orders(report_id,review_id,owner_id,framework,tier,stripe_account,state,list_pence,discount_pence,credit_pence,amount_pence,expires_at,paid_at,paid_pence,stripe_intent_id,livemode)
+         VALUES ($1,$2,'alias','claims','advanced','fixture','paid',1900,0,0,1900,now(),now(),1900,'pi_advanced',true) RETURNING id`,
+          [report.id, report.review],
+        );
+        await query(
+          `INSERT INTO director.assessment_orders(report_id,review_id,owner_id,framework,tier,stripe_account,state,list_pence,discount_pence,credit_pence,amount_pence,expires_at,paid_at,paid_pence,stripe_intent_id,livemode)
+         VALUES ($1,$2,'alias','claims','ultimate','fixture','paid',2900,0,1900,1000,now(),now(),1000,'pi_ultimate',true),
+                ($1,$2,'person-1','claims','advanced','fixture','paid',1900,0,0,1900,now(),now(),1900,'pi_sandbox',false)`,
+          [report.id, report.review],
+        );
+        const overview = await founderOverview();
+        assert.equal(Number(overview.metrics.review_customers), 2);
+        assert.equal(Number(overview.metrics.upgraded_customers), 1);
+        assert.deepEqual(
+          (await founderAccounts("", 1, "customer", "upgraded")).map(
+            (row) => row.id,
+          ),
+          [nadia],
+        );
+        assert.deepEqual(
+          (await founderAccounts("", 1, "customer", "free")).map(
+            (row) => row.id,
+          ),
+          ["person-1"],
+        );
+        for (const column of ["blocked_pence", "refunded_pence"]) {
+          await query(
+            `UPDATE director.assessment_orders SET ${column}=1900 WHERE id=$1`,
+            [advanced.id],
+          );
+          assert.equal(
+            Number((await founderOverview()).metrics.upgraded_customers),
+            0,
+          );
+          await query(
+            `UPDATE director.assessment_orders SET ${column}=0 WHERE id=$1`,
+            [advanced.id],
+          );
+        }
+      },
+    );
     if (process.env.RUN_FOUNDER_BROWSER === "1")
       await t.test("Founder desktop and mobile workflows", async () => {
         const server = spawn(
@@ -466,6 +521,16 @@ test(
                 fullPage: true,
               });
             }
+            await page.goto(base + "/founder");
+            const conversion = page.getByRole("region", {
+              name: "Free-to-paid report conversion",
+            });
+            await conversion.getByText("50%", { exact: true }).waitFor();
+            await conversion
+              .getByRole("link", { name: "Paid upgrade (1)" })
+              .click();
+            await page.getByText("1 matching accounts").waitFor();
+            await page.getByRole("link", { name: /Nadia Okello/ }).waitFor();
             await page.goto(base + "/founder");
             if (width < 600)
               await page
