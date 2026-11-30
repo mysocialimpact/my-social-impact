@@ -623,7 +623,7 @@ body:has(.chapter-index:not([hidden])) .publication-nav {
   background: #f8f5ee;
   border-block: 1px solid #d9d3c8;
 }
-.founder-dashboard .founder-tabs button {
+.founder-dashboard .founder-tabs :is(button, a) {
   font-size: 0.88rem;
   color: #454943;
   padding: 0.8rem 1rem;
@@ -636,7 +636,7 @@ body:has(.chapter-index:not([hidden])) .publication-nav {
   display: none;
 }
 @media (max-width: 860px) {
-  .founder-dashboard .founder-tabs button {
+  .founder-dashboard .founder-tabs :is(button, a) {
     display: none;
   }
   .founder-dashboard .founder-section-picker {

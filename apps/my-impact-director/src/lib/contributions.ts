@@ -1,3 +1,4 @@
+import { isOnboardingTest } from "./onboarding-test";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { labelMsiPayment } from "./msi-payment";
@@ -160,7 +161,8 @@ export async function contributionReview(user: Identity, id: string) {
 }
 export async function supportSummary(user: Identity, reviewId: string) {
   const config = contributionConfig();
-  if (!config.available) return { available: false };
+  if (!config.available || (config.live && isOnboardingTest(user.email)))
+    return { available: false };
   const review = await contributionReview(user, reviewId);
   const merchant = await verifiedMerchant();
   const [support] = await query<{ supported: boolean }>(
@@ -200,6 +202,8 @@ export async function openContribution(
   user: Identity,
   input: { review: string; amount: string; attempt: string },
 ) {
+  if (contributionConfig().live && isOnboardingTest(user.email))
+    throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
   const config = await verifiedMerchant(),
     review = await contributionReview(user, input.review);
   let amount: number;

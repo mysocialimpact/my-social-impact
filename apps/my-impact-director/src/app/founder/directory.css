@@ -273,3 +273,32 @@
     border: 0;
   }
 }
+
+.crm-rehearsal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem 3rem;
+  padding: clamp(1.2rem, 3vw, 2.8rem);
+  border-block: 1px solid #c6c1ba;
+  scroll-margin-top: 9rem;
+}
+.crm-rehearsal h2 {
+  font-size: clamp(1.6rem, 3vw, 2.7rem);
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+.crm-rehearsal h3 {
+  margin: 0;
+}
+.crm-rehearsal p {
+  max-width: 60ch;
+  margin: 0.6em 0 1em;
+}
+.crm-rehearsal [role="status"]:empty {
+  margin: 0;
+}
+.crm-rehearsal ul {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  overflow-wrap: anywhere;
+}

@@ -163,6 +163,9 @@ test(
       await query("DELETE FROM director.access_sessions WHERE owner_id=$1", [
         guest.user.id,
       ]);
+      await query("DELETE FROM director.verified_addresses WHERE owner_id=$1", [
+        guest.user.id,
+      ]);
       await query("DELETE FROM director.users WHERE id=$1", [guest.user.id]);
       await database().end();
     }

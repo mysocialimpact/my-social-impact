@@ -1,3 +1,4 @@
+import { isOnboardingTest } from "./onboarding-test";
 import { resolveVerifiedAccount } from "./verified-account";
 import { safeReturnPath } from "./return-path";
 import type { PoolClient } from "./db";
@@ -66,6 +67,15 @@ export async function requestEmailSave(req: Request, input: unknown) {
   } else {
     if (account) {
       const current = await visitor(req);
+      if (
+        isOnboardingTest(email) &&
+        !current.anonymous &&
+        current.email.toLowerCase() !== email
+      )
+        throw new AppError(
+          409,
+          "Open the test sign-up link in a private window to keep your current session separate.",
+        );
       const verified = current.emailVerified
         ? current
         : await localIdentity(req);
@@ -101,6 +111,11 @@ export async function requestEmailSave(req: Request, input: unknown) {
       ? `https://${process.env.VERCEL_URL}`
       : "http://localhost:3000");
   const destination = new URL("/access", origin);
+  if (isOnboardingTest(email))
+    destination.searchParams.set(
+      "rehearsal",
+      email.slice("marcus+mid-qa-onboard-".length, email.indexOf("@")),
+    );
   destination.hash = token;
   let response: Response;
   try {

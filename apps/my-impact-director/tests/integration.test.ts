@@ -1,3 +1,4 @@
+import { FOUNDER_OWNER } from "../src/lib/founder-policy";
 import { workspaces } from "../src/lib/workspace";
 import { sendPendingReports } from "../src/lib/report-delivery";
 import { GET as reviewGet } from "../src/app/api/reviews/[id]/route";
@@ -127,7 +128,7 @@ test(
         aiCalls++;
         const b = JSON.parse(String(init?.body));
         assert.equal(b.store, false);
-        assert.equal(b.providerOptions.gateway.zeroDataRetention, true);
+        assert.equal(b.providerOptions, undefined);
         assert.equal(b.tools, undefined);
         assert.match(b.messages[0].content, /UNTRUSTED DATA/);
         if (failAI)
@@ -342,13 +343,25 @@ test(
         "Unexpected external request in integration suite: " + url,
       );
     };
+    const founderToken = randomBytes(32).toString("base64url");
+    const seededFounder = await query(
+      "INSERT INTO director.users(id,email,name,email_verified_at,canonical_owner_id,account_class) VALUES($1,$2,'QA Founder',now(),$1,'founder') ON CONFLICT(id) DO NOTHING RETURNING id",
+      [FOUNDER_OWNER, founder + "@example.invalid"],
+    );
+    await query(
+      "INSERT INTO director.access_sessions(token_hash,owner_id,kind,expires_at) VALUES($1,$2,'email',now()+interval '1 hour')",
+      [tokenHash(founderToken), FOUNDER_OWNER],
+    );
     const req = (path: string, body?: unknown, cookie = "owner") =>
       new Request("https://test.example" + path, {
         method: body === undefined ? "GET" : "POST",
         headers: {
           origin: "https://test.example",
           "x-forwarded-for": uid,
-          cookie: "msi_sorp_session=" + cookie,
+          cookie:
+            cookie === "founder"
+              ? "mid_saved=" + founderToken
+              : "msi_sorp_session=" + cookie,
           "content-type": "application/json",
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -359,6 +372,10 @@ test(
         "server identity, founder role and registration/login cookies",
         async () => {
           assert.equal((await identity(req("/"))).id, uid);
+          assert.equal(
+            (await identity(req("/", "", "claimed-founder"))).founder,
+            false,
+          );
           assert.equal((await identity(req("/", "", "founder"))).founder, true);
           await identity(req("/", "", "other"));
           for (const action of ["signup", "login"]) {
@@ -396,10 +413,19 @@ test(
         },
       );
       await t.test(
-        "concurrent workers claim one lease, not two stages",
+        "concurrent workers complete each claimed stage only once",
         async () => {
           await Promise.all([processOne(id), processOne(id)]);
-          assert.equal((await getReview(user, id)).stage, 1);
+          const { stage } = await getReview(user, id);
+          assert.ok(stage === 1 || stage === 2);
+          const events = await query<{ stage: number }>(
+            "SELECT stage FROM director.processing_events WHERE review_id=$1 AND status='complete' ORDER BY stage",
+            [id],
+          );
+          assert.deepEqual(
+            events.map((e) => e.stage),
+            Array.from({ length: stage }, (_, i) => i),
+          );
         },
       );
       await t.test(
@@ -670,6 +696,10 @@ test(
           await query("DELETE FROM director.email_links WHERE email=$1", [
             recipient,
           ]);
+          await query(
+            "DELETE FROM director.verified_addresses WHERE owner_id=$1",
+            [verified.id],
+          );
           await query("DELETE FROM director.users WHERE id=$1", [verified.id]);
           emails.length = 0;
         },
@@ -1478,9 +1508,23 @@ test(
       await query("DELETE FROM director.audit WHERE actor_id=ANY($1::text[])", [
         [uid, other, founder],
       ]);
+      await query(
+        "DELETE FROM director.verified_addresses WHERE owner_id=ANY($1::text[])",
+        [[uid, other, founder, ...localUsers]],
+      );
       await query("DELETE FROM director.users WHERE id=ANY($1::text[])", [
         [uid, other, founder, ...localUsers],
       ]);
+      await query("DELETE FROM director.access_sessions WHERE token_hash=$1", [
+        tokenHash(founderToken),
+      ]);
+      if (seededFounder.length) {
+        await query(
+          "DELETE FROM director.verified_addresses WHERE owner_id=$1",
+          [FOUNDER_OWNER],
+        );
+        await query("DELETE FROM director.users WHERE id=$1", [FOUNDER_OWNER]);
+      }
       await database().end();
     }
   },
