@@ -91,14 +91,17 @@ try {
     await picker.getByRole("button", { name: "Previous dates" }).click();
     await buttons.first().focus();
     await page.keyboard.press("Enter");
-    const request = picker.getByRole("link", {
-      name: /Email Marcus about this time/,
-    });
     assert.match(
-      new URL(await request.getAttribute("href")).searchParams.get("body"),
+      await picker.locator(".intro-zone").innerText(),
       new RegExp(width < 500 ? "Africa/Kampala" : "Europe/London"),
     );
-    assert.equal(await picker.getByLabel("Your email").count(), 0);
+    await picker.getByLabel("Your name").waitFor();
+    await picker.getByLabel("Your email").waitFor();
+    assert.equal(
+      await picker.getByRole("button", { name: "Confirm booking" }).isEnabled(),
+      true,
+    );
+    assert.equal(await picker.locator("a[href^='mailto:']").count(), 0);
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,

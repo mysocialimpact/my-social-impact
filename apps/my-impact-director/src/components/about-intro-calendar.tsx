@@ -28,11 +28,7 @@ function localToken() {
     return "";
   }
 }
-export function AboutIntroCalendar({
-  acceptBookings,
-}: {
-  acceptBookings: boolean;
-}) {
+export function AboutIntroCalendar() {
   const [token, setToken] = useState(""),
     [receipt, setReceipt] = useState<Receipt>(),
     [slots, setSlots] = useState<string[]>([]),
@@ -43,9 +39,7 @@ export function AboutIntroCalendar({
     [slot, setSlot] = useState(""),
     [zone, setZone] = useState("UTC");
   const [name, setName] = useState(""),
-    [email, setEmail] = useState(""),
-    [ticket, setTicket] = useState(""),
-    [code, setCode] = useState("");
+    [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [loadingError, setLoadingError] = useState(""),
@@ -90,6 +84,7 @@ export function AboutIntroCalendar({
       .then((r) => {
         if (on) {
           setSlots(r.slots);
+          setSlot((previous) => (r.slots.includes(previous) ? previous : ""));
           setReady(true);
         }
       })
@@ -141,8 +136,6 @@ export function AboutIntroCalendar({
     setSlot(s);
     if (!s) setExpandedDay("");
     setError("");
-    setTicket("");
-    setCode("");
   }
   function reset() {
     setReceipt(undefined);
@@ -160,7 +153,7 @@ export function AboutIntroCalendar({
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!acceptBookings && !changing && !cancelPrompt) return;
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -181,10 +174,6 @@ export function AboutIntroCalendar({
         change(false);
         select("");
         setReload((x) => x + 1);
-      } else if (!ticket) {
-        const r = await send({ operation: "verify", name, email, slot, token });
-        setTicket(r.ticket);
-        setCode("");
       } else {
         remember(token);
         const r = await send({
@@ -193,11 +182,8 @@ export function AboutIntroCalendar({
           email,
           slot,
           token,
-          ticket,
-          code,
         });
         setReceipt(r);
-        setTicket("");
         setReload((x) => x + 1);
       }
     } catch (e) {
@@ -269,18 +255,10 @@ export function AboutIntroCalendar({
       ) : (
         (!receipt || changing) && (
           <form onSubmit={submit}>
-            <h3>
-              {changing
-                ? "Choose a new time"
-                : acceptBookings
-                  ? "Choose a time"
-                  : "Check Marcus’s availability"}
-            </h3>
+            <h3>{changing ? "Choose a new time" : "Book a ten-minute chat"}</h3>
             <p className="intro-zone">
-              Times shown in {zone.replaceAll("_", " ")}.{" "}
-              {!acceptBookings &&
-                !changing &&
-                "Choose a time to ask Marcus by email. He’ll confirm it with you."}
+              Times shown in {zone.replaceAll("_", " ")}. You’ll receive a
+              calendar invitation when you book.
             </p>
             {loadingError ? (
               <p role="status">
@@ -302,7 +280,7 @@ export function AboutIntroCalendar({
                   <button
                     type="button"
                     aria-label="Previous dates"
-                    disabled={page === 0 || busy || !!ticket}
+                    disabled={page === 0 || busy}
                     onClick={() => {
                       setPage(page - 1);
                       setDay(days[(page - 1) * 5]);
@@ -318,7 +296,7 @@ export function AboutIntroCalendar({
                         type="button"
                         key={d}
                         aria-pressed={current === d}
-                        disabled={busy || !!ticket}
+                        disabled={busy}
                         onClick={() => {
                           setDay(d);
                           select("");
@@ -333,7 +311,7 @@ export function AboutIntroCalendar({
                   <button
                     type="button"
                     aria-label="Next dates"
-                    disabled={(page + 1) * 5 >= days.length || busy || !!ticket}
+                    disabled={(page + 1) * 5 >= days.length || busy}
                     onClick={() => {
                       setPage(page + 1);
                       setDay(days[(page + 1) * 5]);
@@ -348,7 +326,7 @@ export function AboutIntroCalendar({
                     <button
                       type="button"
                       key={s}
-                      disabled={busy || !!ticket}
+                      disabled={busy}
                       aria-pressed={s === slot}
                       onClick={() => select(s)}
                     >
@@ -361,7 +339,7 @@ export function AboutIntroCalendar({
                     type="button"
                     className="intro-expand"
                     aria-expanded={showAllTimes}
-                    disabled={busy || !!ticket}
+                    disabled={busy}
                     onClick={() => setExpandedDay(showAllTimes ? "" : current)}
                   >
                     {showAllTimes
@@ -378,58 +356,6 @@ export function AboutIntroCalendar({
                   <button className="intro-submit" disabled={busy}>
                     Confirm new time
                   </button>
-                ) : !acceptBookings ? (
-                  <a
-                    className="intro-email"
-                    href={
-                      "mailto:marcus@mysocialimpact.org?" +
-                      new URLSearchParams({
-                        subject: "Ten-minute introductory chat",
-                        body:
-                          "Hi Marcus, could we arrange a ten-minute chat on " +
-                          label(slot) +
-                          " (" +
-                          zone +
-                          ")? ",
-                      })
-                        .toString()
-                        .replaceAll("+", "%20")
-                    }
-                  >
-                    Email Marcus about this time ↗
-                  </a>
-                ) : ticket ? (
-                  <>
-                    <p>
-                      We sent a six-digit code to <strong>{email}</strong>. Your
-                      time is confirmed when you enter it below.
-                    </p>
-                    <label>
-                      Booking code
-                      <input
-                        required
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                      />
-                    </label>
-                    <button className="intro-submit" disabled={busy}>
-                      Confirm appointment
-                    </button>{" "}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        setTicket("");
-                        setCode("");
-                      }}
-                    >
-                      Change details or resend
-                    </button>
-                  </>
                 ) : (
                   <>
                     <label>
@@ -454,7 +380,7 @@ export function AboutIntroCalendar({
                       />
                     </label>
                     <button className="intro-submit" disabled={!token || busy}>
-                      Send booking code
+                      Confirm booking
                     </button>
                   </>
                 )}
