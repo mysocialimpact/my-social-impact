@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { arcadeCredits } from "@/lib/arcade-credits";
 import { currentGame } from "@/lib/arcade";
 import { Gallery } from "./gallery";
 import styles from "./arcade.module.css";
@@ -16,17 +17,14 @@ export function ArcadeFeature() {
       <div className={styles.featureLayout}>
         <div className={styles.featureIntro}>
           <p className={styles.featureLabel}>The arcade</p>
-          <h2 id="arcade-title">
-            Different intelligence.
-            <br />
-            Same challenge.
-          </h2>
+          <h2 id="arcade-title">What changes when a human directs the game?</h2>
           <p>
-            One creative brief. Four independently created AI games. One
-            human-directed evolution.
+            Four AI models turned one brief into four different games. For the
+            fifth, a human director changed what the player was trying to
+            achieve. Play them and judge what those choices added.
           </p>
         </div>
-        <Gallery slots={["A"]} featured />
+        <Gallery slots={["A"]} credits={arcadeCredits(["A"])} featured />
         <div className={styles.featureTools}>
           {game.instructions && (
             <details className={styles.fieldGuide}>

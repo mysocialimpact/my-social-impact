@@ -8,70 +8,89 @@
   font-family: "DM Sans", sans-serif;
 }
 .page {
-  padding: clamp(2rem, 5vw, 5.4rem) var(--folio-space) clamp(3rem, 7vw, 7rem);
+  background: #fff;
+  color: #121212;
+  --rule: #d4d4d0;
+  --ink: #121212;
+  padding-bottom: clamp(3rem, 6vw, 6rem);
 }
-.wrap {
-  max-width: 84rem;
+.wrap,
+.introLayout {
+  max-width: 100rem;
   margin: auto;
+  padding-inline: clamp(1.25rem, 4.5vw, 5rem);
 }
 .intro {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 2rem;
-  border-bottom: 2px solid var(--ink);
-  padding-bottom: clamp(1.4rem, 3vw, 2.8rem);
-  margin: 0 0 1.8rem;
+  background: #121212;
+  color: white;
+}
+.introLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.8fr);
+  gap: 8%;
+  align-items: end;
+  padding-block: clamp(2.8rem, 6vw, 6.5rem);
 }
 .intro .kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 0.8rem;
-  color: var(--ink);
-  font:
-    700 0.82rem/1.3 "DM Sans",
-    sans-serif;
-  letter-spacing: 0.1em;
+  margin: 0 0 1.5rem;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-}
-.kicker span {
-  font-size: 1.7rem;
-  color: #b8411d;
-  line-height: 1;
 }
 .intro h1 {
   font:
-    400 clamp(4.3rem, 8.8vw, 9rem)/0.92 "Instrument Serif",
-    Georgia,
-    serif;
-  letter-spacing: -0.045em;
+    800 clamp(3.5rem, 7.8vw, 8.5rem)/0.92 "DM Sans",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.075em;
   margin: 0;
-  color: var(--ink);
-  text-transform: none;
+  color: inherit;
 }
-.intro h1 em {
-  font-weight: 400;
-  color: #ae3c1e;
+.intro h1 span {
+  color: #ff592b;
 }
 .lede {
-  max-width: 22rem;
-  padding-bottom: 0.22rem;
+  border-top: 2px solid #ff592b;
+  padding-top: 1rem;
 }
-.lede h2 {
+.lede h2,
+.explanation h2 {
   font:
-    600 1.15rem/1.3 "DM Sans",
+    750 clamp(2rem, 3.2vw, 3.5rem)/1 "DM Sans",
+    Arial,
     sans-serif;
-  letter-spacing: -0.025em;
-  margin: 0 0 0.45rem;
-  color: var(--ink);
-}
-.lede p {
-  font:
-    400 1rem/1.52 "DM Sans",
-    sans-serif;
+  letter-spacing: -0.055em;
   margin: 0;
-  color: #474b48;
+  color: inherit;
+}
+.lede p,
+.explanation p {
+  font-size: clamp(1rem, 1.3vw, 1.22rem);
+  line-height: 1.5;
+  max-width: 53ch;
+  margin: 0.9rem 0 0;
+}
+.credit {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  flex-wrap: wrap;
+  background: white;
+  color: #121212;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-top: 3px solid #ff592b;
+  overflow-wrap: anywhere;
+}
+.credit span {
+  font-size: 0.78rem;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.credit strong {
+  font-weight: 750;
 }
 .grid {
   display: grid;
@@ -83,7 +102,7 @@
   --accent: #ff7a4d;
   min-width: 0;
   border: 1px solid var(--rule);
-  background: #fcfaf5;
+  background: #fff;
   color: var(--ink);
 }
 .card[data-slot="B"] {
@@ -448,49 +467,25 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 1.6rem;
   }
-  .intro {
-    display: block;
-    margin-bottom: 1.25rem;
-  }
-  .lede {
-    margin-top: 1.2rem;
-  }
-  .intro .kicker {
-    font-size: 0.75rem;
-  }
-  .page {
-    padding-inline: clamp(1rem, 4.5vw, 2rem);
+  .introLayout {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
   }
 }
 .explanation {
   display: grid;
-  grid-template-columns: minmax(12rem, 1fr) 2fr;
-  gap: 1.2rem 3rem;
-  margin: 0 0 2rem;
-  padding-bottom: 1.6rem;
-  border-bottom: 1px solid var(--rule);
-}
-.explanation h2 {
-  font:
-    400 clamp(1.7rem, 3.2vw, 3rem)/1.05 "Instrument Serif",
-    Georgia,
-    serif;
-  margin: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 6%;
+  padding-block: clamp(2rem, 4vw, 4rem);
 }
 .explanation p {
-  font:
-    400 1rem/1.56 "DM Sans",
-    sans-serif;
-  max-width: 70ch;
-  margin: 0 0 0.6rem;
-}
-.explanation p:last-child {
-  margin-bottom: 0;
+  margin: 0;
 }
 @media (max-width: 720px) {
   .explanation {
     grid-template-columns: 1fr;
-    gap: 0.8rem;
+    gap: 0.75rem;
   }
 }
 .titleScreen {
