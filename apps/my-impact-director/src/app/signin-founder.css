@@ -201,7 +201,7 @@
   border-top: 1px solid #ffffff38;
   gap: 0;
 }
-.founder-tabs :is(button,a) {
+.founder-tabs :is(button, a) {
   text-decoration: none;
   color: #fff;
   padding: 20px 24px;
@@ -446,7 +446,7 @@
     grid-template-columns: 1fr;
     gap: 8px;
   }
-  .founder-tabs :is(button,a) {
+  .founder-tabs :is(button, a) {
     padding: 18px 16px;
   }
   .founder-filters input {
@@ -649,4 +649,80 @@
 }
 .campaign-header.simple-header nav .workspace-switch a:hover {
   text-decoration: underline;
+}
+
+.founder-cost-head,
+.founder-cost-report > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(7rem, 0.45fr);
+  gap: 1.25rem;
+  align-items: baseline;
+  padding: 0.9rem 1rem;
+}
+.founder-cost-head {
+  background: #080f23;
+  color: white;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.founder-cost-report {
+  border-bottom: 1px solid #d3d7df;
+}
+.founder-cost-report > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.founder-cost-report > summary > span:first-child strong::before {
+  content: "▸ ";
+}
+.founder-cost-report[open] > summary > span:first-child strong::before {
+  content: "▾ ";
+}
+.founder-cost-report small {
+  display: block;
+  color: #50596b;
+}
+.founder-cost-report[open] > summary {
+  background: #f3f4f6;
+}
+.founder-cost-job {
+  padding: 0.8rem 1rem;
+  border-top: 1px solid #e2e4e8;
+}
+.founder-cost-job h4,
+.founder-cost-job p {
+  margin: 0.3rem 0;
+}
+.founder-cost-job .founder-table {
+  margin: 0.8rem 0;
+}
+@media (max-width: 650px) {
+  .founder-cost-head {
+    display: none;
+  }
+  .founder-cost-report > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.75rem;
+  }
+  .founder-cost-report > summary > span:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1/-1;
+    font-size: 0.9rem;
+  }
+  .founder-cost-report > summary > span:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+.report-cost-model {
+  display: block;
+}
+.report-cost-model small {
+  display: inline;
+  margin-inline-start: 0.25rem;
+  white-space: nowrap;
+}
+.report-cost-model + .report-cost-model {
+  margin-top: 0.3rem;
 }

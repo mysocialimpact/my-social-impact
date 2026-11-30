@@ -5,6 +5,11 @@ import { useSession, api } from "./session";
 import { AdminContributions } from "./admin-contributions";
 import { frameworkNames } from "@/lib/rubric";
 import { scopeLabels, type Scope } from "@/lib/founder-filters";
+import type { FounderCostReport } from "@/lib/founder-report-costs";
+import {
+  assessmentTierNames,
+  type AssessmentTier,
+} from "@/lib/assessment-pricing";
 type Row = Record<string, string | number | boolean | null>;
 type Overview = {
   metrics: Row;
@@ -19,7 +24,8 @@ type Costs = {
   daily: Row[];
   frameworks: Row[];
   documents: Row;
-  assessments: Row[];
+  reports: FounderCostReport[];
+  hasMore: boolean;
   feedback: Row[];
 };
 const tabs = [
@@ -37,7 +43,7 @@ const count = (v: unknown) => Number(v || 0).toLocaleString("en-GB"),
     new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
-      maximumFractionDigits: 4,
+      maximumFractionDigits: 6,
     }).format(Number(v || 0)),
   gbp = (v: unknown) =>
     new Intl.NumberFormat("en-GB", {
@@ -107,6 +113,10 @@ export function FounderDashboard() {
   ]);
   function chooseSection(key: Section) {
     if (key === section) return;
+    if (section === "costs" || key === "costs") {
+      setQ("");
+      setSearch("");
+    }
     setSection(key);
     setOwner("");
     setStatus("");
@@ -212,7 +222,10 @@ export function FounderDashboard() {
                 Period{" "}
                 <select
                   value={days}
-                  onChange={(e) => setDays(Number(e.target.value))}
+                  onChange={(e) => {
+                    setDays(Number(e.target.value));
+                    setPage(1);
+                  }}
                 >
                   <option value={7}>Last 7 days</option>
                   <option value={30}>Last 30 days</option>
@@ -255,7 +268,9 @@ export function FounderDashboard() {
             </button>
           </p>
         )}
-        {["accounts", "activity", "reviews", "enquiries"].includes(section) && (
+        {["accounts", "activity", "reviews", "enquiries", "costs"].includes(
+          section,
+        ) && (
           <form
             className="founder-filters"
             onSubmit={(e) => {
@@ -269,7 +284,9 @@ export function FounderDashboard() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Name, email or report"
+                placeholder={
+                  section === "costs" ? "Report title" : "Name, email or report"
+                }
                 maxLength={150}
               />
             </label>
@@ -577,7 +594,9 @@ export function FounderDashboard() {
         {section === "costs" &&
           data &&
           !Array.isArray(data) &&
-          "summary" in data && <CostsPanel data={data} />}
+          "summary" in data && (
+            <CostsPanel data={data} page={page} onPage={setPage} />
+          )}
       </div>
     </div>
   );
@@ -824,18 +843,162 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
     </>
   );
 }
-function CostsPanel({ data }: { data: Costs }) {
+function ReportCosts({ report }: { report: FounderCostReport }) {
+  const models = new Map<string, { cost: number | null; partial: boolean }>();
+  function addModel(name: string | null, cost: number | null) {
+    const key = name || "Model not recorded";
+    const entry = models.get(key) || { cost: null, partial: false };
+    if (cost === null) entry.partial = true;
+    else entry.cost = (entry.cost ?? 0) + cost;
+    models.set(key, entry);
+  }
+  for (const job of report.jobs) {
+    if (!job.calls.length) {
+      addModel(job.model, job.cost);
+      continue;
+    }
+    let itemised = 0;
+    for (const call of job.calls) {
+      addModel(call.model, call.cost);
+      itemised += call.cost ?? 0;
+    }
+    const remainder =
+      Math.round(((job.cost ?? 0) - itemised) * 1000000) / 1000000;
+    if (remainder > 0) addModel(null, remainder);
+  }
+  return (
+    <details className="founder-cost-report">
+      <summary>
+        <span>
+          <strong>{report.title}</strong>
+          <small>
+            {date(report.latest)} · {report.jobs.length}{" "}
+            {report.jobs.length === 1 ? "job" : "jobs"}
+          </small>
+        </span>
+        <span>
+          {Array.from(models, ([name, item]) => (
+            <span className="report-cost-model" key={name}>
+              {name}{" "}
+              <small>
+                {item.cost === null ? "Cost not recorded" : usd(item.cost)}
+                {item.partial && item.cost !== null && " recorded"}
+              </small>
+            </span>
+          ))}
+        </span>
+        <span>
+          <strong>
+            {report.cost === null ? "Not recorded" : usd(report.cost)}
+          </strong>
+          {report.partial && report.cost !== null && (
+            <small>Partial estimate</small>
+          )}
+        </span>
+      </summary>
+      {report.jobs.map((job) => (
+        <div className="founder-cost-job" key={job.id}>
+          <h4>
+            {framework(job.framework)}
+            {job.tier
+              ? " · " + assessmentTierNames[job.tier as AssessmentTier]
+              : ""}
+          </h4>
+          <p>
+            {date(job.at)} · {job.status} · {job.version} ·{" "}
+            <strong>
+              {job.cost === null ? "Cost not recorded" : usd(job.cost)}
+            </strong>
+            {job.partial && " (partial estimate)"}
+          </p>
+          {job.calls.length ? (
+            <Table
+              columns={[
+                "Recorded at",
+                "Model used",
+                "Stage / attempt",
+                "Status",
+                "Tokens in / out",
+                "Estimated USD",
+              ]}
+            >
+              {job.calls.map((call) => (
+                <tr key={call.id}>
+                  <td>{date(call.at)}</td>
+                  <td>{call.model || "Model not recorded"}</td>
+                  <td>
+                    {call.stage} / {call.attempt}
+                  </td>
+                  <td>{call.status}</td>
+                  <td>
+                    {call.input ?? "—"} / {call.output ?? "—"}
+                  </td>
+                  <td>
+                    {call.cost === null ? "Not recorded" : usd(call.cost)}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          ) : (
+            <p>
+              {job.model || "Model not recorded"} · No itemised calls recorded.
+            </p>
+          )}
+        </div>
+      ))}
+    </details>
+  );
+}
+function CostsPanel({
+  data,
+  page,
+  onPage,
+}: {
+  data: Costs;
+  page: number;
+  onPage: (value: number) => void;
+}) {
   return (
     <>
-      <p>
-        Direct OpenAI processing. Includes validation, tests, retries and
-        charged failures recorded in this database.
-      </p>
+      <section aria-labelledby="report-cost-heading">
+        <h3 id="report-cost-heading">Cost by report</h3>
+        <p>
+          Newest jobs first. Open a report to compare assessments, model calls
+          and retries. Costs are estimated in USD from recorded usage.
+        </p>
+        <div className="founder-cost-head" aria-hidden="true">
+          <span>Report / latest job</span>
+          <span>Model and estimated cost</span>
+          <span>Estimated cost</span>
+        </div>
+        {data.reports.map((report) => (
+          <ReportCosts key={report.id} report={report} />
+        ))}
+        {!data.reports.length && (
+          <p>No report jobs match this title and period.</p>
+        )}
+        {(page > 1 || data.hasMore) && (
+          <nav className="founder-pages" aria-label="Report cost pages">
+            <button disabled={page === 1} onClick={() => onPage(page - 1)}>
+              Previous
+            </button>{" "}
+            Page {page}{" "}
+            <button disabled={!data.hasMore} onClick={() => onPage(page + 1)}>
+              Next
+            </button>
+          </nav>
+        )}
+        <p className="fine-print">
+          Each report total includes its jobs started in this period. Shared
+          preparation is counted once. Missing costs are marked and historical
+          model names are shown as recorded.
+        </p>
+      </section>
+      <h3>Assessment processing by origin and model</h3>
       <p className="fine-print">
-        USD costs are estimates from recorded tokens and configured model
-        prices, not an OpenAI invoice. Historical missing-token records are
-        identified below. No gateway fallback. Shared document preparation is
-        counted once, separately from each framework.
+        Period-wide model totals cover standard assessment calls, including
+        tests and charged failures. Activity origin also includes feedback
+        analysis.
       </p>
       <Table columns={["Activity origin", "Estimated AI cost"]}>
         {data.attribution.map((r) => (
@@ -956,30 +1119,6 @@ function CostsPanel({ data }: { data: Costs }) {
               <td>{count(r.requests)}</td>
               <td>{usd(r.cost_usd)}</td>
               <td>{count(r.errors)}</td>
-            </tr>
-          ))}
-        </Table>
-      </details>
-      <details className="founder-panel">
-        <summary>Individual assessments · latest 50</summary>
-        <Table
-          columns={[
-            "Report",
-            "Assessment",
-            "Status",
-            "Tokens in / out",
-            "Cost",
-          ]}
-        >
-          {data.assessments.map((r) => (
-            <tr key={String(r.id)}>
-              <td>{String(r.title)}</td>
-              <td>{framework(r.framework)}</td>
-              <td>{String(r.status)}</td>
-              <td>
-                {count(r.input_tokens)} / {count(r.output_tokens)}
-              </td>
-              <td>{usd(r.cost_usd)}</td>
             </tr>
           ))}
         </Table>
