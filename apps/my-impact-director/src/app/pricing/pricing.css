@@ -119,6 +119,12 @@
   line-height: 1;
   margin: 0.55rem 0 0.2rem;
 }
+.pricing-page .ai-comparison .big-price {
+  font-family: var(--sans);
+  font-weight: 650;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.035em;
+}
 .ai-comparison section:last-child .big-price {
   color: #ff7142;
 }

@@ -82,10 +82,7 @@ try {
     assert.equal(await q.locator(".pub-scores h3").count(), 5);
     assert.equal(await q.locator(".pub-priorities li").count(), 3);
     assert.equal(await q.locator("#share-report").count(), 0);
-    await q
-      .locator(".publication-nav")
-      .getByRole("link", { name: "Evidence" })
-      .click();
+    await q.getByLabel("Jump to a section").selectOption("supporting-evidence");
     assert.equal(q.url(), url);
     assert.equal(
       await q.locator("#supporting-evidence").getAttribute("open"),
