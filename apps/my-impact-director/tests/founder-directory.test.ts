@@ -435,7 +435,9 @@ test(
             }
             await page.goto(base + "/founder");
             if (width < 600)
-              await page.getByLabel("Dashboard section").selectOption("costs");
+              await page
+                .getByRole("combobox", { name: /Dashboard section/ })
+                .selectOption("costs");
             else await page.getByRole("button", { name: "AI Costs" }).click();
             await page
               .getByPlaceholder("Report title")
