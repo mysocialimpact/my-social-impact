@@ -75,6 +75,10 @@ export default async function PricingPage() {
         className="price-wrap price-compare"
         aria-label="Four intelligence levels"
       >
+        <p>
+          Paid reviews help cover the cost of offering Everyday AI free to other
+          organisations.
+        </p>
         <div className="price-tiers">
           <section className="price-tier everyday">
             <h2>Everyday AI</h2>

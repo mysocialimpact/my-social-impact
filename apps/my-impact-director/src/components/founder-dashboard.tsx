@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession, api } from "./session";
 import { AdminContributions } from "./admin-contributions";
+import { reviewPlanLabel } from "@/lib/founder-format";
 import { frameworkNames } from "@/lib/rubric";
 import {
   costScopeLabels,
@@ -426,6 +427,8 @@ export function FounderDashboard() {
                   </td>
                   <td>
                     {count(r.reports)} / {count(r.assessments)}
+                    <br />
+                    <strong>{reviewPlanLabel(r.review_plan)}</strong>
                   </td>
                   <td>
                     {count(r.enquiries)} / {count(r.payments)}
@@ -699,6 +702,8 @@ function Empty() {
 }
 function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
   const m = data.metrics;
+  const reviewed = Number(m.review_customers);
+  const upgraded = Number(m.upgraded_customers);
   const feedbackTask = data.feedback.find(
     (r) =>
       scope === "all" ||
@@ -711,6 +716,44 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
       <p className="crm-context">
         {scopeLabels[scope]} · All time unless labelled
       </p>
+      <section
+        className="founder-panel"
+        aria-labelledby="review-conversion-title"
+      >
+        <h3 id="review-conversion-title">Free-to-paid report conversion</h3>
+        <p>
+          {reviewed > 0 ? (
+            <>
+              <strong>
+                {((100 * upgraded) / reviewed).toLocaleString("en-GB", {
+                  maximumFractionDigits: 1,
+                })}
+                %
+              </strong>{" "}
+              · {count(upgraded)} of {count(reviewed)} review accounts have a
+              paid upgrade.
+            </>
+          ) : (
+            "No accounts with a completed free review in this group yet."
+          )}
+        </p>
+        <p>
+          <Link href={`/founder/people?scope=${scope}&filter=free`}>
+            Free only ({count(reviewed - upgraded)}) →
+          </Link>
+          {" · "}
+          <Link href={`/founder/people?scope=${scope}&filter=upgraded`}>
+            Paid upgrade ({count(upgraded)}) →
+          </Link>
+        </p>
+        <p className="fine-print">
+          All time. Each registered account counts once when it owns a completed
+          free report or buys a follow-up on one. Paid upgrades include live AI
+          assessments and qualifying Human Intelligence bookings. Refunds and
+          disputes can remove an upgrade. Voluntary support is tracked
+          separately.
+        </p>
+      </section>
       <div className="founder-metrics">
         {[
           [

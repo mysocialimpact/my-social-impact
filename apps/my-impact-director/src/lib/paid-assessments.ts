@@ -1,3 +1,4 @@
+import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
 import { assessmentUpgradeModels } from "./assessment-pricing";
 import { z } from "zod";
 import type { Identity } from "./auth";
@@ -48,13 +49,6 @@ export type PurchasedReport = {
   model: string | null;
 };
 
-// An upgrade can have been partly paid by an earlier order. Re-evaluate the
-// full scope on every read and worker claim, including after a refund or dispute.
-const earned = `o.state='paid' AND o.paid_pence>o.refunded_pence+o.blocked_pence AND
-  ((o.meeting_state='confirmed' AND o.refunded_pence=0 AND o.blocked_pence=0) OR (o.meeting_at IS NULL AND (SELECT sum(p.paid_pence-p.refunded_pence-p.blocked_pence) FROM director.assessment_orders p
-   WHERE p.owner_id=o.owner_id AND p.report_id=o.report_id AND p.framework=o.framework
-   AND p.stripe_account=o.stripe_account AND p.livemode=o.livemode AND p.state='paid' AND (p.meeting_at IS NULL OR p.meeting_state='confirmed')) >= o.list_pence))`;
-
 export function purchasedReports(
   user: Identity,
   review: string,
@@ -66,7 +60,7 @@ export function purchasedReports(
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id
     JOIN director.reports r ON r.id=o.report_id
     WHERE o.owner_id=$1 AND j.review_id=$2 AND o.stripe_account=$3 AND o.livemode=$4
-    AND r.expires_at>now() AND ${earned} ORDER BY o.list_pence DESC`,
+    AND r.expires_at>now() AND ${earnedAssessmentOrder} ORDER BY o.list_pence DESC`,
     [user.id, review, config.account, config.live],
   );
 }
@@ -95,7 +89,7 @@ export async function processPaidAssessment() {
      JOIN director.assessment_orders o ON o.id=j.order_id JOIN director.reviews v ON v.id=j.review_id
      JOIN director.reports r ON r.id=v.report_id
      WHERE j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()
-     AND o.stripe_account=$1 AND o.livemode=$2 AND ${earned}
+     AND o.stripe_account=$1 AND o.livemode=$2 AND ${earnedAssessmentOrder}
      ORDER BY j.next_attempt_at,j.order_id FOR UPDATE OF j SKIP LOCKED LIMIT 1)
     UPDATE director.paid_assessments j SET attempts=attempts+1,next_attempt_at=now()+interval '5 minutes',last_error=NULL
     FROM candidate c WHERE j.order_id=c.order_id RETURNING c.*,j.attempts`,

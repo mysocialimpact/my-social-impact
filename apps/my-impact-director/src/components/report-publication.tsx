@@ -1,4 +1,6 @@
 "use client";
+import { assessmentPrices } from "@/lib/assessment-pricing";
+import { money } from "@/lib/review-offers";
 import { disputeFinding } from "./feedback";
 import type { ReviewResult } from "@/lib/pipeline";
 import { type Framework } from "@/lib/rubric";
@@ -71,7 +73,9 @@ export function ReportPublication({
         {models.length
           ? `Recorded ${models.length === 1 ? "model" : "models"}: ${models.join(", ")}.`
           : "The model used for this review was not recorded."}{" "}
-        <a href="#intelligence">What would a paid follow-up add?</a>
+        <a href="#intelligence">
+          Explore written feedback from {money(assessmentPrices.advanced)} →
+        </a>
       </p>
       <nav className="publication-nav" aria-label="Report contents">
         <a href="#pillar-scores">Scores</a>

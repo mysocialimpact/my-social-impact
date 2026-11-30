@@ -30,10 +30,11 @@ export function IntelligenceOffers({
       className="report-pricing-note"
       aria-labelledby="intelligence-title"
     >
-      <h2 id="intelligence-title">Would a second reading help?</h2>
+      <h2 id="intelligence-title">Get a second reading of this report</h2>
       <p>{reviewLimits[framework]}</p>
       <p>
-        A paid follow-up adds written feedback on{" "}
+        A paid follow-up gives you five written findings, each with a source
+        passage, an uncertainty and a suggested change. It covers{" "}
         <strong>{frameworkNames[framework]}</strong> for this report. It works
         from the existing findings and selected passages. Your original score
         stays the same.
@@ -64,9 +65,14 @@ export function IntelligenceOffers({
         Both can help you decide what to investigate. Either model can miss
         something or reach the same conclusion as the free review.
       </p>
+      <p>
+        <strong>
+          Your upgrade helps keep Everyday AI free for other organisations.
+        </strong>
+      </p>
       {hasCheckout ? (
         <a href="#assessment-checkout-title">
-          View my options for this assessment →
+          See upgrade prices for this assessment →
         </a>
       ) : (
         <Link href="/pricing#ai">Compare paid review options →</Link>
