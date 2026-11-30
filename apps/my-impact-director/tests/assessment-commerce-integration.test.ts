@@ -754,7 +754,7 @@ test(
       const seeded = overview.promotions.find(
         (row) => row.code === "FOUNDING50",
       );
-      assert.equal(seeded?.max_redemptions, 20);
+      assert.equal(seeded?.max_redemptions, 50);
       assert.equal(seeded?.active, false);
       // Run production-mode branches against local transports only. A test
       // purchase in the same scope must never pay for a live entitlement.

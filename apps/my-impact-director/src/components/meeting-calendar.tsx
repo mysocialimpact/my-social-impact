@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { foundingOffer } from "@/lib/review-offers";
+import { assessmentQuote } from "@/lib/assessment-pricing";
 import { api, useSession } from "./session";
 import {
   EmbeddedAssessmentCheckout,
@@ -14,6 +16,11 @@ const money = (p: number) =>
     maximumFractionDigits: 2,
     minimumFractionDigits: 0,
   }).format(p / 100);
+const foundingConsultation = assessmentQuote(
+  "human",
+  0,
+  foundingOffer.discountPence,
+);
 const names: Record<string, string> = {
   claims: "Social Impact Claims Code",
   excellence: "Social Impact Excellence",
@@ -237,8 +244,12 @@ export function MeetingCalendar({
           invoice the balance after the meeting.
         </p>
         <p>
-          <strong>£149 total</strong> · £99 balance at the standard rate before
-          eligible credits.
+          <strong>
+            {money(foundingConsultation.packageTotal)} founding price
+          </strong>{" "}
+          for the first {foundingOffer.places} eligible purchasers with code{" "}
+          <strong>{foundingOffer.code}</strong>. Standard consultation price{" "}
+          {money(foundingConsultation.list)}.
         </p>
       </div>
       <div className="meeting-picker">

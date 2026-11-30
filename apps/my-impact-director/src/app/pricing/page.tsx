@@ -107,15 +107,17 @@ export default function PricingPage() {
             <h2>
               Human Intelligence <small>+ Ultimate AI</small>
             </h2>
-            <p className="price-amount">{money(human.list)}</p>
-            <p className="price-unit">One framework · one consultation</p>
-            <p>
-              Professional judgement, a prepared conversation and written next
-              steps.
+            <p className="price-amount">{money(human.packageTotal)}</p>
+            <p className="price-unit">
+              <strong>
+                Founding price for the first {foundingOffer.places} eligible
+                purchasers
+              </strong>
+              <br />
+              Standard price {money(human.list)}
             </p>
-            <p className="price-terms">
-              Founding price {money(human.packageTotal)} for the first{" "}
-              {foundingOffer.places} eligible purchasers.
+            <p>
+              One framework, a prepared consultation and written next steps.
             </p>
             <a href="#human" className="price-action">
               Learn more ↓
@@ -185,11 +187,13 @@ export default function PricingPage() {
               written summary of agreed next steps.
             </p>
             <p className="price-human-fee">
-              <strong>{money(human.list)}</strong> per consultation
+              <strong>{money(human.packageTotal)}</strong> founding price
+            </p>
+            <p>
+              For the first {foundingOffer.places} eligible purchasers. Standard
+              consultation price {money(human.list)}.
             </p>
             <p className="price-terms" id="meeting-calendar">
-              Founding price {money(human.packageTotal)} for the first{" "}
-              {foundingOffer.places} eligible purchasers.{" "}
               {booking ? (
                 <>
                   Use {foundingOffer.code} when booking. Pay a £50 deposit, with
