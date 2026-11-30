@@ -1,3 +1,4 @@
+import { founderReportCosts } from "./founder-report-costs";
 import { inspectionConsent } from "./founder-consent";
 import { reportTotal, reportScoreProjection } from "./report-total";
 import type { ReviewResult } from "./pipeline";
@@ -191,7 +192,7 @@ export async function founderEnquiries(
     [status, `%${q}%`, days, owner],
   );
 }
-export async function founderCosts(days: number) {
+export async function founderCosts(days: number, search = "", page = 1) {
   const summary = await query(
     `SELECT COALESCE(model,'Historical model not recorded') AS model,count(*) AS requests,COALESCE(sum(input_tokens),0) AS input_tokens,COALESCE(sum(output_tokens),0) AS output_tokens,COALESCE(sum(cost_usd),0) AS cost_usd,count(*) FILTER(WHERE status='failed' OR error_code IS NOT NULL) AS errors,count(*) FILTER(WHERE input_tokens IS NULL OR output_tokens IS NULL) AS missing_token_records FROM director.processing_events WHERE (model IS NOT NULL OR cost_usd>0) AND ($1=0 OR created_at>=now()-make_interval(days=>$1)) GROUP BY model ORDER BY sum(cost_usd) DESC`,
     [days],
@@ -208,10 +209,7 @@ export async function founderCosts(days: number) {
     `SELECT count(*) AS completed_documents,COALESCE(sum(cost),0) AS cost_usd FROM (SELECT r.id,COALESCE(sum(v.cost_usd),0) AS cost FROM director.reports r JOIN director.reviews v ON v.report_id=r.id WHERE ($1=0 OR r.created_at>=now()-make_interval(days=>$1)) GROUP BY r.id HAVING count(DISTINCT v.framework) FILTER(WHERE v.status='complete' AND v.framework IN ('claims','excellence','report'))=3) d`,
     [days],
   );
-  const assessments = await query(
-    `SELECT v.id,v.framework,v.status,r.title,v.cost_usd,COALESCE(sum(p.input_tokens),0) AS input_tokens,COALESCE(sum(p.output_tokens),0) AS output_tokens FROM director.reviews v JOIN director.reports r ON r.id=v.report_id LEFT JOIN director.processing_events p ON p.review_id=v.id WHERE ($1=0 OR v.created_at>=now()-make_interval(days=>$1)) GROUP BY v.id,r.title ORDER BY v.created_at DESC LIMIT 50`,
-    [days],
-  );
+  const reportCosts = await founderReportCosts(days, search, page);
   const feedback = await query(
     `SELECT model,count(*) AS requests,COALESCE(sum(input_tokens),0) AS input_tokens,COALESCE(sum(output_tokens),0) AS output_tokens,COALESCE(sum(cost_usd),0) AS cost_usd,count(*) FILTER(WHERE failure IS NOT NULL) AS errors,count(*) FILTER(WHERE cost_usd IS NULL) AS unconfirmed FROM director.feedback_ai_usage WHERE ($1=0 OR created_at>=now()-make_interval(days=>$1)) GROUP BY model ORDER BY sum(cost_usd) DESC`,
     [days],
@@ -221,7 +219,7 @@ export async function founderCosts(days: number) {
     daily,
     frameworks,
     documents,
-    assessments,
+    ...reportCosts,
     feedback,
     attribution: await costAttribution(days),
   };

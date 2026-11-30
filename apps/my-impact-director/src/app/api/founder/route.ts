@@ -50,7 +50,7 @@ export async function GET(req: Request) {
         data = await founderEnquiries(q, status, days, owner);
         break;
       case "costs":
-        data = await founderCosts(days);
+        data = await founderCosts(days, q, page);
         break;
       default:
         data = await founderOverview(readScope(p.get("scope")));

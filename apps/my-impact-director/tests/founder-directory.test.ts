@@ -321,6 +321,47 @@ test(
       initiated_by: founder,
       owner_id: nadia,
     });
+    await query(
+      "UPDATE director.reports SET title='Historical model comparison' WHERE id=$1",
+      [report.id],
+    );
+    await query("UPDATE director.reviews SET cost_usd=0.18 WHERE id=$1", [
+      report.review,
+    ]);
+    await query(
+      `INSERT INTO director.processing_events(review_id,stage,attempt,status,model,cost_usd)
+       VALUES ($1,2,1,'failed','earlier-model',0.02),($1,2,2,'complete','later-model',0.04)`,
+      [report.review],
+    );
+    await query(
+      `WITH purchase AS (
+        INSERT INTO director.assessment_orders(report_id,review_id,owner_id,framework,tier,stripe_account,state,list_pence,discount_pence,credit_pence,amount_pence,expires_at,processing_cost_usd)
+        VALUES ($1,$2,$3,'claims','advanced','fixture','expired',1900,0,0,1900,now(),0.21) RETURNING id)
+       INSERT INTO director.paid_assessments(order_id,review_id,model,result,attempts)
+       SELECT id,$2,'upgrade-model','{}'::jsonb,1 FROM purchase`,
+      [report.id, report.review, nadia],
+    );
+    const comparison = await founderCosts(30, "historical MODEL comparison");
+    assert.equal(comparison.reports.length, 1);
+    assert.equal(Number(comparison.reports[0].cost), 0.39);
+    assert.equal(comparison.reports[0].jobs[0].model, "upgrade-model");
+    const baseJob = comparison.reports[0].jobs.find(
+      (j) => j.id === report.review,
+    )!;
+    assert.equal(baseJob.calls.length, 3);
+    assert.deepEqual(
+      baseJob.calls.map((c) => c.model),
+      ["later-model", "earlier-model", null],
+    );
+    assert.equal(baseJob.calls[1].status, "failed");
+    const first = await founderCosts(0, "Impact report", 1),
+      second = await founderCosts(0, "Impact report", 2);
+    assert.ok(first.hasMore);
+    assert.equal(
+      new Set([...first.reports, ...second.reports].map((r) => r.id)).size,
+      20,
+    );
+    assert.equal(first.reports[0].cost, null);
     if (process.env.RUN_FOUNDER_BROWSER === "1")
       await t.test("Founder desktop and mobile workflows", async () => {
         const server = spawn(
@@ -392,6 +433,36 @@ test(
                 fullPage: true,
               });
             }
+            await page.goto(base + "/founder");
+            if (width < 600)
+              await page
+                .getByRole("combobox", { name: /Dashboard section/ })
+                .selectOption("costs");
+            else await page.getByRole("button", { name: "AI Costs" }).click();
+            await page
+              .getByPlaceholder("Report title")
+              .fill("Historical model comparison");
+            await page.getByRole("button", { name: "Search →" }).click();
+            const summary = page
+              .locator(".founder-cost-report summary")
+              .filter({ hasText: "Historical model comparison" });
+            await summary.waitFor();
+            assert.match(await summary.innerText(), /\$0\.39/);
+            await summary.click();
+            await page
+              .locator(".founder-cost-report[open]")
+              .getByRole("cell", { name: "earlier-model", exact: true })
+              .waitFor();
+            assert.equal(
+              await page.evaluate(
+                () => document.documentElement.scrollWidth > innerWidth,
+              ),
+              false,
+            );
+            await page.screenshot({
+              path: "test-results/founder-directory/costs-" + width + ".png",
+              fullPage: true,
+            });
             await page.goto(base + "/admin?feedback=" + fid);
             await page
               .getByText("I need help with the rating", { exact: true })
