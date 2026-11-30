@@ -4,8 +4,14 @@ import { useEffect, useState } from "react";
 import { useSession, api } from "./session";
 import { AdminContributions } from "./admin-contributions";
 import { frameworkNames } from "@/lib/rubric";
-import { scopeLabels, type Scope } from "@/lib/founder-filters";
-import type { FounderCostReport } from "@/lib/founder-report-costs";
+import {
+  costScopeLabels,
+  readCostScope,
+  scopeLabels,
+  type CostScope,
+  type Scope,
+} from "@/lib/founder-filters";
+import type { AssessmentCost } from "@/lib/founder-report-costs";
 import {
   assessmentTierNames,
   type AssessmentTier,
@@ -24,8 +30,11 @@ type Costs = {
   daily: Row[];
   frameworks: Row[];
   documents: Row;
-  reports: FounderCostReport[];
+  reports: AssessmentCost[];
   hasMore: boolean;
+  matched: number;
+  matchedCost: string | null;
+  incomplete: boolean;
   feedback: Row[];
 };
 const tabs = [
@@ -43,7 +52,7 @@ const count = (v: unknown) => Number(v || 0).toLocaleString("en-GB"),
     new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
-      maximumFractionDigits: 6,
+      maximumFractionDigits: 2,
     }).format(Number(v || 0)),
   gbp = (v: unknown) =>
     new Intl.NumberFormat("en-GB", {
@@ -70,6 +79,8 @@ export function FounderDashboard() {
     [data, setData] = useState<Overview | Costs | Row[] | null>(null),
     [q, setQ] = useState(""),
     [search, setSearch] = useState(""),
+    [work, setWork] = useState<CostScope>("all"),
+    [kind, setKind] = useState("assessments"),
     [days, setDays] = useState(30),
     [status, setStatus] = useState(""),
     [page, setPage] = useState(1),
@@ -83,6 +94,8 @@ export function FounderDashboard() {
     setError("");
     const params = new URLSearchParams({
       section,
+      work,
+      kind,
       scope: section === "overview" ? scope : "all",
       q: search,
       days: String(days),
@@ -102,6 +115,8 @@ export function FounderDashboard() {
     };
   }, [
     user?.founder,
+    work,
+    kind,
     section,
     search,
     days,
@@ -285,11 +300,48 @@ export function FounderDashboard() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={
-                  section === "costs" ? "Report title" : "Name, email or report"
+                  section === "costs"
+                    ? "Client or report title"
+                    : "Name, email or report"
                 }
                 maxLength={150}
               />
             </label>
+            {section === "costs" && (
+              <>
+                <label>
+                  Work by
+                  <select
+                    value={work}
+                    onChange={(e) => {
+                      setWork(readCostScope(e.target.value));
+                      setPage(1);
+                    }}
+                  >
+                    {Object.entries(costScopeLabels).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Show
+                  <select
+                    value={kind}
+                    onChange={(e) => {
+                      setKind(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="assessments">Individual assessments</option>
+                    <option value="preparation">
+                      Shared document preparation
+                    </option>
+                  </select>
+                </label>
+              </>
+            )}
             {["reviews", "enquiries"].includes(section) && (
               <label>
                 Status{" "}
@@ -595,7 +647,13 @@ export function FounderDashboard() {
           data &&
           !Array.isArray(data) &&
           "summary" in data && (
-            <CostsPanel data={data} page={page} onPage={setPage} />
+            <CostsPanel
+              data={data}
+              page={page}
+              onPage={setPage}
+              showOverview={work === "all" && !search && kind === "assessments"}
+              preparation={kind === "preparation"}
+            />
           )}
       </div>
     </div>
@@ -843,117 +901,86 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
     </>
   );
 }
-function ReportCosts({ report }: { report: FounderCostReport }) {
-  const models = new Map<string, { cost: number | null; partial: boolean }>();
-  function addModel(name: string | null, cost: number | null) {
-    const key = name || "Model not recorded";
-    const entry = models.get(key) || { cost: null, partial: false };
-    if (cost === null) entry.partial = true;
-    else entry.cost = (entry.cost ?? 0) + cost;
-    models.set(key, entry);
-  }
-  for (const job of report.jobs) {
-    if (!job.calls.length) {
-      addModel(job.model, job.cost);
-      continue;
-    }
-    let itemised = 0;
-    for (const call of job.calls) {
-      addModel(call.model, call.cost);
-      itemised += call.cost ?? 0;
-    }
-    const remainder =
-      Math.round(((job.cost ?? 0) - itemised) * 1000000) / 1000000;
-    if (remainder > 0) addModel(null, remainder);
-  }
+function ReportCosts({ job }: { job: AssessmentCost }) {
+  const models = [
+    ...new Set(job.calls.map((call) => call.model || "Model not recorded")),
+  ];
+  if (job.model && !models.includes(job.model)) models.push(job.model);
   return (
     <details className="founder-cost-report">
       <summary>
+        <span className="cost-date">{date(job.at)}</span>
         <span>
-          <strong>{report.title}</strong>
-          <small>
-            {date(report.latest)} · {report.jobs.length}{" "}
-            {report.jobs.length === 1 ? "job" : "jobs"}
-          </small>
+          <strong>{job.client || "Client not recorded"}</strong>
+          <small>{job.title}</small>
         </span>
         <span>
-          {Array.from(models, ([name, item]) => (
-            <span className="report-cost-model" key={name}>
-              {name}{" "}
-              <small>
-                {item.cost === null ? "Cost not recorded" : usd(item.cost)}
-                {item.partial && item.cost !== null && " recorded"}
-              </small>
-            </span>
-          ))}
-        </span>
-        <span>
-          <strong>
-            {report.cost === null ? "Not recorded" : usd(report.cost)}
-          </strong>
-          {report.partial && report.cost !== null && (
-            <small>Partial estimate</small>
+          {framework(job.framework)}
+          {job.tier && (
+            <small>{assessmentTierNames[job.tier as AssessmentTier]}</small>
           )}
+        </span>
+        <span>
+          {models.length
+            ? models.map((model) => (
+                <span className="report-cost-model" key={model}>
+                  {model}
+                </span>
+              ))
+            : "Model not recorded"}
+        </span>
+        <span className="cost-amount">
+          <strong>{job.cost === null ? "Not recorded" : usd(job.cost)}</strong>
+          {job.partial && <small>Partial estimate</small>}
         </span>
       </summary>
-      {report.jobs.map((job) => (
-        <div className="founder-cost-job" key={job.id}>
-          <h4>
-            {framework(job.framework)}
-            {job.tier
-              ? " · " + assessmentTierNames[job.tier as AssessmentTier]
-              : ""}
-          </h4>
-          <p>
-            {date(job.at)} · {job.status} · {job.version} ·{" "}
-            <strong>
-              {job.cost === null ? "Cost not recorded" : usd(job.cost)}
-            </strong>
-            {job.partial && " (partial estimate)"}
-          </p>
-          {job.calls.length ? (
-            <Table
-              columns={[
-                "Recorded at",
-                "Model used",
-                "Stage / attempt",
-                "Status",
-                "Tokens in / out",
-                "Estimated USD",
-              ]}
-            >
-              {job.calls.map((call) => (
-                <tr key={call.id}>
-                  <td>{date(call.at)}</td>
-                  <td>{call.model || "Model not recorded"}</td>
-                  <td>
-                    {call.stage} / {call.attempt}
-                  </td>
-                  <td>{call.status}</td>
-                  <td>
-                    {call.input ?? "—"} / {call.output ?? "—"}
-                  </td>
-                  <td>
-                    {call.cost === null ? "Not recorded" : usd(call.cost)}
-                  </td>
-                </tr>
-              ))}
-            </Table>
-          ) : (
-            <p>
-              {job.model || "Model not recorded"} · No itemised calls recorded.
-            </p>
-          )}
-        </div>
-      ))}
+      <div className="founder-cost-job">
+        <p>
+          {job.status} · {job.version} · {costScopeLabels[job.work]}
+          {job.owner_fallback && " (by report owner; initiator unrecorded)"}
+        </p>
+        {job.calls.length ? (
+          <Table
+            columns={[
+              "Recorded at",
+              "Model used",
+              "Stage / attempt",
+              "Status",
+              "Tokens in / out",
+              "Estimated USD",
+            ]}
+          >
+            {job.calls.map((call) => (
+              <tr key={call.id}>
+                <td>{date(call.at)}</td>
+                <td>{call.model || "Model not recorded"}</td>
+                <td>
+                  {call.stage} / {call.attempt}
+                </td>
+                <td>{call.status}</td>
+                <td>
+                  {call.input ?? "—"} / {call.output ?? "—"}
+                </td>
+                <td>{call.cost === null ? "Not recorded" : usd(call.cost)}</td>
+              </tr>
+            ))}
+          </Table>
+        ) : (
+          <p>No itemised calls recorded.</p>
+        )}
+      </div>
     </details>
   );
 }
 function CostsPanel({
+  showOverview,
+  preparation,
   data,
   page,
   onPage,
 }: {
+  showOverview: boolean;
+  preparation: boolean;
   data: Costs;
   page: number;
   onPage: (value: number) => void;
@@ -961,22 +988,31 @@ function CostsPanel({
   return (
     <>
       <section aria-labelledby="report-cost-heading">
-        <h3 id="report-cost-heading">Cost by report</h3>
+        <h3 id="report-cost-heading">
+          {preparation ? "Shared preparation costs" : "Cost per assessment"}
+        </h3>
         <p>
-          Newest jobs first. Open a report to compare assessments, model calls
-          and retries. Costs are estimated in USD from recorded usage.
+          {data.matched} {preparation ? "preparation jobs" : "assessments"} ·{" "}
+          {data.matchedCost === null ? (
+            "No cost recorded"
+          ) : (
+            <>
+              <strong>{usd(data.matchedCost)}</strong>{" "}
+              {data.incomplete ? "partially recorded" : "estimated"} USD
+            </>
+          )}
         </p>
         <div className="founder-cost-head" aria-hidden="true">
-          <span>Report / latest job</span>
-          <span>Model and estimated cost</span>
+          <span>Date · Kampala</span>
+          <span>Client / report</span>
+          <span>Assessment</span>
+          <span>Model used</span>
           <span>Estimated cost</span>
         </div>
-        {data.reports.map((report) => (
-          <ReportCosts key={report.id} report={report} />
+        {data.reports.map((job) => (
+          <ReportCosts key={job.id} job={job} />
         ))}
-        {!data.reports.length && (
-          <p>No report jobs match this title and period.</p>
-        )}
+        {!data.reports.length && <p>No runs match these filters.</p>}
         {(page > 1 || data.hasMore) && (
           <nav className="founder-pages" aria-label="Report cost pages">
             <button disabled={page === 1} onClick={() => onPage(page - 1)}>
@@ -989,140 +1025,144 @@ function CostsPanel({
           </nav>
         )}
         <p className="fine-print">
-          Each report total includes its jobs started in this period. Shared
-          preparation is counted once. Missing costs are marked and historical
-          model names are shown as recorded.
+          Newest first. Select a row for recorded calls and retries. Costs use
+          full precision before rounding to cents. Older runs without a recorded
+          initiator use the known report owner where available.
         </p>
       </section>
-      <h3>Assessment processing by origin and model</h3>
-      <p className="fine-print">
-        Period-wide model totals cover standard assessment calls, including
-        tests and charged failures. Activity origin also includes feedback
-        analysis.
-      </p>
-      <Table columns={["Activity origin", "Estimated AI cost"]}>
-        {data.attribution.map((r) => (
-          <tr key={String(r.class)}>
-            <td>{String(r.class)}</td>
-            <td>{usd(r.cost_usd)}</td>
-          </tr>
-        ))}
-      </Table>
-      <Table
-        columns={[
-          "Model",
-          "Requests",
-          "Input tokens",
-          "Output tokens",
-          "Estimated cost",
-          "Errors / incomplete token records",
-        ]}
-      >
-        {data.summary.map((r) => (
-          <tr key={String(r.model)}>
-            <td>{String(r.model)}</td>
-            <td>{count(r.requests)}</td>
-            <td>{count(r.input_tokens)}</td>
-            <td>{count(r.output_tokens)}</td>
-            <td>{usd(r.cost_usd)}</td>
-            <td>
-              {count(r.errors)} / {count(r.missing_token_records)}
-            </td>
-          </tr>
-        ))}
-      </Table>
-      <section className="founder-panel">
-        <h3>Cost by assessment.</h3>
-        <Table
-          columns={[
-            "Framework",
-            "Assessments",
-            "Completed",
-            "Total cost",
-            "Cost / completion",
-          ]}
-        >
-          {data.frameworks.map((r) => (
-            <tr key={String(r.framework)}>
-              <td>{framework(r.framework)}</td>
-              <td>{count(r.reviews)}</td>
-              <td>{count(r.completed)}</td>
-              <td>{usd(r.cost_usd)}</td>
-              <td>
-                {Number(r.completed)
-                  ? usd(Number(r.cost_usd) / Number(r.completed))
-                  : "—"}
-              </td>
-            </tr>
-          ))}
-        </Table>
-        <p>
-          {count(data.documents.completed_documents)} documents have all three
-          completed reviews. Total recorded cost: {usd(data.documents.cost_usd)}
-          . Average:{" "}
-          {Number(data.documents.completed_documents)
-            ? usd(
-                Number(data.documents.cost_usd) /
-                  Number(data.documents.completed_documents),
-              )
-            : "—"}
-          .
-        </p>
-        <p className="fine-print">
-          Cost per completion includes unsuccessful attempts in the selected
-          cohort. Shared preparation and historical legacy assessments are
-          reported separately.
-        </p>
-      </section>
-      <section className="founder-panel">
-        <h3>Written feedback analysis.</h3>
-        <p className="fine-print">
-          Separate from assessments. Unconfirmed records represent reserved
-          calls without a confirmed cost; they are not silently counted as
-          zero-cost successes.
-        </p>
-        <Table
-          columns={[
-            "Model",
-            "Requests",
-            "Input / output tokens",
-            "Recorded cost",
-            "Errors / unconfirmed",
-          ]}
-        >
-          {data.feedback.map((r) => (
-            <tr key={String(r.model)}>
-              <td>{String(r.model)}</td>
-              <td>{count(r.requests)}</td>
-              <td>
-                {count(r.input_tokens)} / {count(r.output_tokens)}
-              </td>
-              <td>{usd(r.cost_usd)}</td>
-              <td>
-                {count(r.errors)} / {count(r.unconfirmed)}
-              </td>
-            </tr>
-          ))}
-        </Table>
-        <Link href="/admin">Feedback inbox &amp; model readiness →</Link>
-      </section>
-      <details className="founder-panel">
-        <summary>Daily spend and errors</summary>
-        <Table columns={["Day · Kampala", "Requests", "Cost", "Errors"]}>
-          {data.daily.map((r) => (
-            <tr key={String(r.day)}>
-              <td>
-                {new Date(String(r.day)).toLocaleDateString("en-GB", {
-                  timeZone: "Africa/Kampala",
-                })}
-              </td>
-              <td>{count(r.requests)}</td>
-              <td>{usd(r.cost_usd)}</td>
-              <td>{count(r.errors)}</td>
-            </tr>
-          ))}
-        </Table>
-      </details>
+      {showOverview && (
+        <>
+          <h3>Assessment processing by origin and model</h3>
+          <p className="fine-print">
+            Period-wide model totals cover standard assessment calls, including
+            tests and charged failures. Activity origin also includes feedback
+            analysis.
+          </p>
+          <Table columns={["Activity origin", "Estimated AI cost"]}>
+            {data.attribution.map((r) => (
+              <tr key={String(r.class)}>
+                <td>{String(r.class)}</td>
+                <td>{usd(r.cost_usd)}</td>
+              </tr>
+            ))}
+          </Table>
+          <Table
+            columns={[
+              "Model",
+              "Requests",
+              "Input tokens",
+              "Output tokens",
+              "Estimated cost",
+              "Errors / incomplete token records",
+            ]}
+          >
+            {data.summary.map((r) => (
+              <tr key={String(r.model)}>
+                <td>{String(r.model)}</td>
+                <td>{count(r.requests)}</td>
+                <td>{count(r.input_tokens)}</td>
+                <td>{count(r.output_tokens)}</td>
+                <td>{usd(r.cost_usd)}</td>
+                <td>
+                  {count(r.errors)} / {count(r.missing_token_records)}
+                </td>
+              </tr>
+            ))}
+          </Table>
+          <section className="founder-panel">
+            <h3>Cost by assessment.</h3>
+            <Table
+              columns={[
+                "Framework",
+                "Assessments",
+                "Completed",
+                "Total cost",
+                "Cost / completion",
+              ]}
+            >
+              {data.frameworks.map((r) => (
+                <tr key={String(r.framework)}>
+                  <td>{framework(r.framework)}</td>
+                  <td>{count(r.reviews)}</td>
+                  <td>{count(r.completed)}</td>
+                  <td>{usd(r.cost_usd)}</td>
+                  <td>
+                    {Number(r.completed)
+                      ? usd(Number(r.cost_usd) / Number(r.completed))
+                      : "—"}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            <p>
+              {count(data.documents.completed_documents)} documents have all
+              three completed reviews. Total recorded cost:{" "}
+              {usd(data.documents.cost_usd)}. Average:{" "}
+              {Number(data.documents.completed_documents)
+                ? usd(
+                    Number(data.documents.cost_usd) /
+                      Number(data.documents.completed_documents),
+                  )
+                : "—"}
+              .
+            </p>
+            <p className="fine-print">
+              Cost per completion includes unsuccessful attempts in the selected
+              cohort. Shared preparation and historical legacy assessments are
+              reported separately.
+            </p>
+          </section>
+          <section className="founder-panel">
+            <h3>Written feedback analysis.</h3>
+            <p className="fine-print">
+              Separate from assessments. Unconfirmed records represent reserved
+              calls without a confirmed cost; they are not silently counted as
+              zero-cost successes.
+            </p>
+            <Table
+              columns={[
+                "Model",
+                "Requests",
+                "Input / output tokens",
+                "Recorded cost",
+                "Errors / unconfirmed",
+              ]}
+            >
+              {data.feedback.map((r) => (
+                <tr key={String(r.model)}>
+                  <td>{String(r.model)}</td>
+                  <td>{count(r.requests)}</td>
+                  <td>
+                    {count(r.input_tokens)} / {count(r.output_tokens)}
+                  </td>
+                  <td>{usd(r.cost_usd)}</td>
+                  <td>
+                    {count(r.errors)} / {count(r.unconfirmed)}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            <Link href="/admin">Feedback inbox &amp; model readiness →</Link>
+          </section>
+          <details className="founder-panel">
+            <summary>Daily spend and errors</summary>
+            <Table columns={["Day · Kampala", "Requests", "Cost", "Errors"]}>
+              {data.daily.map((r) => (
+                <tr key={String(r.day)}>
+                  <td>
+                    {new Date(String(r.day)).toLocaleDateString("en-GB", {
+                      timeZone: "Africa/Kampala",
+                    })}
+                  </td>
+                  <td>{count(r.requests)}</td>
+                  <td>{usd(r.cost_usd)}</td>
+                  <td>{count(r.errors)}</td>
+                </tr>
+              ))}
+            </Table>
+          </details>
+        </>
+      )}
     </>
   );
 }

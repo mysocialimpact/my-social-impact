@@ -322,7 +322,7 @@ test(
       owner_id: nadia,
     });
     await query(
-      "UPDATE director.reports SET title='Historical model comparison' WHERE id=$1",
+      "UPDATE director.reports SET title='Historical model comparison',organisation='QA Client Trust' WHERE id=$1",
       [report.id],
     );
     await query("UPDATE director.reviews SET cost_usd=0.18 WHERE id=$1", [
@@ -341,13 +341,46 @@ test(
        SELECT id,$2,'upgrade-model','{}'::jsonb,1 FROM purchase`,
       [report.id, report.review, nadia],
     );
-    const comparison = await founderCosts(30, "historical MODEL comparison");
-    assert.equal(comparison.reports.length, 1);
-    assert.equal(Number(comparison.reports[0].cost), 0.39);
-    assert.equal(comparison.reports[0].jobs[0].model, "upgrade-model");
-    const baseJob = comparison.reports[0].jobs.find(
-      (j) => j.id === report.review,
-    )!;
+    await query(
+      `INSERT INTO director.reviews(report_id,framework,version,status,cost_usd,initiated_by)
+       VALUES ($1,'excellence','comparison','complete',0.008367,$2),
+              ($1,'report','comparison-report','complete',0.01,NULL),
+              ($1,'document','comparison-document','complete',0.11,$2)`,
+      [report.id, founder],
+    );
+    const comparison = await founderCosts(30, "QA CLIENT TRUST");
+    assert.equal(comparison.reports.length, 4);
+    assert.equal(Number(comparison.matchedCost), 0.408367);
+    assert.equal(
+      comparison.reports.find((r) => r.tier === "advanced")?.model,
+      "upgrade-model",
+    );
+    assert.ok(comparison.reports.every((r) => r.client === "QA Client Trust"));
+    const mine = await founderCosts(
+      30,
+      "historical MODEL comparison",
+      1,
+      "mine",
+    );
+    assert.deepEqual(
+      mine.reports.map((r) => r.framework),
+      ["excellence"],
+    );
+    assert.equal(Number(mine.matchedCost), 0.008367);
+    const others = await founderCosts(30, "QA Client Trust", 1, "others");
+    assert.equal(others.matched, 2);
+    assert.equal(
+      others.reports.find((r) => r.framework === "report")?.owner_fallback,
+      true,
+    );
+    assert.equal(
+      Number(
+        (await founderCosts(30, "QA Client Trust", 1, "mine", true))
+          .matchedCost,
+      ),
+      0.11,
+    );
+    const baseJob = comparison.reports.find((j) => j.id === report.review)!;
     assert.equal(baseJob.calls.length, 3);
     assert.deepEqual(
       baseJob.calls.map((c) => c.model),
@@ -440,19 +473,41 @@ test(
                 .selectOption("costs");
             else await page.getByRole("button", { name: "AI Costs" }).click();
             await page
-              .getByPlaceholder("Report title")
-              .fill("Historical model comparison");
+              .getByPlaceholder("Client or report title")
+              .fill("QA Client Trust");
             await page.getByRole("button", { name: "Search →" }).click();
             const summary = page
               .locator(".founder-cost-report summary")
-              .filter({ hasText: "Historical model comparison" });
+              .filter({ hasText: "earlier-model" });
             await summary.waitFor();
-            assert.match(await summary.innerText(), /\$0\.39/);
+            assert.match(await summary.innerText(), /\$0\.18/);
             await summary.click();
             await page
               .locator(".founder-cost-report[open]")
               .getByRole("cell", { name: "earlier-model", exact: true })
               .waitFor();
+            await page.getByLabel("Work by").selectOption("mine");
+            await page
+              .locator(".founder-cost-report summary")
+              .filter({ hasText: "Social Impact Excellence" })
+              .waitFor();
+            assert.equal(
+              await page.locator(".founder-cost-report summary").count(),
+              1,
+            );
+            assert.match(
+              await page.locator(".founder-cost-report summary").innerText(),
+              /\$0\.01/,
+            );
+            await page.getByLabel("Work by").selectOption("others");
+            await page
+              .locator(".founder-cost-report summary")
+              .filter({ hasText: "earlier-model" })
+              .waitFor();
+            assert.equal(
+              await page.locator(".founder-cost-report summary").count(),
+              2,
+            );
             assert.equal(
               await page.evaluate(
                 () => document.documentElement.scrollWidth > innerWidth,
