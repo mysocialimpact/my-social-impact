@@ -7,6 +7,7 @@ import { sectors } from "@/lib/impact-definitions";
 import "../homepage.css";
 import "./impact.css";
 export const revalidate = 60;
+const publicEvidenceMilestone = 50;
 const socialTitle = "Better impact reports. Better evidence for everyone.";
 const description =
   "Review your impact report for free and, if you choose, help build a better understanding of impact reporting across sectors.";
@@ -53,6 +54,11 @@ const methods = [
 ];
 export default async function ImpactPage() {
   const snapshot = await latestSnapshot().catch(() => undefined);
+  const verifiedReports = snapshot?.measurements.reports;
+  const showPublicEvidence =
+    typeof verifiedReports === "number" &&
+    Number.isSafeInteger(verifiedReports) &&
+    verifiedReports >= publicEvidenceMilestone;
   return (
     <div className="campaign creative-home impact-public">
       <header
@@ -273,18 +279,45 @@ export default async function ImpactPage() {
       >
         <div className="campaign-width">
           <p className="impact-kicker">
-            Public evidence · Planned launch 30 November 2026
+            Public evidence · {showPublicEvidence ? "Reports and activity" : "Building the benchmark"}
           </p>
           <h2>
             Our impact. <em>In the open.</em>
           </h2>
-          <ImpactMeasurements snapshot={snapshot} />
-          <details className="impact-secondary">
-            <summary>Reporting improvements · Not yet measured</summary>
-            <p>
-              We need verified follow-up evidence from comparable assessments.
-            </p>
-          </details>
+          {showPublicEvidence ? (
+            <>
+              <ImpactMeasurements snapshot={snapshot} />
+              <details className="impact-secondary">
+                <summary>Reporting improvements · Not yet measured</summary>
+                <p>
+                  We need verified follow-up evidence from comparable assessments.
+                </p>
+              </details>
+            </>
+          ) : (
+            <div className="impact-feature" aria-labelledby="benchmark-milestone">
+              <div>
+                <p className="impact-kicker">Our first milestone</p>
+                <h3 id="benchmark-milestone">{publicEvidenceMilestone} verified reports</h3>
+              </div>
+              <div>
+                <p>
+                  We’ll show live figures here once we reach {publicEvidenceMilestone} verified reports.
+                  We’re building a benchmark so charities, NGOs, B Corps and
+                  social enterprises can see how their reporting compares with
+                  similar organisations.
+                </p>
+                <p className="goal-invite">
+                  The review is free. You can choose to contribute anonymised
+                  findings. Sector comparisons will only appear where enough
+                  comparable reports have opted in and we can protect privacy.
+                </p>
+                <Link className="button primary" href="/review">
+                  Review your impact report for free <Arrow />
+                </Link>
+              </div>
+            </div>
+          )}
           <Link className="research-choice" href="/account/research">
             Manage research permission →
           </Link>
