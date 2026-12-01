@@ -1,3 +1,5 @@
+import { FounderFunders } from "@/components/founder-funders";
+import { funderDirectoryUrl } from "@/lib/founder-outreach";
 import { OnboardingTests } from "@/components/onboarding-tests";
 import { query } from "@/lib/db";
 import Link from "next/link";
@@ -11,9 +13,10 @@ export default async function People({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const p = await searchParams;
+  if (p.segment === "funders") return <FounderFunders filters={p} />;
   const actor = await requireFounderPage("/founder/people");
-  const p = await searchParams,
-    scope = readScope(p.scope || null),
+  const scope = readScope(p.scope || null),
     q = String(p.q || "")
       .trim()
       .slice(0, 150),
@@ -36,6 +39,9 @@ export default async function People({
         <h1>
           People &amp; <em>Clients.</em>
         </h1>
+        <Link href={funderDirectoryUrl}>
+          Funders &amp; investors prospect list →
+        </Link>
       </header>
       <OnboardingTests recent={tests.map((test) => test.id)} />
       <form className="crm-filters">

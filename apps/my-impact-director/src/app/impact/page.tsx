@@ -103,7 +103,9 @@ export default async function ImpactPage() {
             Impact reporting is <em>for everyone.</em>
           </h2>
           <div className="impact-feature">
-            <h3>{sectors[0]}</h3>
+            <h3>
+              <Link href="/for-funders">{sectors[0]} →</Link>
+            </h3>
             <p>{audienceCopy[0]}</p>
           </div>
           <div className="impact-audiences">
