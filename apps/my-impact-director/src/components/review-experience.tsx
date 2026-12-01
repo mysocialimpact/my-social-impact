@@ -16,6 +16,7 @@ import { SaveReview } from "./save-review";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { reviewJourneyPath } from "@/lib/funder-journey";
 import { Arrow } from "./icons";
 import Image from "next/image";
 import { api, useSession } from "./session";
@@ -285,6 +286,7 @@ export function ReviewExperience({
 }) {
   const { user: accountUser, loading: accountLoading } = useSession();
   const searchParams = useSearchParams();
+  const fromFunders = searchParams.get("from") === "funders";
   const [view, setView] = useState<"learning" | "results" | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -429,7 +431,7 @@ export function ReviewExperience({
     if (accountLoading) return;
     if (!accountUser || accountUser.anonymous) {
       window.location.assign(
-        `/login?mode=signup&next=${encodeURIComponent("/reviews/" + r.id)}`,
+        `/login?mode=signup&next=${encodeURIComponent(reviewJourneyPath(r.id, fromFunders))}`,
       );
       return;
     }
@@ -443,11 +445,11 @@ export function ReviewExperience({
       });
       const existing = r.siblings?.find((s) => s.id === d.id);
       window.location.assign(
-        "/reviews/" +
-          d.id +
-          (existing?.status === "complete" && existing.has_result
-            ? "?results=1"
-            : ""),
+        reviewJourneyPath(
+          d.id,
+          fromFunders,
+          existing?.status === "complete" && existing.has_result,
+        ),
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
@@ -650,6 +652,14 @@ export function ReviewExperience({
               canShare={r.full && !!accountUser?.emailVerified}
               id={r.id}
             />
+            {fromFunders && (
+              <p className="notice">
+                <Link className="text-link" href="/for-funders#talk">
+                  Discuss these findings with Marcus in a 30-minute funder chat
+                  →
+                </Link>
+              </p>
+            )}
             <IntelligenceOffers
               framework={framework}
               hasCheckout={!!checkout}
@@ -685,7 +695,11 @@ export function ReviewExperience({
                     .map((s) => (
                       <p key={s.id}>
                         <Link
-                          href={`/reviews/${s.id}${s.status === "complete" ? "?results=1" : ""}`}
+                          href={reviewJourneyPath(
+                            s.id,
+                            fromFunders,
+                            s.status === "complete",
+                          )}
                         >
                           The Impact Design Review ·{" "}
                           {s.version || "original version"} · {s.status}

@@ -3,7 +3,12 @@ import { ready } from "@/lib/reviews";
 import "./first-review.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Review your impact report for free" };
-export default function Review() {
+export default async function Review({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string | string[] }>;
+}) {
+  const fromFunders = (await searchParams).from === "funders";
   return (
     <section
       id="start-review"
@@ -27,7 +32,7 @@ export default function Review() {
         </p>
       </header>
       <div className="first-review-form">
-        <Intake enabled={ready()} hero />
+        <Intake enabled={ready()} hero fromFunders={fromFunders} />
       </div>
     </section>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { api } from "./session";
 import { authClient } from "@/lib/auth-client";
+import { funderReviewEntry } from "@/lib/funder-journey";
 import { safeReturnPath } from "@/lib/return-path";
 export function Account({
   next = "/reviews",
@@ -99,7 +100,10 @@ export function Account({
             We’ve sent a secure sign-in link to <strong>{address}</strong>. Open
             it to continue. It works once and expires in 30 minutes.
           </>
-        ) : embedded && destination === "/review#upload" ? (
+        ) : embedded &&
+          ["/review#upload", funderReviewEntry + "#upload"].includes(
+            destination,
+          ) ? (
           "We’ll send a secure link to your email, or you can use Google or Apple."
         ) : (
           "Sign in to see your saved reports. If you’re new here, we’ll create your free account."
