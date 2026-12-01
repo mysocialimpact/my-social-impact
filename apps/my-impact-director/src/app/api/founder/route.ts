@@ -1,3 +1,4 @@
+import { outreachStatuses } from "@/lib/founder-outreach";
 import { z } from "zod";
 import { readCostScope, readScope } from "@/lib/founder-filters";
 import { founder } from "@/lib/auth";
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
     const input = z
       .object({
         id: z.uuid(),
-        status: z.enum(["new", "contacted", "closed"]),
+        status: z.enum(outreachStatuses),
         converted: z.boolean(),
       })
       .strict()

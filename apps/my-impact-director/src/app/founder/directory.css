@@ -302,3 +302,11 @@
   padding-inline-start: 1.2rem;
   overflow-wrap: anywhere;
 }
+
+.crm-prospect-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+}
+.crm-prospect-status select { margin: .25rem; }

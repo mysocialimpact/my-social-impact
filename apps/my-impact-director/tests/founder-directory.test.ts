@@ -475,6 +475,30 @@ test(
               break;
             await delay(300);
           }
+          const segment = "/founder/people?segment=funders";
+          const fixture = "Synthetic portfolio fund";
+          await query(
+            `INSERT INTO director.founder_prospects
+            (segment,organisation,geography,funder_type,priority,rationale,contact_url,source_url,next_step)
+            VALUES ('funders',$1,'UK','Grantmaker',1,'Synthetic rationale','https://example.invalid/contact','https://example.invalid/source','Review a public report')`,
+            [fixture],
+          );
+          const signedOut = await fetch(base + segment, { redirect: "manual" });
+          assert.equal(signedOut.status, 307);
+          assert.equal(
+            new URL(signedOut.headers.get("location")!, base).searchParams.get(
+              "next",
+            ),
+            segment,
+          );
+          const customer = await fetch(base + segment, {
+            headers: { Cookie: "mid_saved=" + customerToken },
+          });
+          assert.equal(customer.status, 404);
+          assert.ok(!(await customer.text()).includes(fixture));
+          const publicPage = await fetch(base + "/for-funders");
+          assert.equal(publicPage.status, 200);
+          assert.ok(!(await publicPage.text()).includes(fixture));
           browser = await chromium.launch({
             executablePath: process.env.CHROMIUM_PATH || undefined,
             args: ["--no-sandbox"],
@@ -498,6 +522,7 @@ test(
             for (const [path, label, ready] of [
               ["/founder", "overview", "What needs your attention?"],
               ["/founder/people", "directory", "110 matching accounts"],
+              [segment, "funders", fixture],
               ["/founder/people/" + nadia, "profile", "Relationship history"],
             ]) {
               await page.goto(base + path);

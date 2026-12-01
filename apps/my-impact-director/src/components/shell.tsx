@@ -82,6 +82,7 @@ export function Footer() {
             {[
               ["About", "/about"],
               ["Impact", "/impact"],
+              ["For funders and investors", "/for-funders"],
               ["Pricing", "/pricing"],
               ["Contact", "/about#contact"],
               ["Methodology", "/methodology"],

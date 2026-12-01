@@ -1,4 +1,5 @@
 "use client";
+import { outreachStatuses, funderDirectoryUrl } from "@/lib/founder-outreach";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession, api } from "./session";
@@ -181,6 +182,7 @@ export function FounderDashboard() {
           <Link className="button primary" href="/founder/people">
             People &amp; Clients →
           </Link>{" "}
+          <Link href={funderDirectoryUrl}>Funders &amp; investors →</Link>
           <Link href="/founder/meetings">Meetings &amp; invoices →</Link>
           <Link href="/founder/promo-codes">Consultation promo codes →</Link>
           <Link href="/founder/people#onboarding">Test onboarding →</Link>
@@ -608,7 +610,7 @@ export function FounderDashboard() {
                       }
                     }}
                   >
-                    {["new", "contacted", "closed"].map((s) => (
+                    {outreachStatuses.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
                   </select>
