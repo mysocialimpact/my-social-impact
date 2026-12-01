@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { funderReviewEntry, reviewJourneyPath } from "@/lib/funder-journey";
 import { MAX_FILE, MAX_FILE_LABEL } from "@/lib/file-limits";
 import {
   prepareTransfer,
@@ -30,9 +31,11 @@ export function UploadShortcut() {
 export function Intake({
   enabled,
   hero = false,
+  fromFunders = false,
 }: {
   enabled: boolean;
   hero?: boolean;
+  fromFunders?: boolean;
 }) {
   const { user, loading: sessionLoading, error: sessionError } = useSession();
   const [file, setFile] = useState<File | null>(null),
@@ -103,7 +106,7 @@ export function Intake({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ consent, qualityConsent: quality }),
       });
-      window.location.assign("/reviews/" + review.id);
+      window.location.assign(reviewJourneyPath(review.id, fromFunders));
     } catch (e) {
       setError(
         e instanceof Error
@@ -151,7 +154,7 @@ export function Intake({
           qualityConsent: quality,
         }),
       });
-      window.location.assign("/reviews/" + d.id);
+      window.location.assign(reviewJourneyPath(d.id, fromFunders));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
       setBusy(false);
@@ -177,7 +180,7 @@ export function Intake({
         )}
         <Account
           embedded
-          next="/review#upload"
+          next={(fromFunders ? funderReviewEntry : "/review") + "#upload"}
           initialMode="signup"
           onAuthenticated={() => {}}
         />

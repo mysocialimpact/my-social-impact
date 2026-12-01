@@ -1,5 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import {
+  funderReviewEntry,
+  reviewJourneyPath,
+} from "../src/lib/funder-journey";
 import { safeReturnPath } from "../src/lib/return-path";
 test("login returns only to internal product destinations", () => {
   for (const value of [
@@ -23,4 +27,19 @@ test("login returns only to internal product destinations", () => {
     assert.equal(safeReturnPath(destination), destination);
   assert.equal(safeReturnPath("/account"), "/account");
   assert.equal(safeReturnPath("/#upload"), "/#upload");
+});
+
+test("the funder journey preserves its source through sign-in and framework selection", () => {
+  const next = funderReviewEntry + "#upload";
+  assert.equal(safeReturnPath(next), "/review?from=funders#upload");
+  assert.equal(reviewJourneyPath("doc", true), "/reviews/doc?from=funders");
+  assert.equal(
+    reviewJourneyPath("claims", true, true),
+    "/reviews/claims?results=1&from=funders",
+  );
+  assert.equal(reviewJourneyPath("doc", false), "/reviews/doc");
+  assert.equal(
+    reviewJourneyPath("claims", false, true),
+    "/reviews/claims?results=1",
+  );
 });

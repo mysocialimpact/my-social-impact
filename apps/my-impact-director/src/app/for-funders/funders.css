@@ -27,11 +27,45 @@
 .funder-questions dd {
   margin: 0.3rem 0 1.25rem;
 }
-.funder-pilot {
+.funder-evidence,
+.funder-talk {
   background: #f4f1ec;
 }
-.funder-pilot .button {
+.funder-evidence-note {
+  border-top: 3px solid var(--orange);
+  padding-top: 0.8rem;
+}
+.funder-spread h3 {
+  font-size: clamp(1.4rem, 2.6vw, 2.1rem);
+  line-height: 1.12;
+  margin: 0.45rem 0;
+}
+.funder-evidence h2 span {
+  display: block;
+}
+.funder-sources,
+.funder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.5rem;
+}
+.funder-sources a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.funder-actions {
+  margin-top: 1.35rem;
+}
+.funder-hero-talk {
+  display: block;
+  width: fit-content;
   margin-top: 1rem;
+  font-size: 0.95rem;
+  text-decoration: underline;
+}
+.funder-talk {
+  scroll-margin-top: calc(var(--header-height, 6rem) + 1rem);
 }
 @media (min-width: 50rem) {
   .for-funders .funder-spread {
