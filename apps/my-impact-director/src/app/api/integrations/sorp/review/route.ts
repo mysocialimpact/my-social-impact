@@ -119,6 +119,18 @@ export async function POST(request: Request) {
     } catch {
       throw new AppError(400, "Check the report details and try again.");
     }
+    const queueReportAssessments = async (reportId: string) => {
+      // These are the three included standard frameworks. Intake already
+      // checked consent, the document quota and free allowance.
+      const frameworks = ["claims", "excellence", "report"] as const;
+      const settled = await Promise.allSettled(frameworks.map(framework =>
+        startFramework(user, reportId, framework)));
+      const ids = settled.flatMap(job => job.status === "fulfilled" ? [job.value.id] : []);
+      after(async () => {
+        try { await drain(reportId); } catch { /* The normal worker may pick it up again. */ }
+        await Promise.allSettled(ids.map(job => drain(job)));
+      });
+    };
     switch (proof.action) {
       case "begin":
         await protectUpload(request, user);
@@ -133,7 +145,7 @@ export async function POST(request: Request) {
           .parse(input);
         await rateLimit(`upload-finish:${user.id}`, 30, 3600);
         const review = await finishUpload(user, document, consent);
-        after(() => drain(review.id));
+        await queueReportAssessments(review.id);
         return answer(review, 201);
       }
       case "discard":
@@ -182,7 +194,7 @@ export async function POST(request: Request) {
           true,
           "sorp2026",
         );
-        after(() => drain(review.id));
+        await queueReportAssessments(review.id);
         return answer(review, 201);
       }
       case "list":
