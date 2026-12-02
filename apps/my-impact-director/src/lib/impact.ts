@@ -15,7 +15,7 @@ export const impactScope = `${accountScope}, independent AS (
  SELECT m.id,m.account_id,i.org FROM members m JOIN independent i USING(account_id)
  JOIN director.users u ON u.id=m.id WHERE u.account_class NOT IN ('founder','test')
 ), submissions AS (
- SELECT r.id,r.sha256,r.reporting_period,m.account_id,m.org FROM director.reports r
+ SELECT r.id,r.sha256,r.reporting_period,r.entry_channel,r.created_at,m.account_id,m.org FROM director.reports r
  JOIN customers m ON m.id=r.initiated_by JOIN customers owner ON owner.id=r.owner_id AND owner.account_id=m.account_id
  WHERE r.origin='customer'
 ), assessments AS (
@@ -41,6 +41,19 @@ export const measurementQuery = `${impactScope} SELECT
  LEFT JOIN members owner ON owner.id=r.owner_id WHERE coalesce(r.origin,'unclassified') NOT IN ('founder','test')
  AND coalesce(actor.class,'unclassified') NOT IN ('founder','test') AND coalesce(owner.class,'unclassified') NOT IN ('founder','test')
  AND NOT EXISTS(SELECT 1 FROM submissions s WHERE s.id=r.id)) AS pending`;
+// One completed report per canonical account and document hash. When an
+// earlier duplicate exists, preserve first completed report provenance rather
+// than reassigning it on a later submission or counting in both channels.
+export const completedReportChannelsQuery = `${impactScope}, completed_documents AS (
+ SELECT DISTINCT ON (s.account_id,s.sha256) s.account_id,s.sha256,s.entry_channel
+ FROM submissions s WHERE EXISTS (SELECT 1 FROM assessments a WHERE a.report_id=s.id)
+ ORDER BY s.account_id,s.sha256,s.created_at,s.id
+), channels(channel,position) AS (
+ VALUES ('sorp2026',1),('my-impact-director',2),('unattributed',3)
+)
+SELECT c.channel,count(d.account_id)::int AS reports
+FROM channels c LEFT JOIN completed_documents d ON coalesce(d.entry_channel,'unattributed')=c.channel
+GROUP BY c.channel,c.position ORDER BY c.position`;
 export type Snapshot = { measured_at: Date; measurements: Measurements };
 export async function latestSnapshot() {
   const [snapshot] = await query<Snapshot>(
@@ -89,6 +102,7 @@ export const readinessQuery = `${impactScope}, eligible AS (
 export async function impactDiagnostics() {
   const [
     origins,
+    completedReportChannels,
     versions,
     coverage,
     sectors,
@@ -103,6 +117,7 @@ export async function impactDiagnostics() {
     }>(`${impactScope} SELECT CASE WHEN s.id IS NOT NULL THEN 'Included customer'
  WHEN m.class IN ('founder','test') THEN m.class WHEN r.origin IN ('founder','test') THEN r.origin ELSE 'Awaiting verification' END AS origin,
  count(*)::int AS reports FROM director.reports r LEFT JOIN members m ON m.id=r.initiated_by LEFT JOIN submissions s ON s.id=r.id GROUP BY 1 ORDER BY 1`),
+    query<{ channel: string; reports: number }>(completedReportChannelsQuery),
     query<{ framework: string; version: string; count: number }>(
       `${impactScope} SELECT framework,version,count(*)::int AS count FROM assessments GROUP BY 1,2 ORDER BY 1,2`,
     ),
@@ -133,6 +148,7 @@ export async function impactDiagnostics() {
   ]);
   return {
     origins,
+    completedReportChannels,
     versions,
     coverage: coverage[0],
     sectors,

@@ -56,6 +56,25 @@ export default async function FounderImpact() {
           rows={d.origins.map((v) => [v.origin, v.reports])}
           empty="No retained reports."
         />
+        <h3>Completed reports by intake channel</h3>
+        <p>
+          Counts one report per screened customer account and distinct document
+          once at least one assessment is complete. Historical entries without a
+          verified intake channel remain unattributed. This is separate from
+          research consent.
+        </p>
+        <EvidenceTable
+          columns={["Entry channel", "Completed reports"]}
+          rows={d.completedReportChannels.map((v) => [
+            v.channel === "sorp2026"
+              ? "SORP 2026"
+              : v.channel === "my-impact-director"
+                ? "My Impact Director"
+                : "Unattributed",
+            v.reports,
+          ])}
+          empty="No eligible completed reports."
+        />
         <h3>Completed assessments by framework</h3>
         <EvidenceTable
           columns={["Framework", "Assessment version", "Included"]}

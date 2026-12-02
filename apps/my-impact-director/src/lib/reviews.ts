@@ -9,6 +9,7 @@ import { AppError, rateLimit } from "./security";
 import { VERSION } from "./rubric";
 import { metric } from "./access";
 import { validatePdf } from "./documents";
+import type { ReportEntryChannel } from "./report-entry-channel";
 export const idSchema = z.uuid();
 export const ready = () => process.env.REVIEWS_ENABLED === "true";
 export async function createReview(
@@ -19,6 +20,7 @@ export async function createReview(
   qualityConsent: boolean,
   sourceUrl: string | null = null,
   separate = false,
+  entryChannel: ReportEntryChannel | null = null,
 ) {
   if (!ready())
     throw new AppError(
@@ -136,7 +138,7 @@ export async function createReview(
     const {
       rows: [report],
     } = await c.query(
-      `INSERT INTO director.reports(owner_id,title,source_url,sha256,file_bytes,consent_version,quality_consent,expires_at,initiated_by,origin) VALUES($1,$2,$3,$4,$5,$6,$7,now()+make_interval(days=>$8),$1,$9) ON CONFLICT(owner_id,sha256) DO UPDATE SET title=reports.title RETURNING id`,
+      `INSERT INTO director.reports(owner_id,title,source_url,sha256,file_bytes,consent_version,quality_consent,expires_at,initiated_by,origin,entry_channel) VALUES($1,$2,$3,$4,$5,$6,$7,now()+make_interval(days=>$8),$1,$9,$10) ON CONFLICT(owner_id,sha256) DO UPDATE SET title=reports.title RETURNING id`,
       [
         user.id,
         title.slice(0, 200),
@@ -147,6 +149,7 @@ export async function createReview(
         qualityConsent,
         user.anonymous ? 7 : 180,
         origin,
+        entryChannel,
       ],
     );
     const {
