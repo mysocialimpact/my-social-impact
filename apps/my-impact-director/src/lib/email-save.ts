@@ -111,6 +111,11 @@ export async function requestEmailSave(req: Request, input: unknown) {
       ? `https://${process.env.VERCEL_URL}`
       : "http://localhost:3000");
   const destination = new URL("/access", origin);
+  if (
+    new URL(safeReturnPath(next), origin).searchParams.get("from") ===
+    "sorp2026"
+  )
+    destination.searchParams.set("from", "sorp2026");
   if (isOnboardingTest(email))
     destination.searchParams.set(
       "rehearsal",

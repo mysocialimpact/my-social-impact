@@ -15,15 +15,19 @@ export const metadata = {
 export default async function Research({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; from?: string }>;
 }) {
+  const params = await searchParams;
+  const login =
+    params.from === "sorp2026"
+      ? "/login?next=/account/research&from=sorp2026"
+      : "/login?next=/account/research";
   const user = await identity(
     new Request("https://www.myimpactdirector.com/account/research", {
       headers: await headers(),
     }),
   ).catch((e) => {
-    if (e instanceof AppError && e.status === 401)
-      redirect("/login?next=/account/research");
+    if (e instanceof AppError && e.status === 401) redirect(login);
     throw e;
   });
   if (user.anonymous || !user.emailVerified)
@@ -31,12 +35,12 @@ export default async function Research({
       <div className="impact-workspace">
         <h1>Research permissions</h1>
         <p>Use a verified sign-in to manage permission for your reports.</p>
-        <Link href="/login?next=/account/research">Verify your account</Link>
+        <Link href={login}>Verify your account</Link>
       </div>
     );
   const page = Math.min(
     1000000,
-    Math.max(1, Math.floor(Number((await searchParams).page) || 1)),
+    Math.max(1, Math.floor(Number(params.page) || 1)),
   );
   const rows = await query<{
     id: string;
