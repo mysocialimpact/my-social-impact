@@ -109,6 +109,31 @@ test(
     assert.deepEqual(d.history[0], result);
     assert.equal(d.history.length, 2);
     assert.equal(d.sectors.length, 2);
+    assert.deepEqual(d.completedReportChannels, [
+      { channel: "sorp2026", reports: 0 },
+      { channel: "my-impact-director", reports: 0 },
+      { channel: "unattributed", reports: 21 },
+    ]);
+    await query(
+      "UPDATE director.reports SET entry_channel='sorp2026' WHERE owner_id IN ('client-0','qa','old','unverified-external')",
+    );
+    await query(
+      "UPDATE director.reports SET entry_channel='my-impact-director' WHERE owner_id='client-1'",
+    );
+    await query(
+      "INSERT INTO director.reports(owner_id,initiated_by,title,sha256,file_bytes,consent_version,origin,entry_channel) VALUES('alias','alias','Duplicate from a linked account','client-0','','test','customer','my-impact-director')",
+    );
+    await query(
+      "INSERT INTO director.reviews(report_id,initiated_by,version,status,origin,framework,result) SELECT r.id,r.owner_id,'v2','complete','customer','report','{\"version\":\"v2\",\"scores\":{\"report\":{\"overall\":80}}}'::jsonb FROM director.reports r WHERE r.owner_id='alias'",
+    );
+    await query(
+      "INSERT INTO director.reviews(report_id,initiated_by,version,status,origin,framework,result) SELECT r.id,r.owner_id,'v3','failed','customer','report','{\"scores\":{\"report\":{\"overall\":80}}}'::jsonb FROM director.reports r WHERE r.title='Linked upload'",
+    );
+    assert.deepEqual((await impactDiagnostics()).completedReportChannels, [
+      { channel: "sorp2026", reports: 1 },
+      { channel: "my-impact-director", reports: 1 },
+      { channel: "unattributed", reports: 19 },
+    ]);
     assert.equal(d.coverage.granted, 20);
     assert.equal(d.cohorts.length, 2);
     assert.ok(

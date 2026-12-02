@@ -5,6 +5,7 @@ import { query, transaction } from "./db";
 import { createReview, getReview, ready } from "./reviews";
 import { AppError } from "./security";
 import { MAX_FILE, UPLOAD_CHUNK } from "./file-limits";
+import type { ReportEntryChannel } from "./report-entry-channel";
 export const uploadSchema = z
   .object({
     name: z
@@ -24,6 +25,7 @@ const ids = (user: Identity) => user.accessIds || [user.id];
 export async function beginUpload(
   user: Identity,
   input: z.infer<typeof uploadSchema>,
+  entryChannel: ReportEntryChannel | null = null,
 ) {
   if (!ready())
     throw new AppError(
@@ -31,8 +33,8 @@ export async function beginUpload(
       "Reviews are temporarily paused. Please try again shortly.",
     );
   const [row] = await query<{ id: string }>(
-    "INSERT INTO director.uploads(owner_id,title,file_size) VALUES($1,$2,$3) RETURNING id",
-    [user.id, input.name, input.size],
+    "INSERT INTO director.uploads(owner_id,title,file_size,entry_channel) VALUES($1,$2,$3,$4) RETURNING id",
+    [user.id, input.name, input.size, entryChannel],
   );
   return { id: row.id, chunkSize: UPLOAD_CHUNK };
 }
@@ -121,8 +123,12 @@ export async function finishUpload(
     return { id: existing.review_id };
   }
   const token = randomUUID();
-  const [upload] = await query<{ title: string; file_size: number }>(
-    "UPDATE director.uploads SET lease_token=$3,lease_until=now()+interval '3 minutes' WHERE id=$1 AND owner_id=ANY($2::text[]) AND expires_at>now() AND review_id IS NULL AND (lease_until IS NULL OR lease_until<now()) RETURNING title,file_size",
+  const [upload] = await query<{
+    title: string;
+    file_size: number;
+    entry_channel: ReportEntryChannel | null;
+  }>(
+    "UPDATE director.uploads SET lease_token=$3,lease_until=now()+interval '3 minutes' WHERE id=$1 AND owner_id=ANY($2::text[]) AND expires_at>now() AND review_id IS NULL AND (lease_until IS NULL OR lease_until<now()) RETURNING title,file_size,entry_channel",
     [id, ids(user), token],
   );
   if (!upload)
@@ -160,6 +166,7 @@ export async function finishUpload(
       input.qualityConsent,
       null,
       true,
+      upload.entry_channel,
     );
     await transaction(async (c) => {
       await c.query(
