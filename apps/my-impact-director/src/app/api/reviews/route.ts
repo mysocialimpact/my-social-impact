@@ -1,3 +1,4 @@
+import { standaloneIntakeChannel } from "@/lib/report-entry-channel";
 import { workspaces } from "@/lib/workspace";
 import { MAX_FILE } from "@/lib/file-limits";
 import { protectUpload } from "@/lib/upload-protection";
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
       form.get("qualityConsent") === "true",
       null,
       true,
+      standaloneIntakeChannel(),
     );
     after(() => drain(review.id));
     return Response.json(review, { status: 201 });

@@ -1,3 +1,4 @@
+import { standaloneIntakeChannel } from "@/lib/report-entry-channel";
 import { privateNetworkKey } from "@/lib/access";
 import { protectUpload } from "@/lib/upload-protection";
 import { z } from "zod";
@@ -69,6 +70,7 @@ export async function POST(req: Request) {
       input.qualityConsent,
       f.url,
       true,
+      standaloneIntakeChannel(),
     );
     after(() => drain(r.id));
     return Response.json(r, { status: 201 });
