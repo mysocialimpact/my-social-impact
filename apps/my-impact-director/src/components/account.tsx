@@ -40,15 +40,25 @@ export function Account({
       );
   }, []);
   const destination = safeReturnPath(next);
+  function returnAfterSignIn() {
+    const target = new URL(destination, location.origin);
+    try {
+      if (sessionStorage.getItem("mid-charity-impact-reports") === "1")
+        target.searchParams.set("from", "sorp2026");
+    } catch {
+      /* Use the normal account destination without tab storage. */
+    }
+    return target.pathname + target.search + target.hash;
+  }
   async function social(provider: "google" | "apple") {
     setBusy(provider);
     setError("");
     try {
       const result = await authClient.signIn.social({
         provider,
-        callbackURL: `/auth/complete?next=${encodeURIComponent(destination)}`,
+        callbackURL: `/auth/complete?next=${encodeURIComponent(returnAfterSignIn())}`,
         errorCallbackURL:
-          "/login?auth_error=1&next=" + encodeURIComponent(destination),
+          "/login?auth_error=1&next=" + encodeURIComponent(returnAfterSignIn()),
       });
       if (result.error)
         throw new Error(
@@ -71,13 +81,13 @@ export function Account({
         body: JSON.stringify({
           email: address,
           account: true,
-          next: destination,
+          next: returnAfterSignIn(),
         }),
       });
       if (result.verified) {
         window.dispatchEvent(new Event("mid-session-refresh"));
         if (onAuthenticated) onAuthenticated();
-        else window.location.assign(destination);
+        else window.location.assign(returnAfterSignIn());
       } else setSent(true);
     } catch (e) {
       setError(

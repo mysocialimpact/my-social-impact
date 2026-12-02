@@ -26,6 +26,7 @@ import { PublicFeedback } from "@/components/feedback";
 import { SessionProvider } from "@/components/session";
 import { ActionShell } from "@/components/action-bar";
 import { Header, Footer } from "@/components/shell";
+import { CharityReportNavigation } from "@/components/charity-report-navigation";
 import { WorkspaceTracker } from "@/components/workspace-tracker";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.myimpactdirector.com"),
@@ -42,14 +43,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <SessionProvider>
           <ActionShell>
-            <Header />
+            <CharityReportNavigation header={<Header />} />
             <div className="global-workspace report-workspace">
               <WorkspaceTracker />
             </div>
             <SectionNavigation />
             <main id="main">{children}</main>
             <PublicFeedback />
-            <Footer />
+            <CharityReportNavigation footer={<Footer />} />
           </ActionShell>
         </SessionProvider>
       </body>
