@@ -1,3 +1,4 @@
+import { reportEntryLabel } from "@/lib/report-entry-channel";
 import Link from "next/link";
 import { requireFounderPage } from "@/lib/founder-page";
 import { impactDiagnostics } from "@/lib/impact";
@@ -66,11 +67,7 @@ export default async function FounderImpact() {
         <EvidenceTable
           columns={["Entry channel", "Completed reports"]}
           rows={d.completedReportChannels.map((v) => [
-            v.channel === "sorp2026"
-              ? "SORP 2026"
-              : v.channel === "my-impact-director"
-                ? "My Impact Director"
-                : "Unattributed",
+            reportEntryLabel(v.channel),
             v.reports,
           ])}
           empty="No eligible completed reports."

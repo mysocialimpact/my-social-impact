@@ -258,7 +258,7 @@ export async function founderProfile(id: string) {
   );
   if (!person) return null;
   const reports = await query(
-    `${accountScope} SELECT r.id,r.title,r.organisation,r.reporting_period,r.created_at,r.origin,
+    `${accountScope} SELECT r.id,r.title,r.organisation,r.reporting_period,r.created_at,r.origin,r.entry_channel,
  r.expires_at>now() AS available,r.founder_source_consent,om.account_id AS owner,
  (SELECT v.id FROM director.reviews v WHERE v.report_id=r.id ORDER BY (v.framework='document') DESC NULLS LAST,v.created_at,v.id LIMIT 1) AS root_id,
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'framework',v.framework,'status',CASE WHEN v.status='complete' AND NOT coalesce((${completedResult}),false) THEN 'Result unavailable' ELSE v.status END,'origin',v.origin,'error',v.error_code,

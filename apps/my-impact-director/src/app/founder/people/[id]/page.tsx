@@ -1,3 +1,4 @@
+import { reportEntryLabel } from "@/lib/report-entry-channel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { founderProfile } from "@/lib/founder-data";
@@ -103,7 +104,8 @@ export default async function Profile({
                   </span>
                 </summary>
                 <p>
-                  Upload origin · {String(r.origin || "Unclassified")}{" "}
+                  Entry channel · {reportEntryLabel(r.entry_channel)} · Account
+                  classification · {String(r.origin || "Unclassified")}{" "}
                   {r.owner !== id && " · Saved to this account"}
                 </p>
                 {r.available && root && (own || r.founder_source_consent) ? (
