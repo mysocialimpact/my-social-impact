@@ -49,7 +49,15 @@ type Inbox = {
   }[];
 };
 const statuses = ["new", "reviewed", "actioned", "resolved"];
-function Editor({ item, refresh }: { item: Item; refresh: () => void }) {
+function Editor({
+  item,
+  refresh,
+  open,
+}: {
+  item: Item;
+  refresh: () => void;
+  open?: boolean;
+}) {
   const [draft, setDraft] = useState(item.draft),
     [decision, setDecision] = useState(item.decision),
     [priority, setPriority] = useState(item.priority),
@@ -81,7 +89,7 @@ function Editor({ item, refresh }: { item: Item; refresh: () => void }) {
     }
   }
   return (
-    <details className="learning-item">
+    <details className="learning-item" open={open || undefined}>
       <summary>
         <span>
           <b>{item.rating ? item.rating + " / 5" : "Comment"}</b> · {item.page}{" "}
@@ -207,7 +215,7 @@ function Editor({ item, refresh }: { item: Item; refresh: () => void }) {
     </details>
   );
 }
-export function AdminFeedback() {
+export function AdminFeedback({ record = "" }: { record?: string }) {
   const [filters, setFilters] = useState<Record<string, string>>({}),
     [offset, setOffset] = useState(0),
     [epoch, setEpoch] = useState(0),
@@ -218,7 +226,11 @@ export function AdminFeedback() {
     setError("");
     api(
       "/api/admin/feedback?" +
-        new URLSearchParams({ ...filters, offset: String(offset) }),
+        new URLSearchParams({
+          ...filters,
+          ...(record ? { id: record } : {}),
+          offset: String(offset),
+        }),
     )
       .then((d) => {
         if (current) setData(d);
@@ -229,7 +241,27 @@ export function AdminFeedback() {
     return () => {
       current = false;
     };
-  }, [filters, offset, epoch]);
+  }, [filters, offset, epoch, record]);
+  if (record)
+    return (
+      <section id="feedback-learning" className="learning-panel">
+        <h2>Feedback record</h2>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : !data ? (
+          <p role="status">Loading feedback…</p>
+        ) : data.items[0] ? (
+          <Editor
+            key={data.items[0].id + ":" + data.items[0].revision}
+            item={data.items[0]}
+            open
+            refresh={() => setEpoch((n) => n + 1)}
+          />
+        ) : (
+          <p>Feedback unavailable.</p>
+        )}
+      </section>
+    );
   const choices: Record<string, string[]> = {
     rating: ["1", "2", "3", "4", "5"],
     page: data?.pages.map((g) => g.label) || [],
@@ -327,6 +359,7 @@ export function AdminFeedback() {
           <h3>Recent feedback</h3>
           {data.items.map((item) => (
             <Editor
+              open={!!record}
               key={item.id + ":" + item.revision}
               item={item}
               refresh={() => setEpoch((n) => n + 1)}

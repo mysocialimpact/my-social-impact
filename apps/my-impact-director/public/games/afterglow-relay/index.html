@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101019"><title>Afterglow · Signal Arcade</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="head-inner"><div class="brand"><i class="signal" aria-hidden="true"><b></b><b></b><b></b><b></b></i>SIGNAL<span>ARCADE</span></div><div class="tools"><button id="sound" aria-label="Mute sound" aria-pressed="true"><i class="ico" data-i="sound"></i><span>Sound on</span></button><button id="expand"><i class="ico" data-i="expand"></i><span>Expand</span></button></div></div></header>
+<main><div class="cabinet"><section class="stage" aria-label="Afterglow arcade game">
+<div id="screen" tabindex="0"><canvas id="world" width="400" height="320" aria-label="Afterglow flight area"></canvas><div class="glass"></div>
+<div class="hud"><div><b class="hud-dot"></b><span id="hudStatus">READY</span></div><div><span id="hudRight">HI</span> <strong id="hudValue">000000</strong></div></div>
+<div id="cover"><div class="cover-type"><div id="kicker"><b></b><span>ROOFTOP SHOOTER</span><b></b></div><h1 id="title" data-text="AFTERGLOW">AFTERGLOW</h1><p id="subtitle">Catch the sparks. Wake the skyline.</p></div><div class="cover-actions"><button id="primary"><i class="ico" data-i="play"></i><span>START RUN</span></button><div id="keyhint">PRESS ENTER</div><button id="restart" hidden>Restart run</button></div></div>
+<div id="microHud" hidden></div><div class="quick"><button id="quickSound" aria-label="Mute sound"><i class="ico" data-i="sound"></i></button><button id="quickExpand" aria-label="Expand game"><i class="ico" data-i="expand"></i></button><button id="pause" aria-label="Pause game" hidden><i class="ico" data-i="pause"></i></button></div>
+<div class="notice" id="notice"></div></div>
+<div class="rail"><div><span class="led"></span><span id="railStatus">SYSTEM ONLINE</span></div><span class="vents" aria-hidden="true"></span></div>
+</section>
+<aside><div class="decktitle"><span class="tune" aria-hidden="true">▥</span> FLIGHT DECK</div><div class="panel telemetry">
+<div class="label"><i class="ico" data-i="score"></i> SCORE</div><div class="number" id="score">000000</div>
+<div class="best"><span>BEST RUN</span><b id="best">000000</b></div>
+<div class="rule"></div><div class="row"><span class="label">HULL</span><div id="hull"></div></div>
+<div class="row"><span class="label">RELAYS LIT</span><span class="relay-count"><b id="lit">0</b> / 4</span></div><div class="meter"><i></i><i></i><i></i><i></i></div>
+</div>
+<div class="panel controls"><div class="label"><i class="ico" data-i="pad"></i> CONTROLS</div><div class="ctrl"><span>Move</span><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span></div><div class="ctrl"><span>Fire</span><kbd>SPACE</kbd></div><div class="ctrl"><span>Pause</span><kbd>P</kbd></div><p class="touchcopy">Drag to fly. Your ship fires automatically while you touch the screen.</p></div>
+<div class="tip"><i class="ico" data-i="spark"></i><div><strong>SPARK RELAY</strong><p>Catch dropped sparks to power the rooftops. Lit relays fire with you.</p></div></div></aside></div>
+<footer><span><i class="mini-cross">✦</i> AFTERGLOW</span><span>1 PLAYER <b>·</b> ARCADE SHOOTER</span></footer></main><div class="sr" aria-live="polite" id="announce"></div>
+<script src="art.js"></script><script src="game.js"></script></body></html>

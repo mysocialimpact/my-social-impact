@@ -1,0 +1,81 @@
+.first-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #121212;
+  color: #fff;
+}
+.first-review-intro,
+.first-review-form {
+  padding: clamp(2rem, 4.5vw, 5rem);
+  min-width: 0;
+}
+.first-review-intro {
+  align-self: start;
+}
+.first-review-intro h1 {
+  font:
+    800 clamp(3.2rem, 6.6vw, 7rem)/0.96 "DM Sans",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.065em;
+  margin: 0 0 1.45rem;
+  color: white;
+  max-width: 10ch;
+}
+.first-review-intro h1 span {
+  color: #ff592b;
+}
+.first-review-intro p {
+  font:
+    450 clamp(1.05rem, 1.6vw, 1.45rem)/1.45 "DM Sans",
+    Arial,
+    sans-serif;
+  max-width: 36ch;
+  color: #f5f2ef;
+  margin: 0;
+}
+.first-review-file {
+  border-top: 2px solid #ff592b;
+  padding-top: 0.85rem;
+  margin: 1.65rem 0 0.6rem;
+  font-weight: 700;
+}
+.first-review-intro .first-review-privacy {
+  font-size: 0.95rem;
+  max-width: 46ch;
+}
+.first-review-privacy a {
+  color: inherit;
+}
+.first-review-form {
+  background: #f5f2eb;
+  color: #121212;
+}
+.first-review-form .account-card,
+.first-review-form .intake {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.first-review-form #upload {
+  scroll-margin-top: calc(var(--header-height, 75px) + 1rem);
+}
+@media (max-width: 800px) {
+  .first-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .first-review-intro,
+  .first-review-form {
+    padding: 1.6rem max(1.25rem, 4.5vw);
+  }
+  .first-review-intro h1 {
+    font-size: clamp(2.7rem, 10.5vw, 4.45rem);
+    max-width: 15ch;
+    margin-bottom: 0.85rem;
+  }
+  .first-review-file {
+    margin: 1rem 0 0.35rem;
+    padding-top: 0.65rem;
+  }
+}

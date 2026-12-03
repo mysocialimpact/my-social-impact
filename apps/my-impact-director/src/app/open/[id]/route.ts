@@ -8,7 +8,13 @@ export async function GET(
   const id = (await ctx.params).id;
   if (!z.uuid().safeParse(id).success)
     return new Response(null, { status: 404 });
-  const path = "/reviews/" + id + "?results=1";
+  const path =
+    "/reviews/" +
+    id +
+    "?results=1" +
+    (new URL(req.url).searchParams.get("from") === "email"
+      ? "&from=email#commercial-top"
+      : "");
   let dest = path;
   try {
     await identity(req);

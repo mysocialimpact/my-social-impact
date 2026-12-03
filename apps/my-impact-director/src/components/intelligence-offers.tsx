@@ -1,58 +1,26 @@
 import Link from "next/link";
-import {
-  assessmentPrices,
-  assessmentTierNames,
-} from "@/lib/assessment-pricing";
-import { aiOffers, money } from "@/lib/review-offers";
+import { ReviewUpgradeExample } from "./review-upgrade-example";
+import { freeProposition } from "@/lib/review-proposition";
+import type { Framework } from "@/lib/rubric";
 
-export function IntelligenceOffers() {
+export function IntelligenceOffers({ framework }: { framework: Framework }) {
   return (
     <section
-      id="intelligence"
-      data-chapter="Go further"
       className="report-pricing-note"
       aria-labelledby="intelligence-title"
     >
-      <h2 id="intelligence-title">Take your review further.</h2>
+      <h2 id="intelligence-title">Explore your own report</h2>
       <p>
-        Everyday AI is free. Upcoming options include {aiOffers[1].name} (
-        {aiOffers[1].price}) for a closer look at the evidence,{" "}
-        {aiOffers[2].name} ({aiOffers[2].price}) for our most thorough analysis,
-        or {assessmentTierNames.human} ({money(assessmentPrices.human)}) to work
-        through it with Marcus.
+        {freeProposition} A complete review examines the claims, reporting
+        practice and design of your PDF.
       </p>
-      <Link href="/pricing#credits">
-        Compare review options and upgrade credits →
+      <Link className="button primary" href="/review">
+        Start a free snapshot →
       </Link>
+      <p>
+        <Link href="/pricing">Compare the complete reviews →</Link>
+      </p>
+      <ReviewUpgradeExample framework={framework} />
     </section>
-  );
-}
-
-export function AccountUpgradeList() {
-  const options = [
-    {
-      ...aiOffers[1],
-      copy: "A closer look at the evidence behind your most important findings.",
-    },
-    {
-      ...aiOffers[2],
-      copy: "A further check of conflicting evidence and conclusions that need more judgement.",
-    },
-    {
-      name: assessmentTierNames.human,
-      price: money(assessmentPrices.human),
-      copy: "An Ultimate assessment, professional preparation and a 30-minute meeting with Marcus Warry ACA.",
-    },
-  ];
-  return (
-    <dl className="account-offer-list">
-      {options.map((option) => (
-        <div key={option.name}>
-          <dt>{option.name}</dt>
-          <dd>{option.copy}</dd>
-          <dd className="account-price">{option.price}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }

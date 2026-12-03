@@ -1,9 +1,9 @@
 export const services = {
   discussion: {
-    name: "Free introductory conversation",
+    name: "Professional report consultation",
     heading: "Let’s discuss your report.",
     intro:
-      "Talk to an experienced My Social Impact professional about your findings and what could be improved. A free introductory conversation, with no obligation to purchase.",
+      "Discuss a completed assessment with Marcus. A prepared professional consultation includes Ultimate AI and written next steps.",
     benefits: [
       "Understand your assessment",
       "Discuss the most useful next steps",
@@ -189,8 +189,8 @@ export const reportOffers = [
   {
     service: "discussion",
     title: "Let’s discuss your report.",
-    price: "Free introductory conversation",
-    copy: "An experienced My Social Impact professional. Your findings, your questions and a useful next step. No obligation.",
+    price: "Paid consultation · £50 deposit",
+    copy: "A prepared 30-minute conversation about one assessment, with written next steps.",
     cta: "Let’s talk about your report",
   },
   {

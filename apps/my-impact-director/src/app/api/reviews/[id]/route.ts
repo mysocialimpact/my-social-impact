@@ -1,3 +1,4 @@
+import { availableFreePerspectives } from "@/lib/snapshot-choice";
 import { pillarSummary, validPillarSummary } from "@/lib/pillar-summary";
 import { reportTotal } from "@/lib/report-total";
 import { sendPendingReports } from "@/lib/report-delivery";
@@ -6,9 +7,10 @@ import { z } from "zod";
 import { query } from "@/lib/db";
 import { readJson } from "@/lib/security";
 import { after } from "next/server";
-import { visitor, assertReviewAccount } from "@/lib/auth";
+import { visitor, assertReviewAccount, reviewAccount } from "@/lib/auth";
 import {
   getReview,
+  recordedAssessmentModels,
   retryReview,
   deleteReview,
   startFramework,
@@ -21,11 +23,29 @@ type Context = { params: Promise<{ id: string }> };
 export async function GET(req: Request, ctx: Context) {
   try {
     const user = await visitor(req);
-    const r = await getReview(user, (await ctx.params).id);
+    const { id } = await ctx.params;
+    const r = await getReview(user, id);
     const full = await reviewAccess(user, r);
     const { lease_token, engine_state, ...safe } = r;
     void lease_token;
     void engine_state;
+    const newSnapshot = r.commercial_model === "snapshot_v1";
+    if (newSnapshot) {
+      // The compact report omits the uploaded text. A verified reader following a
+      // citation can request the one source page required for that view.
+      const page = Number(new URL(req.url).searchParams.get("sourcePage"));
+      safe.pages =
+        full && Number.isSafeInteger(page) && page > 0 && Array.isArray(r.pages)
+          ? r.pages.filter((p: { page: number }) => p.page === page)
+          : null;
+      delete safe.extraction_notes;
+    }
+    const available =
+      newSnapshot && r.framework === "document"
+        ? r.free_perspective
+          ? [r.free_perspective]
+          : await availableFreePerspectives(user, r.report_id as string)
+        : undefined;
     const siblings = r.framework
       ? await query(
           "SELECT id,framework,version,status,COALESCE(jsonb_typeof(result->'scores'->framework)='object',false) AS has_result FROM director.reviews WHERE report_id=$1 AND framework IN ('claims','excellence','report') ORDER BY created_at DESC",
@@ -43,13 +63,14 @@ export async function GET(req: Request, ctx: Context) {
         ) as import("@/lib/pipeline").ReviewResult;
         if (result.framework === "report")
           result.displayOverall = reportTotal(result);
-        for (const score of Object.values(result.scores))
-          for (const p of score!.principles) {
-            p.summary = validPillarSummary(p.summary)
-              ? p.summary
-              : pillarSummary(p.tests);
-            p.tests = [];
-          }
+        if (!newSnapshot)
+          for (const score of Object.values(result.scores))
+            for (const p of score!.principles) {
+              p.summary = validPillarSummary(p.summary)
+                ? p.summary
+                : pillarSummary(p.tests);
+              p.tests = [];
+            }
         result.claims = [];
         delete result.creativeDirection;
         delete result.pdfChecks;
@@ -70,12 +91,11 @@ export async function GET(req: Request, ctx: Context) {
       r.result &&
       r.framework &&
       r.framework !== "document"
-        ? (
-            await query<{ model: string }>(
-              "SELECT DISTINCT model FROM director.processing_events WHERE review_id=$1 AND status='complete' AND model IS NOT NULL ORDER BY model",
-              [r.id],
-            )
-          ).map(({ model }) => model)
+        ? await recordedAssessmentModels(
+            id,
+            (r.result as import("@/lib/pipeline").ReviewResult)
+              .assessmentProcess?.models,
+          )
         : [];
     const [ingestion] = r.framework
       ? await query(
@@ -92,6 +112,7 @@ export async function GET(req: Request, ctx: Context) {
     return Response.json(
       {
         ...safe,
+        available_free_perspectives: available,
         full,
         siblings,
         assessmentModels,
@@ -109,7 +130,7 @@ export async function POST(req: Request, ctx: Context) {
   try {
     sameOrigin(req);
     const id = (await ctx.params).id;
-    const user = await visitor(req);
+    const user = await reviewAccount(req);
     const data = req.headers.get("content-type")?.includes("application/json")
       ? await readJson(req)
       : {};

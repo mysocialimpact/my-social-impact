@@ -24,7 +24,7 @@ function openChapter(id: string, smooth: boolean) {
 
 export function SectionNavigation() {
   const path = usePathname();
-  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [chapters, setChapters] = useState<Chapter[] | null>(null);
   const [active, setActive] = useState("");
   const bar = useRef<HTMLElement>(null);
 
@@ -68,7 +68,7 @@ export function SectionNavigation() {
         label: el.dataset.chapter!,
       }));
       setChapters((old) =>
-        old.length === next.length &&
+        old?.length === next.length &&
         old.every(
           (item, i) => item.id === next[i].id && item.label === next[i].label,
         )
@@ -135,7 +135,8 @@ export function SectionNavigation() {
     <nav
       className="chapter-index"
       ref={bar}
-      hidden={chapters.length < 2}
+      data-discovering={chapters === null ? "" : undefined}
+      hidden={!chapters || chapters.length < 2}
       aria-label="On this page"
     >
       <div className="chapter-index-inner">
@@ -143,7 +144,7 @@ export function SectionNavigation() {
           On this page
         </span>
         <div className="chapter-links">
-          {chapters.map(({ id, label }) =>
+          {chapters?.map(({ id, label }) =>
             path === "/shared" ? (
               <button
                 type="button"
@@ -178,10 +179,10 @@ export function SectionNavigation() {
         </div>
         <select
           aria-label="Jump to a section"
-          value={active || chapters[0]?.id || ""}
+          value={active || chapters?.[0]?.id || ""}
           onChange={(e) => jump(e.target.value)}
         >
-          {chapters.map(({ id, label }) => (
+          {chapters?.map(({ id, label }) => (
             <option key={id} value={id}>
               {label}
             </option>

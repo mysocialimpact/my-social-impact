@@ -1,0 +1,82 @@
+[
+  {
+    "slot": "A",
+    "sha256": "fc6caec06e435fd675dcf0a6e8415a39e3478cecbaf6c48d00b7fc8de1be527d",
+    "url": "/games/ripple-run/index.html",
+    "title": "RIPPLE//RUN",
+    "instructions": {
+      "goal": "Hit the falling fractures. Each hit sends out a ripple that can reach nearby fractures and light the skyline.",
+      "start": "Choose Open game, then tap the title screen or press Space.",
+      "keyboard": "Move left or right with the arrow keys or A and D. Hold Space to fire. Press P to pause.",
+      "touch": "Drag left or right to move. Keep your finger on the screen to fire."
+    },
+    "ballot": "browser"
+  },
+  {
+    "slot": "B",
+    "sha256": "7946daf53dda9ae2b34325c00002c4c647a596687dc0686e33b4e102b1cf33a9",
+    "url": "/games/sparkline/index.html?embed=1",
+    "title": "Sparkline arcade game",
+    "instructions": {
+      "goal": "Shoot the drifting shadows before they reach the city. Aim for clusters to set off a chain reaction.",
+      "start": "Choose Open game, then Light the First Spark.",
+      "keyboard": "Move with the left and right arrow keys or A and D. Your shots fire automatically. Press Space for a burst when the meter is full. Press P to pause.",
+      "touch": "Tap or drag to move. Firing is automatic. Tap Burst when it lights up."
+    },
+    "ballot": "browser"
+  },
+  {
+    "slot": "C",
+    "sha256": "1f158a43efbc29adda0aa788e22c77493805ad076dfedd4165eba8a30d0e4354",
+    "url": "/games/afterglow/index.html",
+    "title": "Afterglow — lamplighter",
+    "instructions": {
+      "goal": "Protect the town for five nights. Breaking shadows releases sparks that light lanterns. Lit lanterns help you shoot.",
+      "start": "Choose Open game, then Let’s Play.",
+      "keyboard": "Move with the left and right arrow keys or A and D. Firing is automatic. Press Space for a pulse when it recharges. Press P to pause.",
+      "touch": "Hold the arrow buttons below the playfield to move. Tap Pulse when it’s ready."
+    },
+    "ballot": "browser"
+  },
+  {
+    "slot": "D",
+    "sha256": "f8350a517a17f32d003458cb12eadc44dda3ce0153aef6d524e02b044e0405de",
+    "url": "/games/afterglow-relay/index.html",
+    "title": "Afterglow — rooftop shooter",
+    "instructions": {
+      "goal": "Catch the sparks that enemies drop. They power four rooftop relays, which fire alongside you once lit.",
+      "start": "Choose Open game, then Start Run.",
+      "keyboard": "Fly with the arrow keys or W, A, S and D. Hold Space to fire. Press P to pause.",
+      "touch": "Drag anywhere in the playfield to fly. Your ship fires while your finger is down."
+    },
+    "ballot": "browser"
+  },
+  {
+    "slot": "E",
+    "sha256": "869b3cc31b56bb2821d5355af4b2d1e8154e1a4f2e8b2abcfdd057692f9effc5",
+    "url": "/games/fun-police-v1/index.html",
+    "title": "Fun Police: World of Wonder",
+    "instructions": {
+      "goal": "Turn the Fun Police into festival-goers. Look for clipboards and rulebooks. Let the colourful crowd dance in peace to keep your Impact Chain.",
+      "start": "Choose Open game, then Start Parade.",
+      "mouse": "Click officials to transform them. Click the floating pink cow to catch it and power up the MOO-ZOOKA.",
+      "keyboard": "Aim with the arrows or W, A, S and D, or press X to cycle through the crowd. Press Enter or F to fire, Space to release a charged Love Bomb, P to pause and M to mute.",
+      "touch": "Tap an official to transform them or the pink cow to catch it. When the meter reaches World of Wonder, tap the heart to start the celebration."
+    },
+    "ballot": "browser"
+  },
+  {
+    "slot": "E",
+    "sha256": "912560d4ef93635f4af5ddeacdffe2c234268651b913e609f30db2612b07caef",
+    "url": "/games/fun-police/index.html",
+    "title": "Fun Police: World of Wonder",
+    "instructions": {
+      "goal": "Bring five neighbourhood projects to life, from a free gig to a street festival. Transform red-tape officials and spare the green-vested stewards who open crossings. Escapes and friendly hits drain impact. At 100%, release a Love Bomb to finish the level. At zero, the run ends.",
+      "start": "Choose Easy for direct shots or Hard to steer a colour cannon, then Start parade. Each difficulty has its own personal best on this browser.",
+      "mouse": "On Easy, click an official to transform them. On Hard, aim the cannon and click to launch a shot. Catch the floating pink cow for the MOO-ZOOKA.",
+      "keyboard": "On Easy, aim with the arrows or W, A, S and D, or cycle targets with X. On Hard, steer left or right with the arrows or A and D. Press F or Enter to fire, Space for a charged Love Bomb, P to pause and M to mute.",
+      "touch": "On Easy, tap a target. On Hard, drag on the street to steer and tap Fire to shoot. Tap the heart when charged. Choose Next level after each of the first four celebrations."
+    },
+    "ballot": "browser"
+  }
+]

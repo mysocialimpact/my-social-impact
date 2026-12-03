@@ -11,7 +11,9 @@ export async function GET(req: Request) {
   try {
     await founder(req);
     const p = new URL(req.url).searchParams;
-    const where = ` WHERE ($1='' OR f.rating::text=$1) AND ($2='' OR f.page=$2) AND ($3='' OR f.framework=$3)
+    const record = p.get("id");
+    if (record) z.uuid().parse(record);
+    const where = ` WHERE ($7::uuid IS NULL OR f.id=$7) AND ($1='' OR f.rating::text=$1) AND ($2='' OR f.page=$2) AND ($3='' OR f.framework=$3)
    AND ($4='' OR (f.analysis->'categories') ? $4) AND ($5='' OR f.status=$5)
    AND ($6='' OR CASE $6 WHEN 'attention' THEN human_attention WHEN 'requested' THEN reply_consent WHEN 'drafted' THEN draft<>'' AND m.id IS NULL WHEN 'responded' THEN m.accepted_at IS NOT NULL ELSE NOT reply_consent END)`;
     const values = [
@@ -22,6 +24,7 @@ export async function GET(req: Request) {
       "status",
       "response",
     ].map((k) => (p.get(k) || "").slice(0, 100));
+    const args = [...values, record];
     const offset = z.coerce
       .number()
       .int()
@@ -30,22 +33,22 @@ export async function GET(req: Request) {
       .parse(p.get("offset") || 0);
     const [[metrics], items, trend, pages, frameworks, themes, [capability]] =
       await Promise.all([
-        query("SELECT " + summary + source + where, values),
+        query("SELECT " + summary + source + where, args),
         query(
           `SELECT f.id,f.created_at,f.page,f.section,f.rating,f.comment,f.email,f.framework,f.methodology,f.models,f.review_id,f.signed_in,f.status,f.priority,f.decision,f.draft,f.revision,f.analysis_state,f.analysis,f.human_attention,m.state AS reply_state,m.accepted_at,n.state AS notification_state,
     (SELECT jsonb_agg(jsonb_build_object('actor',actor_id,'action',action,'reason',reason,'time',created_at) ORDER BY created_at DESC) FROM director.audit WHERE resource_id=f.id::text AND action LIKE 'feedback-%') AS history` +
             source +
             " LEFT JOIN director.feedback_mail n ON n.feedback_id=f.id AND n.kind='notification' " +
             where +
-            " ORDER BY f.created_at DESC,f.id LIMIT 25 OFFSET $7",
-          [...values, offset],
+            " ORDER BY f.created_at DESC,f.id LIMIT 25 OFFSET $8",
+          [...args, offset],
         ),
         query(
           "SELECT to_char(date_trunc('week',f.created_at AT TIME ZONE 'UTC'),'YYYY-MM-DD') AS label,round(avg(rating),2) AS average,count(rating)::int AS count" +
             source +
             where +
             " AND f.created_at>=now()-interval '12 weeks' AND rating IS NOT NULL GROUP BY 1 ORDER BY 1",
-          values,
+          args,
         ),
         query(
           "SELECT page AS label,count(*)::int AS count FROM director.feedback GROUP BY 1 ORDER BY 2 DESC",
@@ -59,7 +62,7 @@ export async function GET(req: Request) {
             " CROSS JOIN LATERAL jsonb_array_elements_text(f.analysis->'categories') category " +
             where +
             " GROUP BY 1,2 ORDER BY count(*) DESC,1 LIMIT 15",
-          values,
+          args,
         ),
         query(
           "SELECT resource_id AS model,reason AS status,created_at AS checked FROM director.audit WHERE action='feedback-model-directory' ORDER BY created_at DESC LIMIT 1",

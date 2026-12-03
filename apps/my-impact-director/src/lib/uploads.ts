@@ -18,7 +18,11 @@ export const uploadSchema = z
   })
   .strict();
 export const finishSchema = z
-  .object({ consent: z.literal(true), qualityConsent: z.boolean() })
+  .object({
+    consent: z.literal(true),
+    qualityConsent: z.boolean(),
+    sourcePlatform: z.enum(["mid", "sorp2026"]).optional(),
+  })
   .strict();
 const ids = (user: Identity) => user.accessIds || [user.id];
 export async function beginUpload(
@@ -160,6 +164,8 @@ export async function finishUpload(
       input.qualityConsent,
       null,
       true,
+      "snapshot_v1",
+      input.sourcePlatform,
     );
     await transaction(async (c) => {
       await c.query(

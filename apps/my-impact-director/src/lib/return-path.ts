@@ -11,6 +11,19 @@ export function safeReturnPath(value?: string, fallback = "/reviews") {
   return url.origin === "https://www.myimpactdirector.com" &&
     (/^\/reviews(?:\/|$)/.test(url.pathname) ||
       url.pathname === "/account" ||
+      [
+        "/about",
+        "/book",
+        "/account/research",
+        "/founder/impact",
+        "/founder/roadmap",
+        "/founder/meetings",
+        "/founder/promo-codes",
+      ].includes(url.pathname) ||
+      url.pathname === "/account/security" ||
+      url.pathname === "/founder" ||
+      /^\/founder\/people(?:\/[a-zA-Z0-9_-]+)?$/.test(url.pathname) ||
+      url.pathname === "/admin" ||
       url.pathname === "/review" ||
       url.pathname === "/")
     ? value

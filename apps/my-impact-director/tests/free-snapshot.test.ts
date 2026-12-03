@@ -1,0 +1,307 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { PDFDocument } from "pdf-lib";
+import { defaultCommercialPolicy } from "../src/lib/commercial-policy-types";
+import { snapshotOcrPages, snapshotResult } from "../src/lib/free-snapshot";
+import { criteria } from "../src/lib/rubric";
+import {
+  getReview,
+  createReview,
+  deleteReview,
+  startFramework,
+} from "../src/lib/reviews";
+import { database, query, transaction } from "../src/lib/db";
+import { processOne, type ReviewResult } from "../src/lib/pipeline";
+import {
+  availableFreePerspectives,
+  reserveSnapshot,
+  type FreePerspective,
+} from "../src/lib/snapshot-choice";
+import type { Page } from "../src/lib/assessment";
+
+const page: Page = {
+  page: 1,
+  text: "The project recorded attendance at every session.",
+  readable: true,
+  extraction: "text",
+};
+function answer(framework: FreePerspective) {
+  return {
+    organisation: "Example Trust",
+    reportTitle: "Outcomes review",
+    reportingPeriod: "2025",
+    observation:
+      "The report records attendance, with less evidence of sustained change.",
+    criteria: criteria(framework).map(({ id }) => ({
+      id,
+      status: "assessed" as const,
+      score: 2,
+      reason: "The source provides partial support.",
+      evidenceIds: ["P1.1"],
+    })),
+  };
+}
+
+test("a snapshot uses the established scoring anchors and withholds a total at insufficient coverage", () => {
+  for (const framework of ["claims", "excellence"] as const) {
+    const input = answer(framework);
+    const make = (criteria: Parameters<typeof snapshotResult>[0]["criteria"]) =>
+      snapshotResult(
+        { ...input, criteria },
+        [page],
+        framework,
+        "1.0.0-snapshot-v1-" + framework,
+        "example.pdf",
+      );
+    const result = make(input.criteria);
+    assert.equal(result.scores[framework]?.overall, 50);
+    assert.deepEqual(
+      result.scores[framework]?.principles.map((p) => p.score),
+      [10, 10, 10, 10, 10],
+    );
+    assert.ok(
+      result.scores[framework]?.principles.every((p) => p.tests.length === 0),
+    );
+    assert.deepEqual(result.actions.actions, []);
+    assert.deepEqual(Object.keys(result.scores), [framework]);
+    assert.throws(
+      () => make(input.criteria.map((c) => ({ ...c, evidenceIds: ["P8.34"] }))),
+      /Unverified quotation/,
+    );
+    assert.throws(
+      () => make(input.criteria.slice(1)),
+      /Missing or duplicated criteria/,
+    );
+    const partial = make(
+      input.criteria.map((c, i) =>
+        i < 4
+          ? {
+              ...c,
+              status: "unassessable",
+              score: null,
+              evidenceIds: [],
+              reason: "The source table could not be read.",
+            }
+          : c,
+      ),
+    );
+    assert.equal(partial.scores[framework]?.overall, null);
+    assert.equal(partial.scores[framework]?.provisional, true);
+  }
+});
+
+test("a free snapshot only transcribes unreadable pages, with at most five spread across the source", () => {
+  const unreadable = Array.from({ length: 21 }, (_, i) => ({
+    ...page,
+    page: i + 1,
+    readable: false,
+  }));
+  assert.deepEqual(snapshotOcrPages([page]), []);
+  assert.deepEqual(
+    snapshotOcrPages(unreadable).map((p) => p.page),
+    [1, 6, 11, 16, 21],
+  );
+});
+
+test(
+  "snapshot pipeline binds competing free choices, reuses results, logs actual model usage and preserves historical access",
+  { skip: process.env.RUN_DATABASE_TESTS !== "1" },
+  async () => {
+    assert.equal(
+      new URL(process.env.DATABASE_URL!).pathname,
+      "/my_impact_director_validation",
+    );
+    process.env.REVIEWS_ENABLED = "true";
+    process.env.OPENAI_API_KEY = "synthetic-contract-only";
+    const owner = "qa-snapshot-" + randomUUID();
+    const user = {
+      id: owner,
+      email: owner + "@example.test",
+      name: "QA snapshot",
+      founder: false,
+      emailVerified: true,
+    };
+    const pdf = await PDFDocument.create();
+    pdf.addPage().drawText(page.text);
+    const bytes = Buffer.from(await pdf.save());
+    const start = () =>
+      createReview(
+        user,
+        bytes,
+        "example.pdf",
+        true,
+        false,
+        null,
+        true,
+        "snapshot_v1",
+        "sorp2026",
+      );
+    await query("INSERT INTO director.users(id,email,name) VALUES($1,$2,$3)", [
+      owner,
+      user.email,
+      user.name,
+    ]);
+    const oldFetch = globalThis.fetch;
+    let requests = 0;
+    globalThis.fetch = async (url, init) => {
+      assert.equal(String(url), "https://api.openai.com/v1/chat/completions");
+      const body = JSON.parse(String(init?.body));
+      const prompt = JSON.parse(body.messages[1].content[0].text);
+      assert.deepEqual(
+        prompt.criteria.map((c: { id: string }) => c.id),
+        criteria(prompt.framework).map((c) => c.id),
+      );
+      assert.equal(prompt.passages[0].id, "P1.1");
+      requests++;
+      return Response.json({
+        id: "fixture",
+        model: "gpt-fixture-recorded",
+        usage: { prompt_tokens: 400, completion_tokens: 200 },
+        choices: [
+          {
+            finish_reason: "stop",
+            message: { content: JSON.stringify(answer(prompt.framework)) },
+          },
+        ],
+      });
+    };
+    try {
+      const root = await start();
+      const rootRow = await getReview(user, root.id);
+      assert.equal(rootRow.commercial_model, "snapshot_v1");
+      assert.equal(rootRow.quality_consent, false);
+      assert.equal(
+        (
+          await query<{ entry_platform: string }>(
+            "SELECT entry_platform FROM director.reports WHERE id=$1",
+            [rootRow.report_id],
+          )
+        )[0].entry_platform,
+        "sorp2026",
+      );
+      assert.equal(await processOne(root.id), true);
+      assert.equal(requests, 0);
+      await assert.rejects(startFramework(user, root.id, "report"), {
+        code: "UPGRADE_REQUIRED",
+      });
+      const choices = ["claims", "excellence"] as const;
+      const attempts = await Promise.allSettled(
+        choices.map((f) => startFramework(user, root.id, f)),
+      );
+      assert.equal(attempts.filter((a) => a.status === "fulfilled").length, 1);
+      const index = attempts.findIndex((a) => a.status === "fulfilled");
+      const selected = choices[index],
+        other = choices[1 - index];
+      const child = await startFramework(user, root.id, selected);
+      assert.equal(child.created, false);
+      assert.equal(await processOne(child.id), true);
+      assert.equal(await processOne(child.id), true);
+      assert.equal(await processOne(child.id), false);
+      const result = await getReview(user, child.id);
+      assert.equal(result.status, "complete");
+      const saved = result.result as ReviewResult;
+      assert.equal(saved.scores[selected]?.overall, 50);
+      assert.equal(saved.scores[other], undefined);
+      assert.equal(saved.actions.actions.length, 0);
+      assert.equal(requests, 1);
+      const events = await query<{ model: string; cost_usd: string }>(
+        "SELECT model,cost_usd FROM director.processing_events WHERE review_id=$1 AND model IS NOT NULL",
+        [child.id],
+      );
+      assert.equal(events.length, 1);
+      assert.equal(events[0].model, "gpt-fixture-recorded");
+      assert.ok(Number(events[0].cost_usd) > 0);
+      assert.equal((await start()).id, root.id);
+      await deleteReview(user, root.id);
+      const reused = await start();
+      const restored = await getReview(user, reused.id);
+      assert.deepEqual(
+        await availableFreePerspectives(user, restored.report_id as string),
+        [selected],
+      );
+      await assert.rejects(startFramework(user, reused.id, other), {
+        code: "UPGRADE_REQUIRED",
+      });
+      await startFramework(user, reused.id, selected);
+      assert.equal(requests, 1);
+      // Validate founder limits transactionally; other tests never see these temporary settings.
+      const nextPdf = await PDFDocument.create();
+      nextPdf
+        .addPage()
+        .drawText(
+          "A revised annual report with new figures for the following year.",
+        );
+      const next = await createReview(
+        user,
+        Buffer.from(await nextPdf.save()),
+        "revised.pdf",
+        true,
+        false,
+        null,
+        true,
+        "snapshot_v1",
+      );
+      const candidate = await getReview(user, next.id);
+      const rollback = new Error("Roll back temporary policy.");
+      await assert.rejects(
+        transaction(async (c) => {
+          const setPolicy = (freeClaims: boolean, freeReports: number) =>
+            c.query(
+              "UPDATE director.commercial_policy SET settings=$1 WHERE singleton",
+              [
+                JSON.stringify({
+                  ...defaultCommercialPolicy,
+                  freeClaims,
+                  freeReports,
+                }),
+              ],
+            );
+          await setPolicy(false, 3);
+          await assert.rejects(
+            reserveSnapshot(c, user, candidate.report_id as string, "claims"),
+            { code: "FREE_PERSPECTIVE_UNAVAILABLE" },
+          );
+          await setPolicy(true, 1);
+          await assert.rejects(
+            reserveSnapshot(c, user, candidate.report_id as string, "claims"),
+            { code: "REVIEW_ALLOWANCE" },
+          );
+          await setPolicy(true, 3);
+          await reserveSnapshot(
+            c,
+            user,
+            candidate.report_id as string,
+            "claims",
+          );
+          throw rollback;
+        }),
+        rollback,
+      );
+      // A pre-rollout record keeps the previously promised three frameworks.
+      await deleteReview(user, reused.id);
+      const archived = await createReview(
+        user,
+        bytes,
+        "legacy.pdf",
+        true,
+        false,
+        null,
+        true,
+        "legacy",
+      );
+      const reopened = await start();
+      assert.equal(archived.id, reopened.id);
+      await startFramework(user, reopened.id, "report");
+      assert.equal(
+        (await getReview(user, reopened.id)).commercial_model,
+        "legacy",
+      );
+    } finally {
+      globalThis.fetch = oldFetch;
+      await query("DELETE FROM director.reports WHERE owner_id=$1", [owner]);
+      await query("DELETE FROM director.users WHERE id=$1", [owner]);
+      await database().end();
+    }
+  },
+);

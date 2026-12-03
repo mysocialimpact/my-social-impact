@@ -1,7 +1,29 @@
 import { AccountOverview } from "@/components/account-overview";
-import { AccountUpgradeList } from "@/components/intelligence-offers";
+import { publicPricing } from "@/lib/public-pricing";
+import { paidLevels } from "@/lib/review-proposition";
+import { money } from "@/lib/review-offers";
 
 export const metadata = { title: "Your account" };
-export default function AccountPage() {
-  return <AccountOverview upgrades={<AccountUpgradeList />} />;
+export const dynamic = "force-dynamic";
+export default async function AccountPage() {
+  const terms = await publicPricing();
+  return (
+    <AccountOverview
+      upgrades={
+        <dl className="account-offer-list">
+          {paidLevels.map((level) => (
+            <div key={level.key}>
+              <dt>{level.name}</dt>
+              <dd>{level.outcome}</dd>
+              <dd className="account-price">
+                {terms
+                  ? money(terms.suggested[level.key]) + " suggested"
+                  : "Enquire"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      }
+    />
+  );
 }

@@ -19,6 +19,7 @@ export function ReviewLearning({
   onRetry,
   busy,
   failure,
+  snapshot = false,
 }: {
   framework: Framework;
   version: string;
@@ -27,6 +28,7 @@ export function ReviewLearning({
   onRetry: () => void;
   busy: boolean;
   failure?: string | null;
+  snapshot?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState("forward");
@@ -149,10 +151,14 @@ export function ReviewLearning({
           <strong>
             <span className="learning-status-dot" aria-hidden="true" />
             {state === "ready"
-              ? "Your results are ready."
+              ? snapshot
+                ? "Your snapshot is ready."
+                : "Your results are ready."
               : state === "failed"
                 ? "Your review needs attention."
-                : "Preparing your report."}
+                : snapshot
+                  ? "Preparing your free snapshot."
+                  : "Preparing your report."}
           </strong>
           {state === "ready" ? (
             <button onClick={onViewResults} className="learning-results">

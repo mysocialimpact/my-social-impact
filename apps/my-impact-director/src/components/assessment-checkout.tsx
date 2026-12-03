@@ -1,0 +1,787 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
+import {
+  assessmentTierNames,
+  assessmentUpgradeModels,
+  assessmentQuote,
+  consultationDeposit,
+  assessmentTiers,
+  type AssessmentTier,
+} from "@/lib/assessment-pricing";
+import type { PurchasedReport } from "@/lib/paid-assessments";
+import { PaidAssessmentReports } from "./paid-assessment-reports";
+import { BundlePriceChoice, packagePence } from "./bundle-price-choice";
+import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
+import { money as displayMoney } from "@/lib/review-offers";
+import "./bundle-checkout.css";
+import { ReportCommerce } from "./report-commercial";
+import { placement, type Placement } from "@/lib/commercial-placements";
+import { api } from "./session";
+
+type Quote = {
+  tier: AssessmentTier;
+  list: number;
+  credit: number;
+  discount: number;
+  packageTotal: number;
+  due: number;
+};
+export type Session = {
+  id: string;
+  clientSecret: string | null;
+  publishableKey: string;
+  state: string;
+};
+const moneyFormat = new Intl.NumberFormat("en-GB", {
+  style: "currency",
+  currency: "GBP",
+});
+const money = (pence: number) => moneyFormat.format(pence / 100);
+const endpoint = "/api/assessment-checkout";
+function post(path: string, payload: object) {
+  return api(endpoint + path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+function recordEngagement(
+  event:
+    | { stage: "seen"; review: string }
+    | { stage: "opened"; review: string; order: string },
+) {
+  return fetch(endpoint + "/engagement", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+export function EmbeddedAssessmentCheckout({
+  session,
+  onComplete,
+  review,
+}: {
+  session: Session;
+  onComplete: () => void;
+  review?: string;
+}) {
+  const mount = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState("Opening secure checkout…");
+  useEffect(() => {
+    const clientSecret = session.clientSecret;
+    if (!clientSecret) return;
+    let active = true;
+    let checkout: StripeEmbeddedCheckout | undefined;
+    void (async () => {
+      try {
+        const { loadStripe } = await import("@stripe/stripe-js");
+        const stripe = await loadStripe(session.publishableKey);
+        if (!active || !mount.current) return;
+        if (!stripe) throw new Error("Stripe is unavailable");
+        checkout = await stripe.initEmbeddedCheckout({
+          clientSecret,
+          onComplete,
+        });
+        if (!active || !mount.current) {
+          checkout.destroy();
+          return;
+        }
+        checkout.mount(mount.current);
+        if (review)
+          void recordEngagement({ stage: "opened", review, order: session.id });
+        setStatus("");
+      } catch {
+        if (active)
+          setStatus(
+            "Stripe could not open. Close checkout and try opening it again.",
+          );
+      }
+    })();
+    return () => {
+      active = false;
+      checkout?.destroy();
+    };
+  }, [session, onComplete, review]);
+  return (
+    <>
+      {status && <p role="status">{status}</p>}
+      <div ref={mount} />
+    </>
+  );
+}
+
+export function AssessmentCheckout({
+  review,
+  live,
+  selling,
+  children,
+}: {
+  review: string;
+  live: boolean;
+  selling: boolean;
+  children: (panel: React.ReactNode) => React.ReactNode;
+}) {
+  const [reports, setReports] = useState<PurchasedReport[]>([]);
+  const [refresh, setRefresh] = useState(0);
+  const [level, setLevel] = useState("");
+  const [access, setAccess] = useState<{
+    credit: number;
+    bundle?: boolean;
+    pricePolicy?: BundlePriceTerms;
+    booking: boolean;
+    founding: { code: string; discount: number } | null;
+  }>({ credit: 0, booking: false, founding: null });
+  const [selected, setSelected] = useState(false);
+  const attribution = useRef<Placement>("direct");
+  const [visit] = useState(() => crypto.randomUUID());
+  const device = () =>
+    matchMedia("(max-width:700px)").matches ? "mobile" : "desktop";
+  const entry = () =>
+    placement(new URLSearchParams(location.search).get("from"));
+  function signal(
+    stage: "view" | "offer" | "select",
+    at: Placement,
+    target?: AssessmentTier,
+  ) {
+    if (live && level && level !== "internal")
+      void fetch(endpoint + "/engagement", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          stage,
+          review,
+          visit,
+          placement: at,
+          entry: entry(),
+          device: device(),
+          target,
+        }),
+        keepalive: true,
+      }).catch(() => {});
+  }
+  const [readError, setReadError] = useState("");
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function load() {
+      try {
+        const data = await post("/status", { review });
+        if (!active) return;
+        setReports(data.reports);
+        setLevel(data.level);
+        setAccess({
+          credit: data.credit ?? 0,
+          bundle: data.bundle,
+          pricePolicy: data.pricePolicy,
+          booking: !!data.booking,
+          founding: data.founding ?? null,
+        });
+        setReadError("");
+        if (data.level === "advanced") setTier("ultimate");
+        if (
+          data.reports.some(
+            (report: PurchasedReport) => report.status === "preparing",
+          )
+        )
+          timer = setTimeout(load, 15000);
+      } catch (e) {
+        if (active)
+          setReadError(
+            e instanceof Error
+              ? e.message
+              : "Could not load your paid reports.",
+          );
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [review, refresh]);
+  const recorded = useRef(new Set<string>());
+  const track = useCallback(
+    (stage: "view" | "offer", at = entry()) => {
+      if (level === "internal") return;
+      const key = stage + ":" + at;
+      if (recorded.current.has(key)) return;
+      recorded.current.add(key);
+      signal(stage, at);
+      if (stage === "offer" && live && selling && level === "everyday")
+        void recordEngagement({ stage: "seen", review });
+    },
+    [live, selling, level, review, visit],
+  );
+  const [tier, setTier] = useState<AssessmentTier>("advanced");
+  const [priceText, setPriceText] = useState("");
+  const [promotion, setPromotion] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [orderId, setOrderId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [completion, setCompletion] = useState(false);
+  useEffect(() => {
+    if (!completion || !orderId) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll(attempt: number) {
+      try {
+        const data = await post("/status", { id: orderId });
+        if (!active) return;
+        if (data.state === "paid") {
+          setNotice(
+            data.creditOnly
+              ? "Your earlier payment covered this upgrade."
+              : "Stripe confirmed your payment.",
+          );
+          setRefresh((n) => n + 1);
+          setSelected(false);
+          setSession(null);
+          setQuote(null);
+          setOrderId("");
+          setCompletion(false);
+        } else if (data.state === "expired") {
+          setNotice(
+            "This checkout expired. Request a fresh price to try again.",
+          );
+          setSession(null);
+          setQuote(null);
+          setOrderId("");
+          setCompletion(false);
+        } else if (attempt < 4) {
+          setNotice("Waiting for Stripe to confirm the payment…");
+          timer = setTimeout(() => void poll(attempt + 1), 2000);
+        } else {
+          setNotice(
+            "Stripe has not confirmed payment yet. Check again in a moment.",
+          );
+          setCompletion(false);
+        }
+      } catch (e) {
+        if (active) {
+          setError(
+            e instanceof Error
+              ? e.message
+              : "Payment status is temporarily unavailable.",
+          );
+          setCompletion(false);
+        }
+      }
+    }
+    void poll(0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [completion, orderId]);
+
+  const requestCompletion = useRef(() => setCompletion(true)).current;
+
+  async function request(
+    action: "quote" | "checkout",
+    choice = tier,
+    amount?: number,
+  ) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await post("", {
+        context: {
+          placement: attribution.current,
+          entry: entry(),
+          visit,
+          device: device(),
+        },
+        action,
+        review,
+        tier: choice,
+        ...(access.bundle &&
+        (amount !== undefined || (action === "checkout" && quote))
+          ? { chosenPence: amount ?? quote?.list }
+          : {}),
+        ...(choice === "human" && promotion.trim()
+          ? { promotion: promotion.trim() }
+          : {}),
+        ...(action === "checkout" && quote ? { due: quote.due } : {}),
+      });
+      if (result.internal) {
+        setQuote(null);
+        setNotice("Founder access is exempt from payment.");
+      } else if (action === "quote") {
+        if (live && result.pending?.slot && result.quote.tier === "human") {
+          const params = new URLSearchParams({
+            review,
+            slot: result.pending.slot,
+            visit,
+            from: attribution.current,
+            entry: entry(),
+          });
+          if (result.pending.promotion)
+            params.set("promo", result.pending.promotion);
+          location.assign("/book?" + params);
+          return;
+        }
+        setQuote(result.quote);
+        if (result.pending) {
+          setTier(result.quote.tier);
+          setPromotion(result.pending.promotion ?? "");
+          setOrderId(result.pending.id);
+          setNotice("An existing checkout is ready to resume.");
+        }
+      } else {
+        setOrderId(result.id);
+        if (result.clientSecret) setSession(result);
+        else {
+          setNotice("Checking the saved payment status…");
+          setCompletion(true);
+        }
+      }
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Could not open this assessment checkout.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function select(choice: AssessmentTier, at: Placement) {
+    if (busy || session || completion) {
+      document.getElementById("commercial-checkout")?.scrollIntoView();
+      return;
+    }
+    setPriceText("");
+    if (level === "internal") {
+      setSelected(true);
+      setTier(choice);
+      setQuote(
+        access.pricePolicy
+          ? {
+              tier: choice,
+              list: access.pricePolicy.suggested[choice],
+              credit: 0,
+              discount: 0,
+              packageTotal: access.pricePolicy.suggested[choice],
+              due: access.pricePolicy.suggested[choice],
+            }
+          : assessmentQuote(
+              choice,
+              0,
+              choice === "human" ? (access.founding?.discount ?? 0) : 0,
+            ),
+      );
+      requestAnimationFrame(() =>
+        document
+          .getElementById(
+            access.bundle ? "bundle-order-details" : "commercial-checkout",
+          )
+          ?.focus(),
+      );
+      return;
+    }
+    track("offer", at);
+    signal("select", at, choice);
+    attribution.current = at;
+    if (choice === "human") {
+      const params = new URLSearchParams({
+        review,
+        from: at,
+        entry: entry(),
+        visit,
+      });
+      if (access.founding) params.set("promo", access.founding.code);
+      location.assign("/book?" + params);
+      return;
+    }
+    setSelected(true);
+    setTier(choice);
+    setQuote(null);
+    void request("quote", choice);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(
+          access.bundle ? "bundle-order-details" : "commercial-checkout",
+        )
+        ?.focus(),
+    );
+  }
+  const terms = access.pricePolicy;
+  const price = terms
+    ? packagePence(
+        priceText,
+        terms.suggested[tier],
+        terms.minimum[tier],
+        tier === "human" ? 14900 : undefined,
+      )
+    : undefined;
+  const offerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = offerRef.current;
+    if (!target || !terms || !level || level === "internal") return;
+    track("view");
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        track("offer", "insight");
+        observer.disconnect();
+      }
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [level, terms, track]);
+  const ownedBundle = Boolean(
+    access.bundle && assessmentTiers.some((t) => t === level),
+  );
+  const panel = (
+    <section
+      id="commercial-checkout"
+      tabIndex={-1}
+      hidden={
+        !access.bundle && !selected && !reports.length && !readError && live
+      }
+      className="review-followup-checkout"
+      aria-labelledby="assessment-checkout-title"
+    >
+      <h2 id="assessment-checkout-title">
+        {ownedBundle
+          ? "Your purchased review"
+          : access.bundle
+            ? "Choose your intelligence"
+            : reports.length
+              ? "Your paid assessment"
+              : "Your assessment upgrade"}
+      </h2>
+      <PaidAssessmentReports
+        reports={reports}
+        reviewId={review}
+        human={level === "human"}
+      />
+      {access.bundle && terms && level !== "human" && (
+        <div ref={offerRef} className="bundle-selector">
+          {ownedBundle && <h3>Explore a further review</h3>}
+          {ownedBundle && access.credit > 0 && (
+            <p>
+              Eligible previous payments of {displayMoney(access.credit)} count
+              towards a further review. Your exact balance appears before
+              checkout.
+            </p>
+          )}
+          <p>Suggested prices cover all three perspectives on this report.</p>
+          <div className="bundle-menu">
+            {assessmentTiers.map((t, i) => {
+              const owned =
+                ["everyday", "advanced", "ultimate", "human"].indexOf(level) >=
+                i + 1;
+              if (owned) return null;
+              const bookable =
+                terms.available[t] && (t !== "human" || access.booking);
+              return (
+                <article
+                  key={t}
+                  className={t === "ultimate" ? "recommended" : ""}
+                >
+                  <div className="bundle-title">
+                    <h3>{assessmentTierNames[t]}</h3>
+                    <strong className="bundle-price">
+                      {displayMoney(terms.suggested[t])}
+                    </strong>
+                  </div>
+                  <p className="bundle-benefit">
+                    {
+                      [
+                        "Understand your scores and see what to improve.",
+                        "Recommended for deeper evidence analysis and a prioritised plan.",
+                        "Discuss your report with a specialist and get written findings.",
+                      ][i]
+                    }
+                  </p>
+                  <div className="bundle-actions">
+                    {!bookable && t === "human" ? (
+                      <a
+                        className="button secondary"
+                        href="/contact"
+                        aria-label="Enquire about Human Intelligence"
+                      >
+                        Enquire
+                      </a>
+                    ) : selling && bookable ? (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={busy || completion || !!session}
+                        onClick={() => select(t, "insight")}
+                      >
+                        {t === "human"
+                          ? "Choose a time"
+                          : "Choose " + assessmentTierNames[t]}
+                      </button>
+                    ) : (
+                      <a className="button secondary" href="/contact">
+                        Enquire
+                      </a>
+                    )}
+                    <details>
+                      <summary
+                        aria-label={
+                          assessmentTierNames[t] + " model and details"
+                        }
+                      >
+                        Details
+                      </summary>
+                      <p>
+                        Current model · {terms.models[t].replace("openai/", "")}
+                      </p>
+                      <p>
+                        {t === "advanced"
+                          ? "Find source-linked explanations, strengths and practical changes across claims, reporting and design."
+                          : t === "ultimate"
+                            ? "Our recommended AI review examines conflicting evidence and alternative explanations. It adds examples and priorities across all three perspectives."
+                            : "Includes Ultimate AI and a 30-minute consultation. Your assigned specialist can read the uploaded report. We aim to add written findings to My Reports within two days after your session. A £50 deposit secures a booking."}
+                      </p>
+                      {t !== "human" && (
+                        <p>
+                          AI findings are based on your report and cannot
+                          independently verify impact.
+                        </p>
+                      )}
+                    </details>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <p>Paid reviews help fund free snapshots for other organisations.</p>
+        </div>
+      )}
+      {live ? (
+        <p>
+          {!access.bundle && "One payment for this report and framework. "}
+          Payments go to The Ideas Shed Limited for MSI.
+        </p>
+      ) : (
+        <p>Stripe Sandbox. Use a test card.</p>
+      )}
+      {live && level === "internal" && (
+        <p>
+          Customer price preview. Your Founder account is exempt from payment.
+        </p>
+      )}
+      {live && !selling && level === "everyday" && (
+        <p>New paid upgrades are currently unavailable for this account.</p>
+      )}
+      {access.bundle && selected && (
+        <h3 tabIndex={-1} id="bundle-order-details">
+          Review your {assessmentTierNames[tier]} upgrade
+        </h3>
+      )}
+      {access.bundle &&
+        terms &&
+        selected &&
+        tier !== "human" &&
+        level !== "internal" &&
+        !orderId &&
+        !session && (
+          <>
+            <BundlePriceChoice
+              suggested={terms.suggested[tier]}
+              minimum={terms.minimum[tier]}
+              disabled={busy}
+              value={priceText}
+              change={(v) => {
+                setPriceText(v);
+                setQuote(null);
+              }}
+            />
+            {!quote && (
+              <button
+                className="button secondary"
+                disabled={busy || price == null}
+                onClick={() => void request("quote", tier, price ?? undefined)}
+              >
+                Check my price
+              </button>
+            )}
+          </>
+        )}
+      {readError && (
+        <p role="alert">
+          {readError}{" "}
+          <button onClick={() => setRefresh((n) => n + 1)}>Try again</button>
+        </p>
+      )}
+      <div role="status">{notice}</div>
+      {error && <p role="alert">{error}</p>}
+      {session ? (
+        <>
+          <EmbeddedAssessmentCheckout
+            session={session}
+            onComplete={requestCompletion}
+            review={live ? review : undefined}
+          />
+          <button
+            className="button secondary small"
+            type="button"
+            onClick={() => setSession(null)}
+          >
+            Close payment form
+          </button>
+        </>
+      ) : selling && level && !live && !access.bundle ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void request("quote");
+          }}
+        >
+          <label>
+            Assessment level
+            <select
+              disabled={busy}
+              value={tier}
+              onChange={(event) => {
+                setTier(event.target.value as AssessmentTier);
+                setQuote(null);
+              }}
+            >
+              {assessmentTiers.map((choice) => (
+                <option value={choice} key={choice}>
+                  {assessmentTierNames[choice]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {tier === "human" && (
+            <label>
+              Promotion code
+              <input
+                disabled={busy}
+                value={promotion}
+                maxLength={32}
+                onChange={(event) => {
+                  setPromotion(event.target.value);
+                  setQuote(null);
+                }}
+              />
+            </label>
+          )}
+          <button className="button secondary" disabled={busy}>
+            {busy ? "Checking price…" : "Calculate my price"}
+          </button>
+        </form>
+      ) : null}
+      {quote && (
+        <div className="notice">
+          <h3>{assessmentTierNames[quote.tier]}</h3>
+          {access.bundle && terms && (
+            <p>
+              Current AI model ·{" "}
+              {terms.models[quote.tier].replace("openai/", "")}
+            </p>
+          )}
+          {!access.bundle && quote.tier !== "human" && (
+            <p>
+              {assessmentUpgradeModels[quote.tier].replace("openai/", "")} will
+              revisit this framework and return five findings with sources,
+              uncertainties and suggested changes. The original score stays the
+              same.
+            </p>
+          )}
+          <dl>
+            {(quote.discount > 0 || quote.credit > 0) && (
+              <>
+                <dt>
+                  {access.bundle ? "Chosen package price" : "Standard price"}
+                </dt>
+                <dd>{money(quote.list)}</dd>
+              </>
+            )}
+            {!access.bundle && quote.discount > 0 && (
+              <>
+                <dt>Promotion</dt>
+                <dd>−{money(quote.discount)}</dd>
+              </>
+            )}
+            {quote.credit > 0 && (
+              <>
+                <dt>Previous payments credited</dt>
+                <dd>−{money(quote.credit)}</dd>
+              </>
+            )}
+            <dt>
+              {level === "internal" ? "Customer payment today" : "Due today"}
+            </dt>
+            <dd>
+              <strong>
+                {money(
+                  level === "internal" && quote.tier === "human"
+                    ? consultationDeposit
+                    : quote.due,
+                )}
+              </strong>
+            </dd>
+          </dl>
+          {quote.credit > 0 && (
+            <p>
+              Total across this assessment’s eligible payments{" "}
+              {money(quote.packageTotal)}.
+            </p>
+          )}
+          {level === "internal" && quote.tier === "human" && (
+            <p>
+              {money(quote.due - consultationDeposit)} invoiced after the
+              consultation.
+            </p>
+          )}
+          {!session && level !== "internal" && (
+            <button
+              className="button primary"
+              type="button"
+              disabled={busy || completion}
+              onClick={() => void request("checkout")}
+            >
+              {busy
+                ? "Opening checkout…"
+                : quote.due === 0
+                  ? "Use my credit to upgrade"
+                  : `Review the ${money(quote.due)} ${live ? "payment" : "test payment"}`}
+            </button>
+          )}
+        </div>
+      )}
+      {orderId && (
+        <button
+          className="button secondary small"
+          type="button"
+          disabled={completion}
+          onClick={() => setCompletion(true)}
+        >
+          Check payment status
+        </button>
+      )}
+    </section>
+  );
+  return (
+    <ReportCommerce.Provider
+      value={{
+        level: level === "internal" ? "everyday" : level,
+        founderPreview: level === "internal",
+        ...access,
+        selling: selling && live,
+        busy: busy || completion,
+        track,
+        select,
+      }}
+    >
+      {children(panel)}
+    </ReportCommerce.Provider>
+  );
+}

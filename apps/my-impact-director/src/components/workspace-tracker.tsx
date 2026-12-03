@@ -7,6 +7,7 @@ import { FRAMEWORKS, frameworkNames, type Framework } from "@/lib/rubric";
 import {
   stateLabel,
   stateAction,
+  snapshotAccess,
   type Workspace,
   type AssessmentState,
 } from "./workspace-types";
@@ -115,7 +116,8 @@ export function WorkspaceTracker() {
   }
   if (!workspace || workspaceOwner !== user?.id) return null;
   function entry(f: Framework, a?: AssessmentState) {
-    const label = stateLabel(a);
+    const access = !a && snapshotAccess(workspace!, f);
+    const label = access ? access.label : stateLabel(a);
     return (
       <div
         role="group"
@@ -143,12 +145,21 @@ export function WorkspaceTracker() {
         {a ? (
           <Link
             href={
-              "/reviews/" + a.id + (label === "Completed" ? "?results=1" : "")
+              "/reviews/" +
+              a.id +
+              (label === "Completed" ? "?results=1&from=library" : "")
             }
             aria-label={`${stateAction(a)} — ${frameworkNames[f]}`}
             aria-current={path === "/reviews/" + a.id ? "page" : undefined}
           >
             {stateAction(a)}
+          </Link>
+        ) : access ? (
+          <Link
+            href={access.href}
+            aria-label={access.action + " — " + frameworkNames[f]}
+          >
+            {access.action}
           </Link>
         ) : (
           <button

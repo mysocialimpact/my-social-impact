@@ -1,8 +1,22 @@
-import { Pool, neonConfig, type PoolClient } from "@neondatabase/serverless";
+import { Pool, neonConfig } from "@neondatabase/serverless";
 import WebSocket from "ws";
 import { HttpsProxyAgent } from "https-proxy-agent";
 import { attachDatabasePool } from "@vercel/functions";
-let pool: Pool | undefined;
+import { Pool as LocalPool } from "pg";
+interface Connection {
+  query<T extends Record<string, unknown> = any>(
+    sql: string,
+    values?: unknown[],
+  ): Promise<{ rows: T[]; rowCount: number | null }>;
+}
+export interface PoolClient extends Connection {
+  release(): void;
+}
+interface DatabasePool extends Connection {
+  connect(): Promise<PoolClient>;
+  end(): Promise<void>;
+}
+let pool: DatabasePool | undefined;
 const proxy = process.env.https_proxy || process.env.HTTPS_PROXY;
 neonConfig.webSocketConstructor = proxy
   ? class extends WebSocket {
@@ -15,14 +29,23 @@ export function database() {
   if (!process.env.DATABASE_URL)
     throw new Error("Database connection unavailable.");
   if (!pool) {
-    pool = new Pool({
+    const Driver = ["localhost", "127.0.0.1", "[::1]"].includes(
+      new URL(process.env.DATABASE_URL).hostname,
+    )
+      ? LocalPool
+      : Pool;
+    const connection = new Driver({
       connectionString: process.env.DATABASE_URL,
       max: 4,
       connectionTimeoutMillis: 10000,
       idleTimeoutMillis: 10000,
       statement_timeout: 20000,
     });
-    attachDatabasePool(pool);
+    connection.on("error", () => {
+      console.error("An idle database connection closed unexpectedly.");
+    });
+    attachDatabasePool(connection);
+    pool = connection;
   }
   return pool;
 }

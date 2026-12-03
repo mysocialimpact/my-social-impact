@@ -1,9 +1,11 @@
 "use client";
+import { isOnboardingTest } from "@/lib/onboarding-test";
+import { AssessmentCheckout } from "./assessment-checkout";
 import { PageHero } from "./page-hero";
 import Link from "next/link";
 import { ReviewExperience, type ExperienceReview } from "./review-experience";
 import { Arrow } from "./icons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, useSession } from "./session";
 import { useReportAction } from "./action-bar";
 import { SaveReview } from "./save-review";
@@ -44,10 +46,15 @@ const phases = [
 export function ReviewView({
   id,
   sourcePage,
+  checkout,
+  suggested,
 }: {
   id: string;
   sourcePage?: number;
+  suggested?: import("@/lib/commercial-policy-types").TierValues;
+  checkout?: { live: boolean; selling: boolean };
 }) {
+  const previous = useRef<{ id: string; status: string } | null>(null);
   const setReportAction = useReportAction();
   const { user, loading, error: sessionError } = useSession(),
     [review, setReview] = useState<Review | null>(null),
@@ -57,21 +64,42 @@ export function ReviewView({
     if (!user) return;
     let stopped = false,
       timer: ReturnType<typeof setTimeout>;
+    let inFlight = false;
     async function refresh() {
+      if (stopped || inFlight) return;
+      inFlight = true;
       try {
-        const d = await api("/api/reviews/" + id);
+        const d = await api(
+          "/api/reviews/" +
+            id +
+            (sourcePage === undefined ? "" : "?sourcePage=" + sourcePage),
+        );
         if (stopped) return;
+        if (
+          previous.current?.id === id &&
+          previous.current.status !== "complete" &&
+          d.status === "complete"
+        ) {
+          const url = new URL(location.href);
+          if (!url.searchParams.has("from")) {
+            url.searchParams.set("from", "completion");
+            history.replaceState(null, "", url);
+          }
+        }
+        previous.current = { id, status: d.status };
         setReview(d);
         window.dispatchEvent(new Event("mid-workspace-refresh"));
         setError("");
         if (
           !["complete", "failed"].includes(d.status) ||
-          (d.framework && (!d.full || d.delivery?.state === "pending"))
+          (d.status === "complete" && d.delivery?.state === "pending")
         )
           timer = setTimeout(refresh, 5000);
       } catch (e) {
         if (!stopped)
           setError(e instanceof Error ? e.message : "Please try again.");
+      } finally {
+        inFlight = false;
       }
     }
     const requestedRefresh = () => {
@@ -79,13 +107,15 @@ export function ReviewView({
       void refresh();
     };
     window.addEventListener("mid-review-refresh", requestedRefresh);
+    window.addEventListener("focus", requestedRefresh);
     void refresh();
     return () => {
       window.removeEventListener("mid-review-refresh", requestedRefresh);
+      window.removeEventListener("focus", requestedRefresh);
       stopped = true;
       clearTimeout(timer);
     };
-  }, [user, id, busy]);
+  }, [user, id, busy, sourcePage]);
   useEffect(() => {
     if (review && !review.framework)
       setReportAction({ id, status: review.status, stage: review.stage });
@@ -114,13 +144,34 @@ export function ReviewView({
       </div>
     );
   if (!review) return <p role="status">Loading your review…</p>;
-  if (review.framework && sourcePage === undefined)
-    return (
+  if (review.framework && sourcePage === undefined) {
+    const experience = (panel?: React.ReactNode) => (
       <ReviewExperience
         key={review.id}
         review={review as unknown as ExperienceReview}
+        checkout={panel}
+        suggested={suggested}
       />
     );
+    return checkout &&
+      user.emailVerified &&
+      !user.anonymous &&
+      review.status === "complete" &&
+      review.framework !== "document" ? (
+      <AssessmentCheckout
+        key={id + user.id}
+        review={id}
+        {...checkout}
+        selling={
+          checkout.selling && !(checkout.live && isOnboardingTest(user.email))
+        }
+      >
+        {experience}
+      </AssessmentCheckout>
+    ) : (
+      experience()
+    );
+  }
   async function remove() {
     if (!window.confirm("Delete this report and its assessments permanently?"))
       return;
@@ -140,10 +191,12 @@ export function ReviewView({
         </Link>
         <h1 style={{ fontSize: 40 }}>Source · PDF page {sourcePage}</h1>
         <p className="fine-print">
-          {p?.extraction === "ocr"
-            ? "AI-transcribed scan"
-            : "Extracted text with visual transcription"}
-          . Check the original for layout, images and transcription errors.
+          {p
+            ? (p.extraction === "ocr"
+                ? "AI-transcribed scan"
+                : "Extracted text") +
+              ". Check the original for layout, images and transcription errors."
+            : "Download the original PDF to inspect the cited page."}
         </p>
         <a
           className="button secondary small"
@@ -154,7 +207,9 @@ export function ReviewView({
         {p ? (
           <pre className="source-text">{p.text}</pre>
         ) : (
-          <div className="alert">This source page is not available.</div>
+          <div className="alert">
+            No extracted text is available for this page.
+          </div>
         )}
       </>
     );
@@ -179,6 +234,15 @@ export function ReviewView({
       </div>
       {review.status === "complete" && review.result ? (
         <>
+          <section className="snapshot-choice-note">
+            <h2>Your saved assessment.</h2>
+            <p>
+              This review uses the original combined methodology. Read the
+              findings below or explore the complete paid reviews available for
+              future reports.
+            </p>
+            <Link href="/pricing#ai">Compare complete review options →</Link>
+          </section>
           <ReviewResults id={id} result={review.result} />
           <SaveReview id={id} />
         </>

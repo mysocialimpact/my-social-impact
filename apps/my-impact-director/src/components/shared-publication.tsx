@@ -2,6 +2,7 @@
 import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
 import type { ReviewResult } from "@/lib/pipeline";
+import { SnapshotScores } from "./snapshot-results";
 import { ReportPublication } from "./report-publication";
 import { ReviewMethodology } from "./report-intelligence";
 import { IntelligenceOffers } from "./intelligence-offers";
@@ -10,6 +11,7 @@ import { ReviewResults } from "./review-results";
 import { ContextualOffers } from "./contextual-offers";
 export function SharedPublication() {
   const [report, setReport] = useState<ReviewResult | null>(null),
+    [models, setModels] = useState<string[]>([]),
     [message, setMessage] = useState("Opening the shared report…");
   useEffect(() => {
     let active = true,
@@ -31,6 +33,7 @@ export function SharedPublication() {
         const data = await response.json();
         if (active && seq === sequence && data.report) {
           loaded = true;
+          setModels(data.assessmentModels || []);
           setReport(data.report);
         }
       } catch {
@@ -73,6 +76,19 @@ export function SharedPublication() {
         <p role="status">{message}</p>
       </PageHero>
     );
+  if (report.version.includes("-snapshot-v1-"))
+    return (
+      <article className="snapshot-reader">
+        <SnapshotScores
+          result={report}
+          framework={report.framework}
+          models={models}
+          organisation={report.context.organisation}
+          title={report.context.title}
+          shared
+        />
+      </article>
+    );
   return (
     <div
       className="shared-publication"
@@ -94,6 +110,8 @@ export function SharedPublication() {
         result={report}
         framework={report.framework}
         id=""
+        models={models}
+        upgradeOffer={<IntelligenceOffers framework={report.framework} />}
         hasDetails
       />
       <details
@@ -108,7 +126,6 @@ export function SharedPublication() {
         framework={report.framework}
         legacyDesign={report.version !== REPORT_VERSION}
       />
-      <IntelligenceOffers />
       <ContextualOffers showPortrait={false} framework={report.framework} />
     </div>
   );

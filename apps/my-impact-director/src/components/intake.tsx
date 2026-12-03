@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { funderReviewEntry, reviewJourneyPath } from "@/lib/funder-journey";
 import { MAX_FILE, MAX_FILE_LABEL } from "@/lib/file-limits";
 import {
   prepareTransfer,
@@ -30,11 +31,27 @@ export function UploadShortcut() {
 export function Intake({
   enabled,
   hero = false,
+  fromFunders = false,
+  sourcePlatform = "mid",
 }: {
   enabled: boolean;
   hero?: boolean;
+  fromFunders?: boolean;
+  sourcePlatform?: "mid" | "sorp2026";
 }) {
   const { user, loading: sessionLoading, error: sessionError } = useSession();
+  const [entryPlatform, setEntryPlatform] = useState(sourcePlatform);
+  useEffect(() => {
+    try {
+      const viaSorp =
+        !fromFunders &&
+        (sourcePlatform === "sorp2026" ||
+          sessionStorage.getItem("mid-charity-impact-reports") === "1");
+      setEntryPlatform(viaSorp ? "sorp2026" : "mid");
+    } catch {
+      setEntryPlatform(sourcePlatform);
+    }
+  }, [fromFunders, sourcePlatform]);
   const [file, setFile] = useState<File | null>(null),
     [consent, setConsent] = useState(false),
     [quality, setQuality] = useState(false),
@@ -101,9 +118,13 @@ export function Intake({
       const review = await api(`/api/uploads/${transfer.current.id}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ consent, qualityConsent: quality }),
+        body: JSON.stringify({
+          consent,
+          qualityConsent: quality,
+          sourcePlatform: entryPlatform,
+        }),
       });
-      window.location.assign("/reviews/" + review.id);
+      window.location.assign(reviewJourneyPath(review.id, fromFunders));
     } catch (e) {
       setError(
         e instanceof Error
@@ -149,9 +170,10 @@ export function Intake({
           expires: selection.expires,
           consent,
           qualityConsent: quality,
+          sourcePlatform: entryPlatform,
         }),
       });
-      window.location.assign("/reviews/" + d.id);
+      window.location.assign(reviewJourneyPath(d.id, fromFunders));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
       setBusy(false);
@@ -175,7 +197,18 @@ export function Intake({
             {sessionError}
           </p>
         )}
-        <Account embedded initialMode="signup" onAuthenticated={() => {}} />
+        <Account
+          embedded
+          next={
+            (fromFunders
+              ? funderReviewEntry
+              : entryPlatform === "sorp2026"
+                ? "/review?from=sorp2026"
+                : "/review") + "#upload"
+          }
+          initialMode="signup"
+          onAuthenticated={() => {}}
+        />
       </div>
     );
   return (
@@ -322,7 +355,9 @@ export function Intake({
             disabled={!consent || !enabled || busy}
             onClick={find ? confirm : upload}
           >
-            {busy ? "Preparing your review…" : "Review my report — free"}
+            {busy
+              ? "Preparing your review…"
+              : "Upload and choose my perspective"}
             <Arrow />
           </button>
         </div>
@@ -373,8 +408,8 @@ export function Intake({
         </button>
       </div>
       <p className="review-disclosure">
-        Choose your assessment after upload. We remember your account email;
-        confirm it once for detailed report delivery.
+        Choose one free perspective after upload. You can buy a complete review
+        once you have seen your snapshot.
       </p>
       <p className="upload-privacy">
         Private to your account. Each report displays its retention date.

@@ -93,7 +93,20 @@ export default function Privacy() {
             contain no visitor identifiers. To enforce fair-use limits we store
             keyed, rotating hashes of network addresses, never raw network
             addresses in our application rate-limit records. Hosting providers
-            may keep their own security logs.
+            may keep their own security logs. We retain the account reference,
+            file fingerprint, selected perspective and selection date to
+            recognise a previously used free snapshot, including after you
+            delete its report. Removing the account removes this allowance
+            record.
+          </p>
+          <p>
+            For signed-in customers, we record report views, visible upgrade
+            offers, selections, price requests, checkout and fulfilment. We
+            record the placement, device category and a visit identifier. We
+            link those events to the account, review and confirmed payment so
+            the Founder can see where the process works or stalls. We retain
+            processing amounts separately from report content to compare the
+            costs of free and paid reviews.
           </p>
           <p>
             Clicking a professional-service contact or email link records
@@ -115,9 +128,26 @@ export default function Privacy() {
             delete that review. Founder dashboards show operational metadata
             such as account, organisation, status and scores. Detailed quality
             inspection requires your optional consent or your explicit choice to
-            share the linked review in a service enquiry. Each inspection
-            records an audit reason. Infrastructure administrators may need
-            restricted technical access to operate or secure the service.
+            share the linked review in a service enquiry. When you buy a Human
+            Intelligence review, the assigned professional also needs access to
+            the report to prepare and deliver your feedback. Each quality
+            inspection records an audit reason. Infrastructure administrators
+            may need restricted technical access to operate or secure the
+            service.
+          </p>
+          <h2 id="research" data-chapter="Research">
+            Optional aggregate research
+          </h2>
+          <p>
+            You can choose whether an individual report’s scores and broad
+            organisation characteristics may contribute to anonymised research
+            and sector benchmarks. This permission is separate from marketing
+            and detailed report inspection. The free review is available either
+            way. Withdrawal excludes the report from future analysis. Previously
+            published, non-identifiable aggregates may remain.
+          </p>
+          <p>
+            <a href="/account/research">Review your research permissions</a>
           </p>
           <h2 id="retention" data-chapter="Retention">
             Retention and deletion
