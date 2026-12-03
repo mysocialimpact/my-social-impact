@@ -419,7 +419,40 @@ test(
                 ($1,$2,'person-1','claims','advanced','fixture','paid',1900,0,0,1900,now(),now(),1900,'pi_sandbox',false)`,
           [report.id, report.review],
         );
+        await query(
+          `INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata,created_at)
+          VALUES ($1,'upgrade-offer-seen',$2,'sample-seen','{}',now()-interval '5 minutes'),
+          ('alias','upgrade-price-requested',$2,'sample-price','{}',now()-interval '4 minutes'),
+          ($1,'upgrade-checkout-opened',$2,'sample-open',jsonb_build_object('order',$3::text),now()-interval '3 minutes'),
+          ('person-1','upgrade-offer-seen',$2,'another-view','{}',now()-interval '1 minute')`,
+          [nadia, report.review, advanced.id],
+        );
         const overview = await founderOverview();
+        assert.deepEqual(overview.upgrades.stages, {
+          seen: 2,
+          quoted: 1,
+          opened: 1,
+          paid: 1,
+        });
+        assert.equal(overview.upgrades.weeks.length, 1);
+        const [week] = overview.upgrades.weeks;
+        assert.equal(week.people, 2);
+        assert.equal(week.mature, 0);
+        assert.equal(week.buyers, 1);
+        assert.equal(week.receipts_pence, 2900);
+        assert.equal(week.advanced, 1);
+        assert.equal(week.ultimate, 1);
+        assert.ok(week.free_usd > 0);
+        assert.equal(week.incomplete, true);
+        await query(
+          "UPDATE director.completed_reports SET completed_at=now()-interval '31 days' WHERE owner_id IN ($1,'alias')",
+          [nadia],
+        );
+        const aged = (await founderOverview()).upgrades.weeks.find(
+          (row) => row.mature === 1,
+        );
+        assert.equal(aged?.buyers, 0);
+        assert.equal(aged?.receipts_pence, 0);
         assert.equal(Number(overview.metrics.review_customers), 2);
         assert.equal(Number(overview.metrics.upgraded_customers), 1);
         assert.deepEqual(

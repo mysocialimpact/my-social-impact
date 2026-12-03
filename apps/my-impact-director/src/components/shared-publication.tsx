@@ -97,9 +97,9 @@ export function SharedPublication() {
         framework={report.framework}
         id=""
         models={models}
+        upgradeOffer={<IntelligenceOffers framework={report.framework} />}
         hasDetails
       />
-      <IntelligenceOffers framework={report.framework} />
       <details
         className="full-review-details"
         id="supporting-evidence"

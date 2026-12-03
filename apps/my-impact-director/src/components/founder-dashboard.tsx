@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession, api } from "./session";
 import { AdminContributions } from "./admin-contributions";
+import type { upgradeAnalytics } from "@/lib/upgrade-analytics";
 import { reviewPlanLabel } from "@/lib/founder-format";
 import { frameworkNames } from "@/lib/rubric";
 import {
@@ -21,6 +22,7 @@ import {
 type Row = Record<string, string | number | boolean | null>;
 type Overview = {
   metrics: Row;
+  upgrades: Awaited<ReturnType<typeof upgradeAnalytics>>;
   feedback: Row[];
   attention: Row[];
   frameworks: Row[];
@@ -702,6 +704,134 @@ function Empty() {
     </p>
   );
 }
+function UpgradeAnalyticsPanel({ data }: { data: Overview["upgrades"] }) {
+  const [fx, setFx] = useState("0.80");
+  const rate = Number(fx);
+  const validRate = Number.isFinite(rate) && rate > 0;
+  const { stages, weeks } = data;
+  const counts = [stages.seen, stages.quoted, stages.opened, stages.paid];
+  return (
+    <section className="founder-panel">
+      <h3>From offer to paid AI review</h3>
+      <p>
+        Each account counts once per step. A journey follows the same review
+        from its visible offer to a price quote, an opened Stripe form and a
+        confirmed payment. Percentages use the preceding step.
+      </p>
+      <div className="founder-funnel">
+        {["Saw offer", "Requested price", "Opened checkout", "Paid"].map(
+          (label, index) => (
+            <div key={label}>
+              <span>{label}</span>
+              <strong>{count(counts[index])}</strong>
+              {index > 0 && (
+                <small>
+                  {counts[index - 1]
+                    ? `${Math.round((1000 * counts[index]) / counts[index - 1]) / 10}% progressed`
+                    : "No preceding accounts"}
+                </small>
+              )}
+            </div>
+          ),
+        )}
+      </div>
+      <p className="fine-print">
+        Offer tracking begins with this release. Earlier impressions are
+        unavailable. A later refund affects receipts and current access. The
+        original payment still counts here.
+      </p>
+      <h3>First free review · 30-day economics</h3>
+      <p>
+        Each week groups accounts by their first completed free report. The
+        purchase window is the following 30 days. Free AI costs include document
+        preparation and earlier attempts for those accounts. Paid AI costs
+        follow their Advanced and Ultimate orders. Net receipts deduct recorded
+        refunds, disputed amounts and Stripe fees.
+      </p>
+      {weeks.length ? (
+        <>
+          <label>
+            Planning exchange rate · GBP per US dollar{" "}
+            <input
+              type="number"
+              min="0.0001"
+              step="any"
+              value={fx}
+              onChange={(event) => setFx(event.target.value)}
+            />
+          </label>
+          <p className="fine-print">
+            The starting rate of £0.80 per US dollar is an editable assumption.
+            Contribution covers AI and Stripe costs before overheads. A 20%
+            scenario uses the observed net receipts and paid AI cost per buyer
+            at the same tier mix.
+          </p>
+          <Table
+            columns={[
+              "Week starting",
+              "Upgraded in 30 days",
+              "Paid orders",
+              "Net receipts",
+              "Free / paid AI",
+              "Contribution",
+              "At 20% conversion",
+            ]}
+          >
+            {weeks.map((w) => {
+              const net = (w.receipts_pence - w.fees_pence) / 100;
+              const contribution = net - (w.free_usd + w.paid_usd) * rate;
+              const scenario = w.buyers
+                ? ((net - w.paid_usd * rate) / w.buyers) * w.people * 0.2 -
+                  w.free_usd * rate
+                : null;
+              return (
+                <tr key={w.week}>
+                  <td>
+                    {w.week}
+                    <br />
+                    <small>
+                      {w.mature === w.people
+                        ? "30-day window complete"
+                        : `${w.mature} of ${w.people} windows complete`}
+                    </small>
+                  </td>
+                  <td>
+                    {w.buyers} / {w.people} ·{" "}
+                    {Math.round((1000 * w.buyers) / w.people) / 10}%
+                  </td>
+                  <td>
+                    {w.advanced} Advanced · {w.ultimate} Ultimate
+                  </td>
+                  <td>
+                    {gbp(w.receipts_pence - w.fees_pence)}
+                    {w.incomplete && <small> · recorded only</small>}
+                  </td>
+                  <td>
+                    {usd(w.free_usd)} / {usd(w.paid_usd)}
+                  </td>
+                  <td>
+                    {w.incomplete
+                      ? "Incomplete cost or fee data"
+                      : validRate
+                        ? gbp(contribution * 100)
+                        : "Enter an exchange rate"}
+                  </td>
+                  <td>
+                    {w.incomplete || !validRate || scenario === null
+                      ? "Insufficient data"
+                      : gbp(scenario * 100)}
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+        </>
+      ) : (
+        <p>No completed free reviews in this account group yet.</p>
+      )}
+    </section>
+  );
+}
 function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
   const m = data.metrics;
   const reviewed = Number(m.review_customers);
@@ -756,6 +886,7 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
           separately.
         </p>
       </section>
+      <UpgradeAnalyticsPanel data={data.upgrades} />
       <div className="founder-metrics">
         {[
           [

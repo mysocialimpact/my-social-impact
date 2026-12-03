@@ -647,6 +647,9 @@ export function ReviewExperience({
             <ReportPublication
               framework={framework}
               result={r.result}
+              upgradeOffer={
+                <IntelligenceOffers framework={framework} checkout={checkout} />
+              }
               models={r.assessmentModels || []}
               hasDetails={r.full}
               canShare={r.full && !!accountUser?.emailVerified}
@@ -660,11 +663,6 @@ export function ReviewExperience({
                 </Link>
               </p>
             )}
-            <IntelligenceOffers
-              framework={framework}
-              hasCheckout={!!checkout}
-            />
-            {checkout}
             {framework === "report" && r.result.version !== REPORT_VERSION && (
               <div className="notice">
                 <p>

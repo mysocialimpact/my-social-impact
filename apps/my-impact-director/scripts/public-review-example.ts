@@ -65,47 +65,52 @@ async function main() {
     true,
   );
   await complete(document.id);
-  for (const framework of ["claims", "excellence", "report"] as Framework[]) {
-    const { id } = await startFramework(user, document.id, framework);
-    const row = await complete(id);
-    const key = "public-example:" + sha + ":" + id;
-    if (
-      (await query("SELECT 1 FROM director.audit WHERE event_key=$1", [key]))
-        .length
-    )
-      continue;
-    let usage: Usage | undefined;
-    const paid = await generateAssessmentFollowUp(
-      {
-        tier: "advanced",
-        framework,
-        version: String(row.version),
-        findings: row.findings,
-        pages: row.pages as Page[],
-      },
-      (value) => {
-        usage = value;
-      },
-    );
-    const models = await recordedAssessmentModels(id);
-    await query(
-      "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) VALUES($1,'public-example-generated',$2,$3,$4) ON CONFLICT(event_key) DO NOTHING",
-      [
-        user.id,
-        id,
-        key,
-        JSON.stringify({
+  const frameworks: Framework[] = ["claims", "excellence", "report"];
+  const outcomes = await Promise.allSettled(
+    frameworks.map(async (framework) => {
+      const { id } = await startFramework(user, document.id, framework);
+      const row = await complete(id);
+      const key = "public-example:" + sha + ":" + id;
+      if (
+        (await query("SELECT 1 FROM director.audit WHERE event_key=$1", [key]))
+          .length
+      )
+        return;
+      let usage: Usage | undefined;
+      const paid = await generateAssessmentFollowUp(
+        {
+          tier: "advanced",
           framework,
-          source,
-          sha,
-          models,
-          advancedModel: usage!.model,
-          paid,
-        }),
-      ],
-    );
-    console.log("Completed public example", framework, id);
-  }
+          version: String(row.version),
+          findings: row.findings,
+          pages: row.pages as Page[],
+        },
+        (value) => {
+          usage = value;
+        },
+      );
+      const models = await recordedAssessmentModels(id);
+      await query(
+        "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) VALUES($1,'public-example-generated',$2,$3,$4) ON CONFLICT(event_key) DO NOTHING",
+        [
+          user.id,
+          id,
+          key,
+          JSON.stringify({
+            framework,
+            source,
+            sha,
+            models,
+            advancedModel: usage!.model,
+            paid,
+          }),
+        ],
+      );
+      console.log("Completed public example", framework, id);
+    }),
+  );
+  for (const outcome of outcomes)
+    if (outcome.status === "rejected") throw outcome.reason;
 }
 try {
   await main();

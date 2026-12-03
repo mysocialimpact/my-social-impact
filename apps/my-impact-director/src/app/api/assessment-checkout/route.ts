@@ -1,3 +1,4 @@
+import { accountEvent } from "@/lib/account-events";
 import { z } from "zod";
 import { identity } from "@/lib/auth";
 import {
@@ -18,7 +19,7 @@ const inputSchema = z.discriminatedUnion("action", [
 
 export async function POST(req: Request) {
   try {
-    requireAssessmentStripe();
+    const config = requireAssessmentStripe();
     sameOrigin(req);
     const user = await identity(req);
     const input = inputSchema.parse(await readJson(req));
@@ -27,6 +28,19 @@ export async function POST(req: Request) {
       input.action === "quote"
         ? await quoteAssessmentOrder(user, input)
         : await openAssessmentOrder(user, input);
+    if (
+      config.live &&
+      !user.founder &&
+      input.action === "quote" &&
+      input.tier !== "human"
+    ) {
+      await accountEvent(
+        user.id,
+        "upgrade-price-requested",
+        input.review,
+        `upgrade-price:${user.id}:${input.review}`,
+      ).catch(() => console.error("Could not record assessment quote event."));
+    }
     return Response.json(result, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     return failure(e);

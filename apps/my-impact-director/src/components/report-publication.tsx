@@ -16,6 +16,7 @@ export function ReportPublication({
   framework,
   id,
   models,
+  upgradeOffer,
   hasDetails = false,
   canShare = false,
 }: {
@@ -23,6 +24,7 @@ export function ReportPublication({
   framework: Framework;
   id: string;
   models: readonly string[];
+  upgradeOffer: React.ReactNode;
   hasDetails?: boolean;
   canShare?: boolean;
 }) {
@@ -73,10 +75,18 @@ export function ReportPublication({
         {models.length
           ? `Recorded ${models.length === 1 ? "model" : "models"}: ${models.join(", ")}.`
           : "The model used for this review was not recorded."}{" "}
-        <a href="#intelligence">
-          Explore written feedback from {money(assessmentPrices.advanced)} →
-        </a>
       </p>
+      <details
+        className="review-upgrade-disclosure"
+        id="intelligence"
+        data-chapter="Upgrade options"
+      >
+        <summary id="review-upgrade-invitation">
+          Compare free and paid feedback · from{" "}
+          {money(assessmentPrices.advanced)}
+        </summary>
+        {upgradeOffer}
+      </details>
       <nav className="publication-nav" aria-label="Report contents">
         <a href="#pillar-scores">Scores</a>
         <a href="#priorities">Priorities</a>

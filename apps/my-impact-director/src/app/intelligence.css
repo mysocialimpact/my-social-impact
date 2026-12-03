@@ -616,3 +616,24 @@
 .preview-grid .preview-caption {
   margin: 0.75rem 0;
 }
+
+.review-upgrade-disclosure {
+  margin-block: 1rem;
+  border-block: 1px solid #d9d4c9;
+}
+.review-upgrade-disclosure > summary {
+  padding: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.review-upgrade-disclosure .report-pricing-note {
+  margin: 0;
+}
+.review-followup-checkout {
+  border-top: 1px solid #c9c4ba;
+  padding-top: 1.25rem;
+  margin-top: 1.25rem;
+}
+.review-followup-checkout h2 {
+  font-size: 1.4rem;
+}
