@@ -46,13 +46,11 @@ const phases = [
 export function ReviewView({
   id,
   sourcePage,
-  visualSource,
   checkout,
   suggested,
 }: {
   id: string;
   sourcePage?: number;
-  visualSource?: React.ReactNode;
   suggested?: import("@/lib/commercial-policy-types").TierValues;
   checkout?: { live: boolean; selling: boolean };
 }) {
@@ -71,7 +69,11 @@ export function ReviewView({
       if (stopped || inFlight) return;
       inFlight = true;
       try {
-        const d = await api("/api/reviews/" + id);
+        const d = await api(
+          "/api/reviews/" +
+            id +
+            (sourcePage === undefined ? "" : "?sourcePage=" + sourcePage),
+        );
         if (stopped) return;
         if (
           previous.current?.id === id &&
@@ -113,7 +115,7 @@ export function ReviewView({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [user, id, busy]);
+  }, [user, id, busy, sourcePage]);
   useEffect(() => {
     if (review && !review.framework)
       setReportAction({ id, status: review.status, stage: review.stage });
@@ -192,9 +194,9 @@ export function ReviewView({
           {p
             ? (p.extraction === "ocr"
                 ? "AI-transcribed scan"
-                : "Extracted text with visual transcription") +
+                : "Extracted text") +
               ". Check the original for layout, images and transcription errors."
-            : "Read the cited page in your uploaded PDF."}
+            : "Download the original PDF to inspect the cited page."}
         </p>
         <a
           className="button secondary small"
@@ -202,7 +204,13 @@ export function ReviewView({
         >
           Download original PDF
         </a>
-        {p ? <pre className="source-text">{p.text}</pre> : visualSource}
+        {p ? (
+          <pre className="source-text">{p.text}</pre>
+        ) : (
+          <div className="alert">
+            No extracted text is available for this page.
+          </div>
+        )}
       </>
     );
   }

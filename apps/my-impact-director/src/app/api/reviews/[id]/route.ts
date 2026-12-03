@@ -31,7 +31,13 @@ export async function GET(req: Request, ctx: Context) {
     void engine_state;
     const newSnapshot = r.commercial_model === "snapshot_v1";
     if (newSnapshot) {
-      safe.pages = null;
+      // The compact report omits the uploaded text. A verified reader following a
+      // citation can request the one source page required for that view.
+      const page = Number(new URL(req.url).searchParams.get("sourcePage"));
+      safe.pages =
+        full && Number.isSafeInteger(page) && page > 0 && Array.isArray(r.pages)
+          ? r.pages.filter((p: { page: number }) => p.page === page)
+          : null;
       delete safe.extraction_notes;
     }
     const available =

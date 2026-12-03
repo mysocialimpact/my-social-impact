@@ -1,15 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-export default function SourceReader({
-  url,
-  initialPage = 1,
-}: {
-  url: string;
-  initialPage?: number;
-}) {
+export default function SourceReader({ url }: { url: string }) {
   const [doc, setDoc] = useState<PDFDocumentProxy>(),
-    [page, setPage] = useState(initialPage),
+    [page, setPage] = useState(1),
     [error, setError] = useState(""),
     [zoom, setZoom] = useState(1),
     [width, setWidth] = useState(0);
@@ -38,10 +32,7 @@ export default function SourceReader({
           enableXfa: false,
         });
         const loaded = await task.promise;
-        if (active) {
-          setPage(Math.min(Math.max(1, initialPage), loaded.numPages));
-          setDoc(loaded);
-        }
+        if (active) setDoc(loaded);
       } catch {
         if (active)
           setError(
@@ -54,7 +45,7 @@ export default function SourceReader({
       active = false;
       void task?.destroy();
     };
-  }, [url, initialPage]);
+  }, [url]);
   useEffect(() => {
     if (!doc || !width) return;
     let active = true,
