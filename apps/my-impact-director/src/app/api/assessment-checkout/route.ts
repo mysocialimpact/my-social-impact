@@ -25,7 +25,7 @@ const inputSchema = z.discriminatedUnion("action", [
   assessmentOrderInput.extend({
     context,
     action: z.literal("checkout"),
-    due: z.number().int().min(0).max(14900),
+    due: z.number().int().min(0).max(1000000),
   }),
 ]);
 

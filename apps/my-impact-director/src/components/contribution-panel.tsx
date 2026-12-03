@@ -6,6 +6,7 @@ import { contributionPence } from "@/lib/contribution-amounts";
 type Configuration = {
   available: boolean;
   supported?: boolean;
+  options?: number[];
   report?: string;
   scope?: string;
   maximum?: number;
@@ -35,7 +36,7 @@ function storage(key: string, value?: string) {
 export function ContributionPanel({ reviewId }: { reviewId: string }) {
   const [config, setConfig] = useState<Configuration | null>(null),
     [expanded, setExpanded] = useState(false),
-    [choice, setChoice] = useState("10"),
+    [choice, setChoice] = useState("other"),
     [custom, setCustom] = useState(""),
     [checkout, setCheckout] = useState<Checkout | null>(null),
     [busy, setBusy] = useState(false),
@@ -62,9 +63,8 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
         if (!live) return;
         setConfig(d);
         if (!d.available) return;
-        const seen = `mid-support-v1:${d.scope}:${d.report}:seen`;
-        setExpanded(!d.supported && !storage(seen));
-        storage(seen, "1");
+        setExpanded(false);
+        setChoice(d.options?.length ? String(d.options[0] / 100) : "other");
       })
       .catch(() => {
         if (live) setConfig({ available: false });
@@ -192,9 +192,8 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
       >
         <p className="eyebrow">THANK YOU FOR SUPPORTING MY IMPACT DIRECTOR.</p>
         <p>
-          Your contribution helps us keep developing these tools and making
-          impact expertise accessible to more organisations. We really
-          appreciate it.
+          Thank you. Your contribution helps another organisation access a free
+          snapshot and supports our work to improve reporting intelligence.
         </p>
         <a href="#review-results">Return to your assessment ↑</a>
         <span> · </span>
@@ -205,33 +204,24 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
     return (
       <div className="contribution-discreet">
         <button type="button" onClick={() => setExpanded(true)}>
-          Help us keep good ideas free — support our work ↗
+          Found your snapshot useful? Make a voluntary contribution →
         </button>
       </div>
     );
   return (
     <section className="contribution-panel" aria-labelledby="support-heading">
       <div className="contribution-message">
-        <p className="eyebrow">A GOOD IDEA. OPEN TO EVERYONE.</p>
         <h2 id="support-heading">
-          HELP US KEEP
-          <br />
-          GOOD IDEAS <span>FREE.</span>
+          Found your snapshot <span>useful?</span>
         </h2>
         <p>
-          We’re building three free impact report reviews to help charities,
-          social enterprises and organisations of all sizes understand and
-          improve their impact.
+          We want every charity, B Corp and social enterprise to have access to
+          useful reporting intelligence. If this review helped you, you’re
+          welcome to contribute whatever feels right.
         </p>
         <p>
-          <strong>
-            Your support helps us develop these tools, power the AI behind every
-            review and keep improving the service.
-          </strong>
-        </p>
-        <p>
-          If you’ve found your review useful, we’d love you to contribute
-          whatever feels right.
+          Your support helps keep snapshots free and funds improvements to our
+          methods.
         </p>
       </div>
       <div className="contribution-choice">
@@ -280,7 +270,12 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
             <fieldset disabled={busy}>
               <legend>Choose your one-off contribution</legend>
               <div className="contribution-amounts">
-                {["5", "10", "20", "other"].map((value) => (
+                {[
+                  ...(config.options || []).map((amount) =>
+                    String(amount / 100),
+                  ),
+                  "other",
+                ].map((value) => (
                   <label
                     key={value}
                     className={choice === value ? "selected" : ""}
@@ -384,8 +379,8 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
           </p>
         )}
         <p className="contribution-reassurance">
-          <strong>Entirely optional.</strong> Your reviews remain free whether
-          you contribute or not.
+          <strong>Entirely optional.</strong> Your contribution supports free
+          access. A paid upgrade is a separate purchase.
         </p>
         {!checkout && (
           <p className="fine-print">

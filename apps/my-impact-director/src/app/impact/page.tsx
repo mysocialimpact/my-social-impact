@@ -1,3 +1,4 @@
+import { mission } from "@/lib/review-proposition";
 import Image from "next/image";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
@@ -8,7 +9,7 @@ import "../homepage.css";
 import "./impact.css";
 export const revalidate = 60;
 const publicEvidenceMilestone = 50;
-const socialTitle = "Better impact reports. Better evidence for everyone.";
+const socialTitle = mission;
 const description =
   "Review your impact report for free and, if you choose, help build a better understanding of impact reporting across sectors.";
 export const metadata = {
@@ -70,8 +71,8 @@ export default async function ImpactPage() {
           <div className="meet-identity">
             <p className="chapter-label">My Impact Director / Our mission</p>
             <h1>
-              We’re here to make a difference.{" "}
-              <span>Not just measure one.</span>
+              Better reporting. Better understanding.{" "}
+              <span>Greater impact.</span>
             </h1>
           </div>
           <div className="meet-proposition">
@@ -80,10 +81,10 @@ export default async function ImpactPage() {
               <a href="https://www.mysocialimpact.org">My Social Impact</a>.
             </p>
             <p>
-              We believe social impact deserves the same rigour, evidence and
-              attention as financial performance. We’re making it easier for
-              organisations to understand, demonstrate and improve the
-              difference they make.
+              A free snapshot puts reporting intelligence within reach of every
+              charity, B Corp and social enterprise. Paid reviews and voluntary
+              contributions help fund that access and our work on meaningful
+              sector benchmarks.
             </p>
             <a className="impact-jump" href="#evidence">
               See our evidence ↓
@@ -186,7 +187,10 @@ export default async function ImpactPage() {
           <h2>
             What does the <em>evidence say?</em>
           </h2>
-          <p>We apply two frameworks developed by My Social Impact.</p>
+          <p>
+            Choose either of these My Social Impact frameworks for your free
+            snapshot.
+          </p>
           <div className="impact-methods">
             {methods.map((m, i) => (
               <article key={m.name}>
@@ -222,7 +226,8 @@ export default async function ImpactPage() {
             <Link href="/methodology/impact-report-excellence">
               The Impact Design Review
             </Link>
-            , examines communication and visual effectiveness.
+            , examines communication and visual effectiveness. Complete paid
+            reviews include all three perspectives.
           </p>
         </div>
       </section>
@@ -281,7 +286,10 @@ export default async function ImpactPage() {
       >
         <div className="campaign-width">
           <p className="impact-kicker">
-            Public evidence · {showPublicEvidence ? "Reports and activity" : "Building the benchmark"}
+            Public evidence ·{" "}
+            {showPublicEvidence
+              ? "Reports and activity"
+              : "Building the benchmark"}
           </p>
           <h2>
             Our impact. <em>In the open.</em>
@@ -292,22 +300,29 @@ export default async function ImpactPage() {
               <details className="impact-secondary">
                 <summary>Reporting improvements · Not yet measured</summary>
                 <p>
-                  We need verified follow-up evidence from comparable assessments.
+                  We need verified follow-up evidence from comparable
+                  assessments.
                 </p>
               </details>
             </>
           ) : (
-            <div className="impact-feature" aria-labelledby="benchmark-milestone">
+            <div
+              className="impact-feature"
+              aria-labelledby="benchmark-milestone"
+            >
               <div>
                 <p className="impact-kicker">Our first milestone</p>
-                <h3 id="benchmark-milestone">{publicEvidenceMilestone} verified reports</h3>
+                <h3 id="benchmark-milestone">
+                  {publicEvidenceMilestone} verified reports
+                </h3>
               </div>
               <div>
                 <p>
-                  We’ll show live figures here once we reach {publicEvidenceMilestone} verified reports.
-                  We’re building a benchmark so charities, NGOs, B Corps and
-                  social enterprises can see how their reporting compares with
-                  similar organisations.
+                  We’ll show live figures here once we reach{" "}
+                  {publicEvidenceMilestone} verified reports. We’re building a
+                  benchmark so charities, NGOs, B Corps and social enterprises
+                  can see how their reporting compares with similar
+                  organisations.
                 </p>
                 <p className="goal-invite">
                   The review is free. You can choose to contribute anonymised

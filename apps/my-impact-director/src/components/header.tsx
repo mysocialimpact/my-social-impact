@@ -215,7 +215,7 @@ export function Header() {
               ? signedIn
                 ? "Go to upload"
                 : "Sign in to start your review"
-              : "Try your first free review"}
+              : "Start a free snapshot"}
         </Link>
         <button
           ref={toggle}

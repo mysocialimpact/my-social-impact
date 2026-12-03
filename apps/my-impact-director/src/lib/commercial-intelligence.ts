@@ -1,3 +1,4 @@
+import { commercialSustainability } from "./commercial-sustainability";
 import { z } from "zod";
 import { query } from "./db";
 import { accountScope } from "./founder-scopes";
@@ -13,6 +14,12 @@ export const experiments = [
   "personalisation",
   "mobile",
   "human",
+  "suggested-prices",
+  "contribution-prompt",
+  "free-perspective",
+  "account-creation",
+  "cost-evidence",
+  "sponsorship",
 ] as const;
 export const experimentUpdate = z
   .object({
@@ -85,6 +92,7 @@ export async function commercialIntelligence(p: URLSearchParams) {
     origins,
     offers,
     roadmap,
+    sustainability,
   ] = await Promise.all([
     read(`${customers}, ${free}, costs AS (SELECT count(*) records,sum(cost_usd) usd,count(*) FILTER(WHERE incomplete OR cost_usd IS NULL) unknown FROM director.report_ai_costs c JOIN customer m ON m.id=c.owner_id,bounds b WHERE ${inRange("c.occurred_at")}),
  completed AS (SELECT * FROM free f,bounds b WHERE ${inRange("f.at")})
@@ -136,8 +144,10 @@ export async function commercialIntelligence(p: URLSearchParams) {
     query<{ resource_id: string; metadata: z.infer<typeof experimentUpdate> }>(
       `SELECT DISTINCT ON(resource_id) resource_id,metadata FROM director.audit WHERE action='commercial-experiment' ORDER BY resource_id,created_at DESC,id DESC`,
     ),
+    commercialSustainability(range.start, range.end),
   ]);
   return {
+    sustainability,
     range,
     summary: summaries[0],
     tiers,

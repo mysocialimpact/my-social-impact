@@ -446,5 +446,26 @@ body:has(.home-mast) .chapter-links a {
 
 /* Keep the closing phrase together on compact screens, including during font load. */
 @media (max-width: 410px) {
-  #main .home-mast .meet-signature span { display: block; }
+  #main .home-mast .meet-signature span {
+    display: block;
+  }
+}
+
+.creative-home .mission-links {
+  display: flex;
+  gap: 0.75rem 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 1.4rem;
+}
+.creative-home .mission-links a {
+  color: inherit;
+  text-underline-offset: 0.24em;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.creative-home .studio-framework .perspective-access {
+  margin: 0 0 0.4rem;
+  color: #544a44;
+  font-size: 0.78rem;
+  font-weight: 650;
 }

@@ -3,6 +3,8 @@ import {
   assessmentPrices,
   consultationDeposit,
 } from "@/lib/assessment-pricing";
+import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
+import { BundlePriceChoice, packagePence } from "./bundle-price-choice";
 import { placement } from "@/lib/commercial-placements";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -37,7 +39,7 @@ type Options = {
     refunded_pence: number;
   }[];
 };
-type Quote = { due: number; discount: number; credit: number };
+type Quote = { list: number; due: number; discount: number; credit: number };
 const post = (data: object) =>
   api("/api/assessment-checkout", {
     method: "POST",
@@ -45,12 +47,14 @@ const post = (data: object) =>
     body: JSON.stringify(data),
   });
 export function MeetingCalendar({
+  publicSuggested,
   initialReview = "",
   initialPromo = "",
   community = [],
   founding,
   initialSlot = "",
 }: {
+  publicSuggested?: number;
   initialReview?: string;
   initialPromo?: string;
   founding?: {
@@ -132,6 +136,46 @@ export function MeetingCalendar({
       on = false;
     };
   }, [signed, receipt]);
+  const [access, setAccess] = useState<{
+    review: string;
+    terms?: BundlePriceTerms;
+  }>();
+  const [chosen, setChosen] = useState("");
+  const terms = access?.review === review ? access.terms : undefined;
+  const reservation = options?.appointments.find(
+    (a) => a.review_id === review && ["open", "creating"].includes(a.state),
+  );
+  const legacy = Boolean(
+    (signed && review && access?.review === review && !terms) ||
+    (!signed && initialPromo),
+  );
+  const humanPrice = terms
+    ? packagePence(chosen, terms.suggested.human, terms.minimum.human, 14900)
+    : undefined;
+  useEffect(() => {
+    let active = true;
+    setChosen("");
+    setQuote(undefined);
+    if (!signed || !review) return;
+    void api("/api/assessment-checkout/status", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ review }),
+    })
+      .then((data) => {
+        if (active)
+          setAccess({
+            review,
+            terms: data.bundle ? data.pricePolicy : undefined,
+          });
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [signed, review]);
   const fmt = (iso: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-GB", { ...options, timeZone: zone }).format(
       new Date(iso),
@@ -229,7 +273,10 @@ export function MeetingCalendar({
         },
         review,
         slot,
-        ...(promo.trim() ? { promotion: promo.trim() } : {}),
+        ...(!terms && promo.trim() ? { promotion: promo.trim() } : {}),
+        ...(terms && humanPrice != null
+          ? { chosenPence: checkout && quote ? quote.list : humanPrice }
+          : {}),
         ...(checkout && quote ? { due: quote.due } : {}),
       });
       if (result.internal) {
@@ -274,11 +321,37 @@ export function MeetingCalendar({
           Book your review <span>with Marcus.</span>
         </h1>
         <p>
-          Discuss one completed assessment with Marcus on Google Meet for 30
-          minutes. Pay a £50 deposit to book. We invoice the balance afterwards.
+          Discuss{" "}
+          {terms
+            ? "all three perspectives on your report"
+            : "your completed assessment"}{" "}
+          with Marcus on Google Meet for 30 minutes. Pay a £50 deposit to book.
+          We invoice the balance afterwards.
         </p>
         <p>
-          {previewDiscount ? (
+          {terms ? (
+            <>
+              <strong>
+                {money(terms.suggested.human)} suggested package price
+              </strong>
+              . Includes Ultimate AI and specialist review. The assigned
+              specialist can read the uploaded report to prepare for your
+              meeting. We aim to deliver written professional findings to My
+              Reports within two days after the booked session.
+            </>
+          ) : !legacy ? (
+            <>
+              {publicSuggested ? (
+                <strong>
+                  {money(publicSuggested)} suggested price for the new
+                  three-perspective package.{" "}
+                </strong>
+              ) : null}
+              Select your completed report to check your price and availability.
+            </>
+          ) : signed && review && access?.review !== review ? (
+            "Checking the price for your report…"
+          ) : previewDiscount ? (
             <>
               <strong>
                 {money(assessmentPrices.human - previewDiscount)} with{" "}
@@ -323,7 +396,7 @@ export function MeetingCalendar({
             </>
           )}
         </p>
-        {community.length > 0 && !session && !pending && (
+        {legacy && community.length > 0 && !session && !pending && (
           <details>
             <summary>Community discounts</summary>
             <ul className="community-codes">
@@ -421,7 +494,7 @@ export function MeetingCalendar({
             </div>
           </>
         )}
-        {!session && !pending && (
+        {legacy && !session && !pending && (
           <details
             className="meeting-promo"
             open={promoOpen}
@@ -494,6 +567,33 @@ export function MeetingCalendar({
                       ))}
                     </select>
                   </label>
+                  {terms && (
+                    <>
+                      {reservation ? (
+                        <p>
+                          Your existing reservation can be resumed at its agreed
+                          price.
+                        </p>
+                      ) : terms.available.human ? (
+                        <BundlePriceChoice
+                          value={chosen}
+                          disabled={busy}
+                          change={(v) => {
+                            setChosen(v);
+                            setQuote(undefined);
+                          }}
+                          minimum={terms.minimum.human}
+                          maximum={14900}
+                          suggested={terms.suggested.human}
+                        />
+                      ) : (
+                        <p>
+                          Human review bookings are currently full or paused.{" "}
+                          <a href="/contact">Enquire about availability</a>.
+                        </p>
+                      )}
+                    </>
+                  )}
                   {slot && (
                     <p>
                       <strong>
@@ -528,7 +628,15 @@ export function MeetingCalendar({
                   )}
                   <button
                     className="button primary"
-                    disabled={!slot || !review || busy}
+                    disabled={
+                      !slot ||
+                      !review ||
+                      busy ||
+                      access?.review !== review ||
+                      (!!terms &&
+                        !reservation &&
+                        (!terms.available.human || humanPrice === null))
+                    }
                     onClick={() => calculate(!!quote)}
                   >
                     {busy

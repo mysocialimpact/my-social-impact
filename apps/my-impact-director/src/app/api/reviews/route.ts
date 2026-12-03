@@ -50,6 +50,8 @@ export async function POST(req: Request) {
       form.get("qualityConsent") === "true",
       null,
       true,
+      "snapshot_v1",
+      form.get("sourcePlatform") === "sorp2026" ? "sorp2026" : "mid",
     );
     after(() => drain(review.id));
     return Response.json(review, { status: 201 });

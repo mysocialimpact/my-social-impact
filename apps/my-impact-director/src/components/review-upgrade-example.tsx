@@ -8,12 +8,16 @@ export function ReviewUpgradeExample({ framework }: { framework: Framework }) {
       <h3 id="example-title">
         {pair.principle} in charity: water’s FY2024 Annual Report
       </h3>
-      <p>Excerpts from two assessments of the same public report.</p>
+      <p>
+        These excerpts compare two earlier assessments of the same public
+        report. The original Everyday AI assessment used a longer format than
+        today’s free snapshot.
+      </p>
       <div className="review-example-columns">
         <div>
-          <h4>Everyday AI · Free</h4>
+          <h4>Earlier Everyday AI review</h4>
           {framework === "claims" && (
-            <small>Suggested wording from the free claims register</small>
+            <small>Suggested wording from the original claims register</small>
           )}
           <blockquote>{pair.free}</blockquote>
           <a
@@ -21,7 +25,7 @@ export function ReviewUpgradeExample({ framework }: { framework: Framework }) {
             target="_blank"
             rel="noreferrer"
           >
-            Free review source page {pair.freePage} ↗
+            Original review source page {pair.freePage} ↗
           </a>
         </div>
         <div>

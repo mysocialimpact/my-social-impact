@@ -47,9 +47,11 @@ export function ReviewView({
   id,
   sourcePage,
   checkout,
+  suggested,
 }: {
   id: string;
   sourcePage?: number;
+  suggested?: import("@/lib/commercial-policy-types").TierValues;
   checkout?: { live: boolean; selling: boolean };
 }) {
   const previous = useRef<{ id: string; status: string } | null>(null);
@@ -67,7 +69,11 @@ export function ReviewView({
       if (stopped || inFlight) return;
       inFlight = true;
       try {
-        const d = await api("/api/reviews/" + id);
+        const d = await api(
+          "/api/reviews/" +
+            id +
+            (sourcePage === undefined ? "" : "?sourcePage=" + sourcePage),
+        );
         if (stopped) return;
         if (
           previous.current?.id === id &&
@@ -109,7 +115,7 @@ export function ReviewView({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [user, id, busy]);
+  }, [user, id, busy, sourcePage]);
   useEffect(() => {
     if (review && !review.framework)
       setReportAction({ id, status: review.status, stage: review.stage });
@@ -144,6 +150,7 @@ export function ReviewView({
         key={review.id}
         review={review as unknown as ExperienceReview}
         checkout={panel}
+        suggested={suggested}
       />
     );
     return checkout &&
@@ -184,10 +191,12 @@ export function ReviewView({
         </Link>
         <h1 style={{ fontSize: 40 }}>Source · PDF page {sourcePage}</h1>
         <p className="fine-print">
-          {p?.extraction === "ocr"
-            ? "AI-transcribed scan"
-            : "Extracted text with visual transcription"}
-          . Check the original for layout, images and transcription errors.
+          {p
+            ? (p.extraction === "ocr"
+                ? "AI-transcribed scan"
+                : "Extracted text") +
+              ". Check the original for layout, images and transcription errors."
+            : "Download the original PDF to inspect the cited page."}
         </p>
         <a
           className="button secondary small"
@@ -198,7 +207,9 @@ export function ReviewView({
         {p ? (
           <pre className="source-text">{p.text}</pre>
         ) : (
-          <div className="alert">This source page is not available.</div>
+          <div className="alert">
+            No extracted text is available for this page.
+          </div>
         )}
       </>
     );
@@ -223,6 +234,15 @@ export function ReviewView({
       </div>
       {review.status === "complete" && review.result ? (
         <>
+          <section className="snapshot-choice-note">
+            <h2>Your saved assessment.</h2>
+            <p>
+              This review uses the original combined methodology. Read the
+              findings below or explore the complete paid reviews available for
+              future reports.
+            </p>
+            <Link href="/pricing#ai">Compare complete review options →</Link>
+          </section>
           <ReviewResults id={id} result={review.result} />
           <SaveReview id={id} />
         </>

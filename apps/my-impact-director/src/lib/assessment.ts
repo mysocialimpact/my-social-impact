@@ -200,8 +200,10 @@ export function validateFindings(
   }
   return expected.map((id) => findings.find((f) => f.id === id)!);
 }
-export function scoreFramework(
-  findings: Criterion[],
+export function calculateFrameworkScores<
+  T extends Pick<Criterion, "id" | "score" | "status">,
+>(
+  findings: T[],
   framework: Framework,
   thresholds: {
     minimumPerPrinciple: number;
@@ -241,7 +243,6 @@ export function scoreFramework(
         ? reportWeightsFor(version)[i]
         : 20;
     return {
-      ...({ summary: pillarSummary(tests) } as { summary?: PillarSummary }),
       maximum,
       name: expected[i * testsPerPillar(framework)].principle,
       score: assessable.length
@@ -280,6 +281,26 @@ export function scoreFramework(
     provisional,
     coverage,
     principles,
+  };
+}
+export function scoreFramework(
+  findings: Criterion[],
+  framework: Framework,
+  thresholds?: { minimumPerPrinciple: number; minimumTotal: number },
+  version?: string,
+) {
+  const scores = calculateFrameworkScores(
+    findings,
+    framework,
+    thresholds,
+    version,
+  );
+  return {
+    ...scores,
+    principles: scores.principles.map((p) => ({
+      ...p,
+      ...({ summary: pillarSummary(p.tests) } as { summary?: PillarSummary }),
+    })),
   };
 }
 export type Scores = ReturnType<typeof scoreFramework>;

@@ -79,12 +79,12 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
       >
         <div className="plan-title">
           <h1>
-            Your <em>free</em> account.
+            Your report <em>account.</em>
           </h1>
           <p>
-            Everyday AI gives you three ways to look at one impact report.
-            Explore the evidence behind your claims, how you manage impact and
-            how clearly your report tells the story.
+            Open your saved snapshots and purchased reviews. Each new snapshot
+            looks at one question about your report. A complete review also
+            examines how its pages communicate.
           </p>
           <div className="plan-actions">
             <Link className="button primary" href="/reviews">
@@ -97,7 +97,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
           </div>
         </div>
         <aside className="plan-includes" aria-labelledby="account-includes">
-          <h2 id="account-includes">Included with Everyday AI</h2>
+          <h2 id="account-includes">Choose one free perspective</h2>
           <ul>
             <li>
               <Link href="/methodology#claims">Social Impact Claims Code</Link>
@@ -105,11 +105,6 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
             <li>
               <Link href="/methodology#excellence">
                 Social Impact Excellence
-              </Link>
-            </li>
-            <li>
-              <Link href="/methodology/impact-report-excellence">
-                The Impact Design Review
               </Link>
             </li>
           </ul>
@@ -124,14 +119,13 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
         <div className="account-wrap">
           <div className="upgrade-intro">
             <div>
-              <p className="account-status">Coming soon</p>
               <h2 id="upgrades-title">
                 Take a review <em>further.</em>
               </h2>
             </div>
             <p>
-              Choose a deeper assessment for one report and one framework. Each
-              upgrade is a one-off purchase. Your account stays free.
+              Choose a complete review for one report. Advanced AI, Ultimate AI
+              and Human Intelligence each include all three perspectives.
             </p>
           </div>
           {upgrades}
@@ -147,11 +141,10 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
       >
         <section aria-labelledby="account-payments">
           <h2 id="account-payments">Payments &amp; receipts</h2>
-          <p className="account-status">Coming soon</p>
           <p>
-            When purchases open, you’ll pay through Stripe. You can choose to
-            save a card for next time, update it and view your receipts from
-            here.
+            Open a report to see its purchase options and any eligible upgrade
+            credit. Your checkout shows the amount and payment recipient before
+            you pay.
           </p>
         </section>
         <section aria-labelledby="account-signin">

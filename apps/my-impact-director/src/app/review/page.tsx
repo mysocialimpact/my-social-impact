@@ -8,7 +8,8 @@ export default async function Review({
 }: {
   searchParams: Promise<{ from?: string | string[] }>;
 }) {
-  const fromFunders = (await searchParams).from === "funders";
+  const { from } = await searchParams;
+  const fromFunders = from === "funders";
   return (
     <section
       id="start-review"
@@ -20,8 +21,9 @@ export default async function Review({
           Review your <span>impact report.</span>
         </h1>
         <p>
-          Upload one PDF for three free assessments. See which claims your
-          evidence supports and what to improve next.
+          Upload one PDF and choose your free snapshot. Explore the evidence
+          behind your claims or the quality of your impact reporting. A paid
+          review adds all three perspectives, including design.
         </p>
         <div className="first-review-file">
           One PDF · Up to 50 MB and 100 pages
@@ -32,7 +34,12 @@ export default async function Review({
         </p>
       </header>
       <div className="first-review-form">
-        <Intake enabled={ready()} hero fromFunders={fromFunders} />
+        <Intake
+          enabled={ready()}
+          hero
+          fromFunders={fromFunders}
+          sourcePlatform={from === "sorp2026" ? "sorp2026" : "mid"}
+        />
       </div>
     </section>
   );

@@ -32,7 +32,7 @@ export async function sendPendingReports() {
             row.framework === "report"
               ? "The Impact Design Review — your review is ready"
               : `Your ${row.framework === "claims" ? "Social Impact Claims Code" : row.framework === "excellence" ? "Social Impact Excellence" : "impact report"} review is ready`,
-          text: `${row.framework === "report" ? `THE IMPACT DESIGN REVIEW\nIndicative Creative Assessment\n${EDIT_ATTRIBUTION}\n${EDIT_CAVEAT}\n\n` : ""}Your digital report is ready. Open it in your My Impact Director account: ${link}\n\nYou control who can read this assessment. To invite someone else, open the report and select Create sharing link.${row.opted_in && row.framework ? "\n\nWant a second reading? Compare paid feedback and your upgrade price for this assessment: " + link + "?from=email" : ""}`,
+          text: `${row.framework === "report" ? `THE IMPACT DESIGN REVIEW\nIndicative Creative Assessment\n${EDIT_ATTRIBUTION}\n${EDIT_CAVEAT}\n\n` : ""}Your digital report is ready. Open it in your My Impact Director account: ${link}\n\nYou control who can read this assessment. To invite someone else, open the report and select Create sharing link.${row.opted_in && row.framework ? "\n\nLooking for more detail? Open your report to see the review options available to you. Paid reviews help keep free snapshots accessible: " + link + "?from=email" : ""}`,
         }),
         signal: AbortSignal.timeout(20000),
       });

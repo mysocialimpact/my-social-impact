@@ -30,6 +30,7 @@ const schema = z.discriminatedUnion("action", [
       expires: z.number(),
       consent: z.boolean(),
       qualityConsent: z.boolean(),
+      sourcePlatform: z.enum(["mid", "sorp2026"]).optional(),
     })
     .strict(),
 ]);
@@ -69,6 +70,8 @@ export async function POST(req: Request) {
       input.qualityConsent,
       f.url,
       true,
+      "snapshot_v1",
+      input.sourcePlatform,
     );
     after(() => drain(r.id));
     return Response.json(r, { status: 201 });

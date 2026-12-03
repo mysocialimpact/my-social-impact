@@ -1,4 +1,5 @@
 import { query, transaction } from "./db";
+import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
 import { accountScope } from "./founder-scopes";
 import {
   consentVersion,
@@ -15,9 +16,9 @@ export const impactScope = `${accountScope}, independent AS (
  SELECT m.id,m.account_id,i.org FROM members m JOIN independent i USING(account_id)
  JOIN director.users u ON u.id=m.id WHERE u.account_class NOT IN ('founder','test')
 ), submissions AS (
- SELECT r.id,r.sha256,r.reporting_period,m.account_id,m.org FROM director.reports r
+ SELECT r.id,r.sha256,r.reporting_period,r.commercial_model,m.account_id,m.org FROM director.reports r
  JOIN customers m ON m.id=r.initiated_by JOIN customers owner ON owner.id=r.owner_id AND owner.account_id=m.account_id
- WHERE r.origin='customer'
+ WHERE r.origin='customer' AND r.expires_at>now()
 ), assessments AS (
  SELECT v.id,v.report_id,v.framework,v.version,v.result->>'version' AS methodology,v.updated_at,s.org,
  v.result->'scores'->v.framework AS score FROM director.reviews v JOIN submissions s ON s.id=v.report_id
@@ -27,13 +28,33 @@ export const impactScope = `${accountScope}, independent AS (
 ), enquiries AS (
  SELECT e.converted_at FROM director.enquiries e JOIN customers m ON m.id=e.owner_id WHERE e.service<>'feedback'
 )`;
-export const measurementQuery = `${impactScope} SELECT
- (SELECT count(DISTINCT org)::int FROM independent) AS organisations,
- (SELECT count(DISTINCT (account_id,sha256))::int FROM submissions) AS reports,
- (SELECT count(*)::int FROM assessments) AS assessments,
- (SELECT count(*)::int FROM assessments WHERE framework='claims') AS claims,
- (SELECT count(*)::int FROM assessments WHERE framework='excellence') AS excellence,
- (SELECT count(*)::int FROM assessments WHERE framework='report') AS design,
+export const measurementQuery = `${impactScope}, eligible_orders AS (
+ SELECT o.* FROM director.assessment_orders o JOIN submissions s ON s.id=o.report_id
+ JOIN customers c ON c.id=o.owner_id AND c.account_id=s.account_id
+ WHERE o.livemode AND ${earnedAssessmentOrder}
+), paid_deliveries AS (
+ SELECT o.id,o.report_id,o.framework,o.bundle FROM eligible_orders o
+ WHERE (o.bundle AND (SELECT count(*) FROM director.paid_perspectives p WHERE p.order_id=o.id AND jsonb_typeof(p.result)='object')=3
+        AND (o.tier<>'human' OR EXISTS (SELECT 1 FROM director.human_reviews h WHERE h.order_id=o.id AND h.status='delivered')))
+ OR (NOT o.bundle AND o.tier<>'human' AND EXISTS (SELECT 1 FROM director.paid_assessments p WHERE p.order_id=o.id AND jsonb_typeof(p.result)='object'))
+), completed AS (
+ SELECT report_id,framework FROM assessments
+ UNION SELECT p.report_id,p.framework FROM director.paid_perspectives p JOIN paid_deliveries o ON o.id=p.order_id AND o.bundle
+ UNION SELECT report_id,framework FROM paid_deliveries WHERE NOT bundle
+), counted AS (
+ SELECT DISTINCT s.account_id,s.sha256,s.org,c.framework FROM completed c JOIN submissions s ON s.id=c.report_id
+) SELECT
+ (SELECT count(DISTINCT org)::int FROM counted) AS organisations,
+ (SELECT count(DISTINCT (account_id,sha256))::int FROM counted) AS reports,
+ (SELECT count(*)::int FROM counted) AS assessments,
+ (SELECT count(*)::int FROM counted WHERE framework='claims') AS claims,
+ (SELECT count(*)::int FROM counted WHERE framework='excellence') AS excellence,
+ (SELECT count(*)::int FROM counted WHERE framework='report') AS design,
+ (SELECT count(DISTINCT (s.account_id,s.sha256))::int FROM submissions s JOIN assessments a ON a.report_id=s.id WHERE s.commercial_model='snapshot_v1') AS snapshots,
+ (SELECT count(DISTINCT (s.account_id,s.sha256))::int FROM submissions s JOIN paid_deliveries p ON p.report_id=s.id) AS paid,
+ (SELECT count(DISTINCT (s.account_id,s.sha256))::int FROM submissions s JOIN completed c ON c.report_id=s.id
+ JOIN LATERAL (SELECT granted,version FROM director.impact_permissions WHERE report_id=s.id
+ AND scope='aggregate-research-and-benchmarking' ORDER BY id DESC LIMIT 1) permission ON permission.granted AND permission.version=${consentVersion}) AS research,
  (SELECT count(*)::int FROM director.feedback f JOIN customers c ON c.id=f.owner_id) AS feedback,
  (SELECT count(*)::int FROM enquiries) AS enquiries,
  (SELECT count(converted_at)::int FROM enquiries) AS engagements,

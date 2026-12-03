@@ -93,7 +93,11 @@ export default function Privacy() {
             contain no visitor identifiers. To enforce fair-use limits we store
             keyed, rotating hashes of network addresses, never raw network
             addresses in our application rate-limit records. Hosting providers
-            may keep their own security logs.
+            may keep their own security logs. We retain the account reference,
+            file fingerprint, selected perspective and selection date to
+            recognise a previously used free snapshot, including after you
+            delete its report. Removing the account removes this allowance
+            record.
           </p>
           <p>
             For signed-in customers, we record report views, visible upgrade
@@ -124,9 +128,12 @@ export default function Privacy() {
             delete that review. Founder dashboards show operational metadata
             such as account, organisation, status and scores. Detailed quality
             inspection requires your optional consent or your explicit choice to
-            share the linked review in a service enquiry. Each inspection
-            records an audit reason. Infrastructure administrators may need
-            restricted technical access to operate or secure the service.
+            share the linked review in a service enquiry. When you buy a Human
+            Intelligence review, the assigned professional also needs access to
+            the report to prepare and deliver your feedback. Each quality
+            inspection records an audit reason. Infrastructure administrators
+            may need restricted technical access to operate or secure the
+            service.
           </p>
           <h2 id="research" data-chapter="Research">
             Optional aggregate research

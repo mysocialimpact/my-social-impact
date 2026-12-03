@@ -136,7 +136,7 @@ export async function requestEmailSave(req: Request, input: unknown) {
         to: [email],
         reply_to: "marcus@mysocialimpact.org",
         subject: reviewId
-          ? "Confirm your email for your free detailed review"
+          ? "Confirm your email to open your impact report review"
           : "Your My Impact Director sign-in link",
         text: `${reviewId ? "Confirm your email to receive a private link to your digital report:" : "Open this private link to return to your saved reviews:"}\n\n${destination.href}\n\nThis single-use link expires in 30 minutes. You have not been subscribed to marketing.`,
       }),

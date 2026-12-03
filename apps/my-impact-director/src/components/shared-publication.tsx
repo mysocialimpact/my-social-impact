@@ -2,6 +2,7 @@
 import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
 import type { ReviewResult } from "@/lib/pipeline";
+import { SnapshotScores } from "./snapshot-results";
 import { ReportPublication } from "./report-publication";
 import { ReviewMethodology } from "./report-intelligence";
 import { IntelligenceOffers } from "./intelligence-offers";
@@ -74,6 +75,19 @@ export function SharedPublication() {
         <h1>Shared report</h1>
         <p role="status">{message}</p>
       </PageHero>
+    );
+  if (report.version.includes("-snapshot-v1-"))
+    return (
+      <article className="snapshot-reader">
+        <SnapshotScores
+          result={report}
+          framework={report.framework}
+          models={models}
+          organisation={report.context.organisation}
+          title={report.context.title}
+          shared
+        />
+      </article>
     );
   return (
     <div

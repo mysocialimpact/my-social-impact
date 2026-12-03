@@ -69,8 +69,7 @@ export function SaveReview({
         <strong>Your workspace is saved.</strong>
         <p>
           Signed in as {user.email}. Reports are retained until their displayed
-          deletion dates. Completed detailed reviews are delivered to this
-          address.
+          deletion dates. Private report links are delivered to this address.
         </p>
       </section>
     );
@@ -96,8 +95,8 @@ export function SaveReview({
           {returning
             ? recovery
               ? "We’ll send a one-time link to recover your existing saved work. You can then set a password in Account."
-              : "Verify your address once to connect reports previously saved by email, and keep or receive detailed results."
-            : "Confirm your email to receive your detailed report and keep your work. You can choose a password in Account for next time."}
+              : "Verify your address once to connect reports previously saved by email, and return to your results."
+            : "Confirm your email to receive your report link and save your work. You can choose a password in Account for next time."}
         </p>
       </div>
       <div>
@@ -107,7 +106,7 @@ export function SaveReview({
             <p>
               {returning
                 ? "A secure sign-in link is on its way. Confirm it within 30 minutes to open your workspace."
-                : "Confirm your address using the private link within 30 minutes. Your detailed report will then be delivered and retained for 180 days."}
+                : "Confirm your address using the private link within 30 minutes. Your report link will be sent and your report retained for 180 days."}
             </p>
           </div>
         ) : enabled ? (
@@ -115,7 +114,8 @@ export function SaveReview({
             {user && !user.anonymous && !recovery ? (
               <p>
                 We’ll use <strong>{user.email}</strong>. Confirm this address
-                once to connect your saved reports and receive detailed results.
+                once to connect your saved reports and receive private report
+                links.
               </p>
             ) : (
               <label>

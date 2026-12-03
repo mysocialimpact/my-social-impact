@@ -132,3 +132,23 @@
 .learning-buttons button:disabled {
   opacity: 0.6;
 }
+
+.report-feedback-disclosure > summary {
+  cursor: pointer;
+  color: var(--navy);
+  background: #f6f2eb;
+  padding: 1.1rem clamp(1.25rem, 5vw, 5rem);
+  border-block: 1px solid #d9d3ca;
+  font:
+    650 1rem/1.4 "DM Sans",
+    sans-serif;
+}
+.report-feedback-disclosure > summary:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: -4px;
+}
+@media print {
+  .report-feedback-disclosure {
+    display: none;
+  }
+}

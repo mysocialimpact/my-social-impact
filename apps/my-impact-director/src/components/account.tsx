@@ -219,8 +219,8 @@ export function Account({
         </p>
       )}
       <p className="fine-print">
-        Your account and first report review are free. By continuing, you agree
-        to our <Link href="/terms">terms</Link> and{" "}
+        Your account and first one-perspective snapshot are free. By continuing,
+        you agree to our <Link href="/terms">terms</Link> and{" "}
         <Link href="/privacy">privacy notice</Link>. Marketing is optional and
         separate.
       </p>
