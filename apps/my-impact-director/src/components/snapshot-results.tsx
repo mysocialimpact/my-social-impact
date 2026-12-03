@@ -33,6 +33,7 @@ export function SnapshotScores({
   suggested?: TierValues;
 }) {
   const view = publication(result, framework);
+  const name = perspectives.find((p) => p.id === framework)!.name;
   return (
     <header
       className="snapshot-cover"
@@ -42,14 +43,11 @@ export function SnapshotScores({
       <div className="snapshot-lead">
         <div>
           <p className="snapshot-label">
-            {shared
-              ? "Shared impact report snapshot"
-              : "Your free impact report snapshot"}
+            {shared ? "Shared impact report snapshot" : "Your free snapshot"}
           </p>
           <h1>{organisation || result.context.organisation || title}</h1>
-          <p className="snapshot-title">{title || result.context.title}</p>
-          <p className="snapshot-perspective">
-            {perspectives.find((p) => p.id === framework)!.name}
+          <p className="snapshot-title">
+            {title || result.context.title} <span>· {name}</span>
           </p>
           {!shared && !saved && (
             <div className="snapshot-offer">
@@ -104,31 +102,28 @@ export function SnapshotScores({
             </li>
           ))}
         </ul>
-        <p className="snapshot-caption">
-          {identity[framework].note} Area scores show the percentage of
-          available points earned.
-        </p>
         <p className="snapshot-observation">
           {result.version.includes("-snapshot-v1-")
             ? result.actions.summary
             : view.verdict}
         </p>
-        {!!result.limitations?.length && (
-          <details className="snapshot-caption">
-            <summary>Assessment limitations</summary>
+        <details className="snapshot-caption">
+          <summary>
+            Score guide ·{" "}
+            {models.length ? models.join(", ") : "Model unrecorded"}
+          </summary>
+          <p>
+            Area scores show the percentage of available points earned.{" "}
+            {identity[framework].note}
+          </p>
+          {!!result.limitations?.length && (
             <ul className="snapshot-limitations">
               {result.limitations.map((line, index) => (
                 <li key={index}>{line}</li>
               ))}
             </ul>
-          </details>
-        )}
-        <p className="snapshot-caption">
-          {models.length
-            ? `Assessed with ${models.join(", ")}.`
-            : "The model used for this assessment was not recorded."}{" "}
-          AI findings reflect what the report discloses.
-        </p>
+          )}
+        </details>
       </div>
     </header>
   );
@@ -211,13 +206,11 @@ export function SnapshotResults({
         <h2>
           {bundle ? (
             <>
-              One perspective assessed.
-              <br />
-              <em>See the complete picture.</em>
+              See the <em>complete picture.</em>
             </>
           ) : (
             <>
-              Your report, <em>three perspectives.</em>
+              Your three <em>perspectives.</em>
             </>
           )}
         </h2>
@@ -232,15 +225,23 @@ export function SnapshotResults({
               <li key={f}>
                 <span className="snapshot-label">
                   {f === framework
-                    ? "Your snapshot"
+                    ? "Assessed"
                     : saved
-                      ? "Saved assessment"
+                      ? "Saved"
                       : bundle
-                        ? "Included in a paid review"
+                        ? "With upgrade"
                         : "Another perspective"}
                 </span>
                 <h3>{perspective.name}</h3>
-                <p>{perspective.question}</p>
+                <p>
+                  {
+                    {
+                      claims: "Trust in your claims",
+                      excellence: "Quality of reporting",
+                      report: "Design and communication",
+                    }[f]
+                  }
+                </p>
                 {saved && f !== framework && (
                   <Link href={`/reviews/${saved.id}?results=1&from=library`}>
                     Open results →
@@ -257,8 +258,8 @@ export function SnapshotResults({
         </h2>
         <p>
           {bundle
-            ? "Your snapshot shows how your report scores. A paid review examines the evidence across all three perspectives, explains the findings and gives you practical changes to make. Ultimate adds a prioritised improvement plan."
-            : "Open your original assessment to explore the evidence behind your scores. Your upgrade options show the extra analysis available for this report."}
+            ? "Get detailed evidence and practical improvements across all three perspectives."
+            : "Your original findings are saved. Choose a deeper reading of this assessment."}
         </p>
       </section>
       <div id="snapshot-upgrades" data-chapter="Intelligence">
@@ -292,14 +293,19 @@ export function SnapshotResults({
         id="save-progress"
         data-chapter="My reports"
       >
-        <h2>Your reporting history.</h2>
-        <p>
-          Return to this assessment or bring your next reporting period to My
-          Reports.
-        </p>
-        <Link className="button secondary" href="/reviews">
-          Open My Reports →
-        </Link>
+        <div className="snapshot-history">
+          <div>
+            <h2>Save your progress.</h2>
+            <p>
+              {user?.emailVerified
+                ? "Saved to your reporting history."
+                : "Keep this assessment for your next reporting period."}
+            </p>
+          </div>
+          <Link className="button secondary" href="/reviews">
+            Open My Reports →
+          </Link>
+        </div>
         {save}
         {savedActions}
       </section>
