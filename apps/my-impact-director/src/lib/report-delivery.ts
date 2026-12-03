@@ -10,8 +10,9 @@ export async function sendPendingReports() {
     owner_id: string;
     email: string;
     framework: Framework | null;
+    opted_in: boolean;
   }>(
-    `WITH picked AS (SELECT id FROM director.report_deliveries WHERE delivered_at IS NULL AND attempts<8 AND next_attempt_at<=now() AND (lease_until IS NULL OR lease_until<now()) ORDER BY next_attempt_at FOR UPDATE SKIP LOCKED LIMIT 3), claimed AS (UPDATE director.report_deliveries d SET lease_until=now()+interval '5 minutes',attempts=attempts+1 FROM picked WHERE d.id=picked.id RETURNING d.*) SELECT c.id,c.email,c.review_id,v.framework FROM claimed c JOIN director.reviews v ON v.id=c.review_id JOIN director.reports r ON r.id=v.report_id WHERE v.status='complete' AND v.framework IS DISTINCT FROM 'document' AND jsonb_typeof(v.result)='object' AND r.expires_at>now()`,
+    `WITH picked AS (SELECT id FROM director.report_deliveries WHERE delivered_at IS NULL AND attempts<8 AND next_attempt_at<=now() AND (lease_until IS NULL OR lease_until<now()) ORDER BY next_attempt_at FOR UPDATE SKIP LOCKED LIMIT 3), claimed AS (UPDATE director.report_deliveries d SET lease_until=now()+interval '5 minutes',attempts=attempts+1 FROM picked WHERE d.id=picked.id RETURNING d.*) SELECT c.id,c.email,c.review_id,v.framework,exists(SELECT 1 FROM director.users u WHERE u.id=c.owner_id AND lower(u.email)=lower(c.email) AND u.marketing_opt_in AND u.email_verified_at IS NOT NULL) AS opted_in FROM claimed c JOIN director.reviews v ON v.id=c.review_id JOIN director.reports r ON r.id=v.report_id WHERE v.status='complete' AND v.framework IS DISTINCT FROM 'document' AND jsonb_typeof(v.result)='object' AND r.expires_at>now()`,
   );
   for (const row of rows) {
     try {
@@ -31,7 +32,7 @@ export async function sendPendingReports() {
             row.framework === "report"
               ? "The Impact Design Review — your review is ready"
               : `Your ${row.framework === "claims" ? "Social Impact Claims Code" : row.framework === "excellence" ? "Social Impact Excellence" : "impact report"} review is ready`,
-          text: `${row.framework === "report" ? `THE IMPACT DESIGN REVIEW\nIndicative Creative Assessment\n${EDIT_ATTRIBUTION}\n${EDIT_CAVEAT}\n\n` : ""}Your digital report is ready. Open it in your My Impact Director account: ${link}\n\nYou control who can read this assessment. To invite someone else, open the report and select Create sharing link.`,
+          text: `${row.framework === "report" ? `THE IMPACT DESIGN REVIEW\nIndicative Creative Assessment\n${EDIT_ATTRIBUTION}\n${EDIT_CAVEAT}\n\n` : ""}Your digital report is ready. Open it in your My Impact Director account: ${link}\n\nYou control who can read this assessment. To invite someone else, open the report and select Create sharing link.${row.opted_in && row.framework ? "\n\nWant a second reading? Compare paid feedback and your upgrade price for this assessment: " + link + "?from=email" : ""}`,
         }),
         signal: AbortSignal.timeout(20000),
       });

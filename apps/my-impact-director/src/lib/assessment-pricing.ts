@@ -5,6 +5,8 @@ export const assessmentPrices: Record<AssessmentTier, number> = {
   ultimate: 2900,
   human: 14900,
 };
+export const consultationDeposit = 5000;
+export const plannedDigitalPrices = { advanced: 900, ultimate: 1900 } as const;
 export const assessmentTierNames: Record<AssessmentTier, string> = {
   advanced: "Advanced AI",
   ultimate: "Ultimate AI",

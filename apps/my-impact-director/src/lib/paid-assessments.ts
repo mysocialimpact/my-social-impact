@@ -166,11 +166,16 @@ export async function processPaidAssessment() {
     });
     await transaction(async (client) => {
       await recordAttemptCost(client, job, usage);
-      await client.query(
+      const saved = await client.query(
         `UPDATE director.paid_assessments SET result=$3,model=$4,last_error=NULL
        WHERE order_id=$1 AND attempts=$2 AND result IS NULL`,
         [job.order_id, job.attempts, JSON.stringify(result), usage!.model],
       );
+      if (saved.rowCount && config.live)
+        await client.query(
+          "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) SELECT owner_id,'commercial-fulfilled',review_id::text,'commercial-fulfilled:'||id,jsonb_build_object('order',id,'framework',framework,'target',tier) FROM director.assessment_orders WHERE id=$1 AND livemode AND state='paid' ON CONFLICT(event_key) DO NOTHING",
+          [job.order_id],
+        );
     });
   } catch (error) {
     if (error instanceof AIError) usage ??= error.usage;

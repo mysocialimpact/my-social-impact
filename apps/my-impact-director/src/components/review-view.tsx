@@ -5,7 +5,7 @@ import { PageHero } from "./page-hero";
 import Link from "next/link";
 import { ReviewExperience, type ExperienceReview } from "./review-experience";
 import { Arrow } from "./icons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, useSession } from "./session";
 import { useReportAction } from "./action-bar";
 import { SaveReview } from "./save-review";
@@ -52,6 +52,7 @@ export function ReviewView({
   sourcePage?: number;
   checkout?: { live: boolean; selling: boolean };
 }) {
+  const previous = useRef<{ id: string; status: string } | null>(null);
   const setReportAction = useReportAction();
   const { user, loading, error: sessionError } = useSession(),
     [review, setReview] = useState<Review | null>(null),
@@ -68,6 +69,18 @@ export function ReviewView({
       try {
         const d = await api("/api/reviews/" + id);
         if (stopped) return;
+        if (
+          previous.current?.id === id &&
+          previous.current.status !== "complete" &&
+          d.status === "complete"
+        ) {
+          const url = new URL(location.href);
+          if (!url.searchParams.has("from")) {
+            url.searchParams.set("from", "completion");
+            history.replaceState(null, "", url);
+          }
+        }
+        previous.current = { id, status: d.status };
         setReview(d);
         window.dispatchEvent(new Event("mid-workspace-refresh"));
         setError("");
@@ -125,30 +138,33 @@ export function ReviewView({
       </div>
     );
   if (!review) return <p role="status">Loading your review…</p>;
-  if (review.framework && sourcePage === undefined)
-    return (
+  if (review.framework && sourcePage === undefined) {
+    const experience = (panel?: React.ReactNode) => (
       <ReviewExperience
         key={review.id}
         review={review as unknown as ExperienceReview}
-        checkout={
-          checkout &&
-          user.emailVerified &&
-          !user.anonymous &&
-          review.status === "complete" &&
-          review.framework !== "document" && (
-            <AssessmentCheckout
-              key={id + user.id}
-              review={id}
-              {...checkout}
-              selling={
-                checkout.selling &&
-                !(checkout.live && isOnboardingTest(user.email))
-              }
-            />
-          )
-        }
+        checkout={panel}
       />
     );
+    return checkout &&
+      user.emailVerified &&
+      !user.anonymous &&
+      review.status === "complete" &&
+      review.framework !== "document" ? (
+      <AssessmentCheckout
+        key={id + user.id}
+        review={id}
+        {...checkout}
+        selling={
+          checkout.selling && !(checkout.live && isOnboardingTest(user.email))
+        }
+      >
+        {experience}
+      </AssessmentCheckout>
+    ) : (
+      experience()
+    );
+  }
   async function remove() {
     if (!window.confirm("Delete this report and its assessments permanently?"))
       return;

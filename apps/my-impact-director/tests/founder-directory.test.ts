@@ -427,6 +427,68 @@ test(
           ('person-1','upgrade-offer-seen',$2,'another-view','{}',now()-interval '1 minute')`,
           [nadia, report.review, advanced.id],
         );
+        const { commercialIntelligence, commercialRange } =
+          await import("../src/lib/commercial-intelligence");
+        const { accountEvent } = await import("../src/lib/account-events");
+        const visit = randomBytes(16).toString("hex");
+        for (const action of [
+          "view",
+          "offer",
+          "select",
+          "checkout",
+          "fulfilled",
+        ]) {
+          const key =
+            action === "checkout"
+              ? "commercial-order:" + advanced.id
+              : action === "fulfilled"
+                ? "commercial-fulfilled:" + advanced.id
+                : action + visit;
+          const record = () =>
+            accountEvent(nadia, "commercial-" + action, report.review, key, {
+              visit,
+              target: "advanced",
+              placement: "insight",
+              entry: "email",
+              order: advanced.id,
+              framework: "claims",
+            });
+          await Promise.all([record(), record()]);
+        }
+        const commercial = await commercialIntelligence(
+          new URLSearchParams("period=all"),
+        );
+        assert.equal(commercial.summary.gross, 2900);
+        assert.equal(commercial.summary.buyers, 1);
+        assert.equal(
+          commercial.tiers.find((r) => r.tier === "ultimate")?.upgrades,
+          1,
+        );
+        assert.equal(
+          commercial.placements.find((r) => r.source === "insight")?.cash,
+          1900,
+        );
+        assert.equal(
+          commercial.entries.find((r) => r.source === "email")?.clicks,
+          1,
+        );
+        assert.equal(commercial.funnel.visits, 1);
+        assert.equal(commercial.funnel.fulfilled, 1);
+        assert.equal(commercial.funnel.paid, 1);
+        assert.equal(
+          commercialRange(
+            new URLSearchParams("period=today"),
+            new Date("2026-12-02T22:30:00Z"),
+          ).start,
+          "2026-12-03",
+        );
+        assert.throws(() =>
+          commercialRange(
+            new URLSearchParams(
+              "period=custom&start=2026-12-03&end=2026-12-02",
+            ),
+          ),
+        );
         const overview = await founderOverview();
         assert.deepEqual(overview.upgrades.stages, {
           seen: 2,
@@ -554,6 +616,11 @@ test(
             page.on("pageerror", (e) => errors.push(e.message));
             for (const [path, label, ready] of [
               ["/founder", "overview", "What needs your attention?"],
+              [
+                "/founder?section=commercial",
+                "commercial",
+                "Growth & Conversion Roadmap",
+              ],
               ["/founder/people", "directory", "110 matching accounts"],
               [segment, "funders", fixture],
               ["/founder/people/" + nadia, "profile", "Relationship history"],

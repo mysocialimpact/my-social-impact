@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import {
   assessmentTierNames,
-  assessmentPrices,
+  assessmentUpgradeModels,
   assessmentTiers,
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
 import type { PurchasedReport } from "@/lib/paid-assessments";
+import { ReportCommerce } from "./report-commercial";
+import { placement, type Placement } from "@/lib/commercial-placements";
 import { api } from "./session";
 
 type Quote = {
@@ -110,14 +112,49 @@ export function AssessmentCheckout({
   review,
   live,
   selling,
+  children,
 }: {
   review: string;
   live: boolean;
   selling: boolean;
+  children: (panel: React.ReactNode) => React.ReactNode;
 }) {
   const [reports, setReports] = useState<PurchasedReport[]>([]);
   const [refresh, setRefresh] = useState(0);
   const [level, setLevel] = useState("");
+  const [access, setAccess] = useState<{
+    credit: number;
+    booking: boolean;
+    founding: { code: string; discount: number } | null;
+  }>({ credit: 0, booking: false, founding: null });
+  const [selected, setSelected] = useState(false);
+  const attribution = useRef<Placement>("direct");
+  const [visit] = useState(() => crypto.randomUUID());
+  const device = () =>
+    matchMedia("(max-width:700px)").matches ? "mobile" : "desktop";
+  const entry = () =>
+    placement(new URLSearchParams(location.search).get("from"));
+  function signal(
+    stage: "view" | "offer" | "select",
+    at: Placement,
+    target?: AssessmentTier,
+  ) {
+    if (live && level && level !== "internal")
+      void fetch(endpoint + "/engagement", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          stage,
+          review,
+          visit,
+          placement: at,
+          entry: entry(),
+          device: device(),
+          target,
+        }),
+        keepalive: true,
+      }).catch(() => {});
+  }
   const [readError, setReadError] = useState("");
   useEffect(() => {
     let active = true;
@@ -127,11 +164,12 @@ export function AssessmentCheckout({
         const data = await post("/status", { review });
         if (!active) return;
         setReports(data.reports);
-        if (data.reports.length) {
-          const disclosure = document.getElementById("intelligence");
-          if (disclosure instanceof HTMLDetailsElement) disclosure.open = true;
-        }
         setLevel(data.level);
+        setAccess({
+          credit: data.credit ?? 0,
+          booking: !!data.booking,
+          founding: data.founding ?? null,
+        });
         setReadError("");
         if (data.level === "advanced") setTier("ultimate");
         if (
@@ -155,31 +193,18 @@ export function AssessmentCheckout({
       clearTimeout(timer);
     };
   }, [review, refresh]);
-  useEffect(() => {
-    const offer = document.getElementById("review-upgrade-invitation");
-    if (!offer || !live || !selling || level !== "everyday") return;
-    let visible = false;
-    let sent = false;
-    function track() {
-      if (visible && !sent && document.visibilityState === "visible") {
-        sent = true;
+  const recorded = useRef(new Set<string>());
+  const track = useCallback(
+    (stage: "view" | "offer", at = entry()) => {
+      const key = stage + ":" + at;
+      if (recorded.current.has(key)) return;
+      recorded.current.add(key);
+      signal(stage, at);
+      if (stage === "offer" && live && selling && level === "everyday")
         void recordEngagement({ stage: "seen", review });
-      }
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting && entry.intersectionRatio >= 0.5;
-        track();
-      },
-      { threshold: 0.5 },
-    );
-    observer.observe(offer);
-    document.addEventListener("visibilitychange", track);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", track);
-    };
-  }, [review, live, selling, level]);
+    },
+    [live, selling, level, review, visit],
+  );
   const [tier, setTier] = useState<AssessmentTier>("advanced");
   const [promotion, setPromotion] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -247,6 +272,12 @@ export function AssessmentCheckout({
     setNotice("");
     try {
       const result = await post("", {
+        context: {
+          placement: attribution.current,
+          entry: entry(),
+          visit,
+          device: device(),
+        },
         action,
         review,
         tier: choice,
@@ -259,6 +290,19 @@ export function AssessmentCheckout({
         setQuote(null);
         setNotice("Founder access is exempt from payment.");
       } else if (action === "quote") {
+        if (live && result.pending?.slot && result.quote.tier === "human") {
+          const params = new URLSearchParams({
+            review,
+            slot: result.pending.slot,
+            visit,
+            from: attribution.current,
+            entry: entry(),
+          });
+          if (result.pending.promotion)
+            params.set("promo", result.pending.promotion);
+          location.assign("/book?" + params);
+          return;
+        }
         setQuote(result.quote);
         if (result.pending) {
           setTier(result.quote.tier);
@@ -285,12 +329,44 @@ export function AssessmentCheckout({
     }
   }
 
-  return (
+  function select(choice: AssessmentTier, at: Placement) {
+    if (busy || session || completion) {
+      document.getElementById("commercial-checkout")?.scrollIntoView();
+      return;
+    }
+    track("offer", at);
+    signal("select", at, choice);
+    attribution.current = at;
+    if (choice === "human") {
+      const params = new URLSearchParams({
+        review,
+        from: at,
+        entry: entry(),
+        visit,
+      });
+      if (access.founding) params.set("promo", access.founding.code);
+      location.assign("/book?" + params);
+      return;
+    }
+    setSelected(true);
+    setTier(choice);
+    setQuote(null);
+    void request("quote", choice);
+    requestAnimationFrame(() =>
+      document.getElementById("commercial-checkout")?.focus(),
+    );
+  }
+  const panel = (
     <section
+      id="commercial-checkout"
+      tabIndex={-1}
+      hidden={!selected && !reports.length && !readError && live}
       className="review-followup-checkout"
       aria-labelledby="assessment-checkout-title"
     >
-      <h2 id="assessment-checkout-title">Advanced and Ultimate AI reports</h2>
+      <h2 id="assessment-checkout-title">
+        {reports.length ? "Your paid assessment" : "Your assessment upgrade"}
+      </h2>
       {live ? (
         <p>
           One payment for this report and framework. Payments go to The Ideas
@@ -376,36 +452,6 @@ export function AssessmentCheckout({
             Close payment form
           </button>
         </>
-      ) : selling &&
-        level &&
-        live &&
-        (level === "everyday" || level === "advanced") ? (
-        <div
-          className="toolbar"
-          role="group"
-          aria-label="Choose a paid follow-up"
-        >
-          {(["advanced", "ultimate"] as const)
-            .filter((choice) => choice !== level)
-            .map((choice) => (
-              <button
-                className={
-                  choice === "advanced" ? "button primary" : "button secondary"
-                }
-                type="button"
-                key={choice}
-                disabled={busy || completion}
-                onClick={() => {
-                  setTier(choice);
-                  setQuote(null);
-                  void request("quote", choice);
-                }}
-              >
-                See my price for {assessmentTierNames[choice]} ·{" "}
-                {money(assessmentPrices[choice])} list
-              </button>
-            ))}
-        </div>
       ) : selling && level && !live ? (
         <form
           onSubmit={(event) => {
@@ -452,6 +498,14 @@ export function AssessmentCheckout({
       {quote && (
         <div className="notice">
           <h3>{assessmentTierNames[quote.tier]}</h3>
+          {quote.tier !== "human" && (
+            <p>
+              {assessmentUpgradeModels[quote.tier].replace("openai/", "")} will
+              revisit this framework and return five findings with sources,
+              uncertainties and suggested changes. The original score stays the
+              same.
+            </p>
+          )}
           <dl>
             <dt>Standard price</dt>
             <dd>{money(quote.list)}</dd>
@@ -492,11 +546,20 @@ export function AssessmentCheckout({
           Check payment status
         </button>
       )}
-      <p>
-        <a href={"/book?review=" + encodeURIComponent(review)}>
-          Book a Human Intelligence consultation →
-        </a>
-      </p>
     </section>
+  );
+  return (
+    <ReportCommerce.Provider
+      value={{
+        level,
+        ...access,
+        selling: selling && live,
+        busy: busy || completion,
+        track,
+        select,
+      }}
+    >
+      {children(panel)}
+    </ReportCommerce.Provider>
   );
 }

@@ -772,7 +772,14 @@ export async function processOne(id?: string, latestArtStart?: number) {
           !result && Object.keys(engine).length ? JSON.stringify(engine) : null,
         ],
       );
-      if (result) await recordCompletedReport(c, job.report_id);
+      if (result) {
+        await recordCompletedReport(c, job.report_id);
+        if (job.framework && job.framework !== "document")
+          await c.query(
+            "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) SELECT owner_id,'commercial-complete',$1,'commercial-complete:'||$1,jsonb_build_object('report',id,'framework',$3::text) FROM director.reports WHERE id=$2 AND coalesce(origin,'customer') NOT IN ('test','founder') AND NOT EXISTS (SELECT 1 FROM director.reviews WHERE id=$1::text::uuid AND origin IN ('test','founder')) ON CONFLICT(event_key) DO NOTHING",
+            [job.id, job.report_id, job.framework],
+          );
+      }
       if (result)
         await c.query(
           "INSERT INTO director.report_deliveries(review_id,owner_id,email) SELECT $1,owner_id,email FROM director.report_subscriptions WHERE report_id=$2 ON CONFLICT DO NOTHING",

@@ -2,7 +2,7 @@ import { purchasedReports } from "@/lib/paid-assessments";
 import { z } from "zod";
 import { identity } from "@/lib/auth";
 import {
-  assessmentLevel,
+  assessmentAccess,
   assessmentOrderStatus,
 } from "@/lib/assessment-orders";
 import { customerProjectCredits } from "@/lib/assessment-commerce-admin";
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       ? await assessmentOrderStatus(user, id)
       : review
         ? {
-            level: await assessmentLevel(user, review),
+            ...(await assessmentAccess(user, review, true)),
             reports: await purchasedReports(user, review, config),
           }
         : { credits: config.live ? [] : await customerProjectCredits(user) };

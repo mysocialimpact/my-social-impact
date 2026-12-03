@@ -1,4 +1,5 @@
 "use client";
+import { assessmentTierNames } from "@/lib/assessment-pricing";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -47,6 +48,13 @@ function Score({ a }: { a?: AssessmentState }) {
       className="lib-score"
       style={score ? { borderColor: score.colour } : undefined}
     >
+      {label === "Completed" && a?.level && (
+        <small>
+          {a.level === "everyday"
+            ? "Everyday AI"
+            : assessmentTierNames[a.level]}{" "}
+        </small>
+      )}
       {score ? (
         <>
           <strong>{score.percent}</strong>/100
@@ -395,18 +403,34 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
       {FRAMEWORKS.map((f) => {
         const a = w.assessments.find((a) => a.framework === f),
           done = stateLabel(a) === "Completed";
+        const entry =
+          typeof window !== "undefined" &&
+          new URLSearchParams(location.search).get("from") === "pricing"
+            ? "pricing"
+            : "library";
+        const href = a
+          ? "/reviews/" + a.id + (done ? "?results=1&from=" + entry : "")
+          : "";
         return (
           <article key={f}>
             <h3>{frameworkNames[f]}</h3>
             <Score a={a} />{" "}
             {a ? (
-              <Link href={"/reviews/" + a.id + (done ? "?results=1" : "")}>
-                {stateAction(a)} →
-              </Link>
+              <Link href={href}>{stateAction(a)} →</Link>
             ) : (
               <button disabled={busy} onClick={() => start(f)}>
                 Start review →
               </button>
+            )}
+            {done && a?.level && (
+              <p>
+                <Link href={href + "#commercial-top"}>
+                  {a.level === "human"
+                    ? "Review next steps"
+                    : "Explore upgrades"}{" "}
+                  →
+                </Link>
+              </p>
             )}
             {done && a?.summary && <p>{a.summary}</p>}
             {done && !!a?.recommendations?.length && (

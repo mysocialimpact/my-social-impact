@@ -143,7 +143,9 @@ export function WorkspaceTracker() {
         {a ? (
           <Link
             href={
-              "/reviews/" + a.id + (label === "Completed" ? "?results=1" : "")
+              "/reviews/" +
+              a.id +
+              (label === "Completed" ? "?results=1&from=library" : "")
             }
             aria-label={`${stateAction(a)} — ${frameworkNames[f]}`}
             aria-current={path === "/reviews/" + a.id ? "page" : undefined}

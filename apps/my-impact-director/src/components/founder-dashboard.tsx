@@ -1,4 +1,5 @@
 "use client";
+import { CommercialIntelligence } from "./commercial-intelligence";
 import { outreachStatuses, funderDirectoryUrl } from "@/lib/founder-outreach";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -43,6 +44,7 @@ type Costs = {
 };
 const tabs = [
   ["overview", "Overview"],
+  ["commercial", "Commercial Intelligence"],
   ["accounts", "Accounts"],
   ["activity", "Activity"],
   ["reviews", "Reviews"],
@@ -92,7 +94,8 @@ export function FounderDashboard() {
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0);
   useEffect(() => {
-    if (!user?.founder || section === "payments") return;
+    if (!user?.founder || section === "payments" || section === "commercial")
+      return;
     let active = true;
     setData(null);
     setError("");
@@ -130,6 +133,10 @@ export function FounderDashboard() {
     refresh,
     scope,
   ]);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("section") === "commercial")
+      setSection("commercial");
+  }, []);
   function chooseSection(key: Section) {
     if (key === section) return;
     if (section === "costs" || key === "costs") {
@@ -137,6 +144,10 @@ export function FounderDashboard() {
       setSearch("");
     }
     setSection(key);
+    const url = new URL(location.href);
+    if (key === "commercial") url.searchParams.set("section", key);
+    else url.searchParams.delete("section");
+    history.replaceState(null, "", url);
     setOwner("");
     setStatus("");
     setPage(1);
@@ -237,7 +248,9 @@ export function FounderDashboard() {
         <div className="founder-toolbar">
           <h2>{tabs.find((t) => t[0] === section)?.[1]}</h2>
           <div>
-            {!["overview", "payments", "accounts"].includes(section) && (
+            {!["overview", "payments", "accounts", "commercial"].includes(
+              section,
+            ) && (
               <label>
                 Period{" "}
                 <select
@@ -372,13 +385,19 @@ export function FounderDashboard() {
             {error}
           </p>
         )}
-        {!data && !error && section !== "payments" && (
-          <p role="status">Loading the live figures…</p>
-        )}
+        {!data &&
+          !error &&
+          section !== "payments" &&
+          section !== "commercial" && (
+            <p role="status">Loading the live figures…</p>
+          )}
         {section === "overview" &&
           data &&
           !Array.isArray(data) &&
           "metrics" in data && <OverviewPanel data={data} scope={scope} />}
+        {section === "commercial" && (
+          <CommercialIntelligence refresh={refresh} />
+        )}
         {section === "accounts" && data && (
           <>
             <p className="fine-print">
