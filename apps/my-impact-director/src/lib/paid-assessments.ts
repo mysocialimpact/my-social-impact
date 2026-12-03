@@ -74,6 +74,52 @@ type Job = {
   pages: Page[];
   findings: unknown;
 };
+export async function generateAssessmentFollowUp(
+  job: Pick<Job, "tier" | "framework" | "version" | "pages" | "findings">,
+  onUsage: (usage: Usage) => void,
+) {
+  const passages = sourcePassages(job.pages);
+  const rubric = criteria(job.framework, job.version);
+  const principles = [...new Set(rubric.map((item) => item.principle))];
+  const ultimate = job.tier !== "advanced";
+  const response = await structured(
+    generated,
+    "Reassess this report against its supplied framework. Write one evidence-based section for each of the five named principles in order. Weigh the earlier assessment against the source evidence. Identify an actionable change and the limits of each finding. Select source IDs only from supplied passages. Distinguish conclusions about visual design based on earlier observations from directly read text. " +
+      (ultimate
+        ? "Investigate conflicting accounts, material counterevidence and plausible alternative explanations. Explain which judgements would change with better evidence."
+        : "Closely examine the evidence behind the most important findings and explain what supports or weakens each one."),
+    {
+      framework: frameworkNames[job.framework],
+      rubric,
+      earlierFindings: job.findings,
+      passages,
+    },
+    undefined,
+    [],
+    {
+      model: assessmentUpgradeModels[ultimate ? "ultimate" : "advanced"],
+      reasoningEffort: ultimate ? "high" : "medium",
+      maxOutputTokens: 11000,
+    },
+  );
+  onUsage(response.usage);
+  const byId = new Map(passages.map((p) => [p.id, p]));
+  const result: PaidReport = {
+    summary: response.data.summary,
+    sections: response.data.sections.map(({ sourceIds, ...section }, index) => {
+      if (section.principle !== principles[index])
+        throw new Error("INVALID_PRINCIPLE");
+      const evidence = [...new Set(sourceIds)].map((id) => {
+        const passage = byId.get(id);
+        if (!passage) throw new Error("INVALID_CITATION");
+        return { page: passage.page, quote: passage.quote };
+      });
+      return { ...section, evidence };
+    }),
+  };
+  return result;
+}
+
 export async function processPaidAssessment() {
   const config = assessmentStripeConfig(true);
   if (
@@ -98,47 +144,9 @@ export async function processPaidAssessment() {
   if (!job) return false;
   let usage: Usage | undefined;
   try {
-    const passages = sourcePassages(job.pages);
-    const rubric = criteria(job.framework, job.version);
-    const principles = [...new Set(rubric.map((item) => item.principle))];
-    const ultimate = job.tier !== "advanced";
-    const response = await structured(
-      generated,
-      "Reassess this report against its supplied framework. Write one evidence-based section for each of the five named principles in order. Weigh the earlier assessment against the source evidence. Identify an actionable change and the limits of each finding. Select source IDs only from supplied passages. Distinguish conclusions about visual design based on earlier observations from directly read text. " +
-        (ultimate
-          ? "Investigate conflicting accounts, material counterevidence and plausible alternative explanations. Explain which judgements would change with better evidence."
-          : "Closely examine the evidence behind the most important findings and explain what supports or weakens each one."),
-      {
-        framework: frameworkNames[job.framework],
-        rubric,
-        earlierFindings: job.findings,
-        passages,
-      },
-      undefined,
-      [],
-      {
-        model: assessmentUpgradeModels[ultimate ? "ultimate" : "advanced"],
-        reasoningEffort: ultimate ? "high" : "medium",
-        maxOutputTokens: 11000,
-      },
-    );
-    usage = response.usage;
-    const byId = new Map(passages.map((p) => [p.id, p]));
-    const result: PaidReport = {
-      summary: response.data.summary,
-      sections: response.data.sections.map(
-        ({ sourceIds, ...section }, index) => {
-          if (section.principle !== principles[index])
-            throw new Error("INVALID_PRINCIPLE");
-          const evidence = [...new Set(sourceIds)].map((id) => {
-            const passage = byId.get(id);
-            if (!passage) throw new Error("INVALID_CITATION");
-            return { page: passage.page, quote: passage.quote };
-          });
-          return { ...section, evidence };
-        },
-      ),
-    };
+    const result = await generateAssessmentFollowUp(job, (value) => {
+      usage = value;
+    });
     await transaction(async (client) => {
       const saved = await client.query(
         `UPDATE director.paid_assessments SET result=$3,model=$4,last_error=NULL
