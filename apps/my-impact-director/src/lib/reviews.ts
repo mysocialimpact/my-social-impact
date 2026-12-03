@@ -1,3 +1,4 @@
+import { reserveSnapshot } from "./snapshot-choice";
 import { activityOrigin } from "./founder-scopes";
 import { assessmentStripeConfig } from "./assessment-stripe";
 import { REPORT_VERSION } from "./report-methodology";
@@ -19,6 +20,8 @@ export async function createReview(
   qualityConsent: boolean,
   sourceUrl: string | null = null,
   separate = false,
+  commercialModel: "legacy" | "snapshot_v1" = "legacy",
+  entryPlatform: "mid" | "sorp2026" = "mid",
 ) {
   if (!ready())
     throw new AppError(
@@ -32,6 +35,8 @@ export async function createReview(
       "Please confirm you have permission to submit this report for AI processing.",
     );
   await validatePdf(bytes, title);
+  const snapshot = commercialModel === "snapshot_v1";
+  if (snapshot) separate = true;
   const version = separate ? VERSION + "-document" : VERSION;
   const sha = createHash("sha256").update(bytes).digest("hex");
   await query(
@@ -39,8 +44,8 @@ export async function createReview(
     [user.id, sha],
   );
   const [previous] = await query<{ id: string }>(
-    `SELECT v.id FROM director.reports r JOIN director.reviews v ON v.report_id=r.id WHERE r.expires_at>now() AND (r.owner_id=ANY($1::text[]) OR EXISTS(SELECT 1 FROM director.review_grants g JOIN director.reviews gv ON gv.id=g.review_id WHERE gv.report_id=r.id AND g.owner_id=ANY($1::text[]))) AND r.sha256=$2 AND v.version=$3 ORDER BY r.created_at LIMIT 1`,
-    [user.accessIds || [user.id], sha, version],
+    `SELECT v.id FROM director.reports r JOIN director.reviews v ON v.report_id=r.id WHERE r.expires_at>now() AND (r.owner_id=ANY($1::text[]) OR EXISTS(SELECT 1 FROM director.review_grants g JOIN director.reviews gv ON gv.id=g.review_id WHERE gv.report_id=r.id AND g.owner_id=ANY($1::text[]))) AND r.sha256=$2 AND (v.version=$3 OR ($4 AND (v.framework IS NULL OR v.framework='document'))) ORDER BY r.created_at, v.created_at LIMIT 1`,
+    [user.accessIds || [user.id], sha, version, snapshot],
   );
   if (previous) {
     if (user.emailVerified && user.email)
@@ -73,8 +78,8 @@ export async function createReview(
     const {
       rows: [duplicate],
     } = await c.query<{ id: string }>(
-      "SELECT v.id FROM director.reports r JOIN director.reviews v ON v.report_id=r.id WHERE r.owner_id=$1 AND r.sha256=$2 AND r.expires_at>now() AND v.version=$3",
-      [user.id, sha, version],
+      "SELECT v.id FROM director.reports r JOIN director.reviews v ON v.report_id=r.id WHERE r.owner_id=$1 AND r.sha256=$2 AND r.expires_at>now() AND (v.version=$3 OR ($4 AND (v.framework IS NULL OR v.framework='document'))) ORDER BY v.created_at LIMIT 1",
+      [user.id, sha, version, snapshot],
     );
     if (duplicate) return duplicate;
     const {
@@ -88,7 +93,7 @@ export async function createReview(
       [user.accessIds || [user.id]],
     );
     const sandbox = assessmentStripeConfig()?.live === false;
-    if (sandbox && !user.founder) {
+    if (!snapshot && sandbox && !user.founder) {
       const allowanceOwner = user.emailVerified
         ? user.email.toLowerCase()
         : user.id;
@@ -120,7 +125,11 @@ export async function createReview(
         "I’m sorry — your saved report storage is full. You can keep 20 reports; please delete an old report from My Reports to make space.",
         "REPORT_STORAGE_LIMIT",
       );
-    if (!(sandbox && user.founder) && Number(limits.completed) >= 3)
+    if (
+      !snapshot &&
+      !(sandbox && user.founder) &&
+      Number(limits.completed) >= 3
+    )
       throw new AppError(
         429,
         "I’m sorry — you’ve completed three free report reviews in the last 24 hours. Your existing reports are still available. Please return tomorrow, or use “Help make this better” if you need support.",
@@ -136,7 +145,7 @@ export async function createReview(
     const {
       rows: [report],
     } = await c.query(
-      `INSERT INTO director.reports(owner_id,title,source_url,sha256,file_bytes,consent_version,quality_consent,expires_at,initiated_by,origin) VALUES($1,$2,$3,$4,$5,$6,$7,now()+make_interval(days=>$8),$1,$9) ON CONFLICT(owner_id,sha256) DO UPDATE SET title=reports.title RETURNING id`,
+      `INSERT INTO director.reports(owner_id,title,source_url,sha256,file_bytes,consent_version,quality_consent,expires_at,initiated_by,origin,commercial_model,entry_platform) VALUES($1,$2,$3,$4,$5,$6,$7,now()+make_interval(days=>$8),$1,$9,$10,$11) ON CONFLICT(owner_id,sha256) DO UPDATE SET title=reports.title RETURNING id`,
       [
         user.id,
         title.slice(0, 200),
@@ -147,6 +156,8 @@ export async function createReview(
         qualityConsent,
         user.anonymous ? 7 : 180,
         origin,
+        commercialModel,
+        entryPlatform,
       ],
     );
     const {
@@ -209,7 +220,7 @@ export async function feedbackReviewContext(user: Identity, id: string) {
 export async function getReview(user: Identity, id: string) {
   idSchema.parse(id);
   const [row] = await query(
-    `SELECT v.*,r.title,r.organisation,r.reporting_period,r.source_url,r.expires_at,r.pages,r.extraction_notes,r.quality_consent,r.understanding_ready,true AS can_delete FROM director.reviews v JOIN director.reports r ON r.id=v.report_id ${reviewAccessPredicate}`,
+    `SELECT v.*,r.title,r.organisation,r.reporting_period,r.source_url,r.expires_at,r.pages,r.extraction_notes,r.quality_consent,r.understanding_ready,r.commercial_model,r.free_perspective,true AS can_delete FROM director.reviews v JOIN director.reports r ON r.id=v.report_id ${reviewAccessPredicate}`,
     [id, user.accessIds || [user.id]],
   );
   if (!row)
@@ -282,17 +293,31 @@ export async function startFramework(
       "UPDATE director.reports SET understanding_ready=true,understanding_context=$2,understanding_claims=$3 WHERE id=$1",
       [reportId, JSON.stringify(parent.context), JSON.stringify(parent.claims)],
     );
-  const [review] = await query<{ id: string; created: boolean }>(
-    `INSERT INTO director.reviews(report_id,version,framework,stage,initiated_by,origin) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(report_id,version) DO UPDATE SET version=reviews.version RETURNING id,(xmax=0) AS created`,
-    [
-      reportId,
-      (framework === "report" ? REPORT_VERSION : VERSION) + "-" + framework,
-      framework,
-      framework === "report" ? 16 : framework === "claims" ? 4 : 9,
-      user.id,
-      await activityOrigin(user),
-    ],
-  );
+  const origin = await activityOrigin(user);
+  const review = await transaction(async (client) => {
+    const snapshot = parent.commercial_model === "snapshot_v1";
+    if (snapshot) {
+      await reserveSnapshot(client, user, reportId, framework);
+    }
+    const version = snapshot
+      ? `${VERSION}-snapshot-v1-${framework}`
+      : (framework === "report" ? REPORT_VERSION : VERSION) + "-" + framework;
+    const stage = snapshot
+      ? 1
+      : framework === "report"
+        ? 16
+        : framework === "claims"
+          ? 4
+          : 9;
+    const {
+      rows: [child],
+    } = await client.query<{ id: string; created: boolean }>(
+      `INSERT INTO director.reviews(report_id,version,framework,stage,initiated_by,origin) VALUES($1,$2,$3,$4,$5,$6)
+       ON CONFLICT(report_id,version) DO UPDATE SET version=reviews.version RETURNING id,(xmax=0) AS created`,
+      [reportId, version, framework, stage, user.id, origin],
+    );
+    return child;
+  });
   if (user.emailVerified && user.email) {
     await transaction(async (c) => {
       await c.query("SELECT id FROM director.reports WHERE id=$1 FOR UPDATE", [

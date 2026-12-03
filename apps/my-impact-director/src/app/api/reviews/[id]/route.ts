@@ -1,3 +1,4 @@
+import { availableFreePerspectives } from "@/lib/snapshot-choice";
 import { pillarSummary, validPillarSummary } from "@/lib/pillar-summary";
 import { reportTotal } from "@/lib/report-total";
 import { sendPendingReports } from "@/lib/report-delivery";
@@ -28,6 +29,17 @@ export async function GET(req: Request, ctx: Context) {
     const { lease_token, engine_state, ...safe } = r;
     void lease_token;
     void engine_state;
+    const newSnapshot = r.commercial_model === "snapshot_v1";
+    if (newSnapshot) {
+      safe.pages = null;
+      delete safe.extraction_notes;
+    }
+    const available =
+      newSnapshot && r.framework === "document"
+        ? r.free_perspective
+          ? [r.free_perspective]
+          : await availableFreePerspectives(user, r.report_id as string)
+        : undefined;
     const siblings = r.framework
       ? await query(
           "SELECT id,framework,version,status,COALESCE(jsonb_typeof(result->'scores'->framework)='object',false) AS has_result FROM director.reviews WHERE report_id=$1 AND framework IN ('claims','excellence','report') ORDER BY created_at DESC",
@@ -45,13 +57,14 @@ export async function GET(req: Request, ctx: Context) {
         ) as import("@/lib/pipeline").ReviewResult;
         if (result.framework === "report")
           result.displayOverall = reportTotal(result);
-        for (const score of Object.values(result.scores))
-          for (const p of score!.principles) {
-            p.summary = validPillarSummary(p.summary)
-              ? p.summary
-              : pillarSummary(p.tests);
-            p.tests = [];
-          }
+        if (!newSnapshot)
+          for (const score of Object.values(result.scores))
+            for (const p of score!.principles) {
+              p.summary = validPillarSummary(p.summary)
+                ? p.summary
+                : pillarSummary(p.tests);
+              p.tests = [];
+            }
         result.claims = [];
         delete result.creativeDirection;
         delete result.pdfChecks;
@@ -93,6 +106,7 @@ export async function GET(req: Request, ctx: Context) {
     return Response.json(
       {
         ...safe,
+        available_free_perspectives: available,
         full,
         siblings,
         assessmentModels,

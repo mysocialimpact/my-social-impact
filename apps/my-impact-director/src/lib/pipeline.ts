@@ -1,3 +1,5 @@
+import { assessSnapshot, snapshotOcrPages } from "./free-snapshot";
+import { readCommercialPolicy } from "./commercial-policy";
 import { suppliedPillarSummary } from "./pillar-summary";
 import { buildArtResult } from "./art-result";
 import { inspectReader, type ReaderInspection } from "./report-reader";
@@ -124,6 +126,8 @@ type Job = {
   findings: Criterion[];
 };
 type Document = {
+  commercial_model: string;
+  free_perspective: Framework | null;
   understanding_context: z.infer<typeof contextSchema> | null;
   understanding_claims: Claim[] | null;
   pages: Page[] | null;
@@ -215,14 +219,41 @@ export async function processOne(id?: string, latestArtStart?: number) {
   let usage: AIResult<unknown>["usage"] | undefined;
   try {
     if (Number(job.cost_usd) > 4) throw new AIError("REPORT_COST_LIMIT", false);
-    if ((await dailyUsageCost()) >= 20)
-      throw new AIError("DAILY_COST_LIMIT", false);
-    if (job.stage > 0) await rateLimit("ai-stage:global", 240, 86400);
     const [doc] = await query<Document>(
-      "SELECT pages,file_bytes,title,extraction_notes,understanding_context,understanding_claims FROM director.reports WHERE id=$1",
+      "SELECT commercial_model,free_perspective,pages,file_bytes,title,extraction_notes,understanding_context,understanding_claims FROM director.reports WHERE id=$1",
       [job.report_id],
     );
     if (!doc) return false;
+    const snapshot = doc.commercial_model === "snapshot_v1";
+    const snapshotPolicy =
+      snapshot && job.framework !== "document"
+        ? await readCommercialPolicy()
+        : null;
+    if (
+      job.stage > 0 &&
+      (await dailyUsageCost()) >= (snapshotPolicy?.dailyBudgetUsd ?? 20)
+    ) {
+      if (!snapshot) throw new AIError("DAILY_COST_LIMIT", false);
+      await query(
+        `UPDATE director.reviews SET status='queued',lease_until=NULL,lease_token=NULL,
+           next_attempt_at=now()+interval '15 minutes',stage_attempts=GREATEST(0,stage_attempts-1),
+           attempts=GREATEST(0,attempts-1),error_code='DAILY_COST_LIMIT',
+           error_message='Your snapshot is queued while the generation budget resets.',updated_at=now()
+           WHERE id=$1 AND lease_token=$2`,
+        [job.id, token],
+      );
+      return false;
+    }
+    if (job.stage > 0) await rateLimit("ai-stage:global", 240, 86400);
+    if (
+      snapshot &&
+      job.framework !== "document" &&
+      (!(job.framework === "claims" || job.framework === "excellence") ||
+        !job.version.endsWith("-snapshot-v1-" + job.framework) ||
+        doc.free_perspective !== job.framework ||
+        ![1, 14].includes(job.stage))
+    )
+      throw new AIError("SNAPSHOT_ENTITLEMENT_REQUIRED", false);
     let pages = doc.pages,
       notes = doc.extraction_notes,
       context = job.context || doc.understanding_context,
@@ -238,7 +269,38 @@ export async function processOne(id?: string, latestArtStart?: number) {
     let pdfChecks = notes.find(
       (n) => (n as PdfChecks).kind === "report-pdf-checks-v2",
     ) as PdfChecks | undefined;
-    if (art && job.stage === 16) {
+    if (snapshot && job.framework === "document" && job.stage !== 0)
+      throw new AIError("SNAPSHOT_ENTITLEMENT_REQUIRED", false);
+    if (snapshot && job.stage === 1) {
+      next = 14;
+      const unreadable = snapshotOcrPages(pages!);
+      if (unreadable.length) {
+        const read = await readVisualPages(doc.file_bytes, unreadable, 0, {
+          model: snapshotPolicy!.snapshotModel,
+          reasoningEffort: "low",
+          maxOutputTokens: 6500,
+        });
+        usage = read.usage;
+        const recovered = new Map(read.data.pages.map((p) => [p.page, p]));
+        pages = pages!.map((p) => recovered.get(p.page) ?? p);
+      }
+    } else if (
+      snapshot &&
+      job.stage === 14 &&
+      (job.framework === "claims" || job.framework === "excellence")
+    ) {
+      const assessment = await assessSnapshot(
+        pages!,
+        job.framework,
+        job.version,
+        doc.title,
+        snapshotPolicy!.snapshotModel,
+      );
+      usage = assessment.usage;
+      result = assessment.data;
+      context = result.context;
+      next = 15;
+    } else if (art && job.stage === 16) {
       const response = await inspectArtDirector(doc.file_bytes, pages!);
       usage = response.usage;
       engine = { first: response.data };
@@ -287,6 +349,7 @@ export async function processOne(id?: string, latestArtStart?: number) {
       next = 15;
     } else if (job.stage === 0) {
       pages = await extractPages(doc.file_bytes);
+      if (snapshot) next = 4;
     } else if (job.stage === 1) {
       const r = await readVisualPages(doc.file_bytes, pages!, cursor);
       usage = r.usage;
@@ -714,7 +777,8 @@ export async function processOne(id?: string, latestArtStart?: number) {
         ],
       };
     }
-    const ingested = job.framework === "document" && job.stage === 3;
+    const ingested =
+      job.framework === "document" && job.stage === (snapshot ? 0 : 3);
     await transaction(async (c) => {
       const { rowCount } = await c.query(
         "SELECT id FROM director.reviews WHERE id=$1 AND lease_token=$2 AND lease_until>now() FOR UPDATE",
@@ -773,10 +837,21 @@ export async function processOne(id?: string, latestArtStart?: number) {
         ],
       );
       if (result) {
+        if (snapshot && context)
+          await c.query(
+            "UPDATE director.reports SET organisation=$2,title=$3,reporting_period=$4,understanding_context=$5 WHERE id=$1",
+            [
+              job.report_id,
+              context.organisation,
+              context.title,
+              context.reportingPeriod,
+              JSON.stringify(context),
+            ],
+          );
         await recordCompletedReport(c, job.report_id);
         if (job.framework && job.framework !== "document")
           await c.query(
-            "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) SELECT owner_id,'commercial-complete',$1,'commercial-complete:'||$1,jsonb_build_object('report',id,'framework',$3::text) FROM director.reports WHERE id=$2 AND coalesce(origin,'customer') NOT IN ('test','founder') AND NOT EXISTS (SELECT 1 FROM director.reviews WHERE id=$1::text::uuid AND origin IN ('test','founder')) ON CONFLICT(event_key) DO NOTHING",
+            "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) SELECT owner_id,'commercial-complete',$1,'commercial-complete:'||$1,jsonb_build_object('report',id,'framework',$3::text,'commercial_model',commercial_model) FROM director.reports WHERE id=$2 AND coalesce(origin,'customer') NOT IN ('test','founder') AND NOT EXISTS (SELECT 1 FROM director.reviews WHERE id=$1::text::uuid AND origin IN ('test','founder')) ON CONFLICT(event_key) DO NOTHING",
             [job.id, job.report_id, job.framework],
           );
       }
@@ -878,9 +953,11 @@ export async function processOne(id?: string, latestArtStart?: number) {
         code,
         retry
           ? "A processing stage needs another attempt. We’ll retry automatically."
-          : code === "ART_VISUAL_EVIDENCE_REQUIRED"
-            ? "We couldn’t inspect the PDF pages reliably. No editorial scores have been published. Please retry with a readable PDF or contact us for help."
-            : "We couldn’t safely complete this review. No scores have been published. Retry or contact us for help.",
+          : code === "SNAPSHOT_TEXT_UNREADABLE"
+            ? "We couldn’t read enough text to assess this report. Please upload a PDF with selectable text, or contact us for help."
+            : code === "ART_VISUAL_EVIDENCE_REQUIRED"
+              ? "We couldn’t inspect the PDF pages reliably. No editorial scores have been published. Please retry with a readable PDF or contact us for help."
+              : "We couldn’t safely complete this review. No scores have been published. Retry or contact us for help.",
         usage?.cost || 0,
         providerWait ? 1 : 0,
       ],
