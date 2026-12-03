@@ -973,7 +973,7 @@
   font-weight: 650;
 }
 .commercial-dashboard :is(h3[id], div[id]) {
-  scroll-margin-top: 7rem;
+  scroll-margin-top: 12rem;
 }
 .commercial-dashboard :is(input, select, textarea, fieldset) {
   max-width: 100%;

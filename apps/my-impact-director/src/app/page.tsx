@@ -39,7 +39,7 @@ export default function Home() {
             <h2>
               Better reporting. Better understanding. <em>Greater impact.</em>
             </h2>
-            <p>{freeProposition}</p>
+            <p>{freeProposition} Paid reviews keep that first look free.</p>
             <Link className="button primary" href="/review">
               Review my report for free <Arrow />
             </Link>

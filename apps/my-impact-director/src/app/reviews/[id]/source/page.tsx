@@ -1,3 +1,5 @@
+import SourceReader from "@/components/source-reader";
+import "@/components/report-library.css";
 import { ReviewView } from "@/components/review-view";
 export default async function Source({
   params,
@@ -6,11 +8,20 @@ export default async function Source({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ page?: string }>;
 }) {
+  const page = Number((await searchParams).page);
+  const pageNumber = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const { id } = await params;
   return (
     <section className="section narrow">
       <ReviewView
-        id={(await params).id}
-        sourcePage={Math.max(1, Number((await searchParams).page) || 1)}
+        id={id}
+        sourcePage={pageNumber}
+        visualSource={
+          <SourceReader
+            url={`/api/reviews/${id}/source`}
+            initialPage={pageNumber}
+          />
+        }
       />
     </section>
   );

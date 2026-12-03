@@ -18,6 +18,7 @@ export const experiments = [
   "contribution-prompt",
   "free-perspective",
   "account-creation",
+  "cost-evidence",
   "sponsorship",
 ] as const;
 export const experimentUpdate = z

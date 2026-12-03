@@ -8,7 +8,8 @@ import { failure, AppError } from "@/lib/security";
 export const runtime = "nodejs";
 export async function POST(req: Request) {
   try {
-    if (!contributionConfig().configured)
+    const config = contributionConfig();
+    if (!config.configured)
       throw new AppError(503, "Payments are not enabled.");
     const reader = req.body?.getReader();
     if (!reader) throw new AppError(400, "Missing event.");
@@ -33,7 +34,9 @@ export async function POST(req: Request) {
       !verifyStripeSignature(
         raw,
         req.headers.get("stripe-signature") || "",
-        process.env.STRIPE_WEBHOOK_SECRET || "",
+        (config.bridge
+          ? process.env.MID_SHED_SERVICE_KEY
+          : process.env.STRIPE_WEBHOOK_SECRET) || "",
       )
     )
       throw new AppError(400, "Invalid event signature.");

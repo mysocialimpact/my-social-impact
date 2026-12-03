@@ -19,7 +19,11 @@ type Data = Awaited<ReturnType<typeof commercialIntelligence>>;
 type Row = Data["summary"];
 const n = (r: Row, k: string) => Number(r[k] ?? 0);
 const pct = (a: number, b: number) =>
-  b ? ((100 * a) / b).toFixed(1) + "%" : "—";
+  b
+    ? a > 0 && (100 * a) / b < 0.1
+      ? "<0.1%"
+      : ((100 * a) / b).toFixed(1) + "%"
+    : "—";
 const cash = (r: Row, k: string) => money(n(r, k));
 const hypotheses = [
   [
@@ -87,6 +91,12 @@ const hypotheses = [
     "Account creation messaging",
     "Evaluate when customers understand the value of saving a snapshot.",
     "Verified registrations and completed snapshots",
+  ],
+  [
+    "cost-evidence",
+    "Reconcile delivery costs",
+    "Record actual processing fees, staff time and attributable operating costs to replace estimated or missing inputs.",
+    "Unpriced receipts and completed reviews without costs",
   ],
   [
     "sponsorship",
@@ -374,6 +384,15 @@ function Sustainability({
             ],
           ]}
         />
+        {margin === null && (
+          <p>
+            Direct-cost coverage · {n(t, "missing_fees")} payments without a
+            recorded fee, {n(t, "missing_ai")} incomplete AI records,{" "}
+            {n(t, "uncovered_free") + n(t, "uncovered_paid")} uncosted reviews
+            and {n(t, "human_unpriced")} human reviews without an actual
+            delivery cost.
+          </p>
+        )}
         <p>
           Revenue per free report divides period receipts by verified customers’
           distinct completed reports. Break-even divides free snapshot AI spend

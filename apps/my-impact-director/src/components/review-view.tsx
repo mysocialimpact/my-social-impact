@@ -46,11 +46,13 @@ const phases = [
 export function ReviewView({
   id,
   sourcePage,
+  visualSource,
   checkout,
   suggested,
 }: {
   id: string;
   sourcePage?: number;
+  visualSource?: React.ReactNode;
   suggested?: import("@/lib/commercial-policy-types").TierValues;
   checkout?: { live: boolean; selling: boolean };
 }) {
@@ -187,10 +189,12 @@ export function ReviewView({
         </Link>
         <h1 style={{ fontSize: 40 }}>Source · PDF page {sourcePage}</h1>
         <p className="fine-print">
-          {p?.extraction === "ocr"
-            ? "AI-transcribed scan"
-            : "Extracted text with visual transcription"}
-          . Check the original for layout, images and transcription errors.
+          {p
+            ? (p.extraction === "ocr"
+                ? "AI-transcribed scan"
+                : "Extracted text with visual transcription") +
+              ". Check the original for layout, images and transcription errors."
+            : "Read the cited page in your uploaded PDF."}
         </p>
         <a
           className="button secondary small"
@@ -198,11 +202,7 @@ export function ReviewView({
         >
           Download original PDF
         </a>
-        {p ? (
-          <pre className="source-text">{p.text}</pre>
-        ) : (
-          <div className="alert">This source page is not available.</div>
-        )}
+        {p ? <pre className="source-text">{p.text}</pre> : visualSource}
       </>
     );
   }

@@ -140,9 +140,10 @@ export default async function PricingPage() {
             <p>
               The package combines all three Ultimate AI perspectives,
               professional preparation, a 30-minute consultation and a written
-              summary of agreed next steps. We arrange the session around
-              reviewer availability. Report rewriting and formal assurance are
-              separate services.
+              summary of agreed next steps in My Reports within two days after
+              the booked session. Appointment times depend on reviewer
+              availability. Report rewriting and formal assurance are separate
+              services.
             </p>
             <p className="price-human-fee">
               <strong>
