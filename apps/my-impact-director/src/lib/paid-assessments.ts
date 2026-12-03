@@ -8,29 +8,30 @@ import {
   assessmentStripeConfig,
   type AssessmentStripeConfig,
 } from "./assessment-stripe";
-import { query, transaction } from "./db";
+import { query, transaction, type PoolClient } from "./db";
 import { sourcePassages } from "./passages";
 import { criteria, frameworkNames, type Framework } from "./rubric";
 import { dailyUsageCost, recordUsageCost } from "./security";
 
-const generated = z
-  .object({
-    summary: z.string().min(30).max(3000),
-    sections: z
-      .array(
-        z
-          .object({
-            principle: z.string(),
-            finding: z.string().min(30).max(3000),
-            uncertainty: z.string().min(8).max(1600),
-            action: z.string().min(12).max(1600),
-            sourceIds: z.array(z.string()).min(1).max(4),
-          })
-          .strict(),
-      )
-      .length(5),
-  })
-  .strict();
+const followUpSchema = (principles: string[], passageIds: string[]) =>
+  z
+    .object({
+      summary: z.string().min(30).max(3000),
+      sections: z
+        .array(
+          z
+            .object({
+              principle: z.enum(principles),
+              finding: z.string().min(30).max(3000),
+              uncertainty: z.string().min(8).max(1600),
+              action: z.string().min(12).max(1600),
+              sourceIds: z.array(z.enum(passageIds)).min(1).max(4),
+            })
+            .strict(),
+        )
+        .length(5),
+    })
+    .strict();
 
 export type PaidReport = {
   summary: string;
@@ -74,6 +75,68 @@ type Job = {
   pages: Page[];
   findings: unknown;
 };
+export async function generateAssessmentFollowUp(
+  job: Pick<Job, "tier" | "framework" | "version" | "pages" | "findings">,
+  onUsage: (usage: Usage) => void,
+) {
+  const passages = sourcePassages(job.pages);
+  const rubric = criteria(job.framework, job.version);
+  const principles = [...new Set(rubric.map((item) => item.principle))];
+  const ultimate = job.tier !== "advanced";
+  if (!passages.length) throw new Error("NO_READABLE_SOURCE");
+  const response = await structured(
+    followUpSchema(
+      principles,
+      passages.map((passage) => passage.id),
+    ),
+    "Reassess this report against its supplied framework. Write one evidence-based section for each of the five named principles in order. Weigh the earlier assessment against the source evidence. Identify an actionable change and the limits of each finding. Select source IDs only from supplied passages. Distinguish conclusions about visual design based on earlier observations from directly read text. " +
+      (ultimate
+        ? "Investigate conflicting accounts, material counterevidence and plausible alternative explanations. Explain which judgements would change with better evidence."
+        : "Closely examine the evidence behind the most important findings and explain what supports or weakens each one."),
+    {
+      framework: frameworkNames[job.framework],
+      rubric,
+      earlierFindings: job.findings,
+      passages,
+    },
+    undefined,
+    [],
+    {
+      model: assessmentUpgradeModels[ultimate ? "ultimate" : "advanced"],
+      reasoningEffort: ultimate ? "high" : "medium",
+      maxOutputTokens: 11000,
+    },
+  );
+  onUsage(response.usage);
+  const byId = new Map(passages.map((p) => [p.id, p]));
+  const result: PaidReport = {
+    summary: response.data.summary,
+    sections: response.data.sections.map(({ sourceIds, ...section }, index) => {
+      if (section.principle !== principles[index])
+        throw new Error("INVALID_PRINCIPLE");
+      const evidence = [...new Set(sourceIds)].map((id) => {
+        const passage = byId.get(id);
+        if (!passage) throw new Error("INVALID_CITATION");
+        return { page: passage.page, quote: passage.quote };
+      });
+      return { ...section, evidence };
+    }),
+  };
+  return result;
+}
+
+async function recordAttemptCost(client: PoolClient, job: Job, usage?: Usage) {
+  await client.query(
+    `WITH attempt AS (
+        INSERT INTO director.report_ai_costs(event_key,owner_id,report_id,order_id,occurred_at,cost_usd,incomplete)
+        SELECT $1,owner_id,report_id,id,now(),$3,$3::numeric IS NULL FROM director.assessment_orders WHERE id=$2 AND owner_id IS NOT NULL
+        ON CONFLICT DO NOTHING RETURNING order_id,cost_usd)
+       UPDATE director.assessment_orders o SET processing_cost_usd=coalesce(o.processing_cost_usd,0)+a.cost_usd
+       FROM attempt a WHERE o.id=a.order_id AND a.cost_usd IS NOT NULL`,
+    [`paid:${job.order_id}:${job.attempts}`, job.order_id, usage?.cost ?? null],
+  );
+}
+
 export async function processPaidAssessment() {
   const config = assessmentStripeConfig(true);
   if (
@@ -98,58 +161,16 @@ export async function processPaidAssessment() {
   if (!job) return false;
   let usage: Usage | undefined;
   try {
-    const passages = sourcePassages(job.pages);
-    const rubric = criteria(job.framework, job.version);
-    const principles = [...new Set(rubric.map((item) => item.principle))];
-    const ultimate = job.tier !== "advanced";
-    const response = await structured(
-      generated,
-      "Reassess this report against its supplied framework. Write one evidence-based section for each of the five named principles in order. Weigh the earlier assessment against the source evidence. Identify an actionable change and the limits of each finding. Select source IDs only from supplied passages. Distinguish conclusions about visual design based on earlier observations from directly read text. " +
-        (ultimate
-          ? "Investigate conflicting accounts, material counterevidence and plausible alternative explanations. Explain which judgements would change with better evidence."
-          : "Closely examine the evidence behind the most important findings and explain what supports or weakens each one."),
-      {
-        framework: frameworkNames[job.framework],
-        rubric,
-        earlierFindings: job.findings,
-        passages,
-      },
-      undefined,
-      [],
-      {
-        model: assessmentUpgradeModels[ultimate ? "ultimate" : "advanced"],
-        reasoningEffort: ultimate ? "high" : "medium",
-        maxOutputTokens: 11000,
-      },
-    );
-    usage = response.usage;
-    const byId = new Map(passages.map((p) => [p.id, p]));
-    const result: PaidReport = {
-      summary: response.data.summary,
-      sections: response.data.sections.map(
-        ({ sourceIds, ...section }, index) => {
-          if (section.principle !== principles[index])
-            throw new Error("INVALID_PRINCIPLE");
-          const evidence = [...new Set(sourceIds)].map((id) => {
-            const passage = byId.get(id);
-            if (!passage) throw new Error("INVALID_CITATION");
-            return { page: passage.page, quote: passage.quote };
-          });
-          return { ...section, evidence };
-        },
-      ),
-    };
+    const result = await generateAssessmentFollowUp(job, (value) => {
+      usage = value;
+    });
     await transaction(async (client) => {
-      const saved = await client.query(
+      await recordAttemptCost(client, job, usage);
+      await client.query(
         `UPDATE director.paid_assessments SET result=$3,model=$4,last_error=NULL
-        WHERE order_id=$1 AND attempts=$2 AND result IS NULL RETURNING order_id`,
+       WHERE order_id=$1 AND attempts=$2 AND result IS NULL`,
         [job.order_id, job.attempts, JSON.stringify(result), usage!.model],
       );
-      if (saved.rowCount)
-        await client.query(
-          "UPDATE director.assessment_orders SET processing_cost_usd=COALESCE(processing_cost_usd,0)+$2 WHERE id=$1",
-          [job.order_id, usage!.cost],
-        );
     });
   } catch (error) {
     if (error instanceof AIError) usage ??= error.usage;
@@ -157,16 +178,19 @@ export async function processPaidAssessment() {
       60 * job.attempts,
       error instanceof AIError ? error.retryAfterSeconds || 0 : 0,
     );
-    await query(
-      `UPDATE director.paid_assessments SET last_error=$3,next_attempt_at=now()+make_interval(secs=>$4)
+    await transaction(async (client) => {
+      await recordAttemptCost(client, job, usage);
+      await client.query(
+        `UPDATE director.paid_assessments SET last_error=$3,next_attempt_at=now()+make_interval(secs=>$4)
       WHERE order_id=$1 AND attempts=$2 AND result IS NULL`,
-      [
-        job.order_id,
-        job.attempts,
-        error instanceof AIError ? error.code : "ASSESSMENT_RETRY",
-        delay,
-      ],
-    );
+        [
+          job.order_id,
+          job.attempts,
+          error instanceof AIError ? error.code : "ASSESSMENT_RETRY",
+          delay,
+        ],
+      );
+    });
   } finally {
     if (usage) await recordUsageCost(usage.cost);
   }

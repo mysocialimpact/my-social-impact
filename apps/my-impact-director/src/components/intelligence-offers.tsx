@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReviewUpgradeExample } from "./review-upgrade-example";
 import {
   assessmentUpgradeModels,
   assessmentPrices,
@@ -18,19 +19,18 @@ const reviewLimits: Record<Framework, string> = {
 
 export function IntelligenceOffers({
   framework,
-  hasCheckout = false,
+  checkout,
 }: {
   framework: Framework;
-  hasCheckout?: boolean;
+  checkout?: React.ReactNode;
 }) {
   return (
     <section
-      id="intelligence"
-      data-chapter="Go further"
       className="report-pricing-note"
       aria-labelledby="intelligence-title"
     >
       <h2 id="intelligence-title">Get a second reading of this report</h2>
+      <ReviewUpgradeExample framework={framework} />
       <p>{reviewLimits[framework]}</p>
       <p>
         A paid follow-up gives you five written findings, each with a source
@@ -65,18 +65,10 @@ export function IntelligenceOffers({
         Both can help you decide what to investigate. Either model can miss
         something or reach the same conclusion as the free review.
       </p>
-      <p>
-        <strong>
-          Your upgrade helps keep Everyday AI free for other organisations.
-        </strong>
-      </p>
-      {hasCheckout ? (
-        <a href="#assessment-checkout-title">
-          See upgrade prices for this assessment →
-        </a>
-      ) : (
+      {checkout || (
         <Link href="/pricing#ai">Compare paid review options →</Link>
       )}
+      <p>Your upgrade helps keep Everyday AI free for other organisations.</p>
     </section>
   );
 }

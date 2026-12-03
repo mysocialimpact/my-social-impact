@@ -1,3 +1,4 @@
+import { upgradeAnalytics } from "./upgrade-analytics";
 import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
 import { founderReportCosts } from "./founder-report-costs";
 import { inspectionConsent } from "./founder-consent";
@@ -99,10 +100,14 @@ export async function founderOverview(scope: Scope = "customer") {
  SELECT * FROM tasks WHERE person IS NOT NULL AND created_at>=now()-interval '30 days' ORDER BY priority,created_at DESC,person LIMIT 8`,
     [scope],
   );
-  const costs = await costAttribution(0);
+  const [costs, upgrades] = await Promise.all([
+    costAttribution(0),
+    upgradeAnalytics(scope),
+  ]);
   metrics.ai_cost_usd = costs.reduce((sum, r) => sum + Number(r.cost_usd), 0);
   return {
     metrics,
+    upgrades,
     frameworks,
     feedback,
     attention,

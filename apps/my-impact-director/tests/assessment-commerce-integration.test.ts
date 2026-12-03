@@ -103,7 +103,12 @@ test(
     globalThis.fetch = async (input, options) => {
       const endpoint = new URL(String(input));
       if (endpoint.origin === "https://api.openai.com") {
-        const { model } = JSON.parse(String(options?.body));
+        const { model, response_format } = JSON.parse(String(options?.body));
+        assert.deepEqual(
+          response_format.json_schema.schema.properties.sections.items
+            .properties.sourceIds.items.enum,
+          ["P1.1"],
+        );
         models.push(model);
         const result = {
           summary:

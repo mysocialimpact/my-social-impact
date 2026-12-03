@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import {
   assessmentTierNames,
+  assessmentPrices,
   assessmentTiers,
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
@@ -38,12 +39,27 @@ function post(path: string, payload: object) {
   });
 }
 
+function recordEngagement(
+  event:
+    | { stage: "seen"; review: string }
+    | { stage: "opened"; review: string; order: string },
+) {
+  return fetch(endpoint + "/engagement", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
 export function EmbeddedAssessmentCheckout({
   session,
   onComplete,
+  review,
 }: {
   session: Session;
   onComplete: () => void;
+  review?: string;
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState("Opening secure checkout…");
@@ -67,6 +83,8 @@ export function EmbeddedAssessmentCheckout({
           return;
         }
         checkout.mount(mount.current);
+        if (review)
+          void recordEngagement({ stage: "opened", review, order: session.id });
         setStatus("");
       } catch {
         if (active)
@@ -79,7 +97,7 @@ export function EmbeddedAssessmentCheckout({
       active = false;
       checkout?.destroy();
     };
-  }, [session, onComplete]);
+  }, [session, onComplete, review]);
   return (
     <>
       {status && <p role="status">{status}</p>}
@@ -109,6 +127,10 @@ export function AssessmentCheckout({
         const data = await post("/status", { review });
         if (!active) return;
         setReports(data.reports);
+        if (data.reports.length) {
+          const disclosure = document.getElementById("intelligence");
+          if (disclosure instanceof HTMLDetailsElement) disclosure.open = true;
+        }
         setLevel(data.level);
         setReadError("");
         if (data.level === "advanced") setTier("ultimate");
@@ -133,6 +155,31 @@ export function AssessmentCheckout({
       clearTimeout(timer);
     };
   }, [review, refresh]);
+  useEffect(() => {
+    const offer = document.getElementById("review-upgrade-invitation");
+    if (!offer || !live || !selling || level !== "everyday") return;
+    let visible = false;
+    let sent = false;
+    function track() {
+      if (visible && !sent && document.visibilityState === "visible") {
+        sent = true;
+        void recordEngagement({ stage: "seen", review });
+      }
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+        track();
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(offer);
+    document.addEventListener("visibilitychange", track);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", track);
+    };
+  }, [review, live, selling, level]);
   const [tier, setTier] = useState<AssessmentTier>("advanced");
   const [promotion, setPromotion] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -239,7 +286,10 @@ export function AssessmentCheckout({
   }
 
   return (
-    <section className="section" aria-labelledby="assessment-checkout-title">
+    <section
+      className="review-followup-checkout"
+      aria-labelledby="assessment-checkout-title"
+    >
       <h2 id="assessment-checkout-title">Advanced and Ultimate AI reports</h2>
       {live ? (
         <p>
@@ -316,6 +366,7 @@ export function AssessmentCheckout({
           <EmbeddedAssessmentCheckout
             session={session}
             onComplete={requestCompletion}
+            review={live ? review : undefined}
           />
           <button
             className="button secondary small"
@@ -338,7 +389,9 @@ export function AssessmentCheckout({
             .filter((choice) => choice !== level)
             .map((choice) => (
               <button
-                className="button secondary"
+                className={
+                  choice === "advanced" ? "button primary" : "button secondary"
+                }
                 type="button"
                 key={choice}
                 disabled={busy || completion}
@@ -348,7 +401,8 @@ export function AssessmentCheckout({
                   void request("quote", choice);
                 }}
               >
-                See my {assessmentTierNames[choice]} price
+                See my price for {assessmentTierNames[choice]} ·{" "}
+                {money(assessmentPrices[choice])} list
               </button>
             ))}
         </div>
