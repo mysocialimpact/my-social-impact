@@ -13,6 +13,7 @@ import { ReviewUpgradeExample } from "./review-upgrade-example";
 
 type Commerce = {
   level: string;
+  founderPreview: boolean;
   credit: number;
   booking: boolean;
   founding: { code: string; discount: number } | null;
@@ -99,24 +100,25 @@ export function CommercialTop({
   const c = useContext(ReportCommerce);
   const track = c?.track;
   useEffect(() => {
-    if (!track || !c?.level || c.level === "internal") return;
+    if (!track || !c?.level || c.founderPreview) return;
     const show = () => {
       if (document.visibilityState === "visible") track("view");
     };
     show();
     document.addEventListener("visibilitychange", show);
     return () => document.removeEventListener("visibilitychange", show);
-  }, [track, c?.level]);
-  if (!c)
+  }, [track, c?.level, c?.founderPreview]);
+  if (!c?.level)
     return (
-      <section className="commercial-spread">
-        <p className="commercial-kicker">Everyday AI · Your free assessment</p>
+      <section id="commercial-top" className="commercial-spread">
+        <p className="commercial-kicker">Report upgrade options</p>
         <h2>{frameworkNames[framework]}</h2>
         <a href="#assessment-scores">Read my assessment ↓</a> ·{" "}
-        <a href="/pricing#ai">Compare paid review options</a>
+        <a href="/pricing#ai">
+          Compare upgrades from {money(assessmentPrices.advanced)}
+        </a>
       </section>
     );
-  if (!c.level || c.level === "internal") return null;
   const levels = (["advanced", "ultimate", "human"] as const).filter((t) =>
     eligible(c, t),
   );
@@ -133,11 +135,12 @@ export function CommercialTop({
             {c.level === "everyday"
               ? "Your free assessment"
               : "Your purchased assessment"}
+            {c.founderPreview && " · Founder preview"}
           </p>
           <h2 id="commercial-heading">
             {levels.length ? (
               <>
-                What could a closer <em>look reveal?</em>
+                Upgrade your <em>assessment.</em>
               </>
             ) : (
               "Your assessment and next steps"

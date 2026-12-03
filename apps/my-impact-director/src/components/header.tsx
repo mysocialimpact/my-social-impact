@@ -3,8 +3,23 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { useSession } from "./session";
 import { recordVisit } from "./service-contact";
+const builtAt = new Date(process.env.MID_BUILD_TIME!);
+const buildNumber = Math.floor(builtAt.getTime() / 1000);
+const buildDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Kampala",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+}).format(builtAt);
+const buildTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Kampala",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+}).format(builtAt);
 export function Header() {
   const [open, setOpen] = useState(false),
     path = usePathname(),
@@ -13,6 +28,8 @@ export function Header() {
     nav = useRef<HTMLElement>(null);
   const { user } = useSession(),
     signedIn = !!user && !user.anonymous;
+  const showBuild =
+    signedIn && user.emailVerified && user.founder && user.id === FOUNDER_OWNER;
   const inFounderWorkspace =
     path === "/admin" || path === "/founder" || path.startsWith("/founder/");
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
@@ -68,16 +85,31 @@ export function Header() {
         }}
         className={`site-header campaign-header simple-header ${["/login", "/register", "/signup"].includes(path) ? "is-auth-page" : ""}`}
       >
-        <Link className="brand" href="/" onClick={() => setOpen(false)}>
-          <Image
-            src="/brand/my-impact-director-horizontal.svg"
-            alt="My Impact Director — Home"
-            width={580}
-            height={190}
-            sizes="(max-width:700px) 130px, 194px"
-            priority
-          />
-        </Link>
+        <div
+          className={showBuild ? "header-founder-brand" : "header-brand-slot"}
+        >
+          <Link className="brand" href="/" onClick={() => setOpen(false)}>
+            <Image
+              src="/brand/my-impact-director-horizontal.svg"
+              alt="My Impact Director — Home"
+              width={580}
+              height={190}
+              sizes="(max-width:700px) 130px, 194px"
+              priority
+            />
+          </Link>
+          {showBuild && (
+            <time
+              className="founder-build-stamp"
+              dateTime={builtAt.toISOString()}
+              aria-label={`Build ${buildNumber}, ${buildDate} at ${buildTime} Kampala time`}
+            >
+              <strong>Build {buildNumber}</strong>
+              <span>{buildDate}</span>
+              <span>{buildTime} EAT</span>
+            </time>
+          )}
+        </div>
         <nav
           ref={nav}
           id="main-nav"

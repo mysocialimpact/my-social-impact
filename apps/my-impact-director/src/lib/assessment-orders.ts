@@ -594,22 +594,17 @@ export function assessmentAccess(
   const config = requireAssessmentStripe(true);
   return transaction(async (client) => {
     const scope = await purchaseScope(client, user, reviewId, config);
-    if (user.founder)
-      return {
-        level: "internal",
-        credit: 0,
-        founding: null,
-        booking: false,
-        framework: scope.framework,
-      };
-    await lockAssessmentScope(client, scope);
-    const payments = await settledAssessmentPayments(client, scope);
+    // Founder accounts can inspect the customer offer while retaining their payment exemption.
+    if (!user.founder) await lockAssessmentScope(client, scope);
+    const payments = user.founder
+      ? []
+      : await settledAssessmentPayments(client, scope);
     const promo =
       offers && config.live && config.bridge
         ? await findPromotion(client, scope, foundingOffer.code)
         : null;
     return {
-      level: assessmentEntitlement(payments),
+      level: user.founder ? "internal" : assessmentEntitlement(payments),
       credit: eligibleAssessmentPayments(payments),
       founding: promo
         ? { code: foundingOffer.code, discount: promo.discount_pence }

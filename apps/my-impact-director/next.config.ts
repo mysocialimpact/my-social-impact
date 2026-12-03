@@ -34,6 +34,8 @@ for (const game of registry as {
 }
 const arcadeSources = [...gameOrigins].map((origin) => " " + origin).join("");
 const config: NextConfig = {
+  // Embed the compilation time in the client bundle so an older tab identifies its own build.
+  env: { MID_BUILD_TIME: new Date().toISOString() },
   poweredByHeader: false,
   serverExternalPackages: ["pg", "unpdf", "@napi-rs/canvas", "pdfjs-dist"],
   outputFileTracingIncludes: {
