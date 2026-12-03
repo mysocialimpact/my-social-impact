@@ -475,10 +475,7 @@ export function AssessmentCheckout({
               checkout.
             </p>
           )}
-          <p>
-            One payment covers the Claims Code, Impact Report Excellence, and
-            Design and Communication perspectives for this report.
-          </p>
+          <p>Suggested prices cover all three perspectives on this report.</p>
           <div className="bundle-menu">
             {assessmentTiers.map((t, i) => {
               const owned =
@@ -492,65 +489,77 @@ export function AssessmentCheckout({
                   key={t}
                   className={t === "ultimate" ? "recommended" : ""}
                 >
-                  <p className="bundle-eyebrow">
+                  <div className="bundle-title">
+                    <h3>{assessmentTierNames[t]}</h3>
+                    <strong className="bundle-price">
+                      {displayMoney(terms.suggested[t])}
+                    </strong>
+                  </div>
+                  <p className="bundle-benefit">
                     {
                       [
-                        "Understand",
-                        "Recommended AI review",
-                        "Professional judgement",
+                        "Understand your scores and see what to improve.",
+                        "Recommended for deeper evidence analysis and a prioritised plan.",
+                        "Discuss your report with a specialist and get written findings.",
                       ][i]
                     }
                   </p>
-                  <h3>{assessmentTierNames[t]}</h3>
-                  <p className="bundle-price">
-                    {displayMoney(terms.suggested[t])}
-                  </p>
-                  <small>Suggested price</small>
-                  <p>
-                    Current AI model · {terms.models[t].replace("openai/", "")}
-                  </p>
-                  <p>
-                    {
-                      [
-                        "Get the evidence behind your scores, strengths to build on and practical improvements across all three perspectives.",
-                        "Examine conflicting evidence, consider alternative explanations and work from a prioritised improvement plan.",
-                        "Get the Ultimate AI review and discuss the report with an impact specialist in a 30-minute consultation.",
-                      ][i]
-                    }
-                  </p>
-                  {t === "human" && (
-                    <p>
-                      The assigned specialist can read your uploaded report to
-                      deliver this service. We aim to add their written
-                      professional findings to My Reports within two days after
-                      your booked session.
-                    </p>
-                  )}
-                  {!bookable && t === "human" ? (
-                    <a href="/contact">Enquire about Human Intelligence</a>
-                  ) : selling && bookable ? (
-                    <button
-                      type="button"
-                      className="button secondary"
-                      disabled={busy || completion || !!session}
-                      onClick={() => select(t, "insight")}
-                    >
-                      {t === "human"
-                        ? "Choose a time"
-                        : "Choose " + assessmentTierNames[t]}
-                    </button>
-                  ) : (
-                    <a href="/contact">Enquire about availability</a>
-                  )}
+                  <div className="bundle-actions">
+                    {!bookable && t === "human" ? (
+                      <a
+                        className="button secondary"
+                        href="/contact"
+                        aria-label="Enquire about Human Intelligence"
+                      >
+                        Enquire
+                      </a>
+                    ) : selling && bookable ? (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={busy || completion || !!session}
+                        onClick={() => select(t, "insight")}
+                      >
+                        {t === "human"
+                          ? "Choose a time"
+                          : "Choose " + assessmentTierNames[t]}
+                      </button>
+                    ) : (
+                      <a className="button secondary" href="/contact">
+                        Enquire
+                      </a>
+                    )}
+                    <details>
+                      <summary
+                        aria-label={
+                          assessmentTierNames[t] + " model and details"
+                        }
+                      >
+                        Details
+                      </summary>
+                      <p>
+                        Current model · {terms.models[t].replace("openai/", "")}
+                      </p>
+                      <p>
+                        {t === "advanced"
+                          ? "Find source-linked explanations, strengths and practical changes across claims, reporting and design."
+                          : t === "ultimate"
+                            ? "Our recommended AI review examines conflicting evidence and alternative explanations. It adds examples and priorities across all three perspectives."
+                            : "Includes Ultimate AI and a 30-minute consultation. Your assigned specialist can read the uploaded report. We aim to add written findings to My Reports within two days after your session. A £50 deposit secures a booking."}
+                      </p>
+                      {t !== "human" && (
+                        <p>
+                          AI findings are based on your report and cannot
+                          independently verify impact.
+                        </p>
+                      )}
+                    </details>
+                  </div>
                 </article>
               );
             })}
           </div>
-          <p>
-            Paid reviews help keep free snapshots available to other
-            organisations. AI findings can support decisions. They cannot verify
-            impact independently.
-          </p>
+          <p>Paid reviews help fund free snapshots for other organisations.</p>
         </div>
       )}
       {live ? (
@@ -672,6 +681,12 @@ export function AssessmentCheckout({
       {quote && (
         <div className="notice">
           <h3>{assessmentTierNames[quote.tier]}</h3>
+          {access.bundle && terms && (
+            <p>
+              Current AI model ·{" "}
+              {terms.models[quote.tier].replace("openai/", "")}
+            </p>
+          )}
           {!access.bundle && quote.tier !== "human" && (
             <p>
               {assessmentUpgradeModels[quote.tier].replace("openai/", "")} will
