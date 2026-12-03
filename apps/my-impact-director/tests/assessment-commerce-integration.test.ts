@@ -963,6 +963,14 @@ test(
           ["report", "ready", 25],
         ],
       );
+      assert.deepEqual(
+        ready.map((r) => [r.scores?.overall, r.scores?.principles.length]),
+        [
+          [50, 5],
+          [50, 5],
+          [null, 5],
+        ],
+      );
       assert.equal(bundleModelCalls, 18);
       assert.equal(await processPaidAssessment(), false);
       assert.deepEqual(

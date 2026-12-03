@@ -47,16 +47,30 @@ export function Feedback({
     [error, setError] = useState("");
   const memo = useRef({ body: "", id: "" }),
     locked = useRef(false),
+    reportDisclosure = useRef<HTMLDetailsElement>(null),
     note = useRef<HTMLTextAreaElement>(null),
     thanks = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function dispute(e: Event) {
+      if (reportDisclosure.current) reportDisclosure.current.open = true;
       setSection((e as CustomEvent<string>).detail);
       setSent(false);
       requestAnimationFrame(() => note.current?.focus());
     }
+    const revealLinkedFeedback = () => {
+      if (
+        reportDisclosure.current &&
+        window.location.hash === "#public-feedback"
+      )
+        reportDisclosure.current.open = true;
+    };
+    revealLinkedFeedback();
+    window.addEventListener("hashchange", revealLinkedFeedback);
     window.addEventListener("mid-feedback-dispute", dispute);
-    return () => window.removeEventListener("mid-feedback-dispute", dispute);
+    return () => {
+      window.removeEventListener("mid-feedback-dispute", dispute);
+      window.removeEventListener("hashchange", revealLinkedFeedback);
+    };
   }, []);
   useEffect(() => {
     if (sent) thanks.current?.focus({ preventScroll: true });
@@ -122,12 +136,13 @@ export function Feedback({
     }
   }
   const Heading = dedicated ? "h1" : "h2";
-  return (
+  const compact = Boolean(reviewId && !dedicated);
+  const form = (
     <section
       className="listening"
       aria-labelledby="feedback-title"
-      id="public-feedback"
-      data-chapter="Feedback"
+      id={compact ? undefined : "public-feedback"}
+      data-chapter={compact ? undefined : "Feedback"}
     >
       <div className="listening-inner">
         <div className="listening-intro">
@@ -295,5 +310,17 @@ export function Feedback({
         </div>
       </div>
     </section>
+  );
+  if (!compact) return form;
+  return (
+    <details
+      ref={reportDisclosure}
+      className="report-feedback-disclosure"
+      id="public-feedback"
+      data-chapter="Feedback"
+    >
+      <summary>Give feedback on this review</summary>
+      {form}
+    </details>
   );
 }

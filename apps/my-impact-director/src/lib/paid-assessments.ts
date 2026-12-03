@@ -1,3 +1,7 @@
+import {
+  paidPerspectiveScores,
+  type PaidPerspectiveScores,
+} from "./paid-perspective-scores";
 import { analyseBundleStep } from "./bundle-analysis";
 import { readCommercialPolicy } from "./commercial-policy";
 import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
@@ -57,6 +61,7 @@ export type PaidReport = {
   }>;
 };
 export type PurchasedReport = {
+  scores?: PaidPerspectiveScores | null;
   framework?: Framework;
   tier: "advanced" | "ultimate";
   status: "ready" | "preparing" | "needs_help";
@@ -64,12 +69,12 @@ export type PurchasedReport = {
   model: string | null;
 };
 
-export function purchasedReports(
+export async function purchasedReports(
   user: Identity,
   review: string,
   config: AssessmentStripeConfig,
 ) {
-  return query<PurchasedReport>(
+  const reports = await query<PurchasedReport>(
     `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, j.result, j.model, o.framework,
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id
@@ -86,6 +91,14 @@ export function purchasedReports(
     ORDER BY tier,j.framework,(j.result IS NOT NULL) DESC,o.paid_at DESC)
     ORDER BY tier DESC, framework`,
     [user.id, review, config.account, config.live],
+  );
+  return reports.map((report) =>
+    report.framework && report.result
+      ? {
+          ...report,
+          scores: paidPerspectiveScores(report.framework, report.result),
+        }
+      : report,
   );
 }
 
