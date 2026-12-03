@@ -10,6 +10,7 @@ export type UpgradeWeek = {
   ultimate: number;
   receipts_pence: number;
   fees_pence: number;
+  fees_missing: boolean;
   free_usd: number;
   paid_usd: number;
   incomplete: boolean;
@@ -40,7 +41,7 @@ export async function upgradeAnalytics(scope: Scope) {
       orders AS (SELECT m.account_id,o.* FROM director.assessment_orders o JOIN members m ON m.id=o.owner_id JOIN audience a ON a.account_id=m.account_id
         WHERE o.livemode AND o.state='paid' AND o.tier IN ('advanced','ultimate') AND o.paid_pence>0 AND o.paid_at>=a.first_at AND o.paid_at<a.cutoff),
       sales AS (SELECT o.account_id, count(*) FILTER(WHERE tier='advanced') AS advanced,count(*) FILTER(WHERE tier='ultimate') AS ultimate,
-        sum(paid_pence-refunded_pence-blocked_pence) AS receipts,sum(stripe_fee_pence) AS fees,sum(processing_cost_usd) AS paid_cost,
+        sum(paid_pence-refunded_pence-blocked_pence) AS receipts,sum(stripe_fee_pence) AS fees,bool_or(stripe_fee_pence IS NULL) AS fees_missing,sum(processing_cost_usd) AS paid_cost,
         bool_or(stripe_fee_pence IS NULL OR processing_cost_usd IS NULL OR coalesce(h.incomplete,false) OR coalesce(j.attempts,0)>greatest(h.recorded,1) OR (j.result IS NULL AND (j.attempts IS NOT NULL OR h.recorded=0))) AS incomplete FROM orders o
         LEFT JOIN director.paid_assessments j ON j.order_id=o.id
         LEFT JOIN LATERAL (SELECT bool_or(incomplete) AS incomplete,count(*) AS recorded FROM director.report_ai_costs c WHERE c.order_id=o.id) h ON true
@@ -52,7 +53,7 @@ export async function upgradeAnalytics(scope: Scope) {
         WHERE NOT EXISTS (SELECT 1 FROM director.report_ai_costs u WHERE u.report_id=c.report_id AND u.order_id IS NULL))
       SELECT a.week::text AS week,count(*)::int AS people,count(*) FILTER(WHERE a.cutoff<=now())::int AS mature,
         count(s.account_id)::int AS buyers,coalesce(sum(s.advanced),0)::int AS advanced,coalesce(sum(s.ultimate),0)::int AS ultimate,
-        coalesce(sum(s.receipts),0)::float8 AS receipts_pence,coalesce(sum(s.fees),0)::float8 AS fees_pence,
+        coalesce(sum(s.receipts),0)::float8 AS receipts_pence,coalesce(sum(s.fees),0)::float8 AS fees_pence,bool_or(coalesce(s.fees_missing,false)) AS fees_missing,
         coalesce(sum(f.cost),0)::float8 AS free_usd,coalesce(sum(s.paid_cost),0)::float8 AS paid_usd,
         bool_or(coalesce(s.incomplete,false) OR coalesce(f.incomplete,false) OR missing.account_id IS NOT NULL) AS incomplete
       FROM audience a LEFT JOIN sales s USING(account_id) LEFT JOIN free f USING(account_id) LEFT JOIN missing USING(account_id)

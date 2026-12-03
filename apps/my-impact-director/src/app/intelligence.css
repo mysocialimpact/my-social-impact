@@ -637,3 +637,34 @@
 .review-followup-checkout h2 {
   font-size: 1.4rem;
 }
+
+.review-upgrade-example {
+  margin-block: 1.25rem;
+  padding-block: 1rem;
+  border-block: 1px solid #cbc6ba;
+}
+.review-upgrade-example h3 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.8rem);
+}
+.review-example-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+  max-width: 78ch;
+}
+.review-example-columns h4 {
+  margin: 0;
+}
+.review-upgrade-example blockquote {
+  margin: 0.5rem 0;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--orange);
+}
+.review-upgrade-example details {
+  margin-top: 1rem;
+}
+.review-upgrade-example summary {
+  font-weight: 700;
+  cursor: pointer;
+}

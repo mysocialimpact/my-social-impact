@@ -51,6 +51,12 @@ async function main() {
   if (!response.ok) throw Error("Public PDF HTTP " + response.status);
   const bytes = Buffer.from(await response.arrayBuffer());
   const sha = createHash("sha256").update(bytes).digest("hex");
+  if (
+    sha !== "8b8f48a4714c78ef63680956e13a812b04d065e70dfb66376ac384f55df67371"
+  )
+    throw Error(
+      "The published PDF changed. Review the new edition before generating examples.",
+    );
   await query(
     "INSERT INTO director.users(id,name,email,account_class) VALUES($1,$2,'','test') ON CONFLICT(id) DO NOTHING",
     [user.id, user.name],

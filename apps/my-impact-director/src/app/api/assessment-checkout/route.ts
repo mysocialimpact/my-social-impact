@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { accountEvent } from "@/lib/account-events";
 import { z } from "zod";
 import { identity } from "@/lib/auth";
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
         user.id,
         "upgrade-price-requested",
         input.review,
-        `upgrade-price:${user.id}:${input.review}`,
+        `upgrade-price:${randomUUID()}`,
       ).catch(() => console.error("Could not record assessment quote event."));
     }
     return Response.json(result, { headers: { "cache-control": "no-store" } });

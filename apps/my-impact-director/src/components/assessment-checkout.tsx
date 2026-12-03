@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import {
   assessmentTierNames,
+  assessmentPrices,
   assessmentTiers,
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
@@ -388,7 +389,9 @@ export function AssessmentCheckout({
             .filter((choice) => choice !== level)
             .map((choice) => (
               <button
-                className="button secondary"
+                className={
+                  choice === "advanced" ? "button primary" : "button secondary"
+                }
                 type="button"
                 key={choice}
                 disabled={busy || completion}
@@ -398,7 +401,8 @@ export function AssessmentCheckout({
                   void request("quote", choice);
                 }}
               >
-                See my {assessmentTierNames[choice]} price
+                See my price for {assessmentTierNames[choice]} ·{" "}
+                {money(assessmentPrices[choice])} list
               </button>
             ))}
         </div>

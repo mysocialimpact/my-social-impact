@@ -715,8 +715,9 @@ function UpgradeAnalyticsPanel({ data }: { data: Overview["upgrades"] }) {
       <h3>From offer to paid AI review</h3>
       <p>
         Each account counts once per step. A journey follows the same review
-        from its visible offer to a price quote, an opened Stripe form and a
-        confirmed payment. Percentages use the preceding step.
+        from its visible offer to a requested price, an opened Stripe form and a
+        confirmed payment. A price request counts when the server returns a
+        quote. Percentages use the preceding step.
       </p>
       <div className="founder-funnel">
         {["Saw offer", "Requested price", "Opened checkout", "Paid"].map(
@@ -742,7 +743,7 @@ function UpgradeAnalyticsPanel({ data }: { data: Overview["upgrades"] }) {
       </p>
       <h3>First free review · 30-day economics</h3>
       <p>
-        Each week groups accounts by their first completed free report. The
+        Each week groups report owners by their first completed free report. The
         purchase window is the following 30 days. Free AI costs include document
         preparation and earlier attempts for those accounts. Paid AI costs
         follow their Advanced and Ultimate orders. Net receipts deduct recorded
@@ -803,8 +804,15 @@ function UpgradeAnalyticsPanel({ data }: { data: Overview["upgrades"] }) {
                     {w.advanced} Advanced · {w.ultimate} Ultimate
                   </td>
                   <td>
-                    {gbp(w.receipts_pence - w.fees_pence)}
-                    {w.incomplete && <small> · recorded only</small>}
+                    {w.fees_missing ? (
+                      <>
+                        {gbp(w.receipts_pence)} after refunds and holds
+                        <br />
+                        <small>Stripe fees incomplete</small>
+                      </>
+                    ) : (
+                      gbp(w.receipts_pence - w.fees_pence)
+                    )}
                   </td>
                   <td>
                     {usd(w.free_usd)} / {usd(w.paid_usd)}

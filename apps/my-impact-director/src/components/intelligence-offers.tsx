@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReviewUpgradeExample } from "./review-upgrade-example";
 import {
   assessmentUpgradeModels,
   assessmentPrices,
@@ -29,6 +30,7 @@ export function IntelligenceOffers({
       aria-labelledby="intelligence-title"
     >
       <h2 id="intelligence-title">Get a second reading of this report</h2>
+      <ReviewUpgradeExample framework={framework} />
       <p>{reviewLimits[framework]}</p>
       <p>
         A paid follow-up gives you five written findings, each with a source
