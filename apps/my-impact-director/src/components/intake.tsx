@@ -40,6 +40,18 @@ export function Intake({
   sourcePlatform?: "mid" | "sorp2026";
 }) {
   const { user, loading: sessionLoading, error: sessionError } = useSession();
+  const [entryPlatform, setEntryPlatform] = useState(sourcePlatform);
+  useEffect(() => {
+    try {
+      const viaSorp =
+        !fromFunders &&
+        (sourcePlatform === "sorp2026" ||
+          sessionStorage.getItem("mid-charity-impact-reports") === "1");
+      setEntryPlatform(viaSorp ? "sorp2026" : "mid");
+    } catch {
+      setEntryPlatform(sourcePlatform);
+    }
+  }, [fromFunders, sourcePlatform]);
   const [file, setFile] = useState<File | null>(null),
     [consent, setConsent] = useState(false),
     [quality, setQuality] = useState(false),
@@ -109,7 +121,7 @@ export function Intake({
         body: JSON.stringify({
           consent,
           qualityConsent: quality,
-          sourcePlatform,
+          sourcePlatform: entryPlatform,
         }),
       });
       window.location.assign(reviewJourneyPath(review.id, fromFunders));
@@ -158,7 +170,7 @@ export function Intake({
           expires: selection.expires,
           consent,
           qualityConsent: quality,
-          sourcePlatform,
+          sourcePlatform: entryPlatform,
         }),
       });
       window.location.assign(reviewJourneyPath(d.id, fromFunders));
@@ -190,7 +202,7 @@ export function Intake({
           next={
             (fromFunders
               ? funderReviewEntry
-              : sourcePlatform === "sorp2026"
+              : entryPlatform === "sorp2026"
                 ? "/review?from=sorp2026"
                 : "/review") + "#upload"
           }
