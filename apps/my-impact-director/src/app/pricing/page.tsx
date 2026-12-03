@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  assessmentPrices,
-  plannedDigitalPrices,
-  assessmentQuote,
-  assessmentTierNames,
-} from "@/lib/assessment-pricing";
-import { assessmentStripeConfig } from "@/lib/assessment-stripe";
-import { publishedOffers } from "@/lib/consultation-promotions";
-import { foundingOffer, money } from "@/lib/review-offers";
+import { publicPricing } from "@/lib/public-pricing";
+import { paidLevels } from "@/lib/review-proposition";
+import { money } from "@/lib/review-offers";
 import { supportTiers } from "@/lib/services";
 import "./pricing.css";
 
@@ -20,20 +14,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
 };
 export const dynamic = "force-dynamic";
-
-const paidAi = [
-  {
-    tier: "advanced",
-    detail: "A deeper look at the evidence behind your findings.",
-    planned: plannedDigitalPrices.advanced,
-  },
-  {
-    tier: "ultimate",
-    detail:
-      "Our most rigorous AI assessment, including conflicting evidence and gaps.",
-    planned: plannedDigitalPrices.ultimate,
-  },
-] as const;
 
 const ongoing = {
   supported: [
@@ -51,25 +31,14 @@ const ongoing = {
 } as const;
 
 export default async function PricingPage() {
-  const checkout = assessmentStripeConfig();
-  const live = checkout?.live === true;
-  const booking = live && checkout.bridge === true;
-  const offer = booking
-    ? (await publishedOffers()).founding
-    : live
-      ? null
-      : foundingOffer;
-  const human = assessmentQuote("human", 0, offer?.discountPence);
-  const audience = offer?.places
-    ? "for the first " + offer.places + " eligible purchasers"
-    : "for eligible purchasers";
+  const terms = await publicPricing();
   return (
     <article className="pricing-page">
       <header className="price-mast">
         <div className="price-wrap">
           <p className="price-label">Pricing</p>
           <h1>
-            <span>Start free.</span> Go further when you’re ready.
+            <span>One perspective free.</span> Three when you upgrade.
           </h1>
         </div>
       </header>
@@ -80,99 +49,68 @@ export default async function PricingPage() {
         className="price-wrap price-compare"
         aria-label="Four intelligence levels"
       >
-        <p>
-          Paid reviews help cover the cost of offering Everyday AI free to other
-          organisations.
+        <p className="price-intro">
+          Choose how much help you need with one report. Each complete review
+          includes the Claims Code, Social Impact Excellence and The Impact
+          Design Review.
         </p>
         <div className="price-tiers">
           <section className="price-tier everyday">
-            <h2>Everyday AI</h2>
+            <h2>Free snapshot</h2>
             <p className="price-amount">Free</p>
-            <p className="price-unit">One report · three perspectives</p>
-            <ul>
-              <li>Social Impact Claims Code</li>
-              <li>Social Impact Excellence</li>
-              <li>The Impact Design Review</li>
-            </ul>
+            <p className="price-unit">Your choice of one perspective</p>
+            <p>
+              A headline score and concise findings on either your claims or
+              your reporting practice. A starting point for your next edit.
+            </p>
             <Link className="price-action" href="/review">
-              Review your report — free
+              Start my free snapshot →
             </Link>
           </section>
-          {paidAi.map(({ tier, detail, planned }) => (
-            <section key={tier} className={`price-tier ${tier}`}>
-              <h2>{assessmentTierNames[tier]}</h2>
-              <p className="price-amount">{money(assessmentPrices[tier])}</p>
-              <p className="price-unit">One report · one framework</p>
-              <p>{detail}</p>
-              <p className="price-terms">
-                The planned {money(planned)} founding rate for the first 50
-                eligible report submissions hasn’t opened yet.
+          {paidLevels.map(({ key, name, outcome }) => (
+            <section
+              key={key}
+              className={`price-tier ${key === "human" ? "human-tier" : key}`}
+            >
+              <h2>{name}</h2>
+              <p className="price-amount">
+                {terms ? money(terms.suggested[key]) : "Enquire"}
               </p>
-              {live ? (
+              <p className="price-unit">Suggested · all three perspectives</p>
+              <p>{outcome}</p>
+              {key === "human" ? (
+                <a className="price-action" href="#human">
+                  Meet your reviewer ↓
+                </a>
+              ) : terms?.available[key] ? (
                 <Link className="price-action" href="/reviews?from=pricing">
-                  Upgrade a completed report →
+                  Choose a report →
                 </Link>
               ) : (
-                <p className="price-status">Coming soon</p>
+                <Link className="price-action" href="/about#contact">
+                  Enquire about availability →
+                </Link>
               )}
             </section>
           ))}
-          <section className="price-tier human-tier">
-            <h2>
-              Human Intelligence <small>+ Ultimate AI</small>
-            </h2>
-            <p className="price-amount">{money(human.packageTotal)}</p>
-            <p className="price-unit">
-              {offer ? (
-                <>
-                  <strong>Founding price {audience}</strong>
-                  <br />
-                  Standard price {money(human.list)}
-                </>
-              ) : (
-                "Per consultation"
-              )}
-            </p>
-            <p>
-              One framework, a prepared consultation and written next steps.
-            </p>
-            <a href="#human" className="price-action">
-              Learn more ↓
-            </a>
-          </section>
         </div>
       </section>
-
       <section
         id="credits"
-        data-chapter="Upgrade credits"
+        data-chapter="Accessible pricing"
         className="price-wrap"
       >
         <div className="price-credit">
-          <h2>Upgrade without paying twice.</h2>
+          <h2>Good intelligence should be accessible to everyone.</h2>
           <p>
-            What you’ve already paid for an eligible assessment is credited
-            towards the next level for the same report and framework.
+            Our suggested prices help pay for free snapshots and better
+            reporting intelligence. When checkout is available, you can choose a
+            different amount within the sustainable range shown for your report.
+            Eligible payments already made for that report are reflected in your
+            quote.
           </p>
         </div>
       </section>
-
-      <section
-        id="founding"
-        data-chapter="Founding 50"
-        className="price-wrap price-spread price-evidence"
-      >
-        <h2>Help us build better evidence for everyone.</h2>
-        <div>
-          <p>
-            The first 50 eligible reports will help us understand reporting
-            quality across sectors. Your review is yours either way. Share
-            anonymised insights only if you choose.
-          </p>
-          <Link href="/impact">Explore our impact →</Link>
-        </div>
-      </section>
-
       <section
         id="human"
         data-chapter="Human Intelligence"
@@ -192,57 +130,46 @@ export default async function PricingPage() {
             </figcaption>
           </figure>
           <div>
-            <p className="price-label">Human Intelligence + Ultimate AI</p>
+            <p className="price-label">Human Intelligence, powered by AI</p>
             <h2>Sometimes you need a conversation.</h2>
             <p>
-              AI can examine your report. An experienced professional can help
-              you decide what to do next.
+              Your team knows the context behind a difficult claim. Bring that
+              context to a professional who can challenge the AI’s findings and
+              help you decide which changes matter.
             </p>
             <p>
-              Your fee covers Ultimate AI for one framework, 15 minutes of
-              preparation, a 30-minute consultation with Marcus and a short
-              written summary of agreed next steps.
+              The package combines all three Ultimate AI perspectives,
+              professional preparation, a 30-minute consultation and a written
+              summary of agreed next steps. We arrange the session around
+              reviewer availability. Report rewriting and formal assurance are
+              separate services.
             </p>
             <p className="price-human-fee">
-              <strong>{money(human.packageTotal)}</strong>{" "}
-              {offer ? "founding price" : "per consultation"}
+              <strong>
+                {terms ? money(terms.suggested.human) : "Enquire"}
+              </strong>{" "}
+              {terms
+                ? "suggested for the complete review"
+                : "for the current price"}
             </p>
-            {offer && (
-              <p>
-                Available {audience}. Standard consultation price{" "}
-                {money(human.list)}.
-              </p>
-            )}
             <p className="price-terms" id="meeting-calendar">
-              {booking ? (
-                <>
-                  {offer && (
-                    <>
-                      Use{" "}
-                      <Link href={"/book?from=pricing&promo=" + offer.code}>
-                        {offer.code}
-                      </Link>{" "}
-                      when booking.{" "}
-                    </>
-                  )}
-                  Pay a £50 deposit, with the balance invoiced separately.
-                </>
-              ) : (
-                "Booking coming soon."
-              )}
+              {terms?.available.human
+                ? "The booking shows your deposit, balance and available times before you commit."
+                : "Contact us to confirm reviewer availability and timing before booking."}
             </p>
-            {booking && (
-              <Link
-                className="price-book"
-                href={
-                  offer
-                    ? "/book?from=pricing&promo=" + offer.code
-                    : "/book?from=pricing"
-                }
-              >
-                Choose a consultation time →
-              </Link>
-            )}
+            <Link
+              className="price-book"
+              href={
+                terms?.available.human
+                  ? "/reviews?from=pricing"
+                  : "/about#contact"
+              }
+            >
+              {terms?.available.human
+                ? "Choose your report"
+                : "Ask about a human review"}{" "}
+              →
+            </Link>
           </div>
         </div>
       </section>

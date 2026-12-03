@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export function SharePublication({ id }: { id: string }) {
+export function SharePublication({
+  id,
+  snapshot = false,
+}: {
+  id: string;
+  snapshot?: boolean;
+}) {
   const [path, setPath] = useState<string | null>(null),
     [ready, setReady] = useState(false),
     [busy, setBusy] = useState(false),
@@ -71,7 +77,10 @@ export function SharePublication({ id }: { id: string }) {
         </h2>
         <p>
           Your report is saved in My Reports. Anyone you give a sharing link to
-          can read this assessment, including its findings and quoted passages.
+          can read{" "}
+          {snapshot
+            ? "the free scores and observation. Paid reviews stay private to your account."
+            : "this assessment, including its findings and quoted passages."}{" "}
           You can revoke the link here.
         </p>
       </div>

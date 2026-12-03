@@ -2,6 +2,7 @@ import { isOnboardingTest } from "./onboarding-test";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { labelMsiPayment } from "./msi-payment";
+import { readCommercialPolicy } from "./commercial-policy";
 import { query, transaction } from "./db";
 import type { Identity } from "./auth";
 import { AppError } from "./security";
@@ -172,6 +173,9 @@ export async function supportSummary(user: Identity, reviewId: string) {
   return {
     available: true,
     supported: support.supported,
+    options: (await readCommercialPolicy()).contributionOptions.filter(
+      (amount) => amount <= config.maximum,
+    ),
     report: review.report_id,
     scope: createHash("sha256").update(user.id).digest("hex").slice(0, 16),
     maximum: config.maximum,
@@ -298,7 +302,7 @@ export async function openContribution(
       "line_items[0][price_data][product_data][name]":
         "My Impact Director — voluntary support",
       "line_items[0][price_data][product_data][description]":
-        "One-off contribution to support the development and operation of free impact report reviews.",
+        "One-off voluntary contribution to keep free impact report snapshots accessible.",
       client_reference_id: contribution.id,
       "metadata[product]": SUPPORT_PRODUCT,
       "metadata[payment_type]": "voluntary_support",

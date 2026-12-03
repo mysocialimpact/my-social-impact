@@ -44,7 +44,7 @@ type Costs = {
 };
 const tabs = [
   ["overview", "Overview"],
-  ["commercial", "Commercial Intelligence"],
+  ["commercial", "Commercial Sustainability"],
   ["accounts", "Accounts"],
   ["activity", "Activity"],
   ["reviews", "Reviews"],
@@ -1158,7 +1158,7 @@ function ReportCosts({ job }: { job: AssessmentCost }) {
                 <td>{date(call.at)}</td>
                 <td>{call.model || "Model not recorded"}</td>
                 <td>
-                  {call.stage} / {call.attempt}
+                  {call.stage ?? "—"} / {call.attempt}
                 </td>
                 <td>{call.status}</td>
                 <td>

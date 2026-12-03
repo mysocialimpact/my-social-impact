@@ -1,0 +1,61 @@
+.bundle-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.bundle-menu article {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #c8c5bd;
+  background: #faf8f2;
+  padding: clamp(1rem, 2vw, 2rem);
+  color: #111928;
+}
+.bundle-menu article.recommended {
+  background: #111928;
+  color: white;
+  border-top: 5px solid #fa5118;
+}
+.bundle-menu article h3 {
+  font-size: clamp(1.35rem, 2.2vw, 2rem);
+  color: inherit;
+}
+.bundle-menu .bundle-price {
+  font-weight: 750;
+  font-size: 2rem;
+  line-height: 1.1;
+  margin: 0.6rem 0 0.2rem;
+  color: inherit;
+}
+.bundle-menu article p,
+.bundle-menu article small {
+  color: inherit;
+}
+.bundle-menu .bundle-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.bundle-menu article .button,
+.bundle-menu article > a {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.bundle-menu .recommended .button {
+  background: white;
+  color: #101828;
+}
+.bundle-price-choice {
+  margin: 1rem 0;
+}
+.bundle-price-choice input {
+  display: block;
+  max-width: 12rem;
+}
+@media (max-width: 800px) {
+  .bundle-menu {
+    grid-template-columns: 1fr;
+  }
+}

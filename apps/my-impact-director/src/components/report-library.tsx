@@ -9,6 +9,7 @@ import {
   type AssessmentState,
   stateLabel,
   stateAction,
+  snapshotAccess,
 } from "./workspace-types";
 import { FRAMEWORKS, frameworkNames, type Framework } from "@/lib/rubric";
 import { displayScore } from "@/lib/publication";
@@ -22,6 +23,13 @@ type Item = Omit<Workspace, "assessments"> & {
   can_share_source?: boolean;
   processing_status?: string;
   updated_at: string;
+  comparison?: {
+    id: string;
+    title: string;
+    reporting_period: string;
+    score: number;
+    framework: Framework;
+  }[];
   assessments: (AssessmentState & {
     summary?: string;
     recommendations?: { title: string; detail: string }[];
@@ -39,8 +47,16 @@ const date = (v: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
-function Score({ a }: { a?: AssessmentState }) {
-  const label = stateLabel(a);
+function Score({
+  a,
+  fallback,
+  snapshot,
+}: {
+  a?: AssessmentState;
+  fallback?: string;
+  snapshot?: boolean;
+}) {
+  const label = a ? stateLabel(a) : fallback || stateLabel(a);
   const score =
     label === "Completed" && a?.score != null ? displayScore(a.score) : null;
   return (
@@ -51,7 +67,9 @@ function Score({ a }: { a?: AssessmentState }) {
       {label === "Completed" && a?.level && (
         <small>
           {a.level === "everyday"
-            ? "Everyday AI"
+            ? snapshot
+              ? "Free snapshot"
+              : "Everyday AI"
             : assessmentTierNames[a.level]}{" "}
         </small>
       )}
@@ -212,7 +230,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
           </div>
           <p className="lib-caption">
             {filter === "completed"
-              ? "All three assessments completed"
+              ? "Completed snapshots and complete legacy review sets"
               : filter === "progress"
                 ? "Assessments or document processing in progress"
                 : "Most recently updated first"}
@@ -257,6 +275,8 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
                         <small>{names[f]}</small>
                         <Score
                           a={w.assessments.find((a) => a.framework === f)}
+                          snapshot={w.commercial_model === "snapshot_v1"}
+                          fallback={snapshotAccess(w, f)?.label}
                         />
                       </span>
                     ))}
@@ -400,6 +420,17 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
         </label>
       )}
       {view && <Viewer url={source} />}
+      {w.paid_bundle && (
+        <p>
+          <Link
+            className="button primary"
+            href={`/reviews/${w.paid_bundle.review_id}?results=1&from=library#private-paid-reports`}
+          >
+            Open {assessmentTierNames[w.paid_bundle.tier]} · all three
+            perspectives →
+          </Link>
+        </p>
+      )}
       {FRAMEWORKS.map((f) => {
         const a = w.assessments.find((a) => a.framework === f),
           done = stateLabel(a) === "Completed";
@@ -411,12 +442,19 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
         const href = a
           ? "/reviews/" + a.id + (done ? "?results=1&from=" + entry : "")
           : "";
+        const access = snapshotAccess(w, f);
         return (
           <article key={f}>
             <h3>{frameworkNames[f]}</h3>
-            <Score a={a} />{" "}
+            <Score
+              a={a}
+              snapshot={w.commercial_model === "snapshot_v1"}
+              fallback={access?.label}
+            />{" "}
             {a ? (
               <Link href={href}>{stateAction(a)} →</Link>
+            ) : access ? (
+              <Link href={access.href}>{access.action} →</Link>
             ) : (
               <button disabled={busy} onClick={() => start(f)}>
                 Start review →
@@ -424,7 +462,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
             )}
             {done && a?.level && (
               <p>
-                <Link href={href + "#commercial-top"}>
+                <Link href={href + "#snapshot-upgrades"}>
                   {a.level === "human"
                     ? "Review next steps"
                     : "Explore upgrades"}{" "}
@@ -449,6 +487,31 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
           </article>
         );
       })}
+      {!!w.comparison?.length && (
+        <section className="lib-comparison">
+          <h3>Compare reporting periods</h3>
+          <p>
+            {frameworkNames[w.comparison[0].framework]} scores for{" "}
+            {w.organisation}, using the same model, rubric and full criterion
+            coverage. The figures describe what each report disclosed.
+          </p>
+          <ul>
+            {w.comparison.map((c) => (
+              <li key={c.id}>
+                <Link href={"/reviews/" + c.id + "?results=1&from=library"}>
+                  {c.reporting_period} · {c.title}
+                </Link>
+                <strong>{Math.round(c.score)}/100</strong>
+                <progress
+                  aria-label={c.reporting_period + " score"}
+                  value={c.score}
+                  max={100}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p>Available until {date(w.expires_at)}</p>
       {w.can_delete && (
         <button

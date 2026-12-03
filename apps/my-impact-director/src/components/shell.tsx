@@ -81,7 +81,7 @@ export function Footer() {
           <nav aria-label="Footer navigation">
             {[
               ["About", "/about"],
-              ["Impact", "/impact"],
+              ["Our social mission", "/impact"],
               ["For funders and investors", "/for-funders"],
               ["Pricing", "/pricing"],
               ["Contact", "/about#contact"],

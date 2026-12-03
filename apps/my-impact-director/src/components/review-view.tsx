@@ -47,9 +47,11 @@ export function ReviewView({
   id,
   sourcePage,
   checkout,
+  suggested,
 }: {
   id: string;
   sourcePage?: number;
+  suggested?: import("@/lib/commercial-policy-types").TierValues;
   checkout?: { live: boolean; selling: boolean };
 }) {
   const previous = useRef<{ id: string; status: string } | null>(null);
@@ -144,6 +146,7 @@ export function ReviewView({
         key={review.id}
         review={review as unknown as ExperienceReview}
         checkout={panel}
+        suggested={suggested}
       />
     );
     return checkout &&
@@ -223,6 +226,15 @@ export function ReviewView({
       </div>
       {review.status === "complete" && review.result ? (
         <>
+          <section className="snapshot-choice-note">
+            <h2>Your saved assessment.</h2>
+            <p>
+              This review uses the original combined methodology. Read the
+              findings below or explore the complete paid reviews available for
+              future reports.
+            </p>
+            <Link href="/pricing#ai">Compare complete review options →</Link>
+          </section>
           <ReviewResults id={id} result={review.result} />
           <SaveReview id={id} />
         </>

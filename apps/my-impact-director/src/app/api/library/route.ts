@@ -1,6 +1,6 @@
 import { visitor } from "@/lib/auth";
 import { failure } from "@/lib/security";
-import { workspaces } from "@/lib/workspace";
+import { workspaces, snapshotHistory } from "@/lib/workspace";
 import { z } from "zod";
 export async function GET(req: Request) {
   try {
@@ -8,15 +8,24 @@ export async function GET(req: Request) {
     const params = new URL(req.url).searchParams;
     const id = params.get("review");
     const headers = { "cache-control": "private, no-store" };
-    if (id)
+    if (id) {
+      const [workspace] = await workspaces(
+        user,
+        z.uuid().parse(id),
+        undefined,
+        true,
+      );
+      const comparison =
+        workspace.commercial_model === "snapshot_v1" &&
+        workspace.free_perspective &&
+        workspace.reporting_period
+          ? await snapshotHistory(user, String(workspace.id))
+          : [];
       return Response.json(
-        {
-          workspace: (
-            await workspaces(user, z.uuid().parse(id), undefined, true)
-          )[0],
-        },
+        { workspace: { ...workspace, comparison } },
         { headers },
       );
+    }
     const page = z.coerce
       .number()
       .int()

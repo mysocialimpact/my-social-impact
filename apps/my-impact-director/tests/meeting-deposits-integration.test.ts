@@ -14,6 +14,8 @@ import {
 } from "../src/lib/assessment-orders";
 import { completeMeeting, syncMeetingBooks } from "../src/lib/meeting-books";
 import { purchasedReports } from "../src/lib/paid-assessments";
+import { defaultCommercialPolicy } from "../src/lib/commercial-policy-types";
+import { customerHumanReview } from "../src/lib/human-review";
 import { requireAssessmentStripe } from "../src/lib/assessment-stripe";
 import { shedMerchant } from "../src/lib/shed-service";
 test(
@@ -55,6 +57,11 @@ test(
     };
     const adminCode = "QA_" + id.replaceAll("-", "").slice(0, 12).toUpperCase();
     const oldFetch = globalThis.fetch;
+    const [originalPolicy] = await query<{ settings: unknown }>(
+      "SELECT settings FROM director.commercial_policy WHERE singleton",
+    );
+    const bundleReview = randomUUID(),
+      bundleReport = randomUUID();
     let session: Record<string, any> = {},
       confirmations = 0,
       sends = 0,
@@ -72,8 +79,9 @@ test(
           opens++;
           assert.equal(d.amount, "5000");
           assert.equal(d.balance, "4900");
+          if (opens === 2) assert.equal(d.scope, "bundle");
           session = {
-            id: "cs_live_" + id.replaceAll("-", ""),
+            id: "cs_live_" + d.order.replaceAll("-", ""),
             status: "open",
             mode: "payment",
             currency: "gbp",
@@ -197,7 +205,7 @@ test(
         openAssessmentOrder(user, { ...input, due: 9900 }),
         openAssessmentOrder(user, { ...input, due: 9900 }),
       ]);
-      assert.ok("id" in a && "id" in b);
+      assert.ok(a.id && b.id);
       assert.equal(a.id, b.id);
       assert.equal(opens, 1);
       assert.ok((await consultationCodes("FOUNDING50"))[0].reserved >= 1);
@@ -242,8 +250,109 @@ test(
       await syncMeetingBooks();
       await syncMeetingBooks();
       assert.equal(sends, 3);
+
+      // A new Human bundle only becomes available once its labour costs and capacity are supplied.
+      await query(
+        "INSERT INTO director.reports(id,owner_id,title,sha256,file_bytes,consent_version,pages,commercial_model,free_perspective) SELECT $1,owner_id,title,$1::uuid::text,file_bytes,consent_version,pages,'snapshot_v1','claims' FROM director.reports WHERE id=$2",
+        [bundleReport, report],
+      );
+      await query(
+        "INSERT INTO director.reviews(id,report_id,framework,version,status,result) SELECT $1,$2,framework,version,status,result FROM director.reviews WHERE id=$3",
+        [bundleReview, bundleReport, review],
+      );
+      const bundleInput = {
+        review: bundleReview,
+        tier: "human" as const,
+        slot: input.slot,
+        due: 9900,
+      };
+      await assert.rejects(
+        quoteAssessmentOrder(user, bundleInput),
+        /unavailable/,
+      );
+      const policy = structuredClone(defaultCommercialPolicy);
+      Object.assign(policy, {
+        humanCapacity: 1,
+        paymentFixedPence: 20,
+        paymentFeeBps: 150,
+        taxBps: 0,
+      });
+      Object.assign(policy.tiers.human, {
+        labour: 4000,
+        ai: 100,
+        overhead: 50,
+        basis: "Synthetic integration assumptions.",
+      });
+      await query(
+        "UPDATE director.commercial_policy SET settings=$1 WHERE singleton",
+        [JSON.stringify(policy)],
+      );
+      const humanBundle = await openAssessmentOrder(user, bundleInput);
+      assert.ok(humanBundle.id);
+      assert.equal(await customerHumanReview(id, bundleReview), null);
+      assert.deepEqual(
+        await purchasedReports(user, bundleReview, requireAssessmentStripe()),
+        [],
+      );
+      const bundleIntent = {
+        id: "pi_" + humanBundle.id.replaceAll("-", ""),
+        currency: "gbp",
+        status: "succeeded",
+        amount_received: 5000,
+        metadata: session.metadata,
+        latest_charge: {
+          id: "ch_bundle",
+          paid: true,
+          captured: true,
+          amount_captured: 5000,
+          amount_refunded: 0,
+          created: Math.floor(Date.now() / 1000),
+          disputed: false,
+          balance_transaction: { currency: "gbp", fee: 100 },
+        },
+      };
+      Object.assign(session, {
+        status: "complete",
+        payment_status: "paid",
+        payment_intent: bundleIntent,
+      });
+      await Promise.all([
+        assessmentOrderStatus(user, humanBundle.id),
+        assessmentOrderStatus(user, humanBundle.id),
+      ]);
+      assert.equal(
+        (await customerHumanReview(id, bundleReview))?.status,
+        "booked",
+      );
+      assert.equal(
+        (await customerHumanReview(id, bundleReview))?.judgement,
+        null,
+      );
+      const bundleRows = await purchasedReports(
+        user,
+        bundleReview,
+        requireAssessmentStripe(),
+      );
+      assert.deepEqual(
+        bundleRows.map((row) => row.framework),
+        ["claims", "excellence", "report"],
+      );
+      assert.equal(confirmations, 2);
+      assert.equal(
+        (
+          await query(
+            "SELECT order_id FROM director.human_reviews WHERE order_id=$1",
+            [humanBundle.id],
+          )
+        ).length,
+        1,
+      );
     } finally {
       globalThis.fetch = oldFetch;
+      await query(
+        "UPDATE director.commercial_policy SET settings=$1 WHERE singleton",
+        [JSON.stringify(originalPolicy.settings)],
+      );
       await query(
         "DELETE FROM director.assessment_orders WHERE review_id=$1 AND owner_id IS NULL",
         [review],
@@ -259,7 +368,9 @@ test(
       await query("DELETE FROM director.assessment_orders WHERE owner_id=$1", [
         id,
       ]);
-      await query("DELETE FROM director.reports WHERE id=$1", [report]);
+      await query("DELETE FROM director.reports WHERE id=ANY($1::uuid[])", [
+        [report, bundleReport],
+      ]);
       await query("DELETE FROM director.users WHERE id=$1", [id]);
       await query(
         "DELETE FROM director.consultation_promotions WHERE code=$1",

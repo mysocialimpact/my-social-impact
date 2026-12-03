@@ -71,6 +71,12 @@ export function ImpactMeasurements({ snapshot }: { snapshot?: Snapshot }) {
           </div>
         </details>
         <details className="impact-secondary">
+          <summary>Free snapshots, paid reviews and research</summary>
+          <div className="impact-numbers">
+            {(["snapshots", "paid", "research"] as const).map(metric)}
+          </div>
+        </details>
+        <details className="impact-secondary">
           <summary>Learning and professional services</summary>
           <div className="impact-numbers">
             {(["enquiries", "engagements"] as const).map(metric)}

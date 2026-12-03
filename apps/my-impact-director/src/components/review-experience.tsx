@@ -1,9 +1,11 @@
 "use client";
+import { perspectives } from "@/lib/review-proposition";
+import { SnapshotResults } from "./snapshot-results";
+import { CommercialTop } from "./report-commercial";
 import { PageHero } from "./page-hero";
 import { SharePublication } from "./share-publication";
 import { ReportPublication } from "./report-publication";
 import { ReviewMethodology } from "./report-intelligence";
-import { CommercialBottom } from "./report-commercial";
 import { ContributionPanel } from "./contribution-panel";
 import { ReviewLearning } from "./review-learning";
 import {
@@ -29,6 +31,9 @@ import {
   frameworkLogos,
 } from "@/lib/rubric";
 export type ExperienceReview = {
+  commercial_model?: "snapshot_v1" | "legacy";
+  free_perspective?: "claims" | "excellence" | null;
+  available_free_perspectives?: ("claims" | "excellence")[];
   assessmentModels?: string[];
   id: string;
   version?: string;
@@ -279,9 +284,11 @@ function EmailInvitation({
 export function ReviewExperience({
   review: r,
   checkout,
+  suggested,
 }: {
   review: ExperienceReview;
   checkout?: React.ReactNode;
+  suggested?: import("@/lib/commercial-policy-types").TierValues;
 }) {
   const { user: accountUser, loading: accountLoading } = useSession();
   const searchParams = useSearchParams();
@@ -301,6 +308,7 @@ export function ReviewExperience({
     .map((s) =>
       s.id === r.id ? { ...s, has_result: !!r.result, status: r.status } : s,
     );
+  const snapshot = r.commercial_model === "snapshot_v1";
   const completedCount = siblings.filter(
     (s) => s.status === "complete" && s.has_result,
   ).length;
@@ -316,7 +324,8 @@ export function ReviewExperience({
     setAction({
       id: r.id,
       learning: !!framework && !results,
-      publication: !!framework && nextAfterResults,
+      publication:
+        (!!framework && nextAfterResults) || (snapshot && !framework),
       status: r.status,
       stage: r.stage,
       contextTitle:
@@ -381,6 +390,21 @@ export function ReviewExperience({
             ? () => document.querySelector(".honest-status")?.scrollIntoView()
             : undefined,
       processingLabel: "Processing continues when you leave",
+      ...(snapshot && !framework
+        ? {
+            contextTitle: r.free_perspective
+              ? "Your free perspective is selected."
+              : "Your report is ready for a perspective.",
+            contextDetail: "One free snapshot per report.",
+            primaryLabel: r.free_perspective
+              ? "Return to your snapshot"
+              : "Choose a perspective",
+            primaryHref:
+              r.free_perspective && siblings[0]
+                ? "/reviews/" + siblings[0].id
+                : "#choose-review",
+          }
+        : {}),
     });
   }, [
     r.id,
@@ -468,6 +492,106 @@ export function ReviewExperience({
         : sibling.status === "failed" || sibling.status === "complete"
           ? `Resolve ${names[f]} review`
           : `View ${names[f]} progress`;
+  }
+  if (!framework && snapshot) {
+    const selected = siblings.find((s) => s.framework === r.free_perspective);
+    const offered = r.available_free_perspectives ?? ["claims", "excellence"];
+    return (
+      <section className="perspective-selection" id="choose-review">
+        <header>
+          <p className="snapshot-label">
+            {r.organisation || "Your report"} · {r.title}
+          </p>
+          <h1>
+            {selected ? (
+              <>
+                Your free <em>perspective.</em>
+              </>
+            ) : (
+              <>
+                Choose your free <em>perspective.</em>
+              </>
+            )}
+          </h1>
+          <p>
+            {selected
+              ? "Your choice is saved. Reopen the assessment to see progress, read your scores or explore a complete review."
+              : "Choose the question that matters most to you. Your snapshot includes scores and one observation. There’s no obligation to pay."}
+          </p>
+        </header>
+        {r.status === "failed" ? (
+          <div className="alert error">
+            <p>{r.error_message || "Your PDF could not be prepared."}</p>
+            <button
+              className="button secondary"
+              disabled={busy}
+              onClick={() => retrySaved(r.id)}
+            >
+              Retry this PDF
+            </button>
+          </div>
+        ) : (
+          <div className="perspective-options">
+            {perspectives
+              .filter((p) => p.id !== "report")
+              .map((p) => {
+                const chosen = selected?.framework === p.id;
+                const available =
+                  !r.free_perspective &&
+                  offered.includes(p.id as "claims" | "excellence");
+                return (
+                  <article key={p.id}>
+                    <Image
+                      src={"/brand/" + p.logo}
+                      alt=""
+                      width={60}
+                      height={60}
+                    />
+                    <p className="snapshot-label">{p.name}</p>
+                    <h2>{p.question}</h2>
+                    <p>{p.pillars}</p>
+                    {chosen ? (
+                      <Link
+                        className="button primary"
+                        href={reviewJourneyPath(
+                          selected.id,
+                          fromFunders,
+                          selected.status === "complete",
+                        )}
+                      >
+                        {selected.status === "complete"
+                          ? "Open my snapshot"
+                          : "View progress"}{" "}
+                        →
+                      </Link>
+                    ) : available ? (
+                      <button
+                        className="button primary"
+                        disabled={busy || accountLoading}
+                        onClick={() => choose(p.id)}
+                      >
+                        {busy ? "Opening…" : "Choose this snapshot →"}
+                      </button>
+                    ) : (
+                      <span>
+                        {r.free_perspective
+                          ? "Available in the complete review"
+                          : "Currently unavailable"}
+                      </span>
+                    )}
+                  </article>
+                );
+              })}
+          </div>
+        )}
+        <p className="perspective-design">
+          <strong>The Impact Design Review</strong> examines design and
+          communication. Upgrade after your snapshot for a complete review
+          covering all three perspectives.
+        </p>
+        {error && <p role="alert">{error}</p>}
+      </section>
+    );
   }
   if (!framework)
     return (
@@ -646,101 +770,173 @@ export function ReviewExperience({
       <div id="review-results" className="review-stage">
         {complete && results && r.result ? (
           <>
-            <ReportPublication
+            <SnapshotResults
+              review={{ ...r, result: r.result }}
               framework={framework}
-              result={r.result}
-              upgradeOffer={checkout}
-              models={r.assessmentModels || []}
-              hasDetails={r.full}
-              canShare={r.full && !!accountUser?.emailVerified}
-              id={r.id}
-            />
-            {fromFunders && (
-              <p className="notice">
-                <Link className="text-link" href="/for-funders#talk">
-                  Discuss these findings with Marcus in a 30-minute funder chat
-                  →
-                </Link>
-              </p>
-            )}
-            {framework === "report" && r.result.version !== REPORT_VERSION && (
-              <div className="notice">
-                <p>
-                  This is your preserved v{r.result.version} assessment. The new
-                  methodology uses revised pillars, weights and direct visual
-                  inspection. Overall numeric publication is paused during beta
-                  calibration.
-                </p>
-                <button
-                  className="button secondary"
-                  disabled={busy || accountLoading}
-                  onClick={() => choose("report")}
-                >
-                  Run the new art-director review
-                </button>
-              </div>
-            )}
-            {(r.siblings || []).some(
-              (s) => s.framework === "report" && s.id !== r.id,
-            ) &&
-              framework === "report" && (
-                <details>
-                  <summary>
-                    Other methodology versions for this document
-                  </summary>
-                  {r.siblings
-                    .filter((s) => s.framework === "report" && s.id !== r.id)
-                    .map((s) => (
-                      <p key={s.id}>
-                        <Link
-                          href={reviewJourneyPath(
-                            s.id,
-                            fromFunders,
-                            s.status === "complete",
-                          )}
-                        >
-                          The Impact Design Review ·{" "}
-                          {s.version || "original version"} · {s.status}
+              suggested={suggested}
+              checkout={
+                snapshot ? (
+                  checkout
+                ) : (
+                  <>
+                    <CommercialTop
+                      framework={framework}
+                      organisation={r.organisation}
+                    />
+                    {checkout}
+                  </>
+                )
+              }
+              contribution={
+                !accountLoading &&
+                accountUser && (
+                  <ContributionPanel
+                    key={r.id + accountUser.id}
+                    reviewId={r.id}
+                  />
+                )
+              }
+              save={
+                !accountLoading &&
+                (snapshot ? (
+                  accountUser?.emailVerified ? (
+                    <EmailInvitation
+                      id={r.id}
+                      full={r.full}
+                      delivery={r.delivery}
+                    />
+                  ) : (
+                    <SaveReview id={r.id} />
+                  )
+                ) : (
+                  <EmailInvitation
+                    id={r.id}
+                    full={r.full}
+                    delivery={r.delivery}
+                  />
+                ))
+              }
+              savedActions={
+                snapshot &&
+                r.full &&
+                accountUser?.emailVerified && (
+                  <details className="snapshot-share">
+                    <summary>Manage sharing for your free snapshot</summary>
+                    <SharePublication id={r.id} snapshot />
+                  </details>
+                )
+              }
+              legacy={
+                !snapshot && (
+                  <details className="snapshot-legacy">
+                    <summary>
+                      Open your original assessment and findings
+                    </summary>
+                    <ReportPublication
+                      framework={framework}
+                      result={r.result}
+                      upgradeOffer={null}
+                      archive
+                      models={r.assessmentModels || []}
+                      hasDetails={r.full}
+                      canShare={r.full && !!accountUser?.emailVerified}
+                      id={r.id}
+                    />
+                    {fromFunders && (
+                      <p className="notice">
+                        <Link className="text-link" href="/for-funders#talk">
+                          Discuss these findings with Marcus in a 30-minute
+                          funder chat →
                         </Link>
                       </p>
-                    ))}
-                </details>
-              )}
-            {r.full && (
-              <details
-                className="full-review-details"
-                id="supporting-evidence"
-                data-chapter="Evidence"
-              >
-                <summary>
-                  Explore the complete criterion-level assessment
-                </summary>
-                <ReviewResults id={r.id} result={r.result} appendix />
-              </details>
-            )}
-            <ReviewMethodology
-              framework={framework}
-              models={r.assessmentModels}
-              legacyDesign={r.result.version !== REPORT_VERSION}
+                    )}
+                    {framework === "report" &&
+                      r.result.version !== REPORT_VERSION && (
+                        <div className="notice">
+                          <p>
+                            This is your preserved v{r.result.version}{" "}
+                            assessment. The new methodology uses revised
+                            pillars, weights and direct visual inspection.
+                            Overall numeric publication is paused during beta
+                            calibration.
+                          </p>
+                          <button
+                            className="button secondary"
+                            disabled={busy || accountLoading}
+                            onClick={() => choose("report")}
+                          >
+                            Run the new art-director review
+                          </button>
+                        </div>
+                      )}
+                    {(r.siblings || []).some(
+                      (s) => s.framework === "report" && s.id !== r.id,
+                    ) &&
+                      framework === "report" && (
+                        <details>
+                          <summary>
+                            Other methodology versions for this document
+                          </summary>
+                          {r.siblings
+                            .filter(
+                              (s) => s.framework === "report" && s.id !== r.id,
+                            )
+                            .map((s) => (
+                              <p key={s.id}>
+                                <Link
+                                  href={reviewJourneyPath(
+                                    s.id,
+                                    fromFunders,
+                                    s.status === "complete",
+                                  )}
+                                >
+                                  The Impact Design Review ·{" "}
+                                  {s.version || "original version"} · {s.status}
+                                </Link>
+                              </p>
+                            ))}
+                        </details>
+                      )}
+                    {r.full && (
+                      <details
+                        className="full-review-details"
+                        id="supporting-evidence"
+                        data-chapter="Evidence"
+                      >
+                        <summary>
+                          Explore the complete criterion-level assessment
+                        </summary>
+                        <ReviewResults id={r.id} result={r.result} appendix />
+                      </details>
+                    )}
+                    <ReviewMethodology
+                      framework={framework}
+                      models={r.assessmentModels}
+                      legacyDesign={r.result.version !== REPORT_VERSION}
+                    />
+                    {r.full && accountUser?.emailVerified && (
+                      <SharePublication id={r.id} />
+                    )}
+
+                    <button
+                      className="subtle-button"
+                      onClick={() => {
+                        setView("learning");
+                        document
+                          .getElementById("review-results")
+                          ?.scrollIntoView();
+                      }}
+                    >
+                      Explore the learning experience
+                    </button>
+                  </details>
+                )
+              }
             />
-            {r.full && accountUser?.emailVerified && (
-              <SharePublication id={r.id} />
-            )}
-            <div id="professional-support">
-              <CommercialBottom framework={framework} />
-            </div>
-            <button
-              className="subtle-button"
-              onClick={() => {
-                setView("learning");
-                document.getElementById("review-results")?.scrollIntoView();
-              }}
-            >
-              Explore the learning experience
-            </button>
           </>
         ) : (
           <ReviewLearning
+            snapshot={snapshot}
             key={r.id}
             framework={framework}
             version={r.version || r.result?.version || REPORT_VERSION}
@@ -762,12 +958,6 @@ export function ReviewExperience({
           />
         )}
       </div>
-      {results && !accountLoading && (
-        <EmailInvitation id={r.id} full={r.full} delivery={r.delivery} />
-      )}
-      {complete && results && !accountLoading && accountUser && (
-        <ContributionPanel key={`${r.id}:${accountUser.id}`} reviewId={r.id} />
-      )}
     </div>
   );
 }

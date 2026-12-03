@@ -11,6 +11,11 @@ import {
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
 import type { PurchasedReport } from "@/lib/paid-assessments";
+import { PaidAssessmentReports } from "./paid-assessment-reports";
+import { BundlePriceChoice, packagePence } from "./bundle-price-choice";
+import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
+import { money as displayMoney } from "@/lib/review-offers";
+import "./bundle-checkout.css";
 import { ReportCommerce } from "./report-commercial";
 import { placement, type Placement } from "@/lib/commercial-placements";
 import { api } from "./session";
@@ -126,6 +131,8 @@ export function AssessmentCheckout({
   const [level, setLevel] = useState("");
   const [access, setAccess] = useState<{
     credit: number;
+    bundle?: boolean;
+    pricePolicy?: BundlePriceTerms;
     booking: boolean;
     founding: { code: string; discount: number } | null;
   }>({ credit: 0, booking: false, founding: null });
@@ -169,6 +176,8 @@ export function AssessmentCheckout({
         setLevel(data.level);
         setAccess({
           credit: data.credit ?? 0,
+          bundle: data.bundle,
+          pricePolicy: data.pricePolicy,
           booking: !!data.booking,
           founding: data.founding ?? null,
         });
@@ -209,6 +218,7 @@ export function AssessmentCheckout({
     [live, selling, level, review, visit],
   );
   const [tier, setTier] = useState<AssessmentTier>("advanced");
+  const [priceText, setPriceText] = useState("");
   const [promotion, setPromotion] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -226,8 +236,13 @@ export function AssessmentCheckout({
         const data = await post("/status", { id: orderId });
         if (!active) return;
         if (data.state === "paid") {
-          setNotice("Stripe confirmed your payment.");
+          setNotice(
+            data.creditOnly
+              ? "Your earlier payment covered this upgrade."
+              : "Stripe confirmed your payment.",
+          );
           setRefresh((n) => n + 1);
+          setSelected(false);
           setSession(null);
           setQuote(null);
           setOrderId("");
@@ -269,7 +284,11 @@ export function AssessmentCheckout({
 
   const requestCompletion = useRef(() => setCompletion(true)).current;
 
-  async function request(action: "quote" | "checkout", choice = tier) {
+  async function request(
+    action: "quote" | "checkout",
+    choice = tier,
+    amount?: number,
+  ) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -284,6 +303,10 @@ export function AssessmentCheckout({
         action,
         review,
         tier: choice,
+        ...(access.bundle &&
+        (amount !== undefined || (action === "checkout" && quote))
+          ? { chosenPence: amount ?? quote?.list }
+          : {}),
         ...(choice === "human" && promotion.trim()
           ? { promotion: promotion.trim() }
           : {}),
@@ -337,18 +360,32 @@ export function AssessmentCheckout({
       document.getElementById("commercial-checkout")?.scrollIntoView();
       return;
     }
+    setPriceText("");
     if (level === "internal") {
       setSelected(true);
       setTier(choice);
       setQuote(
-        assessmentQuote(
-          choice,
-          0,
-          choice === "human" ? (access.founding?.discount ?? 0) : 0,
-        ),
+        access.pricePolicy
+          ? {
+              tier: choice,
+              list: access.pricePolicy.suggested[choice],
+              credit: 0,
+              discount: 0,
+              packageTotal: access.pricePolicy.suggested[choice],
+              due: access.pricePolicy.suggested[choice],
+            }
+          : assessmentQuote(
+              choice,
+              0,
+              choice === "human" ? (access.founding?.discount ?? 0) : 0,
+            ),
       );
       requestAnimationFrame(() =>
-        document.getElementById("commercial-checkout")?.focus(),
+        document
+          .getElementById(
+            access.bundle ? "bundle-order-details" : "commercial-checkout",
+          )
+          ?.focus(),
       );
       return;
     }
@@ -371,24 +408,155 @@ export function AssessmentCheckout({
     setQuote(null);
     void request("quote", choice);
     requestAnimationFrame(() =>
-      document.getElementById("commercial-checkout")?.focus(),
+      document
+        .getElementById(
+          access.bundle ? "bundle-order-details" : "commercial-checkout",
+        )
+        ?.focus(),
     );
   }
+  const terms = access.pricePolicy;
+  const price = terms
+    ? packagePence(
+        priceText,
+        terms.suggested[tier],
+        terms.minimum[tier],
+        tier === "human" ? 14900 : undefined,
+      )
+    : undefined;
+  const offerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = offerRef.current;
+    if (!target || !terms || !level || level === "internal") return;
+    track("view");
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        track("offer", "insight");
+        observer.disconnect();
+      }
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [level, terms, track]);
+  const ownedBundle = Boolean(
+    access.bundle && assessmentTiers.some((t) => t === level),
+  );
   const panel = (
     <section
       id="commercial-checkout"
       tabIndex={-1}
-      hidden={!selected && !reports.length && !readError && live}
+      hidden={
+        !access.bundle && !selected && !reports.length && !readError && live
+      }
       className="review-followup-checkout"
       aria-labelledby="assessment-checkout-title"
     >
       <h2 id="assessment-checkout-title">
-        {reports.length ? "Your paid assessment" : "Your assessment upgrade"}
+        {ownedBundle
+          ? "Your purchased review"
+          : access.bundle
+            ? "Choose your intelligence"
+            : reports.length
+              ? "Your paid assessment"
+              : "Your assessment upgrade"}
       </h2>
+      <PaidAssessmentReports
+        reports={reports}
+        reviewId={review}
+        human={level === "human"}
+      />
+      {access.bundle && terms && level !== "human" && (
+        <div ref={offerRef} className="bundle-selector">
+          {ownedBundle && <h3>Explore a further review</h3>}
+          {ownedBundle && access.credit > 0 && (
+            <p>
+              Eligible previous payments of {displayMoney(access.credit)} count
+              towards a further review. Your exact balance appears before
+              checkout.
+            </p>
+          )}
+          <p>
+            One payment covers the Claims Code, Impact Report Excellence, and
+            Design and Communication perspectives for this report.
+          </p>
+          <div className="bundle-menu">
+            {assessmentTiers.map((t, i) => {
+              const owned =
+                ["everyday", "advanced", "ultimate", "human"].indexOf(level) >=
+                i + 1;
+              if (owned) return null;
+              const bookable =
+                terms.available[t] && (t !== "human" || access.booking);
+              return (
+                <article
+                  key={t}
+                  className={t === "ultimate" ? "recommended" : ""}
+                >
+                  <p className="bundle-eyebrow">
+                    {
+                      [
+                        "Understand",
+                        "Recommended AI review",
+                        "Professional judgement",
+                      ][i]
+                    }
+                  </p>
+                  <h3>{assessmentTierNames[t]}</h3>
+                  <p className="bundle-price">
+                    {displayMoney(terms.suggested[t])}
+                  </p>
+                  <small>Suggested price</small>
+                  <p>
+                    Current AI model · {terms.models[t].replace("openai/", "")}
+                  </p>
+                  <p>
+                    {
+                      [
+                        "Get the evidence behind your scores, strengths to build on and practical improvements across all three perspectives.",
+                        "Examine conflicting evidence, consider alternative explanations and work from a prioritised improvement plan.",
+                        "Get the Ultimate AI review and discuss the report with an impact specialist in a 30-minute consultation.",
+                      ][i]
+                    }
+                  </p>
+                  {t === "human" && (
+                    <p>
+                      The assigned specialist can read your uploaded report to
+                      deliver this service. We aim to add their written
+                      professional findings to My Reports within two days after
+                      your booked session.
+                    </p>
+                  )}
+                  {!bookable && t === "human" ? (
+                    <a href="/contact">Enquire about Human Intelligence</a>
+                  ) : selling && bookable ? (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={busy || completion || !!session}
+                      onClick={() => select(t, "insight")}
+                    >
+                      {t === "human"
+                        ? "Choose a time"
+                        : "Choose " + assessmentTierNames[t]}
+                    </button>
+                  ) : (
+                    <a href="/contact">Enquire about availability</a>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          <p>
+            Paid reviews help keep free snapshots available to other
+            organisations. AI findings can support decisions. They cannot verify
+            impact independently.
+          </p>
+        </div>
+      )}
       {live ? (
         <p>
-          One payment for this report and framework. Payments go to The Ideas
-          Shed Limited for MSI.
+          {!access.bundle && "One payment for this report and framework. "}
+          Payments go to The Ideas Shed Limited for MSI.
         </p>
       ) : (
         <p>Stripe Sandbox. Use a test card.</p>
@@ -401,54 +569,40 @@ export function AssessmentCheckout({
       {live && !selling && level === "everyday" && (
         <p>New paid upgrades are currently unavailable for this account.</p>
       )}
-      {reports.map((report) => (
-        <article key={report.tier}>
-          <h3>{assessmentTierNames[report.tier]}</h3>
-          {report.result ? (
-            <>
-              <p>
-                {report.model
-                  ? `Model used for this follow-up: ${report.model}.`
-                  : "The model used for this follow-up was not recorded."}
-              </p>
-              <p>{report.result.summary}</p>
-              {report.result.sections.map((section) => (
-                <section key={section.principle}>
-                  <h4>{section.principle}</h4>
-                  <p>{section.finding}</p>
-                  <p>{section.uncertainty}</p>
-                  <p>
-                    <strong>Recommended change</strong> {section.action}
-                  </p>
-                  <details>
-                    <summary>Source evidence</summary>
-                    {section.evidence.map((e) => (
-                      <blockquote key={e.page + e.quote}>
-                        {e.quote}{" "}
-                        <a href={`/reviews/${review}/source?page=${e.page}`}>
-                          Page {e.page}
-                        </a>
-                      </blockquote>
-                    ))}
-                  </details>
-                </section>
-              ))}
-            </>
-          ) : report.status === "needs_help" ? (
-            <p>
-              Your payment is saved.{" "}
-              <a href="/feedback">
-                Contact us about completing your assessment.
-              </a>
-            </p>
-          ) : (
-            <p role="status">
-              Preparing your assessment. You can return to this report in My
-              Reports.
-            </p>
-          )}
-        </article>
-      ))}
+      {access.bundle && selected && (
+        <h3 tabIndex={-1} id="bundle-order-details">
+          Review your {assessmentTierNames[tier]} upgrade
+        </h3>
+      )}
+      {access.bundle &&
+        terms &&
+        selected &&
+        tier !== "human" &&
+        level !== "internal" &&
+        !orderId &&
+        !session && (
+          <>
+            <BundlePriceChoice
+              suggested={terms.suggested[tier]}
+              minimum={terms.minimum[tier]}
+              disabled={busy}
+              value={priceText}
+              change={(v) => {
+                setPriceText(v);
+                setQuote(null);
+              }}
+            />
+            {!quote && (
+              <button
+                className="button secondary"
+                disabled={busy || price == null}
+                onClick={() => void request("quote", tier, price ?? undefined)}
+              >
+                Check my price
+              </button>
+            )}
+          </>
+        )}
       {readError && (
         <p role="alert">
           {readError}{" "}
@@ -472,7 +626,7 @@ export function AssessmentCheckout({
             Close payment form
           </button>
         </>
-      ) : selling && level && !live ? (
+      ) : selling && level && !live && !access.bundle ? (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -518,7 +672,7 @@ export function AssessmentCheckout({
       {quote && (
         <div className="notice">
           <h3>{assessmentTierNames[quote.tier]}</h3>
-          {quote.tier !== "human" && (
+          {!access.bundle && quote.tier !== "human" && (
             <p>
               {assessmentUpgradeModels[quote.tier].replace("openai/", "")} will
               revisit this framework and return five findings with sources,
@@ -527,10 +681,14 @@ export function AssessmentCheckout({
             </p>
           )}
           <dl>
-            <dt>Standard price</dt>
+            <dt>{access.bundle ? "Chosen package price" : "Standard price"}</dt>
             <dd>{money(quote.list)}</dd>
-            <dt>Promotion</dt>
-            <dd>−{money(quote.discount)}</dd>
+            {!access.bundle && (
+              <>
+                <dt>Promotion</dt>
+                <dd>−{money(quote.discount)}</dd>
+              </>
+            )}
             <dt>Previous payments credited</dt>
             <dd>−{money(quote.credit)}</dd>
             <dt>
@@ -565,7 +723,9 @@ export function AssessmentCheckout({
             >
               {busy
                 ? "Opening checkout…"
-                : `Review the ${money(quote.due)} ${live ? "payment" : "test payment"}`}
+                : quote.due === 0
+                  ? "Use my credit to upgrade"
+                  : `Review the ${money(quote.due)} ${live ? "payment" : "test payment"}`}
             </button>
           )}
         </div>

@@ -94,12 +94,12 @@ export default async function AboutPage({
         <div className="about-frame">
           <div>
             <p className="about-label">Our purpose</p>
-            <h2>Make better impact intelligence accessible to everyone.</h2>
+            <h2>Better reporting. Better understanding. Greater impact.</h2>
             <p>
-              We help organisations understand their impact, strengthen their
-              evidence and communicate what they achieve more credibly, whatever
-              their size or budget. My Social Impact developed this initiative
-              with a social-enterprise purpose.
+              Every charity, B Corp and social enterprise can start with a free
+              snapshot. Purchasing a complete review or making a voluntary
+              contribution helps cover free access, improve our methods and
+              develop shared benchmarks.
             </p>
           </div>
           <div>

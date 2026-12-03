@@ -1,3 +1,4 @@
+import { publicPricing } from "@/lib/public-pricing";
 import { publishedOffers } from "@/lib/consultation-promotions";
 import { assessmentStripeConfig } from "@/lib/assessment-stripe";
 import { MeetingCalendar } from "@/components/meeting-calendar";
@@ -16,8 +17,10 @@ export default async function Book({
   const offers = assessmentStripeConfig()?.bridge
     ? await publishedOffers()
     : null;
+  const pricing = await publicPricing();
   return (
     <MeetingCalendar
+      publicSuggested={pricing?.suggested.human}
       community={offers?.community}
       founding={offers?.founding}
       initialPromo={

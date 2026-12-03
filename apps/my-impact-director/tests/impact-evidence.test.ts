@@ -103,7 +103,11 @@ test(
     const result = await latestSnapshot(),
       d = await impactDiagnostics();
     assert.equal(result.measurements.organisations, 21);
-    assert.equal(result.measurements.reports, 22);
+    // A saved upload without a completed perspective is excluded.
+    assert.equal(result.measurements.reports, 21);
+    assert.equal(result.measurements.research, 20);
+    assert.equal(result.measurements.snapshots, 0);
+    assert.equal(result.measurements.paid, 0);
     assert.equal(result.measurements.assessments, 21);
     assert.equal(result.measurements.claims, 21);
     assert.deepEqual(d.history[0], result);

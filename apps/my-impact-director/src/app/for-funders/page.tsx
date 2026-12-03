@@ -33,7 +33,7 @@ export default function ForFunders() {
             template.
           </p>
           <Link className="button primary" href={funderReviewEntry}>
-            Try a free single-report review
+            Try a free report snapshot
           </Link>
           <a className="funder-hero-talk" href="#talk">
             Arrange a 30-minute chat with Marcus ↓
@@ -95,8 +95,9 @@ export default function ForFunders() {
           <h2 id="single-report">Start with one report.</h2>
           <p>
             Sign in, upload a public PDF or one you have permission to share
-            with the service, and choose a free assessment. Open the results
-            alongside the report and use them to prepare your next conversation.
+            with the service, and choose a free snapshot of its claims or
+            reporting practice. Open the results alongside the report and use
+            them to prepare your next conversation.
           </p>
           <Link className="text-link" href="/methodology">
             Read the assessment methodology →

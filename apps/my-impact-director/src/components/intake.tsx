@@ -32,10 +32,12 @@ export function Intake({
   enabled,
   hero = false,
   fromFunders = false,
+  sourcePlatform = "mid",
 }: {
   enabled: boolean;
   hero?: boolean;
   fromFunders?: boolean;
+  sourcePlatform?: "mid" | "sorp2026";
 }) {
   const { user, loading: sessionLoading, error: sessionError } = useSession();
   const [file, setFile] = useState<File | null>(null),
@@ -104,7 +106,11 @@ export function Intake({
       const review = await api(`/api/uploads/${transfer.current.id}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ consent, qualityConsent: quality }),
+        body: JSON.stringify({
+          consent,
+          qualityConsent: quality,
+          sourcePlatform,
+        }),
       });
       window.location.assign(reviewJourneyPath(review.id, fromFunders));
     } catch (e) {
@@ -152,6 +158,7 @@ export function Intake({
           expires: selection.expires,
           consent,
           qualityConsent: quality,
+          sourcePlatform,
         }),
       });
       window.location.assign(reviewJourneyPath(d.id, fromFunders));
@@ -180,7 +187,13 @@ export function Intake({
         )}
         <Account
           embedded
-          next={(fromFunders ? funderReviewEntry : "/review") + "#upload"}
+          next={
+            (fromFunders
+              ? funderReviewEntry
+              : sourcePlatform === "sorp2026"
+                ? "/review?from=sorp2026"
+                : "/review") + "#upload"
+          }
           initialMode="signup"
           onAuthenticated={() => {}}
         />
@@ -330,7 +343,9 @@ export function Intake({
             disabled={!consent || !enabled || busy}
             onClick={find ? confirm : upload}
           >
-            {busy ? "Preparing your review…" : "Review my report — free"}
+            {busy
+              ? "Preparing your review…"
+              : "Upload and choose my perspective"}
             <Arrow />
           </button>
         </div>
@@ -381,8 +396,8 @@ export function Intake({
         </button>
       </div>
       <p className="review-disclosure">
-        Choose your assessment after upload. We remember your account email;
-        confirm it once for detailed report delivery.
+        Choose one free perspective after upload. You can buy a complete review
+        once you have seen your snapshot.
       </p>
       <p className="upload-privacy">
         Private to your account. Each report displays its retention date.

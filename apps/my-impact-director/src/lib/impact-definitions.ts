@@ -12,23 +12,23 @@ export const roadmapStatuses = [
   "Exploring",
 ] as const;
 export const consentVersion = 1;
-export const definitionVersion = 1;
+export const definitionVersion = 2;
 export const definitions = {
   organisations: [
-    "Confirmed independent organisations",
-    "Distinct evidenced organisation references linked to screened, verified customer accounts.",
+    "Independent organisations supported",
+    "Distinct verified organisations with at least one completed assessment on an eligible report.",
     "Customer directory and verified organisation memberships",
     "Multiple accounts or categories count once. An organisation without a verified reference is excluded.",
   ],
   reports: [
-    "Confirmed customer reports",
-    "Distinct retained files per canonical customer account with customer provenance and a verified independent submitter and owner in the same canonical account.",
+    "Distinct customer reports assessed",
+    "Distinct retained files with a completed perspective and verified independent customer attribution. The same file counts once per canonical account.",
     "Report intake, canonical identities and verified memberships",
     "Historical uploads without confirmed origin are excluded. Expired or deleted files leave this count.",
   ],
   assessments: [
-    "Completed customer assessments",
-    "Completed framework assessments with a stored score record on eligible reports, initiated by the same verified customer account.",
+    "Completed report perspectives",
+    "Distinct combinations of report file, canonical customer account and completed perspective across eligible free and paid work.",
     "Assessment results and report intake",
     "Document preparation, failed jobs and historical bundled assessments are excluded. Completion measures activity only.",
   ],
@@ -36,7 +36,7 @@ export const definitions = {
     "Claims Code assessments",
     "Completed customer assessments using the Social Impact Claims Code.",
     "Assessment framework and verified completion records",
-    "Counts assessments across versions. Scores are never pooled across versions.",
+    "Repeat assessments of the same file and perspective count once.",
   ],
   excellence: [
     "Excellence assessments",
@@ -49,6 +49,24 @@ export const definitions = {
     "Completed customer assessments using The Impact Design Review.",
     "Assessment framework and verified completion records",
     "Design assessment completion does not demonstrate improvement.",
+  ],
+  snapshots: [
+    "Reports receiving a free snapshot",
+    "Distinct eligible files with a completed one-perspective snapshot.",
+    "Verified customer completions on the snapshot service",
+    "Earlier Everyday AI reviews used a different free service and are excluded here.",
+  ],
+  paid: [
+    "Reports receiving paid intelligence",
+    "Distinct eligible files with an earned, delivered live paid review. A bundle requires three completed perspectives, and a Human bundle also requires recorded human delivery.",
+    "Payment, fulfilment and verified report records",
+    "A second upgrade on the same file counts once. Historical consultations without a recorded human delivery are excluded.",
+  ],
+  research: [
+    "Assessed reports opted into research",
+    "Distinct eligible files with a completed perspective and a current voluntary permission for aggregate research and benchmarking.",
+    "Assessment records and the latest applicable permission",
+    "Permission is optional. Some participating reports cannot be used in a comparable benchmark.",
   ],
   feedback: [
     "Customer feedback received",

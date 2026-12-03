@@ -98,12 +98,70 @@ test(
     let stripeCreates = 0;
     let live = false;
     const models: string[] = [];
+    let bundleModelCalls = 0;
     const originalFetch = globalThis.fetch;
 
     globalThis.fetch = async (input, options) => {
       const endpoint = new URL(String(input));
       if (endpoint.origin === "https://api.openai.com") {
-        const { model, response_format } = JSON.parse(String(options?.body));
+        const { model, response_format, messages } = JSON.parse(
+          String(options?.body),
+        );
+        if (!response_format.json_schema.schema.properties.sections) {
+          bundleModelCalls++;
+          const input = JSON.parse(messages[1].content[0].text);
+          const result = input.principle
+            ? {
+                finding: "The report states what the programme recorded.",
+                uncertainty: "The outcomes cannot be independently checked.",
+                action:
+                  "Support the next report with comparative outcome data.",
+                ...(model === "gpt-6-astra"
+                  ? {
+                      challenge:
+                        "Attendance alone does not demonstrate programme effectiveness.",
+                      example:
+                        "Show before and after outcomes alongside the attendance measure.",
+                    }
+                  : {}),
+                criteria: input.tests.map((c: { id: string }) => ({
+                  id: c.id,
+                  score: 2,
+                  rationale:
+                    "Attendance is documented with its measurement limitations.",
+                  evidenceIds: ["P1.1"],
+                  visualPages: input.inspectedPages,
+                })),
+              }
+            : {
+                summary:
+                  "Begin with the clearest opportunities in the supported source.",
+                priorities: input.sections.map(
+                  (s: { principle: string }) => s.principle,
+                ),
+              };
+          if (
+            input.framework === "The Impact Design Review" &&
+            input.principle
+          ) {
+            assert.ok(
+              messages[1].content.some(
+                (c: { type: string }) => c.type === "image_url",
+              ),
+            );
+          }
+          return Response.json({
+            id: "synthetic",
+            model,
+            choices: [
+              {
+                finish_reason: "stop",
+                message: { content: JSON.stringify(result) },
+              },
+            ],
+            usage: { prompt_tokens: 150, completion_tokens: 50 },
+          });
+        }
         assert.deepEqual(
           response_format.json_schema.schema.properties.sections.items
             .properties.sourceIds.items.enum,
@@ -849,6 +907,165 @@ test(
         }
       }
       assert.deepEqual(models, ["gpt-6.1-sol", "gpt-6-astra"]);
+      const bundle = await reviewer("bundle");
+      const displayOnly = await reviewer("other-bundle-reader");
+      await query(
+        "UPDATE director.reports SET commercial_model='snapshot_v1',free_perspective='claims',file_bytes=$2,pages=$3 WHERE id=$1",
+        [
+          bundle.report,
+          upload,
+          JSON.stringify([
+            { page: 1, readable: true, extraction: "text", text: sampleText },
+          ]),
+        ],
+      );
+      const secondReview = randomUUID();
+      await query(
+        "INSERT INTO director.reviews(id,report_id,version,framework,status,result) VALUES($1,$2,'qa-bundle','excellence','complete',$3)",
+        [
+          secondReview,
+          bundle.report,
+          JSON.stringify({ scores: { excellence: {} } }),
+        ],
+      );
+      await query(
+        "INSERT INTO director.review_grants(review_id,owner_id) VALUES($1,$2)",
+        [bundle.review, displayOnly.user.id],
+      );
+      const initial = await openAssessmentOrder(bundle.user, {
+        review: bundle.review,
+        tier: "advanced",
+        chosenPence: 2000,
+        due: 2000,
+      });
+      assert.deepEqual(
+        await purchasedReports(bundle.user, bundle.review, config),
+        [],
+      );
+      const intent = await capture(initial);
+      assert.equal(
+        (await purchasedReports(bundle.user, secondReview, config)).length,
+        3,
+      );
+      // Five independent per-principle calls and a final synthesis per perspective.
+      for (let i = 0; i < 18; i++)
+        assert.equal(await processPaidAssessment(), true);
+      const ready = await purchasedReports(bundle.user, secondReview, config);
+      assert.deepEqual(
+        ready.map((r) => [
+          r.framework,
+          r.status,
+          r.result?.sections.reduce((n, s) => n + (s.criteria?.length ?? 0), 0),
+        ]),
+        [
+          ["claims", "ready", 20],
+          ["excellence", "ready", 20],
+          ["report", "ready", 25],
+        ],
+      );
+      assert.equal(bundleModelCalls, 18);
+      assert.equal(await processPaidAssessment(), false);
+      assert.deepEqual(
+        await purchasedReports(displayOnly.user, bundle.review, config),
+        [],
+      );
+      assert.equal(
+        await assessmentLevel(displayOnly.user, bundle.review),
+        "everyday",
+      );
+      const next = await quoteAssessmentOrder(bundle.user, {
+        review: secondReview,
+        tier: "ultimate",
+      });
+      assert.equal(next.quote?.credit, 2000);
+      assert.equal(next.quote?.due, 900);
+      const chosenUltimate = await openAssessmentOrder(bundle.user, {
+        review: secondReview,
+        tier: "ultimate",
+        due: 900,
+      });
+      const paidUltimate = await capture(chosenUltimate);
+      for (let i = 0; i < 18; i++)
+        assert.equal(await processPaidAssessment(), true);
+      const ultimateRows = (
+        await purchasedReports(bundle.user, bundle.review, config)
+      ).filter((r) => r.tier === "ultimate");
+      assert.equal(ultimateRows.length, 3);
+      for (const row of ultimateRows) {
+        assert.ok(
+          row.result?.sections.every(
+            (s) => s.challenge && s.example && s.priority,
+          ),
+        );
+        assert.equal(row.model, "gpt-6-astra");
+      }
+      paidUltimate.latest_charge.amount_refunded = 900;
+      assert.equal(
+        (
+          await signedEvent("charge.refunded", {
+            payment_intent: paidUltimate.id,
+          })
+        ).status,
+        200,
+      );
+      assert.deepEqual(
+        (await purchasedReports(bundle.user, bundle.review, config)).map(
+          (r) => r.tier,
+        ),
+        ["advanced", "advanced", "advanced"],
+      );
+      intent.latest_charge.amount_refunded = 2000;
+      assert.equal(
+        (await signedEvent("charge.refunded", { payment_intent: intent.id }))
+          .status,
+        200,
+      );
+      assert.deepEqual(
+        await purchasedReports(bundle.user, bundle.review, config),
+        [],
+      );
+      assert.equal(
+        await assessmentLevel(bundle.user, secondReview),
+        "everyday",
+      );
+
+      // A customer who already contributed the full Ultimate price can use their existing funds without another charge.
+      const generous = await openAssessmentOrder(bundle.user, {
+        review: bundle.review,
+        tier: "advanced",
+        chosenPence: 3000,
+        due: 3000,
+      });
+      const generousCharge = await capture(generous);
+      const stripeCalls = stripeCreates;
+      const creditOnly = await openAssessmentOrder(bundle.user, {
+        review: secondReview,
+        tier: "ultimate",
+        due: 0,
+      });
+      assert.ok(creditOnly.id);
+      assert.equal(
+        (await assessmentOrderStatus(bundle.user, creditOnly.id)).creditOnly,
+        true,
+      );
+      assert.equal(stripeCreates, stripeCalls);
+      assert.equal(
+        await assessmentLevel(bundle.user, secondReview),
+        "ultimate",
+      );
+      generousCharge.latest_charge.amount_refunded = 3000;
+      assert.equal(
+        (
+          await signedEvent("charge.refunded", {
+            payment_intent: generousCharge.id,
+          })
+        ).status,
+        200,
+      );
+      assert.deepEqual(
+        await purchasedReports(bundle.user, secondReview, config),
+        [],
+      );
     } finally {
       globalThis.fetch = originalFetch;
       await query(

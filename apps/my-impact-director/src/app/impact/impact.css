@@ -326,3 +326,11 @@
   height: 1em;
   vertical-align: -0.12em;
 }
+@media (max-width: 420px) {
+  #main .impact-public .home-mast h1 {
+    font-size: clamp(2.45rem, 12.2vw, 3.15rem);
+  }
+  .impact-public .meet-identity {
+    min-width: 0;
+  }
+}

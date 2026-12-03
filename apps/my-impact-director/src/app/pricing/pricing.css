@@ -361,3 +361,18 @@
   color: var(--ink);
   margin-top: 1.1rem;
 }
+
+.price-compare .price-intro {
+  max-width: 65ch;
+  margin: 0 0 1.25rem;
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+}
+.price-tier.everyday {
+  background: #f7f2e9;
+}
+.price-tier.ultimate {
+  background: #ff6740;
+}
+.price-credit p {
+  max-width: 65ch;
+}
