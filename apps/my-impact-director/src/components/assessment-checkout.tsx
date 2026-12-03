@@ -5,6 +5,8 @@ import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import {
   assessmentTierNames,
   assessmentUpgradeModels,
+  assessmentQuote,
+  consultationDeposit,
   assessmentTiers,
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
@@ -196,6 +198,7 @@ export function AssessmentCheckout({
   const recorded = useRef(new Set<string>());
   const track = useCallback(
     (stage: "view" | "offer", at = entry()) => {
+      if (level === "internal") return;
       const key = stage + ":" + at;
       if (recorded.current.has(key)) return;
       recorded.current.add(key);
@@ -334,6 +337,21 @@ export function AssessmentCheckout({
       document.getElementById("commercial-checkout")?.scrollIntoView();
       return;
     }
+    if (level === "internal") {
+      setSelected(true);
+      setTier(choice);
+      setQuote(
+        assessmentQuote(
+          choice,
+          0,
+          choice === "human" ? (access.founding?.discount ?? 0) : 0,
+        ),
+      );
+      requestAnimationFrame(() =>
+        document.getElementById("commercial-checkout")?.focus(),
+      );
+      return;
+    }
     track("offer", at);
     signal("select", at, choice);
     attribution.current = at;
@@ -376,7 +394,9 @@ export function AssessmentCheckout({
         <p>Stripe Sandbox. Use a test card.</p>
       )}
       {live && level === "internal" && (
-        <p>Founder access is exempt from payment.</p>
+        <p>
+          Customer price preview. Your Founder account is exempt from payment.
+        </p>
       )}
       {live && !selling && level === "everyday" && (
         <p>New paid upgrades are currently unavailable for this account.</p>
@@ -513,16 +533,30 @@ export function AssessmentCheckout({
             <dd>−{money(quote.discount)}</dd>
             <dt>Previous payments credited</dt>
             <dd>−{money(quote.credit)}</dd>
-            <dt>Due today</dt>
+            <dt>
+              {level === "internal" ? "Customer payment today" : "Due today"}
+            </dt>
             <dd>
-              <strong>{money(quote.due)}</strong>
+              <strong>
+                {money(
+                  level === "internal" && quote.tier === "human"
+                    ? consultationDeposit
+                    : quote.due,
+                )}
+              </strong>
             </dd>
           </dl>
           <p>
             Total across this assessment’s eligible payments{" "}
             {money(quote.packageTotal)}.
           </p>
-          {!session && (
+          {level === "internal" && quote.tier === "human" && (
+            <p>
+              {money(quote.due - consultationDeposit)} invoiced after the
+              consultation.
+            </p>
+          )}
+          {!session && level !== "internal" && (
             <button
               className="button primary"
               type="button"
@@ -551,7 +585,8 @@ export function AssessmentCheckout({
   return (
     <ReportCommerce.Provider
       value={{
-        level,
+        level: level === "internal" ? "everyday" : level,
+        founderPreview: level === "internal",
         ...access,
         selling: selling && live,
         busy: busy || completion,

@@ -557,7 +557,19 @@ test(
             "-H",
             "127.0.0.1",
           ],
-          { env: process.env, stdio: "ignore" },
+          {
+            env: {
+              ...process.env,
+              VERCEL_ENV: "production",
+              VERCEL_TARGET_ENV: "production",
+              ASSESSMENT_CHECKOUT_SANDBOX: "false",
+              ASSESSMENT_STRIPE_PUBLISHABLE_KEY: "pk_live_local_fixture",
+              MID_SHED_SERVICE_KEY: "local-test-only".repeat(4),
+              CRON_SECRET: "local-test",
+              OPENAI_API_KEY: "local-test",
+            },
+            stdio: "ignore",
+          },
         );
         let browser;
         try {
@@ -599,6 +611,47 @@ test(
             args: ["--no-sandbox"],
           });
           await mkdir("test-results/founder-directory", { recursive: true });
+          const previewTitle = "Founder report offer fixture";
+          const [previewReport] = await query<{ id: string }>(
+            `INSERT INTO director.reports(owner_id,title,sha256,file_bytes,consent_version,pages)
+            VALUES($1,$2,'founder-offer',$3,'qa',$4) RETURNING id`,
+            [
+              founder,
+              previewTitle,
+              bytes,
+              JSON.stringify([
+                {
+                  page: 1,
+                  readable: true,
+                  text: "Evidence for the local report preview.",
+                },
+              ]),
+            ],
+          );
+          const [preview] = await query<{ id: string }>(
+            `INSERT INTO director.reviews(report_id,version,framework,status,result)
+            VALUES($1,'qa-offer','claims','complete',$2) RETURNING id`,
+            [
+              previewReport.id,
+              JSON.stringify({
+                version: "qa-offer",
+                framework: "claims",
+                context: {
+                  organisation: "Fixture charity",
+                  title: previewTitle,
+                },
+                scores: { claims: { overall: 75, principles: [] } },
+                claims: [],
+                limitations: [],
+                actions: {
+                  summary: "Local review.",
+                  strengths: [],
+                  opportunities: ["Check the evidence."],
+                  actions: [],
+                },
+              }),
+            ],
+          );
           for (const width of [1440, 390]) {
             const context = await browser.newContext({
               viewport: { width, height: 900 },
@@ -713,9 +766,103 @@ test(
               .getByText("I need help with the rating", { exact: true })
               .last()
               .waitFor();
+            // The User workspace still has the Founder's server-side payment exemption.
+            const stamp = page.locator("header .founder-build-stamp");
+            const builtAt = await stamp.getAttribute("datetime");
+            assert.ok(builtAt && Number.isFinite(Date.parse(builtAt)));
+            assert.match(
+              await stamp.innerText(),
+              new RegExp("Build " + Math.floor(Date.parse(builtAt) / 1000)),
+            );
+            assert.match(await stamp.innerText(), /\bEAT\b/);
+            await page.goto(base + "/reviews");
+            await page
+              .locator(".lib-row")
+              .filter({ hasText: previewTitle })
+              .click();
+            await page
+              .locator(".lib-layout")
+              .getByRole("link", { name: "View results →" })
+              .click();
+            await page.waitForURL(
+              "**/reviews/" + preview.id + "?results=1&from=library",
+            );
+            const top = page.locator("#commercial-top");
+            await top.getByText("Founder preview", { exact: false }).waitFor();
+            assert.ok(
+              await top.evaluate(
+                (el) =>
+                  el.getBoundingClientRect().top >= 0 &&
+                  el.getBoundingClientRect().top < innerHeight,
+              ),
+            );
+            assert.equal(await top.locator("button[data-tier]").count(), 3);
+            assert.equal(await stamp.getAttribute("datetime"), builtAt);
+            assert.equal(
+              await page.evaluate(
+                () => document.documentElement.scrollWidth > innerWidth,
+              ),
+              false,
+            );
+            await page.screenshot({
+              path:
+                "test-results/founder-directory/report-offer-" + width + ".png",
+            });
+            const requests: string[] = [];
+            page.on("request", (req) => {
+              if (
+                /\/api\/assessment-checkout(?:$|\/engagement)/.test(
+                  new URL(req.url()).pathname,
+                )
+              )
+                requests.push(req.url());
+            });
+            for (const [tier, price] of [
+              ["ultimate", "£29.00"],
+              ["advanced", "£19.00"],
+              ["human", "£50.00"],
+            ]) {
+              await top.locator('[data-tier="' + tier + '"]').click();
+              const panel = page.locator("#commercial-checkout");
+              await panel.getByText("Customer payment today").waitFor();
+              assert.equal(await panel.locator("dd strong").innerText(), price);
+              assert.equal(
+                await panel.getByRole("button", { name: /payment$/ }).count(),
+                0,
+              );
+            }
+            assert.deepEqual(requests, []);
             assert.deepEqual(errors, []);
             await context.close();
           }
+          const publicContext = await browser.newContext();
+          const publicHeader = await publicContext.newPage();
+          await publicHeader.goto(base + "/");
+          await publicHeader
+            .getByRole("link", { name: "Log in / Sign up" })
+            .waitFor({ state: "attached" });
+          assert.equal(
+            await publicHeader.locator(".founder-build-stamp").count(),
+            0,
+          );
+          await publicContext.addCookies([
+            {
+              name: "mid_saved",
+              value: customerToken,
+              url: base,
+              httpOnly: true,
+            },
+          ]);
+          await publicHeader.goto(base + "/reviews");
+          await publicHeader
+            .getByRole("link", { name: "My account", exact: true })
+            .first()
+            .waitFor();
+          assert.equal(
+            await publicHeader.locator(".founder-build-stamp").count(),
+            0,
+          );
+          await publicContext.close();
         } finally {
           await browser?.close();
           server.kill();
