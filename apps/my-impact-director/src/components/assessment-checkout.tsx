@@ -681,16 +681,26 @@ export function AssessmentCheckout({
             </p>
           )}
           <dl>
-            <dt>{access.bundle ? "Chosen package price" : "Standard price"}</dt>
-            <dd>{money(quote.list)}</dd>
-            {!access.bundle && (
+            {(quote.discount > 0 || quote.credit > 0) && (
+              <>
+                <dt>
+                  {access.bundle ? "Chosen package price" : "Standard price"}
+                </dt>
+                <dd>{money(quote.list)}</dd>
+              </>
+            )}
+            {!access.bundle && quote.discount > 0 && (
               <>
                 <dt>Promotion</dt>
                 <dd>−{money(quote.discount)}</dd>
               </>
             )}
-            <dt>Previous payments credited</dt>
-            <dd>−{money(quote.credit)}</dd>
+            {quote.credit > 0 && (
+              <>
+                <dt>Previous payments credited</dt>
+                <dd>−{money(quote.credit)}</dd>
+              </>
+            )}
             <dt>
               {level === "internal" ? "Customer payment today" : "Due today"}
             </dt>
@@ -704,10 +714,12 @@ export function AssessmentCheckout({
               </strong>
             </dd>
           </dl>
-          <p>
-            Total across this assessment’s eligible payments{" "}
-            {money(quote.packageTotal)}.
-          </p>
+          {quote.credit > 0 && (
+            <p>
+              Total across this assessment’s eligible payments{" "}
+              {money(quote.packageTotal)}.
+            </p>
+          )}
           {level === "internal" && quote.tier === "human" && (
             <p>
               {money(quote.due - consultationDeposit)} invoiced after the

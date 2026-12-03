@@ -125,6 +125,9 @@ test(
           [JSON.stringify(original)],
         );
       await query("DELETE FROM director.reports WHERE id=$1", [report]);
+      await query("DELETE FROM director.verified_addresses WHERE owner_id=$1", [
+        id,
+      ]);
       await query("DELETE FROM director.users WHERE id=$1", [id]);
       await database().end();
     }
