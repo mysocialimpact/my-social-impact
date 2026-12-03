@@ -96,12 +96,13 @@ export default function Privacy() {
             may keep their own security logs.
           </p>
           <p>
-            For signed-in customers, we record when an upgrade offer appears on
-            screen, a price is requested and a Stripe form opens. We link those
-            events to the account, review and confirmed payment so the Founder
-            can see where the process works or stalls. We retain processing
-            amounts separately from report content to compare the costs of free
-            and paid reviews.
+            For signed-in customers, we record report views, visible upgrade
+            offers, selections, price requests, checkout and fulfilment. We
+            record the placement, device category and a visit identifier. We
+            link those events to the account, review and confirmed payment so
+            the Founder can see where the process works or stalls. We retain
+            processing amounts separately from report content to compare the
+            costs of free and paid reviews.
           </p>
           <p>
             Clicking a professional-service contact or email link records

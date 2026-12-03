@@ -1,3 +1,4 @@
+import { foundingOffer } from "./review-offers";
 import { promotionUsage, bookingCode } from "./consultation-promotions";
 import { recordBookEvent } from "./meeting-books";
 import { shed } from "./shed-service";
@@ -10,6 +11,8 @@ import { query, transaction } from "./db";
 import { AppError } from "./security";
 import {
   assessmentEntitlement,
+  assessmentPrices,
+  consultationDeposit,
   assessmentQuote,
   eligibleAssessmentPayments,
   assessmentTierNames,
@@ -152,15 +155,11 @@ async function purchaseScope(
   return { ...scope, stripe_account: config.account, livemode: config.live };
 }
 
-async function availablePromotion(
+async function findPromotion(
   client: PoolClient,
-  input: OrderInput,
   scope: OrderScope,
+  code: string,
 ) {
-  if (!input.promotion) return null;
-  if (input.tier !== "human")
-    throw new AppError(400, "This promotion is for Human Intelligence.");
-  await lockAssessmentPromotion(client, input.promotion);
   const {
     rows: [promo],
   } = await client.query<AssessmentPromotion>(
@@ -175,8 +174,21 @@ async function availablePromotion(
         SELECT 1 FROM director.assessment_orders o WHERE o.owner_id=$2 AND o.tier='human' AND o.stripe_account=$3 AND o.livemode=$4
         AND ${promotionUsage}
       ))`,
-    [input.promotion, scope.owner_id, scope.stripe_account, scope.livemode],
+    [code, scope.owner_id, scope.stripe_account, scope.livemode],
   );
+  return promo;
+}
+
+async function availablePromotion(
+  client: PoolClient,
+  input: OrderInput,
+  scope: OrderScope,
+) {
+  if (!input.promotion) return null;
+  if (input.tier !== "human")
+    throw new AppError(400, "This promotion is for Human Intelligence.");
+  await lockAssessmentPromotion(client, input.promotion);
+  const promo = await findPromotion(client, scope, input.promotion);
   if (!promo)
     throw new AppError(409, "This promotion is unavailable for this purchase.");
   return promo;
@@ -202,14 +214,14 @@ async function pendingOrder(client: PoolClient, scope: OrderScope) {
 function priceFromOrder(order: AssessmentOrder) {
   return {
     tier: order.tier,
-    list: order.meeting_at ? 14900 : order.list_pence,
+    list: order.meeting_at ? assessmentPrices.human : order.list_pence,
     discount: order.meeting_at
       ? order.meeting_discount_pence
       : order.discount_pence,
     credit: order.meeting_at ? order.meeting_credit_pence : order.credit_pence,
     due: order.amount_pence + order.invoice_balance_pence,
     packageTotal: order.meeting_at
-      ? 14900 - order.meeting_discount_pence
+      ? assessmentPrices.human - order.meeting_discount_pence
       : order.list_pence - order.discount_pence,
   };
 }
@@ -264,7 +276,11 @@ async function newQuote(
     eligibleAssessmentPayments(payments),
     promo?.discount_pence,
   );
-  if (scope.livemode && input.tier === "human" && quote.due < 5000)
+  if (
+    scope.livemode &&
+    input.tier === "human" &&
+    quote.due < consultationDeposit
+  )
     throw new AppError(
       409,
       "This discount and your previous payments leave less than the £50 deposit. Contact us to book at your credited price.",
@@ -340,7 +356,7 @@ export async function openAssessmentOrder(
       return pending;
     }
     const { quote, promo } = await newQuote(client, scope, user.id, input);
-    if (meeting && quote.due < 5000)
+    if (meeting && quote.due < consultationDeposit)
       throw new AppError(
         409,
         "Contact us to settle this discounted appointment.",
@@ -383,17 +399,17 @@ export async function openAssessmentOrder(
         config.account,
         price?.id ?? null,
         price?.product ?? null,
-        meeting ? 5000 : quote.list,
+        meeting ? consultationDeposit : quote.list,
         meeting ? null : (promo?.code ?? null),
         meeting ? null : (stripePromo?.id ?? promo?.stripe_code_id ?? null),
         meeting ? 0 : quote.discount,
         meeting ? 0 : quote.credit,
-        meeting ? 5000 : quote.due,
+        meeting ? consultationDeposit : quote.due,
         expiresAt,
         config.live,
         meeting ? input.slot : null,
         meeting ? user.email : null,
-        meeting ? quote.due - 5000 : 0,
+        meeting ? quote.due - consultationDeposit : 0,
         meeting ? quote.credit : 0,
         meeting ? quote.discount : 0,
         meeting ? (promo?.code ?? null) : null,
@@ -570,16 +586,41 @@ function validateSession(
     );
 }
 
-export function assessmentLevel(user: Identity, reviewId: string) {
+export function assessmentAccess(
+  user: Identity,
+  reviewId: string,
+  offers = false,
+) {
   const config = requireAssessmentStripe(true);
   return transaction(async (client) => {
     const scope = await purchaseScope(client, user, reviewId, config);
-    if (user.founder) return "internal";
+    if (user.founder)
+      return {
+        level: "internal",
+        credit: 0,
+        founding: null,
+        booking: false,
+        framework: scope.framework,
+      };
     await lockAssessmentScope(client, scope);
-    return assessmentEntitlement(
-      await settledAssessmentPayments(client, scope),
-    );
+    const payments = await settledAssessmentPayments(client, scope);
+    const promo =
+      offers && config.live && config.bridge
+        ? await findPromotion(client, scope, foundingOffer.code)
+        : null;
+    return {
+      level: assessmentEntitlement(payments),
+      credit: eligibleAssessmentPayments(payments),
+      founding: promo
+        ? { code: foundingOffer.code, discount: promo.discount_pence }
+        : null,
+      booking: !!config.bridge,
+      framework: scope.framework,
+    };
   });
+}
+export async function assessmentLevel(user: Identity, reviewId: string) {
+  return (await assessmentAccess(user, reviewId)).level;
 }
 
 export async function assessmentOrderStatus(user: Identity, id: string) {

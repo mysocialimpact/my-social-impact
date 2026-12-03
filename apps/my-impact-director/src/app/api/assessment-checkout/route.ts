@@ -10,9 +10,20 @@ import {
 import { requireAssessmentStripe } from "@/lib/assessment-stripe";
 import { failure, rateLimit, readJson, sameOrigin } from "@/lib/security";
 
+import { commercialPlacements } from "@/lib/commercial-placements";
+const context = z
+  .object({
+    placement: z.enum(commercialPlacements),
+    entry: z.enum(commercialPlacements),
+    device: z.enum(["mobile", "desktop"]),
+    visit: z.uuid(),
+  })
+  .strict()
+  .optional();
 const inputSchema = z.discriminatedUnion("action", [
-  assessmentOrderInput.extend({ action: z.literal("quote") }),
+  assessmentOrderInput.extend({ context, action: z.literal("quote") }),
   assessmentOrderInput.extend({
+    context,
     action: z.literal("checkout"),
     due: z.number().int().min(0).max(14900),
   }),
@@ -41,6 +52,26 @@ export async function POST(req: Request) {
         input.review,
         `upgrade-price:${randomUUID()}`,
       ).catch(() => console.error("Could not record assessment quote event."));
+    }
+    if (
+      config.live &&
+      !user.founder &&
+      input.action === "checkout" &&
+      "id" in result &&
+      typeof result.id === "string"
+    ) {
+      await accountEvent(
+        user.id,
+        "commercial-checkout",
+        input.review,
+        "commercial-order:" + result.id,
+        {
+          ...input.context,
+          order: result.id,
+          target: input.tier,
+          due: input.due,
+        },
+      ).catch(() => console.error("Could not record checkout attribution."));
     }
     return Response.json(result, { headers: { "cache-control": "no-store" } });
   } catch (e) {

@@ -3,10 +3,9 @@ import { PageHero } from "./page-hero";
 import { SharePublication } from "./share-publication";
 import { ReportPublication } from "./report-publication";
 import { ReviewMethodology } from "./report-intelligence";
-import { IntelligenceOffers } from "./intelligence-offers";
+import { CommercialBottom } from "./report-commercial";
 import { ContributionPanel } from "./contribution-panel";
 import { ReviewLearning } from "./review-learning";
-import { ContextualOffers } from "./contextual-offers";
 import {
   isReportV2,
   reportRubricFor,
@@ -409,6 +408,9 @@ export function ReviewExperience({
       .catch(() => {});
   }, [complete, results, r.id]);
   function viewResults() {
+    const url = new URL(location.href);
+    url.searchParams.set("from", "completion");
+    window.history.replaceState(null, "", url);
     setView("results");
     document.getElementById("review-results")?.scrollIntoView();
   }
@@ -647,9 +649,7 @@ export function ReviewExperience({
             <ReportPublication
               framework={framework}
               result={r.result}
-              upgradeOffer={
-                <IntelligenceOffers framework={framework} checkout={checkout} />
-              }
+              upgradeOffer={checkout}
               models={r.assessmentModels || []}
               hasDetails={r.full}
               canShare={r.full && !!accountUser?.emailVerified}
@@ -726,11 +726,9 @@ export function ReviewExperience({
             {r.full && accountUser?.emailVerified && (
               <SharePublication id={r.id} />
             )}
-            <ContextualOffers
-              showPortrait={false}
-              framework={framework}
-              reviewId={r.id}
-            />
+            <div id="professional-support">
+              <CommercialBottom framework={framework} />
+            </div>
             <button
               className="subtle-button"
               onClick={() => {

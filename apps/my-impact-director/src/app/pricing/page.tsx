@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   assessmentPrices,
+  plannedDigitalPrices,
   assessmentQuote,
   assessmentTierNames,
 } from "@/lib/assessment-pricing";
@@ -24,13 +25,13 @@ const paidAi = [
   {
     tier: "advanced",
     detail: "A deeper look at the evidence behind your findings.",
-    planned: 900,
+    planned: plannedDigitalPrices.advanced,
   },
   {
     tier: "ultimate",
     detail:
       "Our most rigorous AI assessment, including conflicting evidence and gaps.",
-    planned: 1900,
+    planned: plannedDigitalPrices.ultimate,
   },
 ] as const;
 
@@ -53,7 +54,11 @@ export default async function PricingPage() {
   const checkout = assessmentStripeConfig();
   const live = checkout?.live === true;
   const booking = live && checkout.bridge === true;
-  const offer = booking ? (await publishedOffers()).founding : foundingOffer;
+  const offer = booking
+    ? (await publishedOffers()).founding
+    : live
+      ? null
+      : foundingOffer;
   const human = assessmentQuote("human", 0, offer?.discountPence);
   const audience = offer?.places
     ? "for the first " + offer.places + " eligible purchasers"
@@ -104,7 +109,7 @@ export default async function PricingPage() {
                 eligible report submissions hasn’t opened yet.
               </p>
               {live ? (
-                <Link className="price-action" href="/reviews">
+                <Link className="price-action" href="/reviews?from=pricing">
                   Upgrade a completed report →
                 </Link>
               ) : (
@@ -214,7 +219,7 @@ export default async function PricingPage() {
                   {offer && (
                     <>
                       Use{" "}
-                      <Link href={"/book?promo=" + offer.code}>
+                      <Link href={"/book?from=pricing&promo=" + offer.code}>
                         {offer.code}
                       </Link>{" "}
                       when booking.{" "}
@@ -227,7 +232,14 @@ export default async function PricingPage() {
               )}
             </p>
             {booking && (
-              <Link className="price-book" href="/book">
+              <Link
+                className="price-book"
+                href={
+                  offer
+                    ? "/book?from=pricing&promo=" + offer.code
+                    : "/book?from=pricing"
+                }
+              >
                 Choose a consultation time →
               </Link>
             )}

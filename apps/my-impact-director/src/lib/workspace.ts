@@ -1,3 +1,8 @@
+import {
+  assessmentEntitlement,
+  type SettledAssessmentPayment,
+} from "./assessment-pricing";
+import { assessmentStripeConfig } from "./assessment-stripe";
 import { reportScoreProjection } from "./report-total";
 import { reportTotal } from "./report-total";
 import type { ReviewResult } from "./pipeline";
@@ -76,6 +81,18 @@ export async function workspaces(
       404,
       "This workspace has expired or is unavailable to this account.",
     );
+  const config = assessmentStripeConfig(true);
+  const payments =
+    library || detail
+      ? config && user.emailVerified && rows.length
+        ? await query<
+            SettledAssessmentPayment & { report_id: string; framework: string }
+          >(
+            "SELECT report_id,framework,tier,paid_pence,refunded_pence,blocked_pence,discount_pence,meeting_state FROM director.assessment_orders WHERE report_id=ANY($1::uuid[]) AND owner_id=$2 AND stripe_account=$3 AND livemode=$4 AND state='paid' AND (meeting_at IS NULL OR meeting_state='confirmed')",
+            [rows.map((r) => r.id), user.id, config.account, config.live],
+          )
+        : []
+      : [];
   for (const row of rows) {
     const legacy = row.legacy as {
       id: string;
@@ -87,10 +104,18 @@ export async function workspaces(
       framework: string;
       score?: number | null;
       publication?: ReviewResult;
+      level?: string;
     }[];
     for (const assessment of assessments) {
       if (assessment.framework === "report" && assessment.publication)
         assessment.score = reportTotal(assessment.publication);
+      if (library || detail)
+        assessment.level = assessmentEntitlement(
+          payments.filter(
+            (p) =>
+              p.report_id === row.id && p.framework === assessment.framework,
+          ),
+        );
       delete assessment.publication;
     }
     if (legacy)

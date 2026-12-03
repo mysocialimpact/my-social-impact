@@ -1,4 +1,9 @@
 "use client";
+import {
+  assessmentPrices,
+  consultationDeposit,
+} from "@/lib/assessment-pricing";
+import { placement } from "@/lib/commercial-placements";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, useSession } from "./session";
@@ -56,6 +61,7 @@ export function MeetingCalendar({
   community?: { code: string; audience: string; discount: number }[];
   initialSlot?: string;
 }) {
+  const [visit] = useState(() => crypto.randomUUID());
   const { user, loading } = useSession();
   const [slots, setSlots] = useState<string[]>([]),
     [zone, setZone] = useState("Europe/London"),
@@ -204,6 +210,23 @@ export function MeetingCalendar({
       const result = await post({
         action: checkout ? "checkout" : "quote",
         tier: "human",
+        context: {
+          placement: placement(
+            new URLSearchParams(location.search).get("from"),
+          ),
+          entry: placement(
+            new URLSearchParams(location.search).get("entry") ||
+              new URLSearchParams(location.search).get("from"),
+          ),
+          visit:
+            new URLSearchParams(location.search)
+              .get("visit")
+              ?.match(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i)?.[0] ||
+            visit,
+          device: matchMedia("(max-width:700px)").matches
+            ? "mobile"
+            : "desktop",
+        },
         review,
         slot,
         ...(promo.trim() ? { promotion: promo.trim() } : {}),
@@ -258,15 +281,20 @@ export function MeetingCalendar({
           {previewDiscount ? (
             <>
               <strong>
-                {money(14900 - previewDiscount)} with {promo.trim()}
+                {money(assessmentPrices.human - previewDiscount)} with{" "}
+                {promo.trim()}
               </strong>{" "}
-              · £50 deposit and {money(9900 - previewDiscount)} after the
-              meeting, subject to eligibility and any report credits.
+              · £50 deposit and{" "}
+              {money(
+                assessmentPrices.human - consultationDeposit - previewDiscount,
+              )}{" "}
+              after the meeting, subject to eligibility and any report credits.
             </>
           ) : founding ? (
             <>
               <strong>
-                {money(14900 - founding.discountPence)} founding price
+                {money(assessmentPrices.human - founding.discountPence)}{" "}
+                founding price
               </strong>{" "}
               {founding.places
                 ? "for the first " + founding.places + " eligible purchasers"
@@ -285,12 +313,13 @@ export function MeetingCalendar({
               >
                 {founding.code}
               </button>
-              . Standard consultation price £149.
+              . Standard consultation price {money(assessmentPrices.human)}.
             </>
           ) : (
             <>
-              <strong>£149 total</strong> · £99 balance at the standard rate
-              before eligible credits.
+              <strong>{money(assessmentPrices.human)} total</strong> ·{" "}
+              {money(assessmentPrices.human - consultationDeposit)} balance at
+              the standard rate before eligible credits.
             </>
           )}
         </p>
@@ -426,6 +455,13 @@ export function MeetingCalendar({
                 "/book?" +
                   new URLSearchParams({
                     ...(initialReview ? { review: initialReview } : {}),
+                    from: placement(
+                      new URLSearchParams(location.search).get("from"),
+                    ),
+                    entry: placement(
+                      new URLSearchParams(location.search).get("entry") ||
+                        new URLSearchParams(location.search).get("from"),
+                    ),
                     ...(slot ? { slot } : {}),
                     ...(promo.trim() ? { promo: promo.trim() } : {}),
                   }).toString(),

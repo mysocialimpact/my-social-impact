@@ -2,6 +2,7 @@ import type { Framework } from "@/lib/rubric";
 export type AssessmentState = {
   id: string;
   framework: Framework;
+  level?: "everyday" | "advanced" | "ultimate" | "human";
   status: string;
   has_result: boolean;
   viewed: boolean;
