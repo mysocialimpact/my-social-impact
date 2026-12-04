@@ -5,6 +5,11 @@ import { query, transaction } from "./db";
 import { createReview, getReview, ready } from "./reviews";
 import { AppError } from "./security";
 import { MAX_FILE, UPLOAD_CHUNK } from "./file-limits";
+export function browserEntryPlatform(value: unknown): "mid" | "sorp2026" {
+  return process.env.MID_SORP_REVIEW_ENABLED !== "true" && value === "sorp2026"
+    ? "sorp2026"
+    : "mid";
+}
 export const uploadSchema = z
   .object({
     name: z

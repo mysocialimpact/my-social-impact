@@ -66,14 +66,38 @@ async function legacyIdentity(req: Request): Promise<Identity> {
     );
   const parsed = identitySchema.safeParse(await r.json());
   if (!parsed.success) throw new AppError(401, "Please sign in again.");
-  const user = {
-    ...parsed.data.account,
-    founder: false,
-  };
+  return authenticatedPlatformAccount(parsed.data.account);
+}
+
+/** Accept only account data authenticated by the shared broker or the SORP signing service. */
+export async function authenticatedPlatformAccount(
+  account: { id: string; email: string; name: string; organisation?: string },
+  mailboxVerified = false,
+  sorp = false,
+): Promise<Identity> {
+  const user = { ...account, founder: false };
   const [stored] = await query<{ email_verified_at: string | null }>(
-    `INSERT INTO director.users(id,email,name,organisation) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET email=$2,name=$3,organisation=$4,last_seen=now(),email_verified_at=CASE WHEN lower(director.users.email)=lower($2) THEN director.users.email_verified_at ELSE NULL END RETURNING email_verified_at`,
-    [user.id, user.email, user.name, user.organisation || null],
+    `INSERT INTO director.users(id,email,name,organisation,email_verified_at,classification_reason)
+     VALUES($1,$2,$3,$4,CASE WHEN $5 THEN now() END,CASE WHEN $6 THEN 'Password registration awaiting verification' END)
+     ON CONFLICT(id) DO UPDATE SET name=$3,email=$2,
+       organisation=CASE WHEN $6 THEN director.users.organisation ELSE $4 END,last_seen=now(),
+       email_verified_at=CASE WHEN $5 THEN COALESCE(director.users.email_verified_at,now()) WHEN lower(director.users.email)=lower($2) THEN director.users.email_verified_at ELSE NULL END
+     WHERE NOT $6 OR (director.users.retired_at IS NULL AND lower(director.users.email)=lower($2))
+     RETURNING email_verified_at`,
+    [
+      user.id,
+      user.email,
+      user.name,
+      user.organisation || null,
+      mailboxVerified,
+      sorp,
+    ],
   );
+  if (!stored)
+    throw new AppError(
+      403,
+      "This sign-in could not be matched to your saved report account.",
+    );
   const aliases = stored.email_verified_at
     ? await query<{ id: string }>(
         "SELECT id FROM director.users WHERE lower(email)=lower($1) AND email_verified_at IS NOT NULL AND NOT is_anonymous",
@@ -82,7 +106,7 @@ async function legacyIdentity(req: Request): Promise<Identity> {
     : [];
   return hydrateVerifiedIdentity({
     ...user,
-    emailVerified: !!stored.email_verified_at,
+    emailVerified: mailboxVerified || !!stored.email_verified_at,
     passwordAccount: true,
     accessIds: [...new Set([user.id, ...aliases.map((a) => a.id)])],
   });

@@ -1,3 +1,4 @@
+import { browserEntryPlatform } from "@/lib/uploads";
 import { z } from "zod";
 import { after } from "next/server";
 import { visitor, reviewAccount } from "@/lib/auth";
@@ -83,7 +84,10 @@ export async function POST(req: Request, ctx: Context) {
       id = z.uuid().parse((await ctx.params).id);
     const data = finishSchema.parse(await readJson(req));
     await rateLimit(`upload-finish:${user.id}`, 30, 3600);
-    const review = await finishUpload(user, id, data);
+    const review = await finishUpload(user, id, {
+      ...data,
+      sourcePlatform: browserEntryPlatform(data.sourcePlatform),
+    });
     after(() => drain(review.id));
     return Response.json(review, {
       status: 201,
