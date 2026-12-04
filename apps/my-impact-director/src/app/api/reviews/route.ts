@@ -1,3 +1,4 @@
+import { browserEntryPlatform } from "@/lib/uploads";
 import { workspaces } from "@/lib/workspace";
 import { MAX_FILE } from "@/lib/file-limits";
 import { protectUpload } from "@/lib/upload-protection";
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
       null,
       true,
       "snapshot_v1",
-      form.get("sourcePlatform") === "sorp2026" ? "sorp2026" : "mid",
+      browserEntryPlatform(form.get("sourcePlatform")),
     );
     after(() => drain(review.id));
     return Response.json(review, { status: 201 });

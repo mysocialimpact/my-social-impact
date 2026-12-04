@@ -1,3 +1,4 @@
+import { browserEntryPlatform } from "@/lib/uploads";
 import { privateNetworkKey } from "@/lib/access";
 import { protectUpload } from "@/lib/upload-protection";
 import { z } from "zod";
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
       f.url,
       true,
       "snapshot_v1",
-      input.sourcePlatform,
+      browserEntryPlatform(input.sourcePlatform),
     );
     after(() => drain(r.id));
     return Response.json(r, { status: 201 });
