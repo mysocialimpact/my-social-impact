@@ -83,6 +83,7 @@ export function Footer() {
               ["About", "/about"],
               ["Our social mission", "/impact"],
               ["For funders and investors", "/for-funders"],
+              ["For B Corps", "/for-b-corps"],
               ["Pricing", "/pricing"],
               ["Contact", "/about#contact"],
               ["Methodology", "/methodology"],
