@@ -72,7 +72,7 @@ export default function ForBCorps() {
             ))}
           </ul>
           <p>
-            That gives businesses a common starting point. We want to build on
+            B Lab Africa reports a community of more than 100 B Corps. That\n            gives us a growing group to learn with. We want to build on
             that spirit by helping teams get better at defining, making,
             measuring and reporting their impact.
           </p>
