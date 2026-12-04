@@ -30,9 +30,8 @@ export default function ForBCorps() {
         <div className={styles.heroInner}>
           <p className={styles.kicker}>For B Corps · UK &amp; Africa</p>
           <h1 id="b-corp-title">
-            Better reporting.
-            <br />
-            <em>Greater impact.</em>
+            <span>Better reporting.</span>
+            <span>Greater impact.</span>
           </h1>
           <p className={styles.lede}>
             We’re on a mission to speak to every B Corp in Africa and learn with
@@ -41,19 +40,6 @@ export default function ForBCorps() {
             towards becoming one, you’re welcome here.
           </p>
         </div>
-        <svg
-          className={styles.motif}
-          viewBox="0 0 360 320"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle cx="179" cy="160" r="121" />
-          <circle cx="179" cy="160" r="90" />
-          <circle cx="179" cy="160" r="58" />
-          <path d="M68 208c55-56 116-16 141-73 15-33 31-47 70-52" />
-          <circle cx="68" cy="208" r="6" className={styles.dot} />
-          <circle cx="279" cy="83" r="9" className={styles.dot} />
-        </svg>
       </header>
 
       <section className={styles.chapter} aria-labelledby="b-corp-standards">
@@ -72,9 +58,10 @@ export default function ForBCorps() {
             ))}
           </ul>
           <p>
-            B Lab Africa reports a community of more than 100 B Corps. That\n            gives us a growing group to learn with. We want to build on
-            that spirit by helping teams get better at defining, making,
-            measuring and reporting their impact.
+            B Lab Africa reports a community of more than 100 B Corps. That\n
+            gives us a growing group to learn with. We want to build on that
+            spirit by helping teams get better at defining, making, measuring
+            and reporting their impact.
           </p>
         </div>
       </section>
@@ -131,7 +118,7 @@ export default function ForBCorps() {
             using that feedback to improve the tool before we roll it out more
             widely.
           </p>
-          <Link href="/review" className="button primary">
+          <Link href="/review" className={styles.reviewButton}>
             Try a free report review <span aria-hidden="true">↗</span>
           </Link>
         </div>
