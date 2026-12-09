@@ -208,6 +208,63 @@ test(
         body: body ? JSON.stringify(body) : undefined,
       });
     const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
+    await t.test(
+      "User mode reduces founder permissions without granting access or changing the owner",
+      async () => {
+        const { POST: switchMode } =
+          await import("../src/app/api/account/workspace-mode/route");
+        const { founder: requireFounder } = await import("../src/lib/auth");
+        const switchRequest = (
+          token: string,
+          mode: string,
+          customerMode = false,
+        ) => {
+          const request = req(token, { mode });
+          if (customerMode)
+            request.headers.append("cookie", "mid_workspace_mode=user");
+          return request;
+        };
+        assert.equal(
+          (await switchMode(switchRequest(customerToken, "founder"))).status,
+          403,
+        );
+        const enabled = await switchMode(switchRequest(founderToken, "user"));
+        assert.equal(enabled.status, 200);
+        assert.match(
+          enabled.headers.get("set-cookie") || "",
+          /mid_workspace_mode=user;.*HttpOnly/,
+        );
+        const lowered = req(founderToken);
+        lowered.headers.set(
+          "cookie",
+          "mid_saved=" + founderToken + "; mid_workspace_mode=user",
+        );
+        const actual = await identity(lowered);
+        assert.equal(actual.id, founder);
+        assert.equal(actual.founder, false);
+        assert.equal(actual.founderInUserMode, true);
+        await assert.rejects(requireFounder(lowered), /Founder access/);
+        assert.equal(
+          (
+            await switchMode(
+              new Request(base, {
+                method: "POST",
+                headers: lowered.headers,
+                body: JSON.stringify({ mode: "founder" }),
+              }),
+            )
+          ).status,
+          200,
+        );
+        const ordinary = req(customerToken);
+        ordinary.headers.set(
+          "cookie",
+          "mid_saved=" + customerToken + "; mid_workspace_mode=founder",
+        );
+        assert.equal((await identity(ordinary)).founder, false);
+        assert.equal((await requireFounder(req(founderToken))).id, founder);
+      },
+    );
     assert.equal((await profile(req(""), ctx(nadia))).status, 401);
     assert.equal((await profile(req(customerToken), ctx(nadia))).status, 403);
     assert.equal(

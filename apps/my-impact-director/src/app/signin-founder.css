@@ -632,7 +632,12 @@
   border: 1px solid #a9a8a4;
   border-radius: 5px;
 }
-.campaign-header.simple-header nav .workspace-switch a {
+.campaign-header.simple-header nav .workspace-switch button {
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
   display: grid;
   place-items: center;
   padding: 5px 10px;
@@ -643,11 +648,11 @@
   font-size: 0.88rem;
   text-decoration: none;
 }
-.campaign-header.simple-header nav .workspace-switch a[aria-current] {
+.campaign-header.simple-header nav .workspace-switch button[aria-pressed="true"] {
   background: #151515;
   color: white;
 }
-.campaign-header.simple-header nav .workspace-switch a:hover {
+.campaign-header.simple-header nav .workspace-switch button:hover {
   text-decoration: underline;
 }
 

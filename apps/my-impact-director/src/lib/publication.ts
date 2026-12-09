@@ -1,3 +1,4 @@
+import { reportSentences } from "./report-sentences";
 import {
   pillarSummary,
   validPillarSummary,
@@ -70,10 +71,7 @@ export const identity = {
 } as const;
 // Select complete source sentences and keep qualifications with the preceding sentence.
 export function brief(text: string, recommendation = false) {
-  const sentences = Array.from(
-    new Intl.Segmenter("en-GB", { granularity: "sentence" }).segment(text),
-    (s) => s.segment.trim(),
-  ).filter(Boolean);
+  const sentences = reportSentences(text).filter(Boolean);
   const action = recommendation
     ? sentences.findIndex((line) =>
         /^(add|bring|break|clarify|compare|connect|cut|define|describe|distinguish|edit|explain|give|group|include|introduce|label|lead|link|make|move|name|pair|place|prioritise|provide|publish|put|reduce|remove|replace|rewrite|separate|set|shorten|show|simplify|split|start|state|support|use|write)\b/i.test(

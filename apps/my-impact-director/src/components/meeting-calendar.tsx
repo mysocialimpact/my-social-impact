@@ -1,4 +1,5 @@
 "use client";
+import { clientRequestId } from "@/lib/client-request-id";
 import {
   assessmentPrices,
   consultationDeposit,
@@ -65,7 +66,7 @@ export function MeetingCalendar({
   community?: { code: string; audience: string; discount: number }[];
   initialSlot?: string;
 }) {
-  const [visit] = useState(() => crypto.randomUUID());
+  const [visit] = useState(() => clientRequestId());
   const { user, loading } = useSession();
   const [slots, setSlots] = useState<string[]>([]),
     [zone, setZone] = useState("Europe/London"),

@@ -43,6 +43,7 @@ export async function POST(req: Request) {
     if (
       config.live &&
       !user.founder &&
+      !user.founderInUserMode &&
       input.action === "quote" &&
       input.tier !== "human"
     ) {
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
     if (
       config.live &&
       !user.founder &&
+      !user.founderInUserMode &&
       input.action === "checkout" &&
       "id" in result &&
       typeof result.id === "string"

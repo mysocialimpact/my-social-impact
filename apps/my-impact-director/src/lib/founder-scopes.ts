@@ -22,7 +22,11 @@ export function matchesScope(column: string, parameter: string) {
 }
 export async function activityOrigin(user: Identity) {
   if (process.env.DIRECTOR_TEST_ACTIVITY === "true") return "test";
-  if (user.id === FOUNDER_OWNER && user.founder && user.emailVerified)
+  if (
+    user.id === FOUNDER_OWNER &&
+    (user.founder || user.founderInUserMode) &&
+    user.emailVerified
+  )
     return "founder";
   if (classifyAccount(user).classification === "test") return "test";
   const [row] = await query<{ class: string }>(
