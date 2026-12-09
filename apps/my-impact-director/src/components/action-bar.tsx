@@ -139,7 +139,7 @@ export function ActionShell({ children }: { children: React.ReactNode }) {
                 <span>
                   {support
                     ? "Human experience. Support that fits."
-                    : "Create your free account to start."}
+                    : "Bring a draft or a finished report."}
                 </span>
               </>
             )}

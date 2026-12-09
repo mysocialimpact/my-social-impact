@@ -2,14 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { funderReviewEntry, reviewJourneyPath } from "@/lib/funder-journey";
+import { reviewJourneyPath } from "@/lib/funder-journey";
 import { MAX_FILE, MAX_FILE_LABEL } from "@/lib/file-limits";
 import {
   prepareTransfer,
   transferFile,
   type Transfer,
 } from "./upload-transfer";
-import { Account } from "./account";
 import { api, useSession } from "./session";
 import { Arrow } from "./icons";
 import type { Candidate } from "@/lib/discovery";
@@ -39,7 +38,7 @@ export function Intake({
   fromFunders?: boolean;
   sourcePlatform?: "mid" | "sorp2026";
 }) {
-  const { user, loading: sessionLoading, error: sessionError } = useSession();
+  const { user } = useSession();
   const [entryPlatform, setEntryPlatform] = useState(sourcePlatform);
   useEffect(() => {
     try {
@@ -179,38 +178,6 @@ export function Intake({
       setBusy(false);
     }
   }
-  if (sessionLoading)
-    return (
-      <div
-        id={hero ? "upload" : undefined}
-        className="review-account-gate"
-        role="status"
-      >
-        Opening your account…
-      </div>
-    );
-  if (!user || user.anonymous)
-    return (
-      <div id={hero ? "upload" : undefined} className="review-account-gate">
-        {sessionError && (
-          <p className="alert error" role="alert">
-            {sessionError}
-          </p>
-        )}
-        <Account
-          embedded
-          next={
-            (fromFunders
-              ? funderReviewEntry
-              : entryPlatform === "sorp2026"
-                ? "/review?from=sorp2026"
-                : "/review") + "#upload"
-          }
-          initialMode="signup"
-          onAuthenticated={() => {}}
-        />
-      </div>
-    );
   return (
     <div
       className={"intake upload-studio" + (hero ? " upload-hero" : "")}
@@ -224,8 +191,8 @@ export function Intake({
         </p>
       )}
       <div className="upload-topline">
-        <span>Give your Impact Director its first job.</span>
-        <span>Signed in as {user.email}</span>
+        <span>Your draft or finished report</span>
+        {user?.email && <span>Signed in as {user.email}</span>}
       </div>
       {!find ? (
         <label
@@ -394,25 +361,27 @@ export function Intake({
         </section>
       )}
       <div className="upload-foot">
-        <p>Your account is ready. Your review is free.</p>
-        <button
-          className="subtle-button"
-          disabled={busy}
-          onClick={() => {
-            setFind(!find);
-            setConsent(false);
-            setError("");
-          }}
-        >
-          {find ? "Upload a PDF instead" : "Find a published report"}
-        </button>
+        {user && !user.anonymous && (
+          <button
+            className="subtle-button"
+            disabled={busy}
+            onClick={() => {
+              setFind(!find);
+              setConsent(false);
+              setError("");
+            }}
+          >
+            {find ? "Upload a PDF instead" : "Find a published report"}
+          </button>
+        )}
       </div>
       <p className="review-disclosure">
-        Choose one free perspective after upload. You can buy a complete review
-        once you have seen your snapshot.
+        Choose one free perspective after uploading.
       </p>
       <p className="upload-privacy">
-        Private to your account. Each report displays its retention date.
+        {user && !user.anonymous
+          ? "Each report displays its retention date."
+          : "Your private preview is available in this browser for seven days. Sign in to save the review."}
       </p>
     </div>
   );

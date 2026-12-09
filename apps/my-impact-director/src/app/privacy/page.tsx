@@ -20,14 +20,14 @@ export default function Privacy() {
             What we process and why
           </h2>
           <p>
-            Create a free account or log in before uploading a new report or
-            starting a new review. We use your account email for saving and
-            report delivery. We process the report, extracted content,
-            assessment findings and minimal processing records to deliver the
-            review. An unguessable browser session protects your access. A
-            report may contain information about other people. Only submit
-            documents you are entitled to share for this purpose. Remove
-            unnecessary personal or sensitive information first.
+            You can upload a report and read a private preview before signing
+            in. We use your account email for saving and report delivery. We
+            process the report, extracted content, assessment findings and
+            minimal processing records to deliver the review. An unguessable
+            browser session protects your access. A report may contain
+            information about other people. Only submit documents you are
+            entitled to share for this purpose. Remove unnecessary personal or
+            sensitive information first.
           </p>
           <p>
             Essential, secure cookies keep guest reviews available in the same
@@ -35,12 +35,11 @@ export default function Privacy() {
             link valid for 30 minutes. Once you confirm your address, we
             associate it with your report and send the selected detailed
             assessment when it is ready. Delivery uses a background queue with
-            retries. New reviews require an account; detailed report delivery
-            requires email verification. Existing private guest reviews remain
-            accessible until their displayed expiry. Previously completed
-            combined reviews retain their existing access. Opening it gives you
-            a 30-day saved-review session. Normal sign-in uses email and
-            password through your shared My Social Impact account. We do not
+            retries. Sign in with Google, Apple or a verified email link to
+            attach your guest review to your account. Opening a verified email
+            link gives you a 30-day saved-review session. Previously completed
+            combined reviews retain their existing access. Existing password
+            accounts use the shared My Social Impact sign-in service. We do not
             store those passwords in this application. Existing saved email
             links remain valid. After you verify ownership of an email-link
             workspace, you can connect it to password login without losing
@@ -153,15 +152,15 @@ export default function Privacy() {
             Retention and deletion
           </h2>
           <p>
-            Anonymous reports and assessments expire after seven days. Opening
-            an optional saving link retains that report for 180 days from that
-            time. Reports uploaded through an existing signed-in account expire
-            after 180 days. Expired reports cannot be accessed; a scheduled
-            worker deletes their files and associated records. You can delete
-            them sooner from the review page. Deletion also removes extracted
-            pages and processing records. An enquiry may remain so the team can
-            complete the conversation; deleting its report removes the
-            assessment link.
+            Anonymous reports and assessments expire after seven days.
+            Connecting your guest review to a verified account extends its
+            retention to at least 180 days from that point. Reports uploaded
+            through an existing signed-in account expire after 180 days. Expired
+            reports cannot be accessed; a scheduled worker deletes their files
+            and associated records. You can delete them sooner from the review
+            page. Deletion also removes extracted pages and processing records.
+            An enquiry may remain so the team can complete the conversation;
+            deleting its report removes the assessment link.
           </p>
           <p>
             Account, enquiry, feedback and minimal security/audit records are

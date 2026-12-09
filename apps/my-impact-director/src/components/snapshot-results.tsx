@@ -49,7 +49,7 @@ export function SnapshotScores({
           <p className="snapshot-title">
             {title || result.context.title} <span>· {name}</span>
           </p>
-          {!shared && !saved && (
+          {!bundle && !shared && !saved && (
             <div className="snapshot-offer">
               <a className="snapshot-jump" href="#snapshot-upgrades">
                 {bundle
@@ -197,6 +197,29 @@ export function SnapshotResults({
         bundle={bundle}
         suggested={pricing}
       />
+      {review.full && !!review.result.readingNotes?.length && (
+        <section
+          className="snapshot-scores"
+          aria-label="Working with your report"
+        >
+          <h2>As you develop your report</h2>
+          {review.result.readingNotes.map((note) => (
+            <section key={note.question} className="reading-note">
+              <p className="snapshot-label">{note.focus}</p>
+              <h3>{note.question}</h3>
+              <p>{note.detail}</p>
+              {note.evidence.map((e) => (
+                <blockquote key={e.page}>
+                  {e.quote}{" "}
+                  <Link href={`/reviews/${review.id}/source?page=${e.page}`}>
+                    PDF page {e.page}
+                  </Link>
+                </blockquote>
+              ))}
+            </section>
+          ))}
+        </section>
+      )}
       {legacy}
       <section
         className="snapshot-breadth"

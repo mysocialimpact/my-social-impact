@@ -279,7 +279,7 @@ test(
       assert.equal(newAccount.status, 200);
       const newCookie = cookie(newAccount),
         unverified = await visitor(req(newCookie));
-      // Every public path into new processing must reject a guest before counters or model work.
+      // The PDF uploader accepts a browser-owned guest. Discovery and legacy entry still require an account.
       const gateRequest = (
         path: string,
         cookieValue: string,
@@ -294,12 +294,15 @@ test(
           },
           body: JSON.stringify(data),
         });
+      const guestUpload = await uploadStart(
+        gateRequest("/api/uploads", c.cookie, {
+          name: "draft.pdf",
+          size: 100,
+          consent: true,
+        }),
+      );
+      assert.equal(guestUpload.status, 201);
       for (const [handler, path, data] of [
-        [
-          uploadStart,
-          "/api/uploads",
-          { name: "new.pdf", size: 100, consent: true },
-        ],
         [
           discoveryStart,
           "/api/discovery",
@@ -326,7 +329,7 @@ test(
         }),
         { params: Promise.resolve({ id: randomUUID() }) },
       );
-      assert.equal(finishBlocked.status, 401);
+      assert.equal(finishBlocked.status, 404);
       const startAllowed = await uploadStart(
         gateRequest("/api/uploads", newCookie, {
           name: "new.pdf",

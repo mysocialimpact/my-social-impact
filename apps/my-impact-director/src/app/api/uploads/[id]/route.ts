@@ -1,7 +1,7 @@
 import { browserEntryPlatform } from "@/lib/uploads";
 import { z } from "zod";
 import { after } from "next/server";
-import { visitor, reviewAccount } from "@/lib/auth";
+import { visitor } from "@/lib/auth";
 import {
   sameOrigin,
   readJson,
@@ -80,7 +80,7 @@ export async function PUT(req: Request, ctx: Context) {
 export async function POST(req: Request, ctx: Context) {
   try {
     sameOrigin(req);
-    const user = await reviewAccount(req),
+    const user = await visitor(req),
       id = z.uuid().parse((await ctx.params).id);
     const data = finishSchema.parse(await readJson(req));
     await rateLimit(`upload-finish:${user.id}`, 30, 3600);

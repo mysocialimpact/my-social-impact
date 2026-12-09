@@ -31,6 +31,7 @@ function answer(framework: FreePerspective) {
     organisation: "Example Trust",
     reportTitle: "Outcomes review",
     reportingPeriod: "2025",
+    observationEvidenceIds: ["P1.1"],
     observation:
       "The report records attendance, with less evidence of sustained change.",
     criteria: criteria(framework).map(({ id }) => ({
@@ -64,6 +65,20 @@ test("a snapshot uses the established scoring anchors and withholds a total at i
       result.scores[framework]?.principles.every((p) => p.tests.length === 0),
     );
     assert.deepEqual(result.actions.actions, []);
+    assert.deepEqual(result.readingNotes?.[0].evidence, [
+      { page: 1, quote: page.text },
+    ]);
+    assert.throws(
+      () =>
+        snapshotResult(
+          { ...input, observationEvidenceIds: ["P99.1"] },
+          [page],
+          framework,
+          result.version,
+          "draft.pdf",
+        ),
+      /Unverified observation/,
+    );
     assert.deepEqual(Object.keys(result.scores), [framework]);
     assert.throws(
       () => make(input.criteria.map((c) => ({ ...c, evidenceIds: ["P8.34"] }))),

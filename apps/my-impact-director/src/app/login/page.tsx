@@ -22,9 +22,8 @@ export default async function Login({
           Your report <em>workspace.</em>
         </h1>
         <p>
-          Choose one free perspective on your report, revisit a saved result or
-          open a complete review. You can decide whether to pay after reading
-          your snapshot.
+          Save the feedback on your report and return to it as you write. If you
+          came from a review, we’ll take you straight back to it.
         </p>
       </div>
       <div className="signin-panel">

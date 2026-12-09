@@ -194,7 +194,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
         <div>
           {founder && <Link href="/founder">Founder dashboard</Link>}
           <Link className="button primary" href="/review">
-            Upload a report →
+            Review a draft or finished report →
           </Link>
         </div>
       </header>

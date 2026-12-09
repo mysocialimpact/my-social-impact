@@ -136,6 +136,12 @@ type Document = {
   extraction_notes: unknown[];
 };
 export type ReviewResult = {
+  readingNotes?: {
+    focus: string;
+    question: string;
+    detail: string;
+    evidence: { page: number; quote: string }[];
+  }[];
   displayOverall?: number | null;
   visualFirstImpression?: string;
   artDirector?: ArtRecord;
