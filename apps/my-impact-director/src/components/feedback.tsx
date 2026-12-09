@@ -149,12 +149,12 @@ export function Feedback({
     }
   }
   const Heading = dedicated ? "h1" : "h2";
-  const compact = Boolean(reviewId && !dedicated);
+  const compact = !dedicated && Boolean(reviewId || from === "/");
   const form = (
     <section
       className="listening"
       aria-labelledby="feedback-title"
-      id={compact || from === "/" ? undefined : "public-feedback"}
+      id={compact ? undefined : "public-feedback"}
       data-chapter={compact ? undefined : "Feedback"}
     >
       <div className="listening-inner">
@@ -385,7 +385,7 @@ export function Feedback({
       </div>
     </section>
   );
-  if (!compact && from !== "/") return form;
+  if (!compact) return form;
   return (
     <details
       ref={reportDisclosure}
