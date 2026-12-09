@@ -1,4 +1,5 @@
 "use client";
+import { reportStages, type ReportContext } from "@/lib/report-context";
 import { useEffect, useState } from "react";
 import { api } from "./session";
 type Group = { label: string; count: number; average?: string };
@@ -7,6 +8,10 @@ type Item = {
   revision: number;
   created_at: string;
   rating: number | null;
+  usefulness: boolean;
+  report_stage: ReportContext["stage"] | null;
+  report_score: number | null;
+  upgrade_barrier: string | null;
   comment: string;
   page: string;
   framework: string;
@@ -92,6 +97,7 @@ function Editor({
     <details className="learning-item" open={open || undefined}>
       <summary>
         <span>
+          {item.usefulness && "Review usefulness · "}
           <b>{item.rating ? item.rating + " / 5" : "Comment"}</b> · {item.page}{" "}
           · {new Date(item.created_at).toLocaleDateString("en-GB")}
         </span>
@@ -111,6 +117,11 @@ function Editor({
         <p>
           {[
             item.framework,
+            item.report_stage && reportStages[item.report_stage],
+            item.report_score != null &&
+              "Report score " + item.report_score + "/100",
+            item.upgrade_barrier &&
+              "Upgrade consideration: " + item.upgrade_barrier,
             item.section,
             item.methodology,
             item.models,

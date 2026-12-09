@@ -1,3 +1,4 @@
+import { reportStages } from "@/lib/report-context";
 import Link from "next/link";
 import { useContext, type ReactNode } from "react";
 import { useSession } from "./session";
@@ -156,6 +157,17 @@ export function SnapshotResults({
     bundle &&
     !!commerce &&
     ["advanced", "ultimate", "human"].includes(commerce.level);
+  const reportContext = review.full && review.report_context && (
+    <details className="reading-context">
+      <summary>
+        Your report context · {reportStages[review.report_context.stage]}
+      </summary>
+      <p>
+        {review.report_context.priorities ||
+          "No additional priorities supplied."}
+      </p>
+    </details>
+  );
   if (paid)
     return (
       <article className="snapshot-reader snapshot-purchased">
@@ -169,6 +181,7 @@ export function SnapshotResults({
             <p className="snapshot-title">{review.title}</p>
           </div>
         </header>
+        {reportContext}
         <div id="snapshot-upgrades" data-chapter="Purchased review">
           {checkout}
         </div>
@@ -197,6 +210,7 @@ export function SnapshotResults({
         bundle={bundle}
         suggested={pricing}
       />
+      {reportContext}
       {review.full && !!review.result.readingNotes?.length && (
         <section
           className="snapshot-scores"
@@ -281,7 +295,7 @@ export function SnapshotResults({
         </h2>
         <p>
           {bundle
-            ? "Get detailed evidence and practical improvements across all three perspectives."
+            ? "A paid review traces claims across pages, examines how the design guides readers and recommends specific edits across all three perspectives."
             : "Your original findings are saved. Choose a deeper reading of this assessment."}
         </p>
       </section>

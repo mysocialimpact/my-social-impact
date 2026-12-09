@@ -250,7 +250,7 @@ async function processBundleStep(
   };
   const [job] = await query<BundleJob>(
     `WITH pending AS (
-      SELECT j.order_id,j.framework,o.tier,r.pages,CASE WHEN j.framework='report' AND jsonb_array_length(j.sections)<5 THEN r.file_bytes END AS file_bytes
+      SELECT j.order_id,j.framework,o.tier,r.report_context,r.pages,CASE WHEN j.framework='report' AND jsonb_array_length(j.sections)<5 THEN r.file_bytes END AS file_bytes
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
       JOIN director.reports r ON r.id=j.report_id
       WHERE j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()

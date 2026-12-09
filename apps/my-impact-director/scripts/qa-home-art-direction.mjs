@@ -22,10 +22,6 @@ try {
       reducedMotion: "reduce",
     });
     const page = await context.newPage();
-    // Exercise the browser experience without recording votes or feedback on a live site.
-    await page.route("**/api/arcade", (route) =>
-      route.fulfill({ json: { played: false, scores: null } }),
-    );
     await page.goto(base);
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator(".chapter-index")).toBeVisible();
@@ -35,12 +31,12 @@ try {
     const sectionNav = page.getByRole("navigation", { name: "On this page" });
     const mobileJump = sectionNav.getByRole("combobox");
     if (await mobileJump.isVisible())
-      await mobileJump.selectOption("play-arcade");
+      await mobileJump.selectOption("reporting-journey");
     else
       await sectionNav
-        .getByRole("link", { name: "Arcade", exact: true })
+        .getByRole("link", { name: "Reporting journey", exact: true })
         .click();
-    await expect(page).toHaveURL(/#play-arcade$/);
+    await expect(page).toHaveURL(/#reporting-journey$/);
     await expect(page.locator(".meet-proposition a.button")).toHaveAttribute(
       "href",
       "/review",
@@ -49,37 +45,14 @@ try {
       "href",
       "/pricing",
     );
-    const stage = page.locator('#play-arcade [class*="stage"]');
-    const box = await stage.boundingBox();
-    expect(box.width / box.height).toBeCloseTo(1.25, 2);
-    const arcade = page.locator("#play-arcade");
-    await expect(arcade.locator('a[href="/games"]')).toBeVisible();
-    const guide = arcade.locator("summary").filter({ hasText: "How to play" });
-    await guide.click();
-    await expect(arcade.getByText("Keyboard", { exact: true })).toBeVisible();
-    await guide.click();
-    await arcade.getByRole("button", { name: "Expand", exact: true }).click();
-    await expect(arcade.locator("dialog:modal")).toBeVisible();
-    await arcade.getByRole("button", { name: /^Play RIPPLE/ }).click();
-    const frame = page.frameLocator("#play-arcade iframe");
-    await expect(frame.locator("canvas")).toBeVisible();
-    await expect(arcade.getByText("Connecting to game…")).toHaveCount(0);
-    const innerOverflow = await frame
-      .locator("html")
-      .evaluate((el) => [
-        el.scrollWidth - el.clientWidth,
-        el.scrollHeight - el.clientHeight,
-      ]);
-    expect(Math.max(...innerOverflow)).toBeLessThanOrEqual(1);
-    if (width <= 768) await frame.locator("canvas").tap();
-    else await page.keyboard.press("Space");
-    await arcade.getByRole("button", { name: "Pause game" }).click();
-    await arcade.getByRole("button", { name: "Resume game" }).click();
-    await expect(arcade.getByText("Connecting to game…")).toHaveCount(0);
-    await arcade.getByRole("button", { name: "Close", exact: true }).click();
-    await page.locator(".signature-footer").scrollIntoViewIfNeeded();
-    await expect(arcade.locator("iframe")).toBeHidden();
+    await expect(page.locator('header a[href="/games"]')).toHaveCount(1);
+    await expect(
+      page.locator('main a[href="/games"], #play-arcade, main iframe'),
+    ).toHaveCount(0);
+    await expect(page.locator('img[src*="folded-paper"]')).toHaveCount(0);
+    await expect(page.locator(".report-cycle")).toBeVisible();
     const feedback = page.locator("#public-feedback");
+    await feedback.locator("summary").click();
     const send = feedback.getByRole("button", { name: "Send feedback" });
     await expect(send).toBeDisabled();
     await feedback.locator(".listening-stars label").nth(3).hover();
@@ -133,7 +106,7 @@ try {
     if (width === 390 || width === 1440) {
       const audit = await new AxeBuilder({ page })
         .include(".signature-footer")
-        .include("#play-arcade")
+        .include("#reporting-journey")
         .include("#public-feedback")
         .withTags(["wcag2a", "wcag2aa"])
         .analyze();

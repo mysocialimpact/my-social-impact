@@ -20,6 +20,11 @@ export default function Privacy() {
             What we process and why
           </h2>
           <p>
+            We store your report stage and optional priorities with the report
+            and send them to the assessment provider to focus your feedback.
+            Please leave personal or sensitive details out of this note.
+          </p>
+          <p>
             You can upload a report and read a private preview before signing
             in. We use your account email for saving and report delivery. We
             process the report, extracted content, assessment findings and
@@ -194,9 +199,11 @@ export default function Privacy() {
           <p>
             Feedback is private. We store your rating or comment, the page, and
             the time of submission. On an authorised report we may also record
-            the review reference, framework, methodology, model and the finding
-            you question. Feedback gives no additional access to the report.
-            Please leave out personal or confidential details.
+            the review reference, framework, report score and stage,
+            methodology, model, the finding you question and any upgrade
+            consideration you choose to share. Feedback gives no additional
+            access to the report. Please leave out personal or confidential
+            details.
           </p>
           <p>
             We may send the comment and limited context to OpenAI to identify

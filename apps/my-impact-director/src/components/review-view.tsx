@@ -1,4 +1,5 @@
 "use client";
+import { Feedback } from "./feedback";
 import { perspectives } from "@/lib/review-proposition";
 import { isOnboardingTest } from "@/lib/onboarding-test";
 import { AssessmentCheckout } from "./assessment-checkout";
@@ -14,6 +15,7 @@ import { ReviewResults } from "./review-results";
 import type { ReviewResult } from "@/lib/pipeline";
 import type { Page } from "@/lib/assessment";
 type Review = {
+  full?: boolean;
   preview?: {
     note: string;
     rating: { percent: number; label: string } | null;
@@ -162,52 +164,67 @@ export function ReviewView({
       (p) => p.id === review.framework,
     )?.name;
     return (
-      <article className="snapshot-reader companion-preview">
-        <p className="snapshot-label">{perspective}</p>
-        <h1>Your review is ready</h1>
-        <p className="companion-note">{note}</p>
-        <section aria-label="Report score" className="companion-score">
-          {rating ? (
-            <>
-              <strong>
-                {rating.percent}
-                <small>/100</small>
-              </strong>
-              <b>{rating.label}</b>
-            </>
-          ) : (
-            <b>Insufficient evidence to score</b>
-          )}
+      <>
+        <article className="snapshot-reader companion-preview">
+          <p className="snapshot-label">{perspective}</p>
+          <h1>Your review is ready</h1>
+          <p className="companion-note">{note}</p>
+          <section aria-label="Report score" className="companion-score">
+            {rating ? (
+              <>
+                <strong>
+                  {rating.percent}
+                  <small>/100</small>
+                </strong>
+                <b>{rating.label}</b>
+              </>
+            ) : (
+              <b>Insufficient evidence to score</b>
+            )}
+            <p>
+              {rating
+                ? "Your report score for " +
+                  perspective +
+                  ". It reflects what a reader can learn from this document."
+                : "There wasn’t enough readable evidence to give your report a reliable overall score."}
+            </p>
+          </section>
           <p>
-            {rating
-              ? "Your report score for " +
-                perspective +
-                ". It reflects what a reader can learn from this document."
-              : "There wasn’t enough readable evidence to give your report a reliable overall score."}
+            Explore the findings and save your digital review to return to as
+            your report develops.
           </p>
-        </section>
-        <p>
-          Explore the findings and save your digital review to return to as your
-          report develops.
-        </p>
-        <Link
-          className="button primary"
-          href={"/login?next=" + encodeURIComponent("/reviews/" + id)}
-        >
-          See my full review
-        </Link>
-        <p className="fine-print">Free account. Your PDF is already here.</p>
-      </article>
+          <Link
+            className="button primary"
+            href={"/login?next=" + encodeURIComponent("/reviews/" + id)}
+          >
+            See my full review
+          </Link>
+          <p className="fine-print">Free account. Your PDF is already here.</p>
+        </article>
+        <Feedback from={"/reviews/" + id} reviewId={id} />
+      </>
     );
   }
   if (review.framework && sourcePage === undefined) {
     const experience = (panel?: React.ReactNode) => (
-      <ReviewExperience
-        key={review.id}
-        review={review as unknown as ExperienceReview}
-        checkout={panel}
-        suggested={suggested}
-      />
+      <>
+        <ReviewExperience
+          key={review.id}
+          review={review as unknown as ExperienceReview}
+          checkout={panel}
+          suggested={suggested}
+        />
+        <Feedback
+          from={"/reviews/" + id}
+          reviewId={id}
+          fullReview={
+            !!review.full &&
+            !!user.emailVerified &&
+            !!review.result &&
+            review.status === "complete"
+          }
+        />
+      </>
     );
     return checkout &&
       user.emailVerified &&
@@ -394,6 +411,16 @@ export function ReviewView({
           )}
         </div>
       )}
+      <Feedback
+        from={"/reviews/" + id}
+        reviewId={id}
+        fullReview={
+          !!review.full &&
+          !!user.emailVerified &&
+          !!review.result &&
+          review.status === "complete"
+        }
+      />
       <p className="fine-print">
         Scheduled deletion:{" "}
         {new Date(review.expires_at).toLocaleDateString("en-GB")}. You can

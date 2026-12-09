@@ -1,3 +1,4 @@
+import { reportContextSchema } from "./report-context";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Identity } from "./auth";
@@ -26,6 +27,7 @@ export const finishSchema = z
   .object({
     consent: z.literal(true),
     qualityConsent: z.boolean(),
+    reportContext: reportContextSchema,
     sourcePlatform: z.enum(["mid", "sorp2026"]).optional(),
   })
   .strict();
@@ -114,7 +116,9 @@ export async function storePart(
 export async function finishUpload(
   user: Identity,
   id: string,
-  input: z.infer<typeof finishSchema>,
+  input: Omit<z.infer<typeof finishSchema>, "reportContext"> & {
+    reportContext?: z.infer<typeof reportContextSchema>;
+  },
 ) {
   const [existing] = await query<{ review_id: string | null }>(
     "SELECT review_id FROM director.uploads WHERE id=$1 AND owner_id=ANY($2::text[]) AND expires_at>now()",
@@ -171,6 +175,7 @@ export async function finishUpload(
       true,
       "snapshot_v1",
       input.sourcePlatform,
+      input.reportContext,
     );
     await transaction(async (c) => {
       await c.query(

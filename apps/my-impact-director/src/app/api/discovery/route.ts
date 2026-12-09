@@ -1,3 +1,4 @@
+import { reportContextSchema } from "@/lib/report-context";
 import { browserEntryPlatform } from "@/lib/uploads";
 import { privateNetworkKey } from "@/lib/access";
 import { protectUpload } from "@/lib/upload-protection";
@@ -31,6 +32,7 @@ const schema = z.discriminatedUnion("action", [
       expires: z.number(),
       consent: z.boolean(),
       qualityConsent: z.boolean(),
+      reportContext: reportContextSchema,
       sourcePlatform: z.enum(["mid", "sorp2026"]).optional(),
     })
     .strict(),
@@ -73,6 +75,7 @@ export async function POST(req: Request) {
       true,
       "snapshot_v1",
       browserEntryPlatform(input.sourcePlatform),
+      input.reportContext,
     );
     after(() => drain(r.id));
     return Response.json(r, { status: 201 });

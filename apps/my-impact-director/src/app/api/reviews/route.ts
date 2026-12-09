@@ -1,3 +1,4 @@
+import { reportContextSchema } from "@/lib/report-context";
 import { browserEntryPlatform } from "@/lib/uploads";
 import { workspaces } from "@/lib/workspace";
 import { MAX_FILE } from "@/lib/file-limits";
@@ -53,6 +54,10 @@ export async function POST(req: Request) {
       true,
       "snapshot_v1",
       browserEntryPlatform(form.get("sourcePlatform")),
+      reportContextSchema.parse({
+        stage: form.get("stage"),
+        priorities: form.get("priorities") ?? "",
+      }),
     );
     after(() => drain(review.id));
     return Response.json(review, { status: 201 });

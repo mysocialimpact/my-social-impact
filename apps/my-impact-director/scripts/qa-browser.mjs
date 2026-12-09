@@ -126,8 +126,8 @@ try {
         );
         assert.equal(
           await page.locator('input[type="file"]').count(),
-          1,
-          "Upload available without account",
+          path === "/review" ? 1 : 0,
+          "The homepage leads directly to the anonymous uploader",
         );
       }
       if (width === 390 && path === "/") {

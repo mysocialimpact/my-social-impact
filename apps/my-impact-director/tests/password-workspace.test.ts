@@ -324,6 +324,7 @@ test(
       }
       const finishBlocked = await uploadFinish(
         gateRequest("/api/uploads/" + randomUUID(), c.cookie, {
+          reportContext: { stage: "draft", priorities: "" },
           consent: true,
           qualityConsent: false,
         }),

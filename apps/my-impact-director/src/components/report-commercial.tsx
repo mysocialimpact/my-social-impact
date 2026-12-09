@@ -12,6 +12,7 @@ import { frameworkNames, type Framework } from "@/lib/rubric";
 import { ReviewUpgradeExample } from "./review-upgrade-example";
 
 type Commerce = {
+  askUpgradeBarrier?: boolean;
   pricePolicy?: import("@/lib/commercial-policy-types").BundlePriceTerms;
   level: string;
   founderPreview: boolean;

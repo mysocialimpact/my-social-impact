@@ -79,3 +79,41 @@
     padding-top: 0.65rem;
   }
 }
+.upload-stage {
+  margin: 0;
+  padding: 0.85rem 0;
+  border: 0;
+}
+.upload-stage legend,
+.upload-priorities {
+  font-weight: 700;
+}
+.upload-stage label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  font-weight: 500;
+}
+.upload-stage input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #1b2334;
+}
+.upload-priorities {
+  display: block;
+}
+.upload-priorities small {
+  font-weight: 400;
+}
+.upload-priorities textarea {
+  margin-top: 0.4rem;
+  width: 100%;
+  padding: 0.7rem;
+  font: inherit;
+  font-weight: 400;
+  background: white;
+  color: #101321;
+  border: 1px solid #716d65;
+  resize: vertical;
+}

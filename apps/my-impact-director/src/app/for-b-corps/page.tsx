@@ -91,12 +91,11 @@ export default function ForBCorps() {
             Use the same method. Learn from each other.
           </h2>
           <p>
-            A useful benchmark starts with a consistent method. We use the same
-            review criteria so organisations can compare the quality of their
-            reporting: whether their goals are clear, what evidence they offer
-            and how honestly they explain what they don’t yet know. Context
-            still matters: a coffee business and a care provider don’t need to
-            produce the same outcomes to learn from one another.
+            A useful benchmark starts with a consistent method. In your own
+            review, you can see how clearly you explain your goals, present your
+            evidence and acknowledge what you still need to learn. Context still
+            matters: a coffee business and a care provider don’t need to produce
+            the same outcomes to learn from one another.
           </p>
           <p>
             With enough organisations taking part and choosing to contribute,
@@ -113,13 +112,13 @@ export default function ForBCorps() {
           <p className={styles.kicker}>Help shape the pilot</p>
           <h2 id="b-corp-try">Start with the report you already have.</h2>
           <p>
-            Upload a recent impact report you have permission to share and
-            choose a free review. Tell us what helped and what we missed. We’re
-            using that feedback to improve the tool before we roll it out more
-            widely.
+            Upload a draft or published impact report you have permission to
+            share and choose a free review. Tell us what helped and what we
+            missed. We’re using that feedback to improve the tool before we roll
+            it out more widely.
           </p>
           <Link href="/review" className={styles.reviewButton}>
-            Try a free report review <span aria-hidden="true">↗</span>
+            Review my report for free <span aria-hidden="true">↗</span>
           </Link>
         </div>
       </section>
