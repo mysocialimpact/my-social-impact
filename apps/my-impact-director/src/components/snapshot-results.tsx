@@ -1,3 +1,5 @@
+import { editorialNotes } from "@/lib/review-editorial";
+import { ScoreAreas } from "./review-preview";
 import { reportStages } from "@/lib/report-context";
 import Link from "next/link";
 import { useContext, type ReactNode } from "react";
@@ -15,23 +17,15 @@ import "./snapshot-results.css";
 export function SnapshotScores({
   result,
   framework,
-  models,
   organisation,
   title,
   shared = false,
-  saved = false,
-  bundle = false,
-  suggested,
 }: {
   result: ReviewResult;
   framework: Framework;
-  models: readonly string[];
   organisation: string;
   title: string;
   shared?: boolean;
-  saved?: boolean;
-  bundle?: boolean;
-  suggested?: TierValues;
 }) {
   const view = publication(result, framework);
   const name = perspectives.find((p) => p.id === framework)!.name;
@@ -50,24 +44,16 @@ export function SnapshotScores({
           <p className="snapshot-title">
             {title || result.context.title} <span>· {name}</span>
           </p>
-          {!bundle && !shared && !saved && (
-            <div className="snapshot-offer">
-              <a className="snapshot-jump" href="#snapshot-upgrades">
-                {bundle
-                  ? "See all three perspectives"
-                  : "Compare deeper reviews"}{" "}
-                →
-              </a>
-              {bundle && suggested && (
-                <span>Suggested from {money(suggested.advanced)}</span>
-              )}
-            </div>
-          )}
+          <p className="editorial-welcome">
+            {result.version.includes("-snapshot-v1-")
+              ? result.editorialIntroduction || result.actions.summary
+              : view.verdict}
+          </p>
         </div>
         <div className="snapshot-grade">
           {view.overall ? (
             <>
-              <span>Headline score</span>
+              <span>Report score</span>
               <strong>
                 {view.overall.percent}
                 <small>/100</small>
@@ -76,43 +62,21 @@ export function SnapshotScores({
             </>
           ) : (
             <>
-              <span>Headline score</span>
+              <span>Report score</span>
               <b>{view.withheld}</b>
             </>
           )}
         </div>
       </div>
       <div className="snapshot-scores">
-        <ul aria-label="Scores by assessment area">
-          {view.pillars.map((pillar) => (
-            <li key={pillar.name}>
-              <span>{pillar.name}</span>
-              <strong>
-                {pillar.rating ? (
-                  <>
-                    {pillar.rating.percent}
-                    <small>/100</small>
-                  </>
-                ) : (
-                  "Unscored"
-                )}
-              </strong>
-              <div className="snapshot-meter" aria-hidden="true">
-                <i style={{ width: (pillar.rating?.percent ?? 0) + "%" }} />
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="snapshot-observation">
-          {result.version.includes("-snapshot-v1-")
-            ? result.actions.summary
-            : view.verdict}
-        </p>
+        <ScoreAreas
+          areas={view.pillars.map((p) => ({
+            name: p.name,
+            percent: p.rating?.percent ?? null,
+          }))}
+        />
         <details className="snapshot-caption">
-          <summary>
-            Score guide ·{" "}
-            {models.length ? models.join(", ") : "Model unrecorded"}
-          </summary>
+          <summary>How to read these scores</summary>
           <p>
             Area scores show the percentage of available points earned.{" "}
             {identity[framework].note}
@@ -190,10 +154,8 @@ export function SnapshotResults({
           <SnapshotScores
             result={review.result}
             framework={framework}
-            models={review.assessmentModels || []}
             organisation={review.organisation}
             title={review.title}
-            saved
           />
         </details>
         <Link href="/reviews">Return to My Reports →</Link>
@@ -204,36 +166,55 @@ export function SnapshotResults({
       <SnapshotScores
         result={review.result}
         framework={framework}
-        models={review.assessmentModels || []}
         organisation={review.organisation}
         title={review.title}
-        bundle={bundle}
-        suggested={pricing}
       />
-      {reportContext}
-      {review.full && !!review.result.readingNotes?.length && (
-        <section
-          className="snapshot-scores"
-          aria-label="Working with your report"
-        >
-          <h2>As you develop your report</h2>
-          {review.result.readingNotes.map((note) => (
-            <section key={note.question} className="reading-note">
-              <p className="snapshot-label">{note.focus}</p>
-              <h3>{note.question}</h3>
-              <p>{note.detail}</p>
-              {note.evidence.map((e) => (
-                <blockquote key={e.page}>
-                  {e.quote}{" "}
-                  <Link href={`/reviews/${review.id}/source?page=${e.page}`}>
-                    PDF page {e.page}
-                  </Link>
-                </blockquote>
+      {review.full &&
+        [true, false].map((strength) => {
+          const notes = editorialNotes(review.result, framework).filter(
+            (n) => n.strength === strength,
+          );
+          if (!notes.length) return null;
+          return (
+            <section
+              key={String(strength)}
+              className="review-insights"
+              id={strength ? "report-strengths" : "report-opportunities"}
+              data-chapter={strength ? "Strengths" : "Opportunities"}
+              data-strength={strength}
+            >
+              <h2>
+                {strength
+                  ? "What you’re doing well"
+                  : "Opportunities to build on"}
+              </h2>
+              {notes.map((note) => (
+                <article key={note.question}>
+                  <h3>{note.heading}</h3>
+                  <div>
+                    <p>{note.detail}</p>
+                    {!!note.evidence.length && (
+                      <details>
+                        <summary>View supporting evidence</summary>
+                        {note.evidence.map((e, i) => (
+                          <blockquote key={i}>
+                            {e.quote}{" "}
+                            <Link
+                              href={`/reviews/${review.id}/source?page=${e.page}`}
+                            >
+                              PDF page {e.page}
+                            </Link>
+                          </blockquote>
+                        ))}
+                      </details>
+                    )}
+                  </div>
+                </article>
               ))}
             </section>
-          ))}
-        </section>
-      )}
+          );
+        })}
+      {reportContext}
       {legacy}
       <section
         className="snapshot-breadth"

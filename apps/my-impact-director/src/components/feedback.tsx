@@ -29,12 +29,14 @@ export function Feedback({
   reviewId,
   dedicated = false,
   fullReview = false,
+  preview = false,
 }: {
   from: string;
   uploadIssue?: boolean;
   reviewId?: string;
   dedicated?: boolean;
   fullReview?: boolean;
+  preview?: boolean;
 }) {
   const commerce = useContext(ReportCommerce);
   const [barrier, setBarrier] = useState("");
@@ -99,7 +101,11 @@ export function Feedback({
   }, [from]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (locked.current || (!rating && !comment.trim() && !relevantBarrier))
+    if (
+      preview ||
+      locked.current ||
+      (!rating && !comment.trim() && !relevantBarrier)
+    )
       return;
     locked.current = true;
     setBusy(true);
@@ -368,7 +374,9 @@ export function Feedback({
               )}
               <button
                 disabled={
-                  busy || (!rating && !comment.trim() && !relevantBarrier)
+                  preview ||
+                  busy ||
+                  (!rating && !comment.trim() && !relevantBarrier)
                 }
                 className="feedback-send"
               >

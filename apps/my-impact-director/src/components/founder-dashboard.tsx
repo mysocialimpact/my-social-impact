@@ -546,6 +546,8 @@ export function FounderDashboard() {
         {section === "reviews" && data && (
           <>
             <p className="fine-print">
+              <Link href="/review">Prepare a published report review →</Link>
+              <br />
               Latest 100 matching assessments. Detailed report contents require
               the owner’s sharing permission and an audited inspection reason.
             </p>
@@ -579,6 +581,15 @@ export function FounderDashboard() {
                   <td>{usd(r.cost_usd)}</td>
                   <td>{date(r.updated_at)}</td>
                   <td>
+                    {Boolean(r.outreach_available) && (
+                      <p>
+                        <Link
+                          href={`/reviews/${r.id}?results=1#founder-outreach`}
+                        >
+                          Preview and invite the organisation →
+                        </Link>
+                      </p>
+                    )}
                     {r.inspection_allowed ? (
                       <Link href={`/admin?review=${r.id}`}>
                         Open consented inspection →

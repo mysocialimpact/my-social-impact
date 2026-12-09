@@ -120,11 +120,6 @@ function PaidPerspective({
             </section>
           )}
           <p>{report.result.summary}</p>
-          <p className="snapshot-caption">
-            {report.model
-              ? `Model used for this assessment: ${report.model}.`
-              : "The model used for this assessment was not recorded."}
-          </p>
           {report.result.sections.map((section) => {
             const grade = report.scores?.principles.find(
               (p) => p.name === section.principle,
@@ -158,40 +153,43 @@ function PaidPerspective({
                     {section.example}
                   </p>
                 )}
-                {section.criteria ? (
-                  <ul>
-                    {section.criteria.map((c) => (
-                      <li key={c.id}>
-                        <strong>{c.question}</strong> ·{" "}
-                        {c.score === null ? "Unscored" : c.score + "/4"}
-                        <p>{c.rationale}</p>
-                        {c.visualPages.length > 0 && (
-                          <p>
-                            Inspected PDF pages{" "}
-                            {c.visualPages.map((n, i) => (
-                              <span key={n}>
-                                {i > 0 && ", "}
-                                <a href={source(n)}>{n}</a>
-                              </span>
-                            ))}
-                          </p>
-                        )}
-                        {c.evidence.map((e) => (
-                          <blockquote key={e.page + e.quote}>
-                            {e.quote}{" "}
-                            <a href={source(e.page)}>PDF page {e.page}</a>
-                          </blockquote>
-                        ))}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  section.evidence.map((e) => (
-                    <blockquote key={e.page + e.quote}>
-                      {e.quote} <a href={source(e.page)}>PDF page {e.page}</a>
-                    </blockquote>
-                  ))
-                )}
+                <details>
+                  <summary>View supporting evidence</summary>{" "}
+                  {section.criteria ? (
+                    <ul>
+                      {section.criteria.map((c) => (
+                        <li key={c.id}>
+                          <strong>{c.question}</strong> ·{" "}
+                          {c.score === null ? "Unscored" : c.score + "/4"}
+                          <p>{c.rationale}</p>
+                          {c.visualPages.length > 0 && (
+                            <p>
+                              Inspected PDF pages{" "}
+                              {c.visualPages.map((n, i) => (
+                                <span key={n}>
+                                  {i > 0 && ", "}
+                                  <a href={source(n)}>{n}</a>
+                                </span>
+                              ))}
+                            </p>
+                          )}
+                          {c.evidence.map((e) => (
+                            <blockquote key={e.page + e.quote}>
+                              {e.quote}{" "}
+                              <a href={source(e.page)}>PDF page {e.page}</a>
+                            </blockquote>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    section.evidence.map((e) => (
+                      <blockquote key={e.page + e.quote}>
+                        {e.quote} <a href={source(e.page)}>PDF page {e.page}</a>
+                      </blockquote>
+                    ))
+                  )}
+                </details>
               </details>
             );
           })}
