@@ -3,6 +3,7 @@ import { perspectives } from "@/lib/review-proposition";
 import { SnapshotResults } from "./snapshot-results";
 import { CommercialTop } from "./report-commercial";
 import { PageHero } from "./page-hero";
+import { FounderInvitations } from "./review-invitation";
 import { SharePublication } from "./share-publication";
 import { ReportPublication } from "./report-publication";
 import { ReviewMethodology } from "./report-intelligence";
@@ -31,6 +32,7 @@ import {
   frameworkLogos,
 } from "@/lib/rubric";
 export type ExperienceReview = {
+  can_invite?: boolean;
   report_context?: import("@/lib/report-context").ReportContext | null;
   commercial_model?: "snapshot_v1" | "legacy";
   free_perspective?: "claims" | "excellence" | null;
@@ -284,10 +286,12 @@ function EmailInvitation({
 }
 export function ReviewExperience({
   review: r,
+  customerPreview = false,
   checkout,
   suggested,
 }: {
   review: ExperienceReview;
+  customerPreview?: boolean;
   checkout?: React.ReactNode;
   suggested?: import("@/lib/commercial-policy-types").TierValues;
 }) {
@@ -820,10 +824,19 @@ export function ReviewExperience({
                 snapshot &&
                 r.full &&
                 accountUser?.emailVerified && (
-                  <details className="snapshot-share">
-                    <summary>Manage sharing for your free snapshot</summary>
-                    <SharePublication id={r.id} snapshot />
-                  </details>
+                  <>
+                    {r.can_invite && !customerPreview && (
+                      <FounderInvitations id={r.id} />
+                    )}
+                    <details className="snapshot-share">
+                      <summary>Manage sharing for your free snapshot</summary>
+                      <SharePublication
+                        id={r.id}
+                        snapshot
+                        preview={customerPreview}
+                      />
+                    </details>
+                  </>
                 )
               }
               legacy={

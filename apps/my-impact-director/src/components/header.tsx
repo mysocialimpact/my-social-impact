@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { useSession } from "./session";
 import { recordVisit } from "./service-contact";
@@ -21,15 +21,35 @@ const buildTime = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 }).format(builtAt);
 export function Header() {
+  const path = usePathname();
+  return /^\/reviews\/[a-f0-9-]{36}$/.test(path) ? (
+    <Suspense fallback={<HeaderContents />}>
+      <ReviewHeader />
+    </Suspense>
+  ) : (
+    <HeaderContents />
+  );
+}
+function ReviewHeader() {
+  return <HeaderContents audience={useSearchParams().get("audience")} />;
+}
+function HeaderContents({ audience }: { audience?: string | null }) {
   const [open, setOpen] = useState(false),
     path = usePathname(),
     header = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
     nav = useRef<HTMLElement>(null);
   const { user } = useSession(),
-    signedIn = !!user && !user.anonymous;
+    preview =
+      user?.founder && (audience === "customer" || audience === "visitor"),
+    signedIn =
+      !!user && !user.anonymous && !(preview && audience === "visitor");
   const showBuild =
-    signedIn && user.emailVerified && user.founder && user.id === FOUNDER_OWNER;
+    !preview &&
+    signedIn &&
+    user.emailVerified &&
+    user.founder &&
+    user.id === FOUNDER_OWNER;
   const inFounderWorkspace =
     path === "/admin" || path === "/founder" || path.startsWith("/founder/");
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
@@ -161,7 +181,7 @@ export function Header() {
           >
             My Reports
           </Link>
-          {signedIn && user.emailVerified && user.founder && (
+          {!preview && signedIn && user.emailVerified && user.founder && (
             <div
               role="group"
               aria-label="Workspace view"

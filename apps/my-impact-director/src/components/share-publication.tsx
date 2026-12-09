@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 export function SharePublication({
   id,
   snapshot = false,
+  preview = false,
 }: {
   id: string;
   snapshot?: boolean;
+  preview?: boolean;
 }) {
   const [path, setPath] = useState<string | null>(null),
     [ready, setReady] = useState(false),
@@ -15,6 +17,11 @@ export function SharePublication({
   const endpoint = "/api/reviews/" + id + "/sharing";
   useEffect(() => {
     let alive = true;
+    if (preview) {
+      setReady(true);
+      setPath(null);
+      return;
+    }
     setReady(false);
     setPath(null);
     setMessage("");
@@ -36,7 +43,7 @@ export function SharePublication({
     return () => {
       alive = false;
     };
-  }, [endpoint]);
+  }, [endpoint, preview]);
   async function change(method: "POST" | "DELETE") {
     setBusy(true);
     setMessage("");
@@ -93,7 +100,7 @@ export function SharePublication({
             </label>
             <button
               className="button primary"
-              disabled={!ready || busy}
+              disabled={preview || !ready || busy}
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(url);
@@ -107,7 +114,7 @@ export function SharePublication({
             </button>
             <button
               className="subtle-button"
-              disabled={!ready || busy}
+              disabled={preview || !ready || busy}
               onClick={() => change("DELETE")}
             >
               Revoke link
@@ -116,7 +123,7 @@ export function SharePublication({
         ) : (
           <button
             className="button primary"
-            disabled={!ready || busy}
+            disabled={preview || !ready || busy}
             onClick={() => change("POST")}
           >
             Create sharing link

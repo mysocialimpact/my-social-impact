@@ -137,6 +137,7 @@ type Document = {
   extraction_notes: unknown[];
 };
 export type ReviewResult = {
+  editorialIntroduction?: string;
   readingNotes?: {
     focus: string;
     question: string;

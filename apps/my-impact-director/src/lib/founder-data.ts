@@ -1,3 +1,4 @@
+import { FOUNDER_OWNER } from "./founder-policy";
 import { upgradeAnalytics } from "./upgrade-analytics";
 import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
 import { founderReportCosts } from "./founder-report-costs";
@@ -195,9 +196,9 @@ export async function founderReviews(
 ) {
   return query(
     `SELECT v.id,v.framework,v.status,v.stage,v.created_at,v.updated_at,v.cost_usd,v.error_code,r.title,r.organisation,u.email,r.quality_consent,
- (r.expires_at>now() AND ${inspectionConsent}) AS inspection_allowed
+ (r.expires_at>now() AND ${inspectionConsent}) AS inspection_allowed, (coalesce(u.canonical_owner_id,u.id)=$5 AND r.expires_at>now() AND v.status='complete' AND v.version LIKE '%-snapshot-v1-%' AND coalesce(r.report_context->>'stage','published')='published' AND v.framework IN ('claims','excellence')) AS outreach_available
  FROM director.reviews v JOIN director.reports r ON r.id=v.report_id JOIN director.users u ON u.id=r.owner_id WHERE v.framework IS DISTINCT FROM 'document' AND ($1='' OR v.status=$1) AND (r.title ILIKE $2 OR u.email ILIKE $2) AND ($3=0 OR v.created_at>=now()-make_interval(days=>$3)) AND ($4='' OR COALESCE(u.canonical_owner_id,u.id)=$4) ORDER BY v.created_at DESC LIMIT 100`,
-    [status, `%${q}%`, days, owner],
+    [status, `%${q}%`, days, owner, FOUNDER_OWNER],
   );
 }
 export async function founderEnquiries(

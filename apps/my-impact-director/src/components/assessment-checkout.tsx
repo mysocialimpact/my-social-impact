@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import {
   assessmentTierNames,
-  assessmentUpgradeModels,
   assessmentQuote,
   consultationDeposit,
   assessmentTiers,
@@ -16,6 +15,7 @@ import { BundlePriceChoice, packagePence } from "./bundle-price-choice";
 import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
 import { money as displayMoney } from "@/lib/review-offers";
 import "./bundle-checkout.css";
+import { ReviewUpgradeBar } from "./review-upgrade-bar";
 import { ReportCommerce } from "./report-commercial";
 import { placement, type Placement } from "@/lib/commercial-placements";
 import { api } from "./session";
@@ -120,7 +120,11 @@ export function AssessmentCheckout({
   live,
   selling,
   children,
+  freeReader = false,
+  customerPreview = false,
 }: {
+  freeReader?: boolean;
+  customerPreview?: boolean;
   review: string;
   live: boolean;
   selling: boolean;
@@ -174,7 +178,7 @@ export function AssessmentCheckout({
       try {
         const data = await post("/status", { review });
         if (!active) return;
-        setReports(data.reports);
+        setReports(customerPreview ? [] : data.reports);
         setLevel(data.level);
         setAccess({
           credit: data.credit ?? 0,
@@ -205,7 +209,7 @@ export function AssessmentCheckout({
       active = false;
       clearTimeout(timer);
     };
-  }, [review, refresh]);
+  }, [review, refresh, customerPreview]);
   const recorded = useRef(new Set<string>());
   const track = useCallback(
     (stage: "view" | "offer", at = entry()) => {
@@ -214,7 +218,7 @@ export function AssessmentCheckout({
       if (recorded.current.has(key)) return;
       recorded.current.add(key);
       signal(stage, at);
-      if (stage === "offer") setOfferViewed(true);
+      if (stage === "offer" && at !== "bottom") setOfferViewed(true);
       if (stage === "offer" && live && selling && level === "everyday")
         void recordEngagement({ stage: "seen", review });
     },
@@ -292,6 +296,20 @@ export function AssessmentCheckout({
     choice = tier,
     amount?: number,
   ) {
+    if (customerPreview) {
+      if (action === "quote" && access.pricePolicy) {
+        const list = amount ?? access.pricePolicy.suggested[choice];
+        setQuote({
+          tier: choice,
+          list,
+          credit: 0,
+          discount: 0,
+          packageTotal: list,
+          due: list,
+        });
+      }
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -392,6 +410,7 @@ export function AssessmentCheckout({
       );
       return;
     }
+    setOfferViewed(true);
     track("offer", at);
     signal("select", at, choice);
     attribution.current = at;
@@ -533,16 +552,9 @@ export function AssessmentCheckout({
                       </a>
                     )}
                     <details>
-                      <summary
-                        aria-label={
-                          assessmentTierNames[t] + " model and details"
-                        }
-                      >
+                      <summary aria-label={assessmentTierNames[t] + " details"}>
                         Details
                       </summary>
-                      <p>
-                        Current model · {terms.models[t].replace("openai/", "")}
-                      </p>
                       <p>
                         {t === "advanced"
                           ? "Find source-linked explanations, strengths and practical changes across claims, reporting and design."
@@ -573,7 +585,7 @@ export function AssessmentCheckout({
       ) : (
         <p>Stripe Sandbox. Use a test card.</p>
       )}
-      {live && level === "internal" && (
+      {live && level === "internal" && !customerPreview && (
         <p>
           Customer price preview. Your Founder account is exempt from payment.
         </p>
@@ -590,7 +602,7 @@ export function AssessmentCheckout({
         terms &&
         selected &&
         tier !== "human" &&
-        level !== "internal" &&
+        (level !== "internal" || customerPreview) &&
         !orderId &&
         !session && (
           <>
@@ -684,18 +696,11 @@ export function AssessmentCheckout({
       {quote && (
         <div className="notice">
           <h3>{assessmentTierNames[quote.tier]}</h3>
-          {access.bundle && terms && (
-            <p>
-              Current AI model ·{" "}
-              {terms.models[quote.tier].replace("openai/", "")}
-            </p>
-          )}
           {!access.bundle && quote.tier !== "human" && (
             <p>
-              {assessmentUpgradeModels[quote.tier].replace("openai/", "")} will
-              revisit this framework and return five findings with sources,
-              uncertainties and suggested changes. The original score stays the
-              same.
+              Your selected review will revisit this framework and return five
+              findings with sources, uncertainties and suggested changes. The
+              original score stays the same.
             </p>
           )}
           <dl>
@@ -720,7 +725,9 @@ export function AssessmentCheckout({
               </>
             )}
             <dt>
-              {level === "internal" ? "Customer payment today" : "Due today"}
+              {level === "internal" && !customerPreview
+                ? "Customer payment today"
+                : "Due today"}
             </dt>
             <dd>
               <strong>
@@ -744,11 +751,11 @@ export function AssessmentCheckout({
               consultation.
             </p>
           )}
-          {!session && level !== "internal" && (
+          {!session && (level !== "internal" || customerPreview) && (
             <button
               className="button primary"
               type="button"
-              disabled={busy || completion}
+              disabled={customerPreview || busy || completion}
               onClick={() => void request("checkout")}
             >
               {busy
@@ -784,7 +791,7 @@ export function AssessmentCheckout({
           !orderId &&
           !busy &&
           !completion,
-        founderPreview: level === "internal",
+        founderPreview: level === "internal" && !customerPreview,
         ...access,
         selling: selling && live,
         busy: busy || completion,
@@ -793,6 +800,19 @@ export function AssessmentCheckout({
       }}
     >
       {children(panel)}
+      {freeReader &&
+        terms &&
+        selling &&
+        (level === "everyday" || (customerPreview && level === "internal")) &&
+        !session &&
+        !completion && (
+          <ReviewUpgradeBar
+            terms={terms}
+            booking={access.booking}
+            onSelect={(t) => select(t, "bottom")}
+            onSeen={() => track("offer", "bottom")}
+          />
+        )}
     </ReportCommerce.Provider>
   );
 }

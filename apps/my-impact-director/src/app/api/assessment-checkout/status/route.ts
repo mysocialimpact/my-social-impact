@@ -38,6 +38,18 @@ export async function POST(req: Request) {
             reports: await purchasedReports(user, review, config),
           }
         : { credits: config.live ? [] : await customerProjectCredits(user) };
+    if ("pricePolicy" in data && data.pricePolicy) {
+      const { models, ...pricing } = data.pricePolicy;
+      void models;
+      const reports = data.reports.map(({ model, ...report }) => {
+        void model;
+        return report;
+      });
+      return Response.json(
+        { ...data, pricePolicy: pricing, reports },
+        { headers: { "cache-control": "private,no-store" } },
+      );
+    }
     return Response.json(data, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     return failure(e);

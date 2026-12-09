@@ -238,8 +238,8 @@ export async function feedbackReviewContext(user: Identity, id: string) {
 export async function getReview(user: Identity, id: string) {
   idSchema.parse(id);
   const [row] = await query(
-    `SELECT v.*,r.title,r.organisation,r.report_context,r.reporting_period,r.source_url,r.expires_at,r.pages,r.extraction_notes,r.quality_consent,r.understanding_ready,r.commercial_model,r.free_perspective,true AS can_delete FROM director.reviews v JOIN director.reports r ON r.id=v.report_id ${reviewAccessPredicate}`,
-    [id, user.accessIds || [user.id]],
+    `SELECT v.*,r.title,r.organisation,r.report_context,r.reporting_period,r.source_url,r.expires_at,r.pages,r.extraction_notes,r.quality_consent,r.understanding_ready,r.commercial_model,r.free_perspective,($3::boolean AND coalesce(r.report_context->>'stage','published')='published' AND EXISTS(SELECT 1 FROM director.users u WHERE u.id=r.owner_id AND COALESCE(u.canonical_owner_id,u.id)=$4)) AS can_invite,true AS can_delete FROM director.reviews v JOIN director.reports r ON r.id=v.report_id ${reviewAccessPredicate}`,
+    [id, user.accessIds || [user.id], !!user.founder, user.id],
   );
   if (!row)
     throw new AppError(

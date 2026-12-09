@@ -1,5 +1,5 @@
 import { historicalTiming, reviewStage } from "@/lib/review-timing";
-import { publication, previewNote } from "@/lib/publication";
+import { reviewPreview } from "@/lib/review-editorial";
 import { availableFreePerspectives } from "@/lib/snapshot-choice";
 import { pillarSummary, validPillarSummary } from "@/lib/pillar-summary";
 import { reportTotal } from "@/lib/report-total";
@@ -88,10 +88,7 @@ export async function GET(req: Request, ctx: Context) {
       const framework = result?.framework;
       const preview =
         result && framework && result.scores[framework]
-          ? {
-              note: previewNote(result.actions.summary),
-              rating: publication(result, framework).overall,
-            }
+          ? reviewPreview(result, framework)
           : null;
       return Response.json(
         {
@@ -154,6 +151,7 @@ export async function GET(req: Request, ctx: Context) {
       }
     }
     const assessmentModels =
+      (!newSnapshot || user.founder) &&
       r.status === "complete" &&
       r.result &&
       r.framework &&

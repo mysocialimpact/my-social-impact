@@ -1,4 +1,7 @@
 "use client";
+import { ReviewPreview } from "./review-preview";
+import { reviewPreview, type ReviewPreviewData } from "@/lib/review-editorial";
+import { useSearchParams } from "next/navigation";
 import { ReviewLearning } from "./review-learning";
 import { REPORT_VERSION } from "@/lib/report-methodology";
 import type { Processing } from "@/lib/review-timing";
@@ -23,10 +26,7 @@ type Review = {
   processing?: Processing;
   ingestion?: ExperienceReview["ingestion"];
   full?: boolean;
-  preview?: {
-    note: string;
-    rating: { percent: number; label: string } | null;
-  } | null;
+  preview?: ReviewPreviewData | null;
   framework?: ExperienceReview["framework"];
   id: string;
   title: string;
@@ -68,6 +68,7 @@ export function ReviewView({
   suggested?: import("@/lib/commercial-policy-types").TierValues;
   checkout?: { live: boolean; selling: boolean };
 }) {
+  const audience = useSearchParams().get("audience");
   const previous = useRef<{ id: string; status: string } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -240,65 +241,61 @@ export function ReviewView({
       </div>
     );
   if (!review) return <p role="status">Loading your review…</p>;
-  if (review.preview) {
-    const { note, rating } = review.preview;
-    const perspective = perspectives.find(
-      (p) => p.id === review.framework,
-    )?.name;
+  const founderPreview =
+    user.founder && review.commercial_model === "snapshot_v1";
+  const visitorPreview =
+    founderPreview &&
+    audience === "visitor" &&
+    review.result &&
+    review.result.framework
+      ? reviewPreview(review.result, review.result.framework)
+      : null;
+  if (review.preview || visitorPreview) {
     return (
       <>
-        <article className="snapshot-reader companion-preview">
-          <p className="snapshot-label">{perspective}</p>
-          <h1>Your review is ready</h1>
-          <p className="companion-note">{note}</p>
-          <section aria-label="Report score" className="companion-score">
-            {rating ? (
-              <>
-                <strong>
-                  {rating.percent}
-                  <small>/100</small>
-                </strong>
-                <b>{rating.label}</b>
-              </>
-            ) : (
-              <b>Insufficient evidence to score</b>
-            )}
-            <p>
-              {rating
-                ? "Your report score for " +
-                  perspective +
-                  ". It reflects what a reader can learn from this document."
-                : "There wasn’t enough readable evidence to give your report a reliable overall score."}
-            </p>
-          </section>
-          <p>
-            Explore the findings and save your digital review to return to as
-            your report develops.
-          </p>
-          <Link
-            className="button primary"
-            href={"/login?next=" + encodeURIComponent("/reviews/" + id)}
-          >
-            See my full review
-          </Link>
-          <p className="fine-print">Free account. Your PDF is already here.</p>
-        </article>
-        <Feedback from={"/reviews/" + id} reviewId={id} />
+        <ReviewPreview
+          data={(review.preview || visitorPreview)!}
+          perspective={
+            perspectives.find((p) => p.id === review.framework)?.name ||
+            "Selected review"
+          }
+          href={
+            visitorPreview
+              ? "/reviews/" + id + "?audience=customer"
+              : "/login?next=" + encodeURIComponent("/reviews/" + id)
+          }
+        />
+        <Feedback
+          from={"/reviews/" + id}
+          reviewId={id}
+          preview={!!visitorPreview}
+        />
       </>
     );
   }
   if (review.framework && sourcePage === undefined) {
+    const customerPreview = !!founderPreview && audience === "customer";
+    const experienceReview = review as unknown as ExperienceReview;
+    const readerReview = customerPreview
+      ? {
+          ...experienceReview,
+          report_context: { stage: "published" as const, priorities: "" },
+          siblings: experienceReview.siblings.filter((s) => s.id === id),
+        }
+      : experienceReview;
     const experience = (panel?: React.ReactNode) => (
       <>
         <ReviewExperience
           key={review.id}
-          review={review as unknown as ExperienceReview}
+          review={readerReview}
+          customerPreview={customerPreview}
           checkout={panel}
           suggested={suggested}
         />
         <Feedback
           from={"/reviews/" + id}
           reviewId={id}
+          preview={customerPreview}
           fullReview={
             !!review.full &&
             !!user.emailVerified &&
@@ -317,6 +314,8 @@ export function ReviewView({
         key={id + user.id}
         review={id}
         {...checkout}
+        customerPreview={customerPreview}
+        freeReader={!!review.full && review.commercial_model === "snapshot_v1"}
         selling={
           checkout.selling && !(checkout.live && isOnboardingTest(user.email))
         }

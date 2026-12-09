@@ -87,6 +87,15 @@ export default function Privacy() {
             revoke it or the report expires. It does not grant access to your
             account or original upload.
           </p>
+          <p>
+            For published reports, the founding team can create a recipient
+            invitation when it has permission to share the PDF and assessment.
+            Anyone with the link can see a brief preview. Verifying the invited
+            email address saves a separate copy of the PDF and review to that
+            account under our usual retention arrangements. Revoking the
+            invitation closes the preview and prevents new claims. Recipients
+            can delete their saved copy.
+          </p>
           <h2>Usage and security</h2>
           <p>
             We count daily totals for review starts, completions, first result
