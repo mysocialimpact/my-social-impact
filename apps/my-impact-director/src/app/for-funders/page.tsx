@@ -27,10 +27,10 @@ export default function ForFunders() {
         </div>
         <div className="hero-copy">
           <p>
-            Choose one public or authorised report from a portfolio company,
-            grantee or funded project. See what the AI finds, then discuss the
-            evidence with its authors without asking them to fill in another
-            template.
+            Choose a draft or published report you have permission to share from
+            a portfolio company, grantee or funded project. See what the AI
+            finds, then discuss the evidence with its authors without asking
+            them to fill in another template.
           </p>
           <Link className="button primary" href={funderReviewEntry}>
             Try a free report snapshot

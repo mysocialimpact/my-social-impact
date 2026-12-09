@@ -67,6 +67,13 @@ const customers = `${accountScope}, ${bounds}, customer AS (SELECT * FROM member
 const free = `free AS (
  SELECT m.account_id,a.resource_id AS review,a.metadata->>'report' AS report,a.metadata->>'framework' AS framework,a.created_at AS at
  FROM director.audit a JOIN customer m ON m.id=a.actor_id WHERE a.action='commercial-complete'
+ UNION
+ -- A guest can finish the assessment before the verified customer opens it.
+ SELECT DISTINCT viewer.account_id,done.resource_id,done.metadata->>'report',done.metadata->>'framework',done.created_at
+ FROM director.audit done JOIN director.users guest ON guest.id=done.actor_id AND guest.is_anonymous
+ JOIN director.audit opened ON opened.resource_id=done.resource_id AND opened.action='commercial-view'
+ JOIN customer viewer ON viewer.id=opened.actor_id
+ WHERE done.action='commercial-complete'
  UNION ALL
  SELECT m.account_id,v.id::text,r.id::text,v.framework,coalesce((SELECT max(created_at) FROM director.processing_events pe WHERE pe.review_id=v.id AND pe.status='complete'),v.updated_at)
  FROM director.reviews v JOIN director.reports r ON r.id=v.report_id JOIN customer m ON m.id=r.owner_id

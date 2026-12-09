@@ -3,7 +3,8 @@ import { founder } from "@/lib/auth";
 import { query, transaction } from "@/lib/db";
 import { AppError, failure, sameOrigin, readJson } from "@/lib/security";
 const source = ` FROM director.feedback f LEFT JOIN director.feedback_mail m ON m.feedback_id=f.id AND m.kind='reply' `;
-const summary = `count(*)::int AS total,count(rating)::int AS ratings,count(*) FILTER(WHERE comment<>'')::int AS comments,round(avg(rating),2) AS average,
+const summary = `count(*)::int AS total,count(rating) FILTER(WHERE NOT usefulness)::int AS ratings,count(*) FILTER(WHERE comment<>'')::int AS comments,round(avg(rating) FILTER(WHERE NOT usefulness),2) AS average,
+ count(rating) FILTER(WHERE usefulness)::int AS "usefulness ratings",round(avg(rating) FILTER(WHERE usefulness),2) AS "average usefulness",
  count(*) FILTER(WHERE human_attention)::int AS attention,count(*) FILTER(WHERE reply_consent)::int AS requested,
  count(*) FILTER(WHERE draft<>'' AND m.id IS NULL)::int AS drafted,count(*) FILTER(WHERE m.accepted_at IS NOT NULL)::int AS responded,
  count(*) FILTER(WHERE status='actioned')::int AS actioned,count(*) FILTER(WHERE status='resolved')::int AS resolved`;
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
       await Promise.all([
         query("SELECT " + summary + source + where, args),
         query(
-          `SELECT f.id,f.created_at,f.page,f.section,f.rating,f.comment,f.email,f.framework,f.methodology,f.models,f.review_id,f.signed_in,f.status,f.priority,f.decision,f.draft,f.revision,f.analysis_state,f.analysis,f.human_attention,m.state AS reply_state,m.accepted_at,n.state AS notification_state,
+          `SELECT f.report_stage,f.report_score,f.usefulness,f.upgrade_barrier,f.id,f.created_at,f.page,f.section,f.rating,f.comment,f.email,f.framework,f.methodology,f.models,f.review_id,f.signed_in,f.status,f.priority,f.decision,f.draft,f.revision,f.analysis_state,f.analysis,f.human_attention,m.state AS reply_state,m.accepted_at,n.state AS notification_state,
     (SELECT jsonb_agg(jsonb_build_object('actor',actor_id,'action',action,'reason',reason,'time',created_at) ORDER BY created_at DESC) FROM director.audit WHERE resource_id=f.id::text AND action LIKE 'feedback-%') AS history` +
             source +
             " LEFT JOIN director.feedback_mail n ON n.feedback_id=f.id AND n.kind='notification' " +
@@ -47,7 +48,7 @@ export async function GET(req: Request) {
           "SELECT to_char(date_trunc('week',f.created_at AT TIME ZONE 'UTC'),'YYYY-MM-DD') AS label,round(avg(rating),2) AS average,count(rating)::int AS count" +
             source +
             where +
-            " AND f.created_at>=now()-interval '12 weeks' AND rating IS NOT NULL GROUP BY 1 ORDER BY 1",
+            " AND f.created_at>=now()-interval '12 weeks' AND rating IS NOT NULL AND NOT usefulness GROUP BY 1 ORDER BY 1",
           args,
         ),
         query(

@@ -1,4 +1,5 @@
 "use client";
+import { reportStages, type ReportContext } from "@/lib/report-context";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -51,6 +52,8 @@ export function Intake({
       setEntryPlatform(sourcePlatform);
     }
   }, [fromFunders, sourcePlatform]);
+  const [stage, setStage] = useState<ReportContext["stage"] | "">("");
+  const [priorities, setPriorities] = useState("");
   const [file, setFile] = useState<File | null>(null),
     [consent, setConsent] = useState(false),
     [quality, setQuality] = useState(false),
@@ -106,7 +109,7 @@ export function Intake({
       });
   }
   async function upload() {
-    if (!file || !consent || !enabled || busy) return;
+    if (!file || !stage || !consent || !enabled || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -120,6 +123,7 @@ export function Intake({
         body: JSON.stringify({
           consent,
           qualityConsent: quality,
+          reportContext: { stage, priorities },
           sourcePlatform: entryPlatform,
         }),
       });
@@ -155,7 +159,7 @@ export function Intake({
     }
   }
   async function confirm() {
-    if (!selection || !consent) return;
+    if (!selection || !stage || !consent) return;
     setBusy(true);
     setError("");
     try {
@@ -169,6 +173,7 @@ export function Intake({
           expires: selection.expires,
           consent,
           qualityConsent: quality,
+          reportContext: { stage, priorities },
           sourcePlatform: entryPlatform,
         }),
       });
@@ -292,6 +297,36 @@ export function Intake({
       )}
       {((file && !find) || (selection && find)) && (
         <div className="upload-confirm">
+          <fieldset className="upload-stage" disabled={busy}>
+            <legend>What stage is your report at?</legend>
+            {Object.entries(reportStages).map(([key, label]) => (
+              <label key={key}>
+                <input
+                  type="radio"
+                  name="report-stage"
+                  required
+                  checked={stage === key}
+                  onChange={() => setStage(key as ReportContext["stage"])}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <label className="upload-priorities">
+            Anything you’d like us to know? <small>Optional</small>
+            <textarea
+              value={priorities}
+              disabled={busy}
+              maxLength={1000}
+              rows={3}
+              placeholder="For example, we’d like help explaining what changed for participants."
+              onChange={(e) => setPriorities(e.target.value)}
+            />
+          </label>
+          <p className="fine-print">
+            We use this context to focus your feedback. Reopening the same PDF
+            keeps its original review and context.
+          </p>
           <label className="checkbox">
             <input
               type="checkbox"
@@ -319,7 +354,7 @@ export function Intake({
           </details>
           <button
             className="button primary full"
-            disabled={!consent || !enabled || busy}
+            disabled={!stage || !consent || !enabled || busy}
             onClick={find ? confirm : upload}
           >
             {busy

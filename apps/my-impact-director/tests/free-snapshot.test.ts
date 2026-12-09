@@ -151,6 +151,10 @@ test(
         true,
         "snapshot_v1",
         "sorp2026",
+        {
+          stage: "draft",
+          priorities: "Help readers understand attendance figures.",
+        },
       );
     await query("INSERT INTO director.users(id,email,name) VALUES($1,$2,$3)", [
       owner,
@@ -167,6 +171,10 @@ test(
         prompt.criteria.map((c: { id: string }) => c.id),
         criteria(prompt.framework).map((c) => c.id),
       );
+      assert.deepEqual(prompt.authorContext, {
+        stage: "draft",
+        priorities: "Help readers understand attendance figures.",
+      });
       assert.equal(prompt.passages[0].id, "P1.1");
       requests++;
       return Response.json({

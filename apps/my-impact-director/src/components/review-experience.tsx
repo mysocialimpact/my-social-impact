@@ -31,6 +31,7 @@ import {
   frameworkLogos,
 } from "@/lib/rubric";
 export type ExperienceReview = {
+  report_context?: import("@/lib/report-context").ReportContext | null;
   commercial_model?: "snapshot_v1" | "legacy";
   free_perspective?: "claims" | "excellence" | null;
   available_free_perspectives?: ("claims" | "excellence")[];

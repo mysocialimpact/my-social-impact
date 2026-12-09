@@ -126,6 +126,7 @@ type Job = {
   findings: Criterion[];
 };
 type Document = {
+  report_context: import("./report-context").ReportContext | null;
   commercial_model: string;
   free_perspective: Framework | null;
   understanding_context: z.infer<typeof contextSchema> | null;
@@ -226,7 +227,7 @@ export async function processOne(id?: string, latestArtStart?: number) {
   try {
     if (Number(job.cost_usd) > 4) throw new AIError("REPORT_COST_LIMIT", false);
     const [doc] = await query<Document>(
-      "SELECT commercial_model,free_perspective,pages,file_bytes,title,extraction_notes,understanding_context,understanding_claims FROM director.reports WHERE id=$1",
+      "SELECT report_context,commercial_model,free_perspective,pages,file_bytes,title,extraction_notes,understanding_context,understanding_claims FROM director.reports WHERE id=$1",
       [job.report_id],
     );
     if (!doc) return false;
@@ -301,6 +302,7 @@ export async function processOne(id?: string, latestArtStart?: number) {
         job.version,
         doc.title,
         snapshotPolicy!.snapshotModel,
+        doc.report_context,
       );
       usage = assessment.usage;
       result = assessment.data;

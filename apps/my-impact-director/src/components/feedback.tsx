@@ -1,6 +1,8 @@
 "use client";
 import { Arrow } from "./icons";
-import { useEffect, useRef, useState } from "react";
+import { upgradeBarriers } from "@/lib/feedback-input";
+import { ReportCommerce } from "./report-commercial";
+import { useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api } from "./session";
 
@@ -12,8 +14,9 @@ export function PublicFeedback() {
     path.endsWith("/source")
   )
     return null;
-  const reviewId = /^\/reviews\/([a-f\d-]{36})$/i.exec(path)?.[1];
-  return <Feedback key={path} from={path} reviewId={reviewId} />;
+  const isReview = /^\/reviews\/([a-f\d-]{36})$/i.exec(path)?.[1];
+  if (isReview) return null;
+  return <Feedback key={path} from={path} />;
 }
 export function disputeFinding(section: string) {
   window.dispatchEvent(
@@ -25,12 +28,18 @@ export function Feedback({
   uploadIssue = false,
   reviewId,
   dedicated = false,
+  fullReview = false,
 }: {
   from: string;
   uploadIssue?: boolean;
   reviewId?: string;
   dedicated?: boolean;
+  fullReview?: boolean;
 }) {
+  const commerce = useContext(ReportCommerce);
+  const [barrier, setBarrier] = useState("");
+  const relevantBarrier =
+    fullReview && commerce?.askUpgradeBarrier ? barrier : "";
   const [rating, setRating] = useState<number | null>(null),
     [hover, setHover] = useState(0),
     [comment, setComment] = useState(
@@ -90,7 +99,8 @@ export function Feedback({
   }, [from]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (locked.current || (!rating && !comment.trim())) return;
+    if (locked.current || (!rating && !comment.trim() && !relevantBarrier))
+      return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -100,6 +110,8 @@ export function Feedback({
         ? window.location.hash.slice(1)
         : undefined;
     const body = {
+      ...(fullReview ? { usefulness: true } : {}),
+      ...(relevantBarrier ? { upgradeBarrier: relevantBarrier } : {}),
       sharedToken,
       rating,
       comment,
@@ -127,6 +139,7 @@ export function Feedback({
       setRating(null);
       setComment("");
       setSection("");
+      setBarrier("");
       memo.current = { body: "", id: "" };
     } catch (err) {
       setError(err instanceof Error ? err.message : "Please try again.");
@@ -136,7 +149,7 @@ export function Feedback({
     }
   }
   const Heading = dedicated ? "h1" : "h2";
-  const compact = Boolean(reviewId && !dedicated);
+  const compact = !dedicated && Boolean(reviewId || from === "/");
   const form = (
     <section
       className="listening"
@@ -161,9 +174,15 @@ export function Feedback({
                 <path d="M21.5 11.5a9.5 9.5 0 0 1-14 8.4L2 21l1.2-5.1A9.5 9.5 0 1 1 21.5 11.5Z" />
                 <path d="M12 15.5s-4.5-2.8-4.5-5.4a2.4 2.4 0 0 1 4.5-1.2 2.4 2.4 0 0 1 4.5 1.2c0 2.6-4.5 5.4-4.5 5.4Z" />
               </svg>
-              Help shape My Impact Director.
+              {fullReview
+                ? "Help us make your Impact Director better."
+                : "Help shape My Impact Director."}
             </Heading>
-            <p>Tell us what worked and what you’d change.</p>
+            <p>
+              {fullReview
+                ? "Your feedback goes directly to our founding team. Tell us what helped, what you would change or where you disagree with the assessment."
+                : "Tell us what worked and what you’d change."}
+            </p>
           </div>
           <p className="community-rating">
             {from === "/" &&
@@ -187,50 +206,79 @@ export function Feedback({
           ) : (
             <form className="listening-form" onSubmit={submit}>
               <fieldset disabled={busy}>
-                <legend>How would you rate My Impact Director?</legend>
-                <div
-                  className="listening-stars"
-                  onMouseLeave={() => setHover(0)}
-                >
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <label
-                      key={n}
-                      onMouseEnter={() => setHover(n)}
-                      data-filled={(hover || rating || 0) >= n}
+                <legend>
+                  {fullReview
+                    ? "How useful has your review been?"
+                    : "How would you rate My Impact Director?"}
+                </legend>
+                {fullReview ? (
+                  <label>
+                    <select
+                      aria-label="How useful has your review been?"
+                      value={rating ?? ""}
+                      onChange={(e) =>
+                        setRating(Number(e.target.value) || null)
+                      }
                     >
-                      <input
-                        type="radio"
-                        name="rating"
-                        aria-label={n + " " + (n === 1 ? "star" : "stars")}
-                        checked={rating === n}
-                        onChange={() => setRating(n)}
-                      />
-                      <svg
-                        aria-hidden="true"
-                        width="30"
-                        height="30"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinejoin="round"
+                      <option value="">Choose a response (optional)</option>
+                      {[
+                        "Very useful",
+                        "Quite useful",
+                        "Somewhat useful",
+                        "Not particularly useful",
+                        "Not useful at all",
+                      ].map((label, i) => (
+                        <option key={label} value={5 - i}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <div
+                    className="listening-stars"
+                    onMouseLeave={() => setHover(0)}
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <label
+                        key={n}
+                        onMouseEnter={() => setHover(n)}
+                        data-filled={(hover || rating || 0) >= n}
                       >
-                        <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1L12 2Z" />
-                      </svg>
-                    </label>
-                  ))}
-                  {rating && (
-                    <button
-                      type="button"
-                      className="clear-rating"
-                      onClick={() => setRating(null)}
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
+                        <input
+                          type="radio"
+                          name="rating"
+                          aria-label={n + " " + (n === 1 ? "star" : "stars")}
+                          checked={rating === n}
+                          onChange={() => setRating(n)}
+                        />
+                        <svg
+                          aria-hidden="true"
+                          width="30"
+                          height="30"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinejoin="round"
+                        >
+                          <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1L12 2Z" />
+                        </svg>
+                      </label>
+                    ))}
+                    {rating && (
+                      <button
+                        type="button"
+                        className="clear-rating"
+                        onClick={() => setRating(null)}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                )}
               </fieldset>
-              {reviewId || from === "/shared" ? (
+              {(!fullReview || section) && (reviewId || from === "/shared") ? (
                 <label>
                   What is this about?
                   <select
@@ -252,7 +300,11 @@ export function Feedback({
                 </label>
               ) : null}
               <label>
-                <span className="field-heading">Your thoughts (optional)</span>
+                <span className="field-heading">
+                  {fullReview
+                    ? "What would make My Impact Director more valuable to you? (optional)"
+                    : "Your thoughts (optional)"}
+                </span>
                 <textarea
                   disabled={busy}
                   ref={note}
@@ -263,6 +315,21 @@ export function Feedback({
                   placeholder="What went well? What could we do better?"
                 />
               </label>
+              {fullReview && commerce?.askUpgradeBarrier && (
+                <label>
+                  Is anything holding you back from a more detailed review?
+                  <select
+                    disabled={busy}
+                    value={barrier}
+                    onChange={(e) => setBarrier(e.target.value)}
+                  >
+                    <option value="">Choose a response (optional)</option>
+                    {upgradeBarriers.map((b) => (
+                      <option key={b}>{b}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className="reply-choice">
                 <input
                   type="checkbox"
@@ -300,10 +367,17 @@ export function Feedback({
                 </p>
               )}
               <button
-                disabled={busy || (!rating && !comment.trim())}
+                disabled={
+                  busy || (!rating && !comment.trim() && !relevantBarrier)
+                }
                 className="feedback-send"
               >
-                {busy ? "Sending…" : "Send feedback"} <Arrow diagonal />
+                {busy
+                  ? "Sending…"
+                  : fullReview
+                    ? "Send feedback to the founding team"
+                    : "Send feedback"}{" "}
+                <Arrow diagonal />
               </button>
             </form>
           )}
@@ -319,7 +393,13 @@ export function Feedback({
       id="public-feedback"
       data-chapter="Feedback"
     >
-      <summary>Give feedback on this review</summary>
+      <summary>
+        {fullReview
+          ? "Help us make your Impact Director better."
+          : reviewId
+            ? "Give feedback on this review"
+            : "Give feedback on My Impact Director"}
+      </summary>
       {form}
     </details>
   );

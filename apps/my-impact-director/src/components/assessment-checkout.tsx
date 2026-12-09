@@ -136,6 +136,7 @@ export function AssessmentCheckout({
     booking: boolean;
     founding: { code: string; discount: number } | null;
   }>({ credit: 0, booking: false, founding: null });
+  const [offerViewed, setOfferViewed] = useState(false);
   const [selected, setSelected] = useState(false);
   const attribution = useRef<Placement>("direct");
   const [visit] = useState(() => crypto.randomUUID());
@@ -212,6 +213,7 @@ export function AssessmentCheckout({
       if (recorded.current.has(key)) return;
       recorded.current.add(key);
       signal(stage, at);
+      if (stage === "offer") setOfferViewed(true);
       if (stage === "offer" && live && selling && level === "everyday")
         void recordEngagement({ stage: "seen", review });
     },
@@ -773,6 +775,14 @@ export function AssessmentCheckout({
     <ReportCommerce.Provider
       value={{
         level: level === "internal" ? "everyday" : level,
+        askUpgradeBarrier:
+          selling &&
+          offerViewed &&
+          level === "everyday" &&
+          !selected &&
+          !orderId &&
+          !busy &&
+          !completion,
         founderPreview: level === "internal",
         ...access,
         selling: selling && live,

@@ -25,6 +25,7 @@ const observations = [];
 try {
   for (const width of [1440, 390]) {
     const context = await browser.newContext({
+      reducedMotion: "reduce",
       viewport: { width, height: width === 390 ? 844 : 1000 },
     });
     const page = await context.newPage(),
@@ -33,7 +34,7 @@ try {
     if (bypass) {
       const share = new URL(base);
       share.searchParams.set("_vercel_share", bypass);
-      await page.goto(share.href, { waitUntil: "networkidle" });
+      await page.goto(share.href, { waitUntil: "domcontentloaded" });
     }
     for (const path of [
       "/",
@@ -48,10 +49,11 @@ try {
       "/feedback",
     ]) {
       const response = await page.goto(new URL(path, base).href, {
-        waitUntil: "networkidle",
+        waitUntil: "domcontentloaded",
       });
       assert.equal(response.status(), 200, `${path} loads at ${width}px`);
       assert.match(await page.title(), /My Impact Director/);
+      await page.locator("h1").first().waitFor();
       assert.equal(await page.locator("h1").count(), 1);
       if (path === "/") {
         await page.evaluate(async () => {
@@ -126,8 +128,8 @@ try {
         );
         assert.equal(
           await page.locator('input[type="file"]').count(),
-          1,
-          "Upload available without account",
+          path === "/review" ? 1 : 0,
+          "The homepage leads directly to the anonymous uploader",
         );
       }
       if (width === 390 && path === "/") {

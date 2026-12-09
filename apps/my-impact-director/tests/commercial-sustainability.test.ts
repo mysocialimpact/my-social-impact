@@ -129,6 +129,27 @@ test(
     );
     assert.equal(historical.sustainability.totals.cash, 0);
     assert.equal(historical.sustainability.acquisition.selections, 0);
+    // A review completed as a guest still enters the customer funnel on sign-in.
+    await query(
+      "INSERT INTO director.users(id,email,name,is_anonymous) VALUES('guest-view','guest@fixture.local','Guest',true)",
+    );
+    await query(
+      `INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) VALUES
+      ('guest-view','commercial-complete','guest-review','commercial-complete:guest-review','{"report":"guest-report","framework":"claims"}'),
+      ('buyer','commercial-view','guest-review','guest-view-1','{"visit":"visit-one"}'),
+      ('buyer','commercial-view','guest-review','guest-view-2','{"visit":"visit-two"}'),
+      ('buyer','commercial-offer','guest-review','guest-offer','{"visit":"visit-two"}'),
+      ('buyer','commercial-select','guest-review','guest-click','{"visit":"visit-two","target":"advanced"}')`,
+    );
+    const { funnel, summary } = await commercialIntelligence(
+      new URLSearchParams("period=today"),
+    );
+    assert.equal(summary.completed, 2);
+    assert.equal(funnel.cohort_assessments, 2);
+    assert.equal(funnel.visits, 2);
+    assert.equal(funnel.viewed, 1);
+    assert.equal(funnel.offered, 1);
+    assert.equal(funnel.clicked, 1);
     await query("DELETE FROM director.reports WHERE id=$1", [report]);
     const expired = await commercialIntelligence(
       new URLSearchParams("period=today"),

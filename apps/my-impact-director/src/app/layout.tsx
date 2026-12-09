@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s | My Impact Director",
   },
   description:
-    "Better reporting. Better understanding. Greater impact. Start with a free snapshot of your impact report or explore all three perspectives with deeper AI and human expertise.",
+    "Bring a draft or published impact report. Discover what readers can learn from your evidence and return to practical feedback as your reporting develops.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

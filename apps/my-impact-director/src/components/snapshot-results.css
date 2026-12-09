@@ -512,3 +512,16 @@
 .companion-preview .companion-score + p {
   margin: 1.25rem 0;
 }
+.reading-context {
+  background: #f7f4ec;
+  padding: 1rem clamp(1.15rem, 3vw, 2.65rem);
+  overflow-wrap: anywhere;
+}
+.reading-context summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.reading-context p {
+  white-space: pre-wrap;
+  margin: 0.6rem 0 0;
+}

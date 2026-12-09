@@ -26,9 +26,9 @@ export default function Games() {
           <div className={styles.lede}>
             <h2>Why games on an impact website?</h2>
             <p>
-              An arcade might seem like a distraction. Give four AI models the
-              same brief, though, and you can play the differences. Which one
-              makes the goal clear? Which makes you want another turn?
+              We gave four AI models the same brief so you can play the
+              differences for yourself. Which one makes the goal clear? Which
+              choices make you want another turn?
             </p>
           </div>
         </div>

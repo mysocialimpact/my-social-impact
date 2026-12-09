@@ -1,3 +1,7 @@
+import type { ReportContext } from "./report-context";
+import { displayScore } from "./publication";
+import { reportTotal, reportScoreProjection } from "./report-total";
+import type { ReviewResult } from "./pipeline";
 import { reserveSnapshot } from "./snapshot-choice";
 import { activityOrigin } from "./founder-scopes";
 import { assessmentStripeConfig } from "./assessment-stripe";
@@ -22,6 +26,7 @@ export async function createReview(
   separate = false,
   commercialModel: "legacy" | "snapshot_v1" = "legacy",
   entryPlatform: "mid" | "sorp2026" = "mid",
+  reportContext?: ReportContext,
 ) {
   if (!ready())
     throw new AppError(
@@ -145,7 +150,7 @@ export async function createReview(
     const {
       rows: [report],
     } = await c.query(
-      `INSERT INTO director.reports(owner_id,title,source_url,sha256,file_bytes,consent_version,quality_consent,expires_at,initiated_by,origin,commercial_model,entry_platform) VALUES($1,$2,$3,$4,$5,$6,$7,now()+make_interval(days=>$8),$1,$9,$10,$11) ON CONFLICT(owner_id,sha256) DO UPDATE SET title=reports.title RETURNING id`,
+      `INSERT INTO director.reports(owner_id,title,source_url,sha256,file_bytes,consent_version,quality_consent,expires_at,initiated_by,origin,commercial_model,entry_platform,report_context) VALUES($1,$2,$3,$4,$5,$6,$7,now()+make_interval(days=>$8),$1,$9,$10,$11,$12) ON CONFLICT(owner_id,sha256) DO UPDATE SET title=reports.title RETURNING id`,
       [
         user.id,
         title.slice(0, 200),
@@ -158,6 +163,7 @@ export async function createReview(
         origin,
         commercialModel,
         entryPlatform,
+        reportContext ?? null,
       ],
     );
     const {
@@ -204,8 +210,15 @@ export async function feedbackReviewContext(user: Identity, id: string) {
     framework: string | null;
     version: string;
     models: string | null;
+    report_stage: ReportContext["stage"] | null;
+    score: number | null;
+    design: ReviewResult | null;
+    report_id: string;
+    status: string;
   }>(
-    `SELECT v.id,v.framework,coalesce(v.result->>'version',v.version) AS version,
+    `SELECT v.report_id,v.status,r.report_context->>'stage' AS report_stage,
+    CASE WHEN v.result->'scores'->v.framework->>'provisional'='false' THEN coalesce(v.result->'scores'->v.framework->>'unroundedOverall',v.result->'scores'->v.framework->>'overall')::float8 END AS score,
+    ${reportScoreProjection} AS design,v.id,v.framework,coalesce(v.result->>'version',v.version) AS version,
     (SELECT string_agg(DISTINCT model,', ') FROM director.processing_events WHERE review_id=v.id AND status='complete') AS models
     FROM director.reviews v JOIN director.reports r ON r.id=v.report_id ${reviewAccessPredicate}`,
     [id, user.accessIds || [user.id]],
@@ -215,12 +228,17 @@ export async function feedbackReviewContext(user: Identity, id: string) {
       404,
       "This review has expired or is unavailable in this browser.",
     );
-  return row;
+  const { design, score, ...context } = row;
+  return {
+    ...context,
+    report_score:
+      displayScore(design ? reportTotal(design) : score)?.percent ?? null,
+  };
 }
 export async function getReview(user: Identity, id: string) {
   idSchema.parse(id);
   const [row] = await query(
-    `SELECT v.*,r.title,r.organisation,r.reporting_period,r.source_url,r.expires_at,r.pages,r.extraction_notes,r.quality_consent,r.understanding_ready,r.commercial_model,r.free_perspective,true AS can_delete FROM director.reviews v JOIN director.reports r ON r.id=v.report_id ${reviewAccessPredicate}`,
+    `SELECT v.*,r.title,r.organisation,r.report_context,r.reporting_period,r.source_url,r.expires_at,r.pages,r.extraction_notes,r.quality_consent,r.understanding_ready,r.commercial_model,r.free_perspective,true AS can_delete FROM director.reviews v JOIN director.reports r ON r.id=v.report_id ${reviewAccessPredicate}`,
     [id, user.accessIds || [user.id]],
   );
   if (!row)

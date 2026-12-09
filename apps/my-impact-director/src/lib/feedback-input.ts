@@ -28,8 +28,18 @@ export function feedbackPage(path: string) {
     return path;
   return "/feedback";
 }
+export const upgradeBarriers = [
+  "Price",
+  "Unclear additional value",
+  "Confidence in the methodology",
+  "A service I need is missing",
+  "Timing",
+  "Something else",
+] as const;
 export const feedbackInput = z
   .object({
+    usefulness: z.literal(true).optional(),
+    upgradeBarrier: z.enum(upgradeBarriers).optional(),
     requestId: z.uuid().optional(),
     rating: z.number().int().min(1).max(5).nullable().default(null),
     comment: z.string().trim().max(3000).default(""),
@@ -52,5 +62,9 @@ export const feedbackInput = z
       .default(""),
   })
   .strict()
-  .refine((v) => !!v.rating || !!v.comment)
+  .refine((v) => !!v.rating || !!v.comment || !!v.upgradeBarrier)
+  .refine(
+    (v) =>
+      (!v.upgradeBarrier || v.usefulness) && (!v.usefulness || !!v.reviewId),
+  )
   .refine((v) => !!v.email === v.consent);
