@@ -11,13 +11,16 @@ export function PaidAssessmentReports({
   reports,
   reviewId,
   human,
+  founderRecord = false,
 }: {
   reports: PurchasedReport[];
   reviewId: string;
   human: boolean;
+  founderRecord?: boolean;
 }) {
   const [learning, setLearning] = useState("");
-  const source = (page: number) => `/reviews/${reviewId}/source?page=${page}`;
+  const source = (page: number) =>
+    founderRecord ? "#source-pdf" : `/reviews/${reviewId}/source?page=${page}`;
   return (
     <div className="purchased-perspectives" id="private-paid-reports">
       {human && <HumanReviewDelivery reviewId={reviewId} />}

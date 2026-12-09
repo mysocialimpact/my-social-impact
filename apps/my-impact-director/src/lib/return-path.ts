@@ -22,6 +22,8 @@ export function safeReturnPath(value?: string, fallback = "/reviews") {
       ].includes(url.pathname) ||
       url.pathname === "/account/security" ||
       url.pathname === "/founder" ||
+      url.pathname === "/founder/engagement/records" ||
+      /^\/founder\/engagement(?:\/[a-f0-9-]{36})?$/.test(url.pathname) ||
       /^\/founder\/people(?:\/[a-zA-Z0-9_-]+)?$/.test(url.pathname) ||
       url.pathname === "/admin" ||
       url.pathname === "/review" ||

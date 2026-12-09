@@ -59,6 +59,7 @@ export function snapshotAccess(workspace: Workspace, framework: Framework) {
     };
   if (review && framework !== workspace.free_perspective)
     return {
+      reviewId: stateLabel(review) === "Completed" ? review.id : undefined,
       label: "Paid perspective",
       action: "See options",
       explore: true,

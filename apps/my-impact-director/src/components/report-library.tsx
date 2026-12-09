@@ -456,6 +456,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
               <Link href={href}>{stateAction(a)} →</Link>
             ) : access?.explore ? (
               <PerspectiveOptions
+                reviewId={access.reviewId}
                 framework={f}
                 href={access.href}
                 freePerspective={w.free_perspective}

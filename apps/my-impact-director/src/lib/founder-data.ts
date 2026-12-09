@@ -33,7 +33,7 @@ export const attentionPredicate = `f.status NOT IN ('resolved','actioned') AND (
 const feedbackFrom = `FROM director.feedback f LEFT JOIN director.feedback_mail mail ON mail.feedback_id=f.id AND mail.kind='reply'
  LEFT JOIN members m ON m.id=f.owner_id`;
 function effectiveOrigin(alias: "r" | "v") {
-  return `CASE WHEN ${alias}.origin='test' OR actor.class='test' THEN 'test' WHEN actor.class='founder' THEN 'founder' ELSE ${alias}.origin END`;
+  return `CASE WHEN ${alias}.origin='test' OR actor.class='test' THEN 'test' WHEN actor.class='founder' OR r.consent_version='founder-invitation-v1' THEN 'founder' ELSE ${alias}.origin END`;
 }
 const completedResult = `v.status='complete' AND jsonb_typeof(v.result->'scores')='object' AND
  (v.framework IS NULL OR jsonb_typeof(v.result->'scores'->v.framework)='object')`;
@@ -51,7 +51,7 @@ const reviewCustomers = `review_customers AS (
 const commercialScope = `${accountScope},
  people AS (SELECT * FROM accounts WHERE ${matchesScope("class", "$1")}),
  uploads AS (SELECT r.id,r.initiated_by,r.created_at FROM director.reports r LEFT JOIN members actor ON actor.id=r.initiated_by WHERE ${matchesScope(effectiveOrigin("r"), "$1")}),
- assessments AS (SELECT v.id,v.report_id,v.initiated_by,v.framework,v.status,(${completedResult}) AS completed,v.created_at,v.updated_at FROM director.reviews v LEFT JOIN members actor ON actor.id=v.initiated_by WHERE framework IS DISTINCT FROM 'document' AND ${matchesScope(effectiveOrigin("v"), "$1")}),
+ assessments AS (SELECT v.id,v.report_id,v.initiated_by,v.framework,v.status,(${completedResult}) AS completed,v.created_at,v.updated_at FROM director.reviews v JOIN director.reports r ON r.id=v.report_id LEFT JOIN members actor ON actor.id=v.initiated_by WHERE framework IS DISTINCT FROM 'document' AND ${matchesScope(effectiveOrigin("v"), "$1")}),
  enquiries AS (SELECT e.*,m.account_id FROM director.enquiries e JOIN members m ON m.id=e.owner_id WHERE service<>'feedback' AND ${matchesScope("m.class", "$1")}),
  payments AS (SELECT c.*,m.account_id FROM ${msiPayments} c LEFT JOIN members m ON m.id=c.owner_id WHERE livemode AND ${PAID_STATUS_SQL} AND ${matchesScope("m.class", "$1")})`;
 export async function founderOverview(scope: Scope = "customer") {
@@ -127,7 +127,7 @@ export async function founderOverview(scope: Scope = "customer") {
 export async function costAttribution(days: number) {
   return query(
     `${accountScope}, costs AS (
- SELECT coalesce(${effectiveOrigin("v")},'unclassified') AS class,p.cost_usd,p.created_at FROM director.processing_events p JOIN director.reviews v ON v.id=p.review_id LEFT JOIN members actor ON actor.id=v.initiated_by
+ SELECT coalesce(${effectiveOrigin("v")},'unclassified') AS class,p.cost_usd,p.created_at FROM director.processing_events p JOIN director.reviews v ON v.id=p.review_id JOIN director.reports r ON r.id=v.report_id LEFT JOIN members actor ON actor.id=v.initiated_by
  UNION ALL SELECT coalesce(m.class,'unclassified'),u.cost_usd,u.created_at FROM director.feedback_ai_usage u LEFT JOIN director.feedback f ON f.id=u.feedback_id LEFT JOIN members m ON m.id=f.owner_id)
  SELECT class,coalesce(sum(cost_usd),0) AS cost_usd FROM costs WHERE $1=0 OR created_at>=now()-make_interval(days=>$1) GROUP BY class ORDER BY class`,
     [days],
@@ -196,7 +196,7 @@ export async function founderReviews(
 ) {
   return query(
     `SELECT v.id,v.framework,v.status,v.stage,v.created_at,v.updated_at,v.cost_usd,v.error_code,r.title,r.organisation,u.email,r.quality_consent,
- (r.expires_at>now() AND ${inspectionConsent}) AS inspection_allowed, (coalesce(u.canonical_owner_id,u.id)=$5 AND r.expires_at>now() AND v.status='complete' AND v.version LIKE '%-snapshot-v1-%' AND coalesce(r.report_context->>'stage','published')='published' AND v.framework IN ('claims','excellence')) AS outreach_available
+ (r.expires_at>now() AND ${inspectionConsent}) AS inspection_allowed,r.expires_at>now() AS available, (coalesce(u.canonical_owner_id,u.id)=$5 AND r.expires_at>now() AND v.status='complete' AND v.version LIKE '%-snapshot-v1-%' AND coalesce(r.report_context->>'stage','published')='published' AND v.framework IN ('claims','excellence')) AS outreach_available
  FROM director.reviews v JOIN director.reports r ON r.id=v.report_id JOIN director.users u ON u.id=r.owner_id WHERE v.framework IS DISTINCT FROM 'document' AND ($1='' OR v.status=$1) AND (r.title ILIKE $2 OR u.email ILIKE $2) AND ($3=0 OR v.created_at>=now()-make_interval(days=>$3)) AND ($4='' OR COALESCE(u.canonical_owner_id,u.id)=$4) ORDER BY v.created_at DESC LIMIT 100`,
     [status, `%${q}%`, days, owner, FOUNDER_OWNER],
   );
@@ -304,9 +304,10 @@ export async function founderProfile(id: string) {
   const history = await query(
     `${accountScope}, events AS (
  SELECT a.created_at,'Account registered' AS label,NULL AS detail,NULL::text AS feedback FROM accounts a WHERE a.id=$1
- UNION ALL SELECT r.created_at,'Report uploaded',coalesce(r.origin,'unclassified'),NULL FROM director.reports r WHERE ${associatedReports("$1")}
+ UNION ALL SELECT r.created_at,CASE WHEN r.consent_version='founder-invitation-v1' THEN 'Shared review saved' ELSE 'Report uploaded' END,coalesce(r.origin,'unclassified'),NULL FROM director.reports r WHERE ${associatedReports("$1")}
  UNION ALL SELECT v.created_at,'Assessment started',coalesce(v.framework,'Legacy assessment'),NULL FROM director.reviews v JOIN director.reports r ON r.id=v.report_id WHERE v.framework IS DISTINCT FROM 'document' AND ${associatedReports("$1")}
  UNION ALL SELECT v.updated_at,'Assessment '||v.status,coalesce(v.framework,'Legacy assessment'),NULL FROM director.reviews v JOIN director.reports r ON r.id=v.report_id WHERE v.framework IS DISTINCT FROM 'document' AND v.status IN ('complete','failed') AND ${associatedReports("$1")}
+ UNION ALL SELECT a.created_at,CASE a.action WHEN 'commercial-view' THEN 'Digital review viewed' WHEN 'commercial-offer' THEN 'Paid options viewed' WHEN 'commercial-select' THEN 'Intelligence level considered' WHEN 'perspective-explored' THEN 'Perspective explored' ELSE 'Checkout started' END,coalesce(a.metadata->>'target',a.metadata->>'perspective'),NULL FROM director.audit a JOIN members m ON m.id=a.actor_id WHERE m.account_id=$1 AND a.action IN ('commercial-view','commercial-offer','commercial-select','perspective-explored','commercial-checkout')
  UNION ALL SELECT g.created_at,'Review saved',NULL,NULL FROM director.review_grants g JOIN members m ON m.id=g.owner_id WHERE m.account_id=$1
  UNION ALL SELECT e.created_at,'Service enquiry',service,NULL FROM director.enquiries e JOIN members m ON m.id=e.owner_id WHERE m.account_id=$1 AND service<>'feedback'
  UNION ALL SELECT e.converted_at,'Enquiry marked converted',service,NULL FROM director.enquiries e JOIN members m ON m.id=e.owner_id WHERE m.account_id=$1 AND e.converted_at IS NOT NULL
@@ -318,4 +319,56 @@ export async function founderProfile(id: string) {
     [id],
   );
   return { person, reports, enquiries, payments, notes, contacts, history };
+}
+
+export const drilldownLabels = {
+  accounts: "Registered accounts",
+  today: "Accounts registered today",
+  week: "Accounts registered this week",
+  month: "Accounts registered this month",
+  active: "Active accounts in the last 30 days",
+  uploads: "Reports uploaded",
+  started: "Assessments started",
+  completed: "Completed assessments",
+  failed: "Failed assessments",
+  preparing: "Assessments in preparation",
+  enquiries: "Service enquiries",
+  conversions: "Converted enquiries",
+  paying: "Paying accounts",
+  receipts: "Receipts and refunds",
+  feedback: "Feedback needing attention",
+} as const;
+export async function founderDrilldown(
+  scope: Scope,
+  metric: keyof typeof drilldownLabels,
+  framework: string,
+  page: number,
+) {
+  const people = (where: string) =>
+    `SELECT p.id AS key,p.created_at AS at,coalesce(nullif(u.name,''),nullif(u.email,''),'Unnamed account') AS label,u.organisation AS detail,'/founder/people/'||p.id AS href FROM people p JOIN director.users u ON u.id=p.id WHERE ${where}`;
+  const assessments = (where: string) =>
+    `SELECT a.id::text AS key,a.updated_at AS at,r.title AS label,concat_ws(' · ',r.organisation,a.framework,a.status,CASE WHEN r.expires_at<=now() THEN 'Retention expired' END) AS detail,CASE WHEN r.expires_at>now() THEN '/founder/engagement/'||a.id END AS href FROM assessments a JOIN director.reports r ON r.id=a.report_id WHERE (${where}) AND ($2='' OR a.framework=$2)`;
+  const enquiries = (where: string) =>
+    `SELECT e.id::text AS key,e.created_at AS at,e.service AS label,e.status AS detail,'/founder/people/'||e.account_id||'#enquiry-'||e.id AS href FROM enquiries e WHERE ${where}`;
+  const sql: Record<keyof typeof drilldownLabels, string> = {
+    accounts: people("true"),
+    today: people("p.created_at>=date_trunc('day',now(),'Africa/Kampala')"),
+    week: people("p.created_at>=date_trunc('week',now(),'Africa/Kampala')"),
+    month: people("p.created_at>=date_trunc('month',now(),'Africa/Kampala')"),
+    active: people("p.last_seen>=now()-interval '30 days'"),
+    uploads: `SELECT r.id::text AS key,r.created_at AS at,r.title AS label,concat_ws(' · ',r.organisation,CASE WHEN r.expires_at<=now() THEN 'Retention expired' END) AS detail,CASE WHEN r.expires_at>now() AND v.id IS NOT NULL THEN '/founder/engagement/'||v.id WHEN a.id IS NOT NULL THEN '/founder/people/'||a.id||'#report-'||r.id END AS href FROM uploads x JOIN director.reports r ON r.id=x.id LEFT JOIN members m ON m.id=r.owner_id LEFT JOIN accounts a ON a.id=m.account_id LEFT JOIN LATERAL(SELECT id FROM director.reviews WHERE report_id=r.id AND framework IS DISTINCT FROM 'document' ORDER BY created_at,id LIMIT 1)v ON true`,
+    started: assessments("true"),
+    completed: assessments("a.completed"),
+    preparing: assessments("a.status IN ('queued','running')"),
+    failed: assessments("a.status='failed'"),
+    enquiries: enquiries("true"),
+    conversions: enquiries("e.converted_at IS NOT NULL"),
+    paying: `SELECT p.account_id AS key,max(p.paid_at) AS at,coalesce(nullif(u.name,''),nullif(u.email,''),'Unnamed account') AS label,count(*)||' receipts' AS detail,'/founder/people/'||p.account_id AS href FROM payments p JOIN director.users u ON u.id=p.account_id GROUP BY p.account_id,u.name,u.email`,
+    receipts: `SELECT id::text AS key,paid_at AS at,source AS label,'£'||to_char(amount_pence/100.0,'FM999999990.00')||' received · £'||to_char(refunded_pence/100.0,'FM999999990.00')||' refunded' AS detail,'/founder/people/'||account_id||'#payment-'||id AS href FROM payments`,
+    feedback: `SELECT f.id::text AS key,f.created_at AS at,coalesce(f.analysis->>'theme',f.page) AS label,f.status AS detail,'/admin?feedback='||f.id||'#feedback-learning' AS href ${feedbackFrom} WHERE ${attentionPredicate} AND ${matchesScope("m.class", "$1")}`,
+  };
+  return query(
+    `${commercialScope}, listed AS (${sql[metric]}) SELECT *,count(*) OVER()::int AS total FROM listed WHERE $2::text IS NOT NULL ORDER BY at DESC,key LIMIT 40 OFFSET $3`,
+    [scope, framework, (page - 1) * 40],
+  );
 }

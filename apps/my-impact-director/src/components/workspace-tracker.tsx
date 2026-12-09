@@ -162,6 +162,7 @@ export function WorkspaceTracker() {
           </Link>
         ) : access?.explore ? (
           <PerspectiveOptions
+            reviewId={access.reviewId}
             framework={f}
             href={access.href}
             freePerspective={workspace!.free_perspective}

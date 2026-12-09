@@ -1,3 +1,5 @@
+import { EngagementFeed } from "@/components/engagement-feed";
+import { EngagementRefresh } from "@/components/engagement-refresh";
 import { requireFounderPage } from "@/lib/founder-page";
 import { FounderDashboard } from "@/components/founder-dashboard";
 export const metadata = {
@@ -6,5 +8,14 @@ export const metadata = {
 };
 export default async function Page() {
   await requireFounderPage("/founder");
-  return <FounderDashboard />;
+  return (
+    <FounderDashboard
+      notifications={
+        <>
+          <EngagementFeed />
+          <EngagementRefresh />
+        </>
+      }
+    />
+  );
 }

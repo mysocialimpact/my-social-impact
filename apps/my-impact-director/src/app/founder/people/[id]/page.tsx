@@ -1,3 +1,6 @@
+import { FollowupEditor, FollowupDraft } from "@/components/followup-editor";
+import { relationship } from "@/lib/founder-engagement";
+import { engagementTime } from "@/lib/engagement-options";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { founderProfile } from "@/lib/founder-data";
@@ -32,6 +35,7 @@ export default async function Profile({
     ),
     data = await founderProfile(id);
   if (!data) notFound();
+  const followup = await relationship(id);
   const {
     person: p,
     reports,
@@ -79,6 +83,7 @@ export default async function Profile({
             {contacts.map((c) => String(c.email)).join(", ")}
           </p>
         )}
+        {followup && <FollowupEditor record={followup} />}
         <section>
           <h2>
             Report library <small>{reports.length}</small>
@@ -136,6 +141,11 @@ export default async function Profile({
                           " · " + score.percent + "/100 · " + score.label}{" "}
                         {a?.error && " · " + a.error}
                       </span>
+                      {a && !!r.available && (
+                        <Link href={"/founder/engagement/" + a.id}>
+                          Assessment and follow-up →
+                        </Link>
+                      )}
                       {a && (
                         <small>Initiator · {a.origin || "Unclassified"}</small>
                       )}
@@ -214,7 +224,7 @@ export default async function Profile({
           <ol className="crm-history">
             {history.map((e, i) => (
               <li key={i}>
-                <time>{crmDate(e.created_at)}</time>
+                <time>{engagementTime(e.created_at)}</time>
                 <span>
                   {String(e.label)} {e.detail ? " · " + e.detail : ""}{" "}
                   {e.feedback ? (
@@ -231,6 +241,7 @@ export default async function Profile({
             ))}
           </ol>
         </section>
+        {followup && <FollowupDraft record={followup} />}
         <section>
           <h2>Founder notes</h2>
           <FounderNote id={id} />
