@@ -1,3 +1,4 @@
+import { PerspectiveOptions } from "./perspective-options";
 import { editorialNotes } from "@/lib/review-editorial";
 import { ScoreAreas } from "./review-preview";
 import { reportStages } from "@/lib/report-context";
@@ -11,7 +12,11 @@ import type { ExperienceReview } from "./review-experience";
 import type { ReviewResult } from "@/lib/pipeline";
 import { publication, identity } from "@/lib/publication";
 import { type Framework } from "@/lib/rubric";
-import { paidLevels, perspectives } from "@/lib/review-proposition";
+import {
+  bundleProposition,
+  paidLevels,
+  perspectives,
+} from "@/lib/review-proposition";
 import "./snapshot-results.css";
 
 export function SnapshotScores({
@@ -260,6 +265,13 @@ export function SnapshotResults({
                     }[f]
                   }
                 </p>
+                {bundle && review.full && !saved && f !== framework && (
+                  <PerspectiveOptions
+                    framework={f}
+                    freePerspective={framework}
+                    href="#snapshot-upgrades"
+                  />
+                )}
                 {saved && f !== framework && (
                   <Link href={`/reviews/${saved.id}?results=1&from=library`}>
                     Open results →
@@ -276,7 +288,7 @@ export function SnapshotResults({
         </h2>
         <p>
           {bundle
-            ? "A paid review traces claims across pages, examines how the design guides readers and recommends specific edits across all three perspectives."
+            ? "Your free review is the starting point. Every paid level looks more closely at this perspective and reviews the other two, with evidence and practical edits for this report."
             : "Your original findings are saved. Choose a deeper reading of this assessment."}
         </p>
       </section>
@@ -284,6 +296,12 @@ export function SnapshotResults({
         {checkout || (
           <div className="snapshot-choice-note">
             <h2>Choose your intelligence</h2>
+            {bundle && (
+              <p>
+                <strong>{bundleProposition}</strong> Get a deeper assessment of
+                your free perspective and detailed findings from the other two.
+              </p>
+            )}
             <div className="snapshot-options-preview">
               {paidLevels.map((p) => (
                 <section key={p.key}>

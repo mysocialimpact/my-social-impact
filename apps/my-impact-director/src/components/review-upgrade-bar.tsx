@@ -6,6 +6,7 @@ import {
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
 import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
+import { bundleProposition } from "@/lib/review-proposition";
 import { money } from "@/lib/review-offers";
 export function ReviewUpgradeBar({
   terms,
@@ -58,10 +59,11 @@ export function ReviewUpgradeBar({
       data-open={open}
     >
       <div>
-        <strong>Get the complete picture.</strong>
-        <span>
-          Practical recommendations across claims, reporting and design.
-        </span>
+        <strong className="dock-proposition">{bundleProposition}</strong>
+        <strong className="dock-compact-title">
+          Upgrade all three perspectives
+        </strong>
+        <span>Go deeper on your free review and explore the other two.</span>
       </div>
       <button
         ref={toggle}

@@ -21,6 +21,8 @@ test("snapshot tracker offers selection, paid options or purchased results at th
     {
       id: "claims-id",
       framework: "claims",
+      status: "complete",
+      has_result: true,
     } as Workspace["assessments"][number],
   ];
   assert.equal(snapshotAccess(w, "claims"), null);
@@ -28,6 +30,8 @@ test("snapshot tracker offers selection, paid options or purchased results at th
     snapshotAccess(w, "report")!.href,
     /claims-id.*snapshot-upgrades/,
   );
+  assert.equal(snapshotAccess(w, "excellence")?.explore, true);
+  assert.equal(snapshotAccess(w, "report")?.explore, true);
   w.paid_bundle = { tier: "ultimate", review_id: "paid-id" };
   assert.match(
     snapshotAccess(w, "report")!.href,

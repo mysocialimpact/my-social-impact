@@ -684,3 +684,25 @@ body:has(.companion-preview) .global-workspace,
 body:has(.companion-preview) .permanent-actions {
   display: none;
 }
+
+.review-upgrade-bar > div > .dock-compact-title {
+  display: none;
+}
+.review-upgrade-bar .dock-proposition {
+  max-width: 32ch;
+  line-height: 1.2;
+}
+@media (max-width: 740px) {
+  .review-upgrade-bar > div > .dock-proposition {
+    display: none;
+  }
+  .review-upgrade-bar > div > .dock-compact-title {
+    display: block;
+    font-size: 0.95rem;
+    line-height: 1.15;
+  }
+  .review-upgrade-bar > div {
+    flex: 1;
+    min-width: 7rem;
+  }
+}

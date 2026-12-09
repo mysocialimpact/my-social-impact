@@ -1,6 +1,7 @@
 "use client";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
 import Link from "next/link";
+import { PerspectiveOptions } from "./perspective-options";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { api } from "./session";
@@ -453,6 +454,12 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
             />{" "}
             {a ? (
               <Link href={href}>{stateAction(a)} →</Link>
+            ) : access?.explore ? (
+              <PerspectiveOptions
+                framework={f}
+                href={access.href}
+                freePerspective={w.free_perspective}
+              />
             ) : access ? (
               <Link href={access.href}>{access.action} →</Link>
             ) : (

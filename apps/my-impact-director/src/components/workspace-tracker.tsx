@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { PerspectiveOptions } from "./perspective-options";
 import { usePathname } from "next/navigation";
 import { api, useSession } from "./session";
 import { FRAMEWORKS, frameworkNames, type Framework } from "@/lib/rubric";
@@ -121,7 +122,7 @@ export function WorkspaceTracker() {
   )
     return null;
   function entry(f: Framework, a?: AssessmentState) {
-    const access = !a && snapshotAccess(workspace!, f);
+    const access = a ? null : snapshotAccess(workspace!, f);
     const label = access ? access.label : stateLabel(a);
     return (
       <div
@@ -159,6 +160,12 @@ export function WorkspaceTracker() {
           >
             {stateAction(a)}
           </Link>
+        ) : access?.explore ? (
+          <PerspectiveOptions
+            framework={f}
+            href={access.href}
+            freePerspective={workspace!.free_perspective}
+          />
         ) : access ? (
           <Link
             href={access.href}

@@ -1,0 +1,80 @@
+.perspective-trigger {
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  border: 0;
+  padding: 0.25rem 0;
+  background: transparent;
+  cursor: pointer;
+  justify-self: start;
+}
+.perspective-dialog {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(36rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1.2rem, 4vw, 2.2rem);
+  border: 0;
+  border-top: 4px solid #ff561f;
+  color: #111b2e;
+  background: #fff;
+  box-shadow: 0 18px 70px #08112a36;
+}
+.perspective-dialog::backdrop {
+  background: rgb(9 16 32 / 66%);
+}
+html:has(.perspective-dialog[open]) {
+  overflow: hidden;
+}
+.perspective-dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.perspective-dialog-heading img {
+  object-fit: contain;
+  flex: none;
+}
+.perspective-close {
+  margin-left: auto;
+  align-self: flex-start;
+  flex: none;
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d2d4d4;
+  border-radius: 50%;
+  background: white;
+  color: #111b2e;
+  font: 1.6rem/1 sans-serif;
+}
+.perspective-dialog h2 {
+  margin: 1rem 0;
+  font-size: clamp(1.85rem, 4.7vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+.perspective-dialog p {
+  margin: 0.75rem 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.perspective-bundle {
+  border-top: 1px solid #c7cbd1;
+  margin-top: 1.35rem;
+  padding-top: 1.1rem;
+}
+.perspective-bundle h3 {
+  margin: 0;
+  font-size: 1.18rem;
+  line-height: 1.22;
+}
+.perspective-bundle .button {
+  margin-top: 0.35rem;
+}
