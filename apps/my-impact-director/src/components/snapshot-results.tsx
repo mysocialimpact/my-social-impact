@@ -267,6 +267,7 @@ export function SnapshotResults({
                 </p>
                 {bundle && review.full && !saved && f !== framework && (
                   <PerspectiveOptions
+                    reviewId={review.id}
                     framework={f}
                     freePerspective={framework}
                     href="#snapshot-upgrades"

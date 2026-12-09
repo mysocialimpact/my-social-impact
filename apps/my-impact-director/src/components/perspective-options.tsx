@@ -37,15 +37,18 @@ const introductions = {
 
 export function PerspectiveOptions({
   framework,
+  reviewId,
   href,
   freePerspective,
 }: {
   framework: Framework;
+  reviewId?: string;
   href: string;
   freePerspective?: Framework | null;
 }) {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const visit = useRef<string | null>(null);
   const title = useId();
   useEffect(() => {
     if (!open) return;
@@ -67,7 +70,23 @@ export function PerspectiveOptions({
         type="button"
         aria-haspopup="dialog"
         aria-label={"See options — " + frameworkNames[framework]}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          if (reviewId && !visit.current) {
+            visit.current = crypto.randomUUID();
+            void fetch("/api/assessment-checkout/engagement", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                stage: "perspective",
+                review: reviewId,
+                perspective: framework,
+                visit: visit.current,
+              }),
+              keepalive: true,
+            }).catch(() => {});
+          }
+        }}
       >
         See options
       </button>

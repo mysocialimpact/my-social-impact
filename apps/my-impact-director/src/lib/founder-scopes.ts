@@ -5,7 +5,7 @@ import { query } from "./db";
 // verified registration recorded by the screened registration path.
 const accountClass = `CASE
  WHEN root.id='${FOUNDER_OWNER}' AND root.email_verified_at IS NOT NULL THEN 'founder'
- WHEN root.account_class='test' THEN 'test'
+ WHEN root.account_class='test' OR EXISTS(SELECT 1 FROM director.founder_followups fx WHERE fx.owner_id=root.id AND fx.source='test') THEN 'test'
  WHEN root.retired_at IS NULL AND root.account_class='customer' AND root.email_verified_at IS NOT NULL
  AND root.classification_reason='Verified registration' THEN 'customer'
  ELSE 'unclassified' END`;

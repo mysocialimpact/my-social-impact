@@ -28,7 +28,7 @@ export function reportTotal(result: ReviewResult): number | null {
 }
 
 // Fields required to reproduce the published score without loading the full assessment.
-export const reportScoreProjection = `CASE WHEN v.framework='report' AND v.status='complete' THEN jsonb_build_object(
+export const reportScoreProjection = `CASE WHEN v.framework='report' AND v.status='complete' THEN (CASE WHEN v.result ? 'displayOverall' THEN jsonb_build_object('displayOverall',v.result->'displayOverall') ELSE '{}'::jsonb END) || jsonb_build_object(
  'version',v.result->'version',
  'qualityControl',jsonb_build_object('calculatedOverall',v.result#>'{qualityControl,calculatedOverall}'),
  'editorial',jsonb_build_object('scoreConsistency',v.result#>'{editorial,scoreConsistency}'),

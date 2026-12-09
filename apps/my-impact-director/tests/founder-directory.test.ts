@@ -1,3 +1,12 @@
+import {
+  engagementRecord,
+  engagementList,
+  engagementFeedback,
+  engagementNotices,
+  relationship,
+} from "../src/lib/founder-engagement";
+import { founderDrilldown } from "../src/lib/founder-data";
+import { POST as saveFollowup } from "../src/app/api/founder/followup/[id]/route";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -395,6 +404,115 @@ test(
       20,
     );
     assert.equal(first.reports[0].cost, null);
+    await t.test(
+      "source evidence, scoped drill-downs, permissions and follow-up concurrency",
+      async () => {
+        assert.ok((await engagementList({})).length);
+        const record = await engagementRecord(report.review);
+        assert.equal(record.source, "self");
+        assert.equal(record.overall, "81");
+        assert.equal(record.pdf_permission, false);
+        assert.equal(record.assessment_permission, true);
+        assert.equal(
+          (await founderDrilldown("customer", "completed", "claims", 1))[0]
+            .total,
+          220,
+        );
+        await query(
+          "UPDATE director.feedback SET review_id=$2,section='finding',report_stage='draft',report_score=81 WHERE id=$1",
+          [fid, report.review],
+        );
+        const f = await engagementFeedback(nadia, report.review);
+        assert.equal(f[0].report_stage, "draft");
+        assert.equal(f[0].report_score, 81);
+        assert.ok(
+          (await engagementNotices()).some(
+            (n) => n.person === nadia && n.review === report.review,
+          ),
+        );
+        const form = {
+          status: "To contact",
+          note: "Discuss their evidence",
+          source: "organic",
+          next_followup: "2025-01-02",
+          last_contact: "",
+          revision: 0,
+        };
+        assert.equal(
+          (await saveFollowup(req("", form), ctx(nadia))).status,
+          401,
+        );
+        assert.equal(
+          (await saveFollowup(req(customerToken, form), ctx(nadia))).status,
+          403,
+        );
+        assert.deepEqual(
+          (
+            await Promise.all(
+              [0, 1].map(() =>
+                saveFollowup(req(founderToken, form), ctx(nadia)),
+              ),
+            )
+          )
+            .map((r) => r.status)
+            .sort(),
+          [200, 409],
+        );
+        assert.equal((await relationship(nadia)).note, form.note);
+        assert.ok(
+          (await engagementList({ filter: "due", source: "organic" })).some(
+            (r) => r.review === report.review,
+          ),
+        );
+        assert.ok(
+          (await engagementList({ filter: "dispute", source: "organic" })).some(
+            (r) => r.review === report.review,
+          ),
+        );
+        assert.equal((await engagementRecord(byFounder.id)).source, "outreach");
+        await query(
+          "UPDATE director.reports SET consent_version='founder-invitation-v1' WHERE id=$1",
+          [report.id],
+        );
+        assert.equal(
+          (await engagementRecord(report.review)).source,
+          "outreach",
+        );
+        await query(
+          "UPDATE director.reports SET consent_version='qa' WHERE id=$1",
+          [report.id],
+        );
+        assert.equal(
+          (
+            await saveFollowup(
+              req(founderToken, { ...form, source: "existing", revision: 1 }),
+              ctx(nadia),
+            )
+          ).status,
+          200,
+        );
+        assert.equal(
+          (await engagementRecord(report.review)).source,
+          "existing",
+        );
+        assert.equal(
+          (
+            await saveFollowup(
+              req(founderToken, { ...form, source: "test", revision: 2 }),
+              ctx(nadia),
+            )
+          ).status,
+          200,
+        );
+        assert.equal((await engagementRecord(report.review)).source, "test");
+        assert.equal(Number((await founderOverview()).metrics.accounts), 109);
+        assert.ok(!(await engagementNotices()).some((n) => n.person === nadia));
+        await query(
+          "DELETE FROM director.founder_followups WHERE owner_id=$1",
+          [nadia],
+        );
+      },
+    );
     await t.test(
       "paid report conversion counts people across linked accounts and follows live entitlements",
       async () => {

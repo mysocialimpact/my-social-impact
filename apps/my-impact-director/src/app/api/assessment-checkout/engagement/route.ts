@@ -12,6 +12,14 @@ import { failure, rateLimit, readJson, sameOrigin } from "@/lib/security";
 const input = z.union([
   z
     .object({
+      stage: z.literal("perspective"),
+      review: z.uuid(),
+      visit: z.uuid(),
+      perspective: z.enum(["claims", "report", "excellence"]),
+    })
+    .strict(),
+  z
+    .object({
       stage: z.enum(["view", "offer", "select"]),
       review: z.uuid(),
       visit: z.uuid(),
@@ -36,7 +44,21 @@ export async function POST(req: Request) {
     if (!config.live || user.founder || user.anonymous || !user.emailVerified)
       return new Response(null, { status: 204 });
     await rateLimit("assessment-engagement:" + user.id, 90, 900);
-    if ("visit" in event) {
+    if (event.stage === "perspective") {
+      const access = await assessmentAccess(user, event.review);
+      if (
+        access.bundle &&
+        access.framework !== event.perspective &&
+        access.level === "everyday"
+      )
+        await accountEvent(
+          user.id,
+          "perspective-explored",
+          event.review,
+          `perspective-explored:${event.review}:${event.perspective}:${user.id}:${event.visit}`,
+          { perspective: event.perspective },
+        );
+    } else if ("visit" in event) {
       const access = await assessmentAccess(user, event.review);
       const { stage, visit, placement, entry, device, target } = event;
       await accountEvent(

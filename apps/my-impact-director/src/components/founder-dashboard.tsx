@@ -78,7 +78,11 @@ const framework = (v: unknown) =>
   (v === "document"
     ? "Shared document preparation"
     : String(v || "Legacy assessment"));
-export function FounderDashboard() {
+export function FounderDashboard({
+  notifications,
+}: {
+  notifications?: React.ReactNode;
+}) {
   const { user, loading, error: sessionError } = useSession(),
     [scope, setScope] = useState<Scope>("customer"),
     [section, setSection] = useState<Section>("overview"),
@@ -192,9 +196,10 @@ export function FounderDashboard() {
           <h1>
             The whole <em>picture.</em>
           </h1>
-          <Link className="button primary" href="/founder/people">
-            People &amp; Clients →
+          <Link className="button primary" href="/founder/engagement">
+            Needs attention →
           </Link>{" "}
+          <Link href="/founder/people">People &amp; Clients →</Link>{" "}
           <Link href={funderDirectoryUrl}>Funders &amp; investors →</Link>
           <Link href="/founder/meetings">Meetings &amp; invoices →</Link>
           <Link href="/founder/promo-codes">Consultation promo codes →</Link>
@@ -394,7 +399,12 @@ export function FounderDashboard() {
         {section === "overview" &&
           data &&
           !Array.isArray(data) &&
-          "metrics" in data && <OverviewPanel data={data} scope={scope} />}
+          "metrics" in data && (
+            <>
+              {notifications}
+              <OverviewPanel data={data} scope={scope} />
+            </>
+          )}
         {section === "commercial" && (
           <CommercialIntelligence refresh={refresh} />
         )}
@@ -581,6 +591,13 @@ export function FounderDashboard() {
                   <td>{usd(r.cost_usd)}</td>
                   <td>{date(r.updated_at)}</td>
                   <td>
+                    {Boolean(r.available) && (
+                      <p>
+                        <Link href={"/founder/engagement/" + r.id}>
+                          Assessment and follow-up →
+                        </Link>
+                      </p>
+                    )}
                     {Boolean(r.outreach_available) && (
                       <p>
                         <Link
@@ -872,6 +889,9 @@ function UpgradeAnalyticsPanel({ data }: { data: Overview["upgrades"] }) {
 }
 function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
   const m = data.metrics;
+  const drill = (metric: string, framework = "") =>
+    "/founder/engagement/records?" +
+    new URLSearchParams({ scope, metric, framework });
   const reviewed = Number(m.review_customers);
   const upgraded = Number(m.upgraded_customers);
   const feedbackTask = data.feedback.find(
@@ -932,22 +952,24 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
               ? "External customer accounts"
               : "Registered accounts",
             m.accounts,
+            "accounts",
           ],
-          ["New today", m.today],
-          ["New this week", m.week],
-          ["Active in 30 days", m.active],
-          ["Reports uploaded", m.uploads],
-          ["Assessments complete", m.completed],
-          ["Service enquiries", m.enquiries],
-          ["Paying accounts", m.paying_people],
+          ["New today", m.today, "today"],
+          ["New this week", m.week, "week"],
+          ["Active in 30 days", m.active, "active"],
+          ["Reports uploaded", m.uploads, "uploads"],
+          ["Assessments complete", m.completed, "completed"],
+          ["Service enquiries", m.enquiries, "enquiries"],
+          ["Paying accounts", m.paying_people, "paying"],
           [
             "MSI receipts after refunds",
             gbp(Number(m.gross_pence) - Number(m.refunded_pence)),
+            "receipts",
           ],
-          ["Feedback needing attention", m.feedback_count],
-        ].map(([label, value]) => (
+          ["Feedback needing attention", m.feedback_count, "feedback"],
+        ].map(([label, value, metric]) => (
           <div key={String(label)}>
-            <span>{String(label)}</span>
+            <Link href={drill(String(metric))}>{String(label)}</Link>
             <strong>
               {label === "MSI receipts after refunds"
                 ? String(value)
@@ -1097,17 +1119,35 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
       <section className="founder-panel">
         <h3>Assessment activity</h3>
         <p>
-          {count(m.started)} started · {count(m.failed)} failed ·{" "}
-          {count(m.conversions)} enquiries marked converted · {count(m.month)}{" "}
-          accounts registered this month
+          <Link href={drill("started")}>{count(m.started)} started</Link> ·{" "}
+          <Link href={drill("failed")}>{count(m.failed)} failed</Link> ·{" "}
+          <Link href={drill("conversions")}>
+            {count(m.conversions)} enquiries marked converted
+          </Link>{" "}
+          ·{" "}
+          <Link href={drill("month")}>
+            {count(m.month)} accounts registered this month
+          </Link>
         </p>
         <Table columns={["Assessment", "Completed", "Preparing", "Failed"]}>
           {data.frameworks.map((r) => (
             <tr key={String(r.framework)}>
               <td>{framework(r.framework)}</td>
-              <td>{count(r.completed)}</td>
-              <td>{count(r.preparing)}</td>
-              <td>{count(r.failed)}</td>
+              <td>
+                <Link href={drill("completed", String(r.framework))}>
+                  {count(r.completed)}
+                </Link>
+              </td>
+              <td>
+                <Link href={drill("preparing", String(r.framework))}>
+                  {count(r.preparing)}
+                </Link>
+              </td>
+              <td>
+                <Link href={drill("failed", String(r.framework))}>
+                  {count(r.failed)}
+                </Link>
+              </td>
             </tr>
           ))}
         </Table>

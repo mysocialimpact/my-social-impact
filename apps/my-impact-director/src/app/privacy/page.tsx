@@ -134,6 +134,14 @@ export default function Privacy() {
             Who can see your report
           </h2>
           <p>
+            The verified founding team can see recorded review activity,
+            including perspectives explored, upgrade options opened and
+            completed purchases. To support customers, the team can keep private
+            notes, contact dates and follow-up preferences alongside an account.
+            Email drafts require a person to review and send them. Account
+            deletion removes these follow-up records.
+          </p>
+          <p>
             Your uploads and assessments are private to the browser session that
             created them, your existing account, or an email recipient you
             explicitly choose. Knowing a review URL alone does not grant access.
