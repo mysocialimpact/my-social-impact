@@ -1,3 +1,5 @@
+export const bundleProposition =
+  "Three perspectives. Better intelligence. One upgrade.";
 export const mission =
   "Better reporting. Better understanding. Greater impact.";
 export const freeProposition =

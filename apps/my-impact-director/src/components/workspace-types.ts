@@ -61,11 +61,18 @@ export function snapshotAccess(workspace: Workspace, framework: Framework) {
     return {
       label: "Paid perspective",
       action: "See options",
-      href: "/reviews/" + review.id + "?from=library#snapshot-upgrades",
+      explore: true,
+      href:
+        stateLabel(review) === "Completed"
+          ? "/reviews/" +
+            review.id +
+            "?results=1&from=library#snapshot-upgrades"
+          : "/pricing#ai",
     };
   if (!review)
     return {
       label: framework === "report" ? "Paid perspective" : "Free option",
+      explore: framework === "report",
       action: framework === "report" ? "See options" : "Choose perspective",
       href:
         framework === "report"

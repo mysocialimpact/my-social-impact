@@ -15,6 +15,7 @@ import { BundlePriceChoice, packagePence } from "./bundle-price-choice";
 import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
 import { money as displayMoney } from "@/lib/review-offers";
 import "./bundle-checkout.css";
+import { bundleProposition } from "@/lib/review-proposition";
 import { ReviewUpgradeBar } from "./review-upgrade-bar";
 import { ReportCommerce } from "./report-commercial";
 import { placement, type Placement } from "@/lib/commercial-placements";
@@ -497,7 +498,18 @@ export function AssessmentCheckout({
               checkout.
             </p>
           )}
-          <p>Suggested prices cover all three perspectives on this report.</p>
+          {ownedBundle ? (
+            <p>Each level covers all three perspectives on this report.</p>
+          ) : (
+            <>
+              <h3>{bundleProposition}</h3>
+              <p>
+                Every level includes a more detailed assessment of your free
+                perspective, plus the other two. Choose the depth of analysis
+                and support that suits your team.
+              </p>
+            </>
+          )}
           <div className="bundle-menu">
             {assessmentTiers.map((t, i) => {
               const owned =
@@ -520,9 +532,9 @@ export function AssessmentCheckout({
                   <p className="bundle-benefit">
                     {
                       [
-                        "Understand your scores and see what to improve.",
-                        "Recommended for deeper evidence analysis and a prioritised plan.",
-                        "Discuss your report with a specialist and get written findings.",
+                        "Get findings linked to your report and practical edits across all three perspectives.",
+                        "Recommended. Examine conflicting evidence and alternative explanations, with priorities and examples for your report.",
+                        "Build on Ultimate AI with a 30-minute specialist consultation and written findings.",
                       ][i]
                     }
                   </p>
