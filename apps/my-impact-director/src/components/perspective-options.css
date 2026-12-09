@@ -78,3 +78,9 @@ html:has(.perspective-dialog[open]) {
 .perspective-bundle .button {
   margin-top: 0.35rem;
 }
+.perspective-inline {
+  width: min(36rem, 100%);
+  max-height: none;
+  margin: 0.5rem 0;
+  overflow: visible;
+}

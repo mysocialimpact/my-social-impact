@@ -41,7 +41,13 @@ export async function POST(req: Request) {
     const config = requireAssessmentStripe(true);
     const user = await identity(req);
     const event = input.parse(await readJson(req, 512));
-    if (!config.live || user.founder || user.anonymous || !user.emailVerified)
+    if (
+      !config.live ||
+      user.founder ||
+      user.founderInUserMode ||
+      user.anonymous ||
+      !user.emailVerified
+    )
       return new Response(null, { status: 204 });
     await rateLimit("assessment-engagement:" + user.id, 90, 900);
     if (event.stage === "perspective") {

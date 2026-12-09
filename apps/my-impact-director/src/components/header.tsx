@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
-import { useSession } from "./session";
+import { api, useSession } from "./session";
 import { recordVisit } from "./service-contact";
 const builtAt = new Date(process.env.MID_BUILD_TIME!);
 const buildNumber = Math.floor(builtAt.getTime() / 1000);
@@ -50,8 +50,31 @@ function HeaderContents({ audience }: { audience?: string | null }) {
     user.emailVerified &&
     user.founder &&
     user.id === FOUNDER_OWNER;
-  const inFounderWorkspace =
-    path === "/admin" || path === "/founder" || path.startsWith("/founder/");
+  const [switching, setSwitching] = useState(false),
+    [switchError, setSwitchError] = useState("");
+  async function changeWorkspace(mode: "founder" | "user") {
+    if (switching) return;
+    setSwitching(true);
+    setSwitchError("");
+    try {
+      await api("/api/account/workspace-mode", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode }),
+      });
+      const url = new URL(location.href);
+      if (inReview) {
+        url.searchParams.delete("audience");
+        if (url.href === location.href) location.reload();
+        else location.replace(url.href);
+      } else location.assign(mode === "user" ? "/reviews" : "/founder");
+    } catch (e) {
+      setSwitching(false);
+      setSwitchError(
+        e instanceof Error ? e.message : "Could not switch workspace.",
+      );
+    }
+  }
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
   useEffect(() => {
     recordVisit();
@@ -181,30 +204,36 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           >
             My Reports
           </Link>
-          {!preview && signedIn && user.emailVerified && user.founder && (
-            <div
-              role="group"
-              aria-label="Workspace view"
-              className="workspace-switch"
-            >
-              <Link
-                href="/reviews"
-                aria-label="User workspace"
-                aria-current={!inFounderWorkspace ? "true" : undefined}
-                onClick={() => setOpen(false)}
+          {!preview &&
+            signedIn &&
+            user.emailVerified &&
+            (user.founder || user.founderInUserMode) && (
+              <div
+                role="group"
+                aria-label="Workspace view"
+                className="workspace-switch"
               >
-                User
-              </Link>
-              <Link
-                href="/founder"
-                aria-label="Founder workspace"
-                aria-current={inFounderWorkspace ? "true" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                Founder
-              </Link>
-            </div>
-          )}
+                <button
+                  type="button"
+                  aria-label="User workspace"
+                  aria-pressed={!!user.founderInUserMode}
+                  disabled={switching}
+                  onClick={() => void changeWorkspace("user")}
+                >
+                  User
+                </button>
+                <button
+                  type="button"
+                  aria-label="Founder workspace"
+                  aria-pressed={user.founder}
+                  disabled={switching}
+                  onClick={() => void changeWorkspace("founder")}
+                >
+                  Founder
+                </button>
+                {switchError && <span role="alert">{switchError}</span>}
+              </div>
+            )}
         </nav>
         <Link
           href={

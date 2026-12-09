@@ -1,4 +1,5 @@
 "use client";
+import { clientRequestId } from "@/lib/client-request-id";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
@@ -144,7 +145,7 @@ export function AssessmentCheckout({
   const [offerViewed, setOfferViewed] = useState(false);
   const [selected, setSelected] = useState(false);
   const attribution = useRef<Placement>("direct");
-  const [visit] = useState(() => crypto.randomUUID());
+  const [visit] = useState(() => clientRequestId());
   const device = () =>
     matchMedia("(max-width:700px)").matches ? "mobile" : "desktop";
   const entry = () =>

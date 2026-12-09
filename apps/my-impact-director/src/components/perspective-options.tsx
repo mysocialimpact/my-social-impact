@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { frameworkLogos, frameworkNames, type Framework } from "@/lib/rubric";
 import { bundleProposition } from "@/lib/review-proposition";
 import "./perspective-options.css";
@@ -46,33 +45,119 @@ export function PerspectiveOptions({
   href: string;
   freePerspective?: Framework | null;
 }) {
-  const [open, setOpen] = useState(false);
+  const [display, setDisplay] = useState<"closed" | "dialog" | "inline">(
+    "closed",
+  );
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const visit = useRef<string | null>(null);
   const title = useId();
+  const panel = useId();
   useEffect(() => {
-    if (!open) return;
-    const el = dialog.current!;
-    el.showModal();
+    if (display !== "dialog") return;
+    const el = dialog.current;
+    if (!el) return;
+    try {
+      el.showModal();
+    } catch {
+      // Older webviews and embedded documents can lack or disallow native modals.
+      setDisplay("inline");
+      return;
+    }
     return () => {
       if (el.open) el.close();
     };
-  }, [open]);
+  }, [display]);
   function dismiss() {
-    dialog.current?.close();
-    setOpen(false);
+    setDisplay("closed");
+    trigger.current?.focus({ preventScroll: true });
   }
   const intro = introductions[framework];
+  const contents = (
+    <>
+      <div className="perspective-dialog-heading">
+        <Image src={frameworkLogos[framework]} width={46} height={46} alt="" />
+        <span>{frameworkNames[framework]}</span>
+        <button
+          type="button"
+          className="perspective-close"
+          onClick={dismiss}
+          aria-label="Close perspective details"
+        >
+          ×
+        </button>
+      </div>
+      <h2 id={title}>{intro.heading}</h2>
+      <p>{intro.method}</p>
+      <p>{intro.benefit}</p>
+      <div className="perspective-bundle">
+        <h3>{bundleProposition}</h3>
+        <p>
+          {freePerspective ? (
+            <>
+              Your upgrade includes a deeper {frameworkNames[freePerspective]}{" "}
+              review of this report, alongside detailed findings and practical
+              recommendations from the other two perspectives.
+            </>
+          ) : (
+            <>
+              Every paid level reviews your report from all three perspectives,
+              with deeper evidence analysis and practical recommendations.
+            </>
+          )}
+        </p>
+        <Link
+          className="button primary"
+          href={href}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const destination = new URL(href, location.href);
+            const target =
+              destination.pathname === location.pathname &&
+              document.getElementById(destination.hash.slice(1));
+            if (target) {
+              e.preventDefault();
+              if (location.hash !== destination.hash)
+                history.pushState(null, "", destination.hash);
+              if (dialog.current?.open) dialog.current.close();
+              if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+              target.focus({ preventScroll: true });
+              target.scrollIntoView({ block: "start" });
+            }
+            setDisplay("closed");
+          }}
+        >
+          Compare upgrade options <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </>
+  );
   return (
     <>
       <button
         className="perspective-trigger"
         type="button"
-        aria-haspopup="dialog"
+        ref={trigger}
+        aria-expanded={display !== "closed"}
+        aria-controls={display !== "closed" ? panel : undefined}
+        aria-haspopup={display === "inline" ? undefined : "dialog"}
         aria-label={"See options — " + frameworkNames[framework]}
         onClick={() => {
-          setOpen(true);
-          if (reviewId && !visit.current) {
+          if (display !== "closed") {
+            dismiss();
+            return;
+          }
+          setDisplay(
+            typeof HTMLDialogElement !== "undefined" &&
+              typeof HTMLDialogElement.prototype.showModal === "function"
+              ? "dialog"
+              : "inline",
+          );
+          if (
+            reviewId &&
+            !visit.current &&
+            typeof globalThis.crypto?.randomUUID === "function"
+          ) {
             visit.current = crypto.randomUUID();
             void fetch("/api/assessment-checkout/engagement", {
               method: "POST",
@@ -90,92 +175,43 @@ export function PerspectiveOptions({
       >
         See options
       </button>
-      {open &&
-        createPortal(
-          <dialog
-            className="perspective-dialog"
-            ref={dialog}
-            aria-labelledby={title}
-            onCancel={(e) => {
-              e.preventDefault();
+      {display === "dialog" && (
+        <dialog
+          id={panel}
+          className="perspective-dialog"
+          ref={dialog}
+          aria-labelledby={title}
+          onCancel={(e) => {
+            e.preventDefault();
+            dismiss();
+          }}
+          onClick={(e) => {
+            if (e.target !== e.currentTarget) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            if (
+              e.clientX < r.left ||
+              e.clientX > r.right ||
+              e.clientY < r.top ||
+              e.clientY > r.bottom
+            )
               dismiss();
-            }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                const r = e.currentTarget.getBoundingClientRect();
-                if (
-                  e.clientX < r.left ||
-                  e.clientX > r.right ||
-                  e.clientY < r.top ||
-                  e.clientY > r.bottom
-                )
-                  dismiss();
-              }
-            }}
-          >
-            <div className="perspective-dialog-heading">
-              <Image
-                src={frameworkLogos[framework]}
-                width={46}
-                height={46}
-                alt=""
-              />
-              <span>{frameworkNames[framework]}</span>
-              <button
-                type="button"
-                className="perspective-close"
-                onClick={dismiss}
-                aria-label="Close perspective details"
-              >
-                ×
-              </button>
-            </div>
-            <h2 id={title}>{intro.heading}</h2>
-            <p>{intro.method}</p>
-            <p>{intro.benefit}</p>
-            <div className="perspective-bundle">
-              <h3>{bundleProposition}</h3>
-              <p>
-                {freePerspective ? (
-                  <>
-                    Your upgrade includes a deeper{" "}
-                    {frameworkNames[freePerspective]} review of this report,
-                    alongside detailed findings and practical recommendations
-                    from the other two perspectives.
-                  </>
-                ) : (
-                  <>
-                    Every paid level reviews your report from all three
-                    perspectives, with deeper evidence analysis and practical
-                    recommendations.
-                  </>
-                )}
-              </p>
-              <Link
-                className="button primary"
-                href={href}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                  const destination = new URL(href, location.href);
-                  const target =
-                    destination.pathname === location.pathname &&
-                    document.getElementById(destination.hash.slice(1));
-                  if (target) {
-                    e.preventDefault();
-                    dialog.current?.close();
-                    if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-                    target.focus({ preventScroll: true });
-                    target.scrollIntoView({ block: "start" });
-                  }
-                  setOpen(false);
-                }}
-              >
-                Compare upgrade options <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-          </dialog>,
-          document.body,
-        )}
+          }}
+        >
+          {contents}
+        </dialog>
+      )}
+      {display === "inline" && (
+        <section
+          id={panel}
+          className="perspective-dialog perspective-inline"
+          aria-labelledby={title}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") dismiss();
+          }}
+        >
+          {contents}
+        </section>
+      )}
     </>
   );
 }

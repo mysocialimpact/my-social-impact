@@ -1,4 +1,5 @@
 "use client";
+import { clientRequestId } from "@/lib/client-request-id";
 import { useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import { api } from "./session";
@@ -238,7 +239,7 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
                   config.maximum || 100000,
                 );
                 attempt.current ||=
-                  storage(key + ":attempt") || crypto.randomUUID();
+                  storage(key + ":attempt") || clientRequestId();
                 storage(key + ":attempt", attempt.current);
                 const result: Checkout = await api("/api/contributions", {
                   method: "POST",

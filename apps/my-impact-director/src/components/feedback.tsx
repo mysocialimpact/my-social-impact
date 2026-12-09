@@ -1,4 +1,5 @@
 "use client";
+import { clientRequestId } from "@/lib/client-request-id";
 import { Arrow } from "./icons";
 import { upgradeBarriers } from "@/lib/feedback-input";
 import { ReportCommerce } from "./report-commercial";
@@ -129,7 +130,7 @@ export function Feedback({
       website: new FormData(e.currentTarget).get("website"),
     };
     if (memo.current.body !== JSON.stringify(body))
-      memo.current = { body: JSON.stringify(body), id: crypto.randomUUID() };
+      memo.current = { body: JSON.stringify(body), id: clientRequestId() };
     try {
       await api("/api/visitor", { method: "POST" });
       const result = await api("/api/feedback", {

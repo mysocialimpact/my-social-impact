@@ -43,11 +43,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           if (!request.signal.aborted) setLoading(false);
         });
     };
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) location.reload();
+    };
     refresh();
+    window.addEventListener("pageshow", restored);
     window.addEventListener("mid-session-refresh", refresh);
     window.addEventListener("focus", refresh);
     return () => {
       c.abort();
+      window.removeEventListener("pageshow", restored);
       window.removeEventListener("mid-session-refresh", refresh);
       window.removeEventListener("focus", refresh);
     };

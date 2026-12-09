@@ -23,6 +23,7 @@ export type Identity = {
   name: string;
   organisation?: string;
   founder: boolean;
+  founderInUserMode?: true;
   anonymous?: boolean;
   emailVerified?: boolean;
   accessIds?: string[];
@@ -111,13 +112,27 @@ export async function authenticatedPlatformAccount(
     accessIds: [...new Set([user.id, ...aliases.map((a) => a.id)])],
   });
 }
+export function workspaceModeCookie(customer: boolean) {
+  return `mid_workspace_mode=${customer ? "user" : ""}; Path=/; HttpOnly; SameSite=Lax${customer ? "" : "; Max-Age=0"}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
+}
 export async function identity(req: Request): Promise<Identity> {
   const social = await socialIdentity(req);
   const local = social ? null : await localIdentity(req);
   const user =
     social ||
     (local ? await hydrateVerifiedIdentity(local) : await legacyIdentity(req));
-  return connectOwnedWorkspace(req, user);
+  const account = await connectOwnedWorkspace(req, user);
+  // This preference can only reduce an authenticated founder's permissions.
+  if (
+    account.founder &&
+    account.emailVerified &&
+    (req.headers.get("cookie") || "")
+      .split(";")
+      .some((c) => c.trim() === "mid_workspace_mode=user")
+  ) {
+    return { ...account, founder: false, founderInUserMode: true };
+  }
+  return account;
 }
 export async function visitor(req: Request): Promise<Identity> {
   try {
@@ -177,6 +192,7 @@ export async function accountAction(req: Request, input: unknown) {
       for (const cookie of response.headers.getSetCookie())
         headers.append("set-cookie", cookie);
     }
+    headers.append("set-cookie", workspaceModeCookie(false));
     for (const cookie of await clearLocalSession(req))
       headers.append("set-cookie", cookie);
     headers.append(
