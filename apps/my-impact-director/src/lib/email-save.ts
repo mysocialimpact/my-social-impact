@@ -1,3 +1,4 @@
+import { adoptGuestChoices } from "./snapshot-choice";
 import { isOnboardingTest } from "./onboarding-test";
 import { resolveVerifiedAccount } from "./verified-account";
 import { safeReturnPath } from "./return-path";
@@ -222,6 +223,7 @@ export async function redeemEmailLink(token: string, req?: Request) {
     // Report-delivery links grant their selected report. Account/recovery
     // links without a review ID can adopt the captured guest workspace.
     if (!link.review_id) {
+      await adoptGuestChoices(c, id, [link.owner_id]);
       const { rows: guestReports } = await c.query<{ id: string }>(
         "SELECT v.id FROM director.reviews v JOIN director.reports r ON r.id=v.report_id JOIN director.users u ON u.id=r.owner_id WHERE r.owner_id=$1 AND u.is_anonymous AND r.expires_at>now() AND (v.framework='document' OR v.framework IS NULL)",
         [link.owner_id],

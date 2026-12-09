@@ -96,21 +96,17 @@ export default async function AboutPage({
             <p className="about-label">Our purpose</p>
             <h2>Better reporting. Better understanding. Greater impact.</h2>
             <p>
-              Every charity, B Corp and social enterprise can start with a free
-              snapshot. Purchasing a complete review or making a voluntary
-              contribution helps cover free access, improve our methods and
-              develop shared benchmarks.
+              You can bring a working draft, explore what a reader can learn
+              from it and keep the feedback beside you as you write.
             </p>
           </div>
           <div>
             <p className="about-label">Our vision</p>
-            <h2>
-              A world where impact matters as much as financial performance.
-            </h2>
+            <h2>Imagine if everyone had an Impact Director.</h2>
             <p>
-              Impact information should guide decisions, strengthen
-              accountability and improve what organisations achieve throughout
-              the year.
+              Over time, we hope to show how reporting develops across genuinely
+              comparable organisations. That will take sufficient comparable
+              evidence, a reliable method and permission to use the data.
             </p>
             <Link href="/impact">Explore our public impact evidence ↗</Link>
           </div>

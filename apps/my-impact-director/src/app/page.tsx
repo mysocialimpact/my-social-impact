@@ -37,9 +37,9 @@ export default function Home() {
           </div>
           <div className="meet-proposition">
             <h2>
-              Better reporting. Better understanding. <em>Greater impact.</em>
+              A fresh pair of eyes on <em>your impact report.</em>
             </h2>
-            <p>{freeProposition} Paid reviews keep that first look free.</p>
+            <p>{freeProposition}</p>
             <Link className="button primary" href="/review">
               Review my report for free <Arrow />
             </Link>
@@ -136,7 +136,7 @@ export default function Home() {
       >
         <div className="campaign-width" data-reveal>
           <h2 id="intelligence-statement-title">
-            Good intelligence informs. <em>Human intelligence transforms.</em>
+            Imagine if everyone had an <em>Impact Director.</em>
           </h2>
           <p>
             Charities, B Corps and social enterprises should be able to improve

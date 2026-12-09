@@ -187,7 +187,13 @@ export function Header() {
           )}
         </nav>
         <Link
-          href={signedIn ? "/account" : "/login"}
+          href={
+            signedIn
+              ? "/account"
+              : inReview
+                ? "/login?next=" + encodeURIComponent(path)
+                : "/login"
+          }
           className="header-auth"
           aria-current={
             path === (signedIn ? "/account" : "/login") ? "page" : undefined
@@ -196,27 +202,27 @@ export function Header() {
         >
           {signedIn ? "My account" : "Log in / Sign up"}
         </Link>
-        <Link
-          href={
-            inReview
-              ? "/reviews"
+        {(!inReview || signedIn) && (
+          <Link
+            href={
+              inReview
+                ? "/reviews"
+                : path === "/review"
+                  ? "/review#upload"
+                  : "/review"
+            }
+            className="header-review"
+            onClick={(e) => {
+              setOpen(false);
+            }}
+          >
+            {inReview
+              ? "My review workspace"
               : path === "/review"
-                ? "/review#upload"
-                : "/review"
-          }
-          className="header-review"
-          onClick={(e) => {
-            setOpen(false);
-          }}
-        >
-          {inReview
-            ? "My review workspace"
-            : path === "/review"
-              ? signedIn
                 ? "Go to upload"
-                : "Sign in to start your review"
-              : "Start a free snapshot"}
-        </Link>
+                : "Start a free snapshot"}
+          </Link>
+        )}
         <button
           ref={toggle}
           className="menu-toggle"

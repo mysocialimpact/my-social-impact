@@ -52,9 +52,9 @@ export function SavedReviews() {
         <div>
           <p className="welcome-lead">You’re not logged in yet.</p>
           <p>
-            New here? Create your free account to start your first review.
-            Already registered? Log in to find your reports, check progress and
-            pick up where you left off.
+            New here? Bring a draft or a finished report for your first free
+            review. Already registered? Log in to find your reports, check
+            progress and pick up where you left off.
           </p>
           <div className="welcome-actions">
             <Link href="/review" className="button primary">

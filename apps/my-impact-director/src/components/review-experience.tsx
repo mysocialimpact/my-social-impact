@@ -455,7 +455,7 @@ export function ReviewExperience({
   }
   async function choose(f: Framework) {
     if (accountLoading) return;
-    if (!accountUser || accountUser.anonymous) {
+    if (!accountUser || (accountUser.anonymous && !snapshot)) {
       window.location.assign(
         `/login?mode=signup&next=${encodeURIComponent(reviewJourneyPath(r.id, fromFunders))}`,
       );
@@ -516,7 +516,7 @@ export function ReviewExperience({
           <p>
             {selected
               ? "Your choice is saved. Reopen the assessment to see progress, read your scores or explore a complete review."
-              : "Choose the question that matters most to you. Your snapshot includes scores and one observation. There’s no obligation to pay."}
+              : "Choose one question to explore. You’ll see a short note about your report and its score before you sign in."}
           </p>
         </header>
         {r.status === "failed" ? (
@@ -586,8 +586,7 @@ export function ReviewExperience({
         )}
         <p className="perspective-design">
           <strong>The Impact Design Review</strong> examines design and
-          communication. Upgrade after your snapshot for a complete review
-          covering all three perspectives.
+          communication and is included in paid reviews.
         </p>
         {error && <p role="alert">{error}</p>}
       </section>

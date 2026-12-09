@@ -114,7 +114,12 @@ export function WorkspaceTracker() {
       setBusy(false);
     }
   }
-  if (!workspace || workspaceOwner !== user?.id) return null;
+  if (
+    !workspace ||
+    workspaceOwner !== user?.id ||
+    (user?.anonymous && workspace.commercial_model === "snapshot_v1")
+  )
+    return null;
   function entry(f: Framework, a?: AssessmentState) {
     const access = !a && snapshotAccess(workspace!, f);
     const label = access ? access.label : stateLabel(a);

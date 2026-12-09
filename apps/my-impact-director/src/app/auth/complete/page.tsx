@@ -29,7 +29,16 @@ function Complete() {
       {error ? (
         <>
           <p role="alert">{error}</p>
-          <a href="/login">Return to sign in →</a>
+          <a
+            href={
+              "/login?next=" +
+              encodeURIComponent(
+                safeReturnPath(params.get("next") || undefined),
+              )
+            }
+          >
+            Return to sign in →
+          </a>
         </>
       ) : (
         <p role="status">Restoring your reports securely…</p>

@@ -100,3 +100,19 @@ export async function reserveSnapshot(
       [reportId, framework],
     );
 }
+
+// Carry the original selection date into the verified account's daily allowance.
+export async function adoptGuestChoices(
+  c: PoolClient,
+  accountId: string,
+  guestIds: string[],
+) {
+  await c.query(
+    `INSERT INTO director.free_snapshot_choices(owner_id,sha256,perspective,created_at)
+     SELECT DISTINCT ON (s.sha256) $1,s.sha256,s.perspective,s.created_at
+     FROM director.free_snapshot_choices s JOIN director.users u ON u.id=s.owner_id
+     WHERE u.is_anonymous AND s.owner_id=ANY($2::text[]) ORDER BY s.sha256,s.created_at
+     ON CONFLICT DO NOTHING`,
+    [accountId, guestIds],
+  );
+}

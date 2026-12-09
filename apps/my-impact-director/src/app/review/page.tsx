@@ -21,9 +21,8 @@ export default async function Review({
           Review your <span>impact report.</span>
         </h1>
         <p>
-          Upload one PDF and choose your free snapshot. Explore the evidence
-          behind your claims or the quality of your impact reporting. A paid
-          review adds all three perspectives, including design.
+          Upload a draft or finished PDF, then choose one free review. You’ll
+          see your first feedback here before you sign in.
         </p>
         <div className="first-review-file">
           One PDF · Up to 50 MB and 100 pages

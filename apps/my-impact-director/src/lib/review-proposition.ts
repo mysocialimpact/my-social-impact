@@ -1,7 +1,7 @@
 export const mission =
   "Better reporting. Better understanding. Greater impact.";
 export const freeProposition =
-  "Upload your impact report. Choose one free perspective on what it does well and where to improve. Upgrade for detailed findings across all three.";
+  "Bring a draft or a finished report. Choose one free review and read your first feedback before signing in. A free account opens and saves your digital review.";
 export const paidLevels = [
   {
     key: "advanced",
