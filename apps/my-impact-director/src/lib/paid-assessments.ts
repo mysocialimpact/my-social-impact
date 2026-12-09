@@ -1,3 +1,4 @@
+import { historicalTiming, type Processing } from "./review-timing";
 import {
   paidPerspectiveScores,
   type PaidPerspectiveScores,
@@ -61,6 +62,7 @@ export type PaidReport = {
   }>;
 };
 export type PurchasedReport = {
+  processing?: Processing;
   scores?: PaidPerspectiveScores | null;
   framework?: Framework;
   tier: "advanced" | "ultimate";
@@ -74,15 +76,31 @@ export async function purchasedReports(
   review: string,
   config: AssessmentStripeConfig,
 ) {
-  const reports = await query<PurchasedReport>(
-    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, j.result, j.model, o.framework,
+  type JobStatus = PurchasedReport & {
+    started: string;
+    activity: string;
+    sourceTier: string;
+    completedSections: number | null;
+    attempts: number;
+    retry: boolean;
+  };
+  const checkpoint = (
+    perspective: "j.framework" | "NULL::text",
+  ) => `j.created_at AS started, o.tier AS "sourceTier", j.attempts, j.last_error IS NOT NULL AS retry,
+    CASE WHEN j.attempts>0 AND j.last_error IS NULL THEN j.next_attempt_at - interval '5 minutes'
+    WHEN j.last_error IS NOT NULL THEN greatest(j.created_at,(SELECT max(c.occurred_at) FROM director.report_ai_costs c
+      WHERE c.order_id=o.id AND c.perspective IS NOT DISTINCT FROM ${perspective})) ELSE j.next_attempt_at END AS activity`;
+  const reports = await query<JobStatus>(
+    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, j.result, j.model, o.framework, NULL::int AS "completedSections",
+    ${checkpoint("NULL::text")},
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id
     JOIN director.reports r ON r.id=o.report_id
     WHERE o.owner_id=$1 AND j.review_id=$2 AND o.stripe_account=$3 AND o.livemode=$4
     AND r.expires_at>now() AND ${earnedAssessmentOrder}
     UNION ALL
-    (SELECT DISTINCT ON (tier,j.framework) CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier,j.result,j.model,j.framework,
+    (SELECT DISTINCT ON (tier,j.framework) CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier,j.result,j.model,j.framework,jsonb_array_length(j.sections) AS "completedSections",
+    ${checkpoint("j.framework")},
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
     JOIN director.reviews v ON v.report_id=o.report_id JOIN director.reports r ON r.id=v.report_id
@@ -92,13 +110,47 @@ export async function purchasedReports(
     ORDER BY tier DESC, framework`,
     [user.id, review, config.account, config.live],
   );
-  return reports.map((report) =>
-    report.framework && report.result
-      ? {
-          ...report,
-          scores: paidPerspectiveScores(report.framework, report.result),
+  return Promise.all(
+    reports.map(
+      async ({
+        started,
+        activity,
+        sourceTier,
+        completedSections,
+        attempts,
+        retry,
+        ...report
+      }): Promise<PurchasedReport> => {
+        if (report.framework && report.status === "preparing") {
+          const bundle = completedSections !== null;
+          const phase =
+            completedSections === 5
+              ? "Preparing the summary and recommendations"
+              : bundle
+                ? `${completedSections} of 5 principles reviewed`
+                : attempts
+                  ? "Assessing the report evidence"
+                  : "Waiting to start";
+          report.processing = {
+            startedAt: started,
+            lastActivityAt: activity,
+            checkedAt: Date.now(),
+            message: retry ? "Waiting for an automatic retry" : phase,
+            timing: await historicalTiming(report.framework, {
+              tier: sourceTier,
+              bundle,
+              live: config.live,
+            }),
+          };
         }
-      : report,
+        return report.framework && report.result
+          ? {
+              ...report,
+              scores: paidPerspectiveScores(report.framework, report.result),
+            }
+          : report;
+      },
+    ),
   );
 }
 

@@ -1,3 +1,7 @@
+import { useState, useRef } from "react";
+import { ProcessingStatus } from "./processing-status";
+import { ReviewLearning } from "./review-learning";
+import { REPORT_VERSION } from "@/lib/report-methodology";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
 import { frameworkNames } from "@/lib/rubric";
@@ -12,138 +16,196 @@ export function PaidAssessmentReports({
   reviewId: string;
   human: boolean;
 }) {
+  const [learning, setLearning] = useState("");
   const source = (page: number) => `/reviews/${reviewId}/source?page=${page}`;
   return (
     <div className="purchased-perspectives" id="private-paid-reports">
       {human && <HumanReviewDelivery reviewId={reviewId} />}
-      {reports.map((report, index) => (
-        <article key={`${report.tier}-${report.framework}-${index}`}>
-          <p className="snapshot-label">
-            {assessmentTierNames[report.tier]} · Private assessment
-          </p>
-          <h3>
-            {report.framework
-              ? frameworkNames[report.framework]
-              : "Your assessment"}
-          </h3>
-          {report.result ? (
-            <>
-              {report.scores && (
-                <section
-                  aria-label="Assessment score"
-                  className="paid-perspective-score"
-                >
-                  <p>
-                    <strong>
-                      {report.scores.overall === null
-                        ? "Overall score withheld"
-                        : `Overall score ${report.scores.overall}/100`}
-                    </strong>
-                  </p>
-                  {report.scores.principles.length > 0 && (
-                    <p>
-                      {report.scores.coverage} of {report.scores.total} criteria
-                      scored
-                    </p>
-                  )}
-                  <p>{report.scores.explanation}</p>
-                </section>
-              )}
-              <p>{report.result.summary}</p>
-              <p className="snapshot-caption">
-                {report.model
-                  ? `Model used for this assessment: ${report.model}.`
-                  : "The model used for this assessment was not recorded."}
-              </p>
-              {report.result.sections.map((section) => {
-                const grade = report.scores?.principles.find(
-                  (p) => p.name === section.principle,
-                );
-                return (
-                  <details key={section.principle}>
-                    <summary>
-                      {section.priority
-                        ? `Priority ${section.priority} · `
-                        : ""}
-                      {section.principle}
-                      {grade &&
-                        (grade.score === null
-                          ? " · Score withheld"
-                          : ` · ${grade.score}/${grade.maximum}`)}
-                    </summary>
-                    <p>{section.finding}</p>
-                    <p>
-                      <strong>Evidence limitation</strong> ·{" "}
-                      {section.uncertainty}
-                    </p>
-                    <p>
-                      <strong>Recommended change</strong> · {section.action}
-                    </p>
-                    {section.challenge && (
-                      <p>
-                        <strong>Alternative interpretation</strong> ·{" "}
-                        {section.challenge}
-                      </p>
-                    )}
-                    {section.example && (
-                      <p>
-                        <strong>Illustrative improvement</strong> ·{" "}
-                        {section.example}
-                      </p>
-                    )}
-                    {section.criteria ? (
-                      <ul>
-                        {section.criteria.map((c) => (
-                          <li key={c.id}>
-                            <strong>{c.question}</strong> ·{" "}
-                            {c.score === null ? "Unscored" : c.score + "/4"}
-                            <p>{c.rationale}</p>
-                            {c.visualPages.length > 0 && (
-                              <p>
-                                Inspected PDF pages{" "}
-                                {c.visualPages.map((n, i) => (
-                                  <span key={n}>
-                                    {i > 0 && ", "}
-                                    <a href={source(n)}>{n}</a>
-                                  </span>
-                                ))}
-                              </p>
-                            )}
-                            {c.evidence.map((e) => (
-                              <blockquote key={e.page + e.quote}>
-                                {e.quote}{" "}
-                                <a href={source(e.page)}>PDF page {e.page}</a>
-                              </blockquote>
-                            ))}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      section.evidence.map((e) => (
-                        <blockquote key={e.page + e.quote}>
-                          {e.quote}{" "}
-                          <a href={source(e.page)}>PDF page {e.page}</a>
-                        </blockquote>
-                      ))
-                    )}
-                  </details>
-                );
-              })}
-            </>
-          ) : report.status === "needs_help" ? (
-            <p>
-              Your payment is saved.{" "}
-              <a href="/feedback">
-                Contact us about completing this assessment.
-              </a>
-            </p>
-          ) : (
-            <p role="status">
-              Preparing this assessment. You can return to it in My Reports.
-            </p>
-          )}
-        </article>
-      ))}
+      {reports.map((report) => {
+        const key = report.tier + "-" + report.framework;
+        return (
+          <PaidPerspective
+            key={key}
+            report={report}
+            source={source}
+            learning={learning === key}
+            onLearn={() => setLearning(key)}
+            onClose={() => setLearning("")}
+          />
+        );
+      })}
     </div>
+  );
+}
+function PaidPerspective({
+  report,
+  source,
+  learning,
+  onLearn,
+  onClose,
+}: {
+  report: PurchasedReport;
+  source: (page: number) => string;
+  learning: boolean;
+  onLearn: () => void;
+  onClose: () => void;
+}) {
+  const [waiting, setWaiting] = useState(report.status === "preparing");
+  const result = useRef<HTMLDivElement>(null);
+  function viewResults() {
+    onClose();
+    setWaiting(false);
+    requestAnimationFrame(() => result.current?.focus());
+  }
+  return (
+    <article>
+      <p className="snapshot-label">
+        {assessmentTierNames[report.tier]} · Private assessment
+      </p>
+      <h3>
+        {report.framework
+          ? frameworkNames[report.framework]
+          : "Your assessment"}
+      </h3>
+      {report.status === "ready" && waiting && (
+        <div className="paid-ready">
+          <strong role="status">Your results are ready.</strong>{" "}
+          <button className="button primary" onClick={viewResults}>
+            View results
+          </button>
+        </div>
+      )}
+      {report.status === "preparing" && !learning && report.processing && (
+        <ProcessingStatus progress={report.processing} />
+      )}
+      {report.status === "preparing" && report.framework && !learning && (
+        <button onClick={onLearn}>Explore the methodology</button>
+      )}
+      {learning && report.framework && report.status !== "needs_help" && (
+        <div className="paid-learning">
+          <button onClick={onClose}>Close methodology</button>
+          <ReviewLearning
+            framework={report.framework}
+            version={REPORT_VERSION}
+            state={report.result ? "ready" : "preparing"}
+            processing={report.processing}
+            embedded
+            onViewResults={viewResults}
+            onRetry={() => {}}
+            busy={false}
+          />
+        </div>
+      )}
+      {report.result ? (
+        <div tabIndex={-1} ref={result}>
+          {report.scores && (
+            <section
+              aria-label="Assessment score"
+              className="paid-perspective-score"
+            >
+              <p>
+                <strong>
+                  {report.scores.overall === null
+                    ? "Overall score withheld"
+                    : `Overall score ${report.scores.overall}/100`}
+                </strong>
+              </p>
+              {report.scores.principles.length > 0 && (
+                <p>
+                  {report.scores.coverage} of {report.scores.total} criteria
+                  scored
+                </p>
+              )}
+              <p>{report.scores.explanation}</p>
+            </section>
+          )}
+          <p>{report.result.summary}</p>
+          <p className="snapshot-caption">
+            {report.model
+              ? `Model used for this assessment: ${report.model}.`
+              : "The model used for this assessment was not recorded."}
+          </p>
+          {report.result.sections.map((section) => {
+            const grade = report.scores?.principles.find(
+              (p) => p.name === section.principle,
+            );
+            return (
+              <details key={section.principle}>
+                <summary>
+                  {section.priority ? `Priority ${section.priority} · ` : ""}
+                  {section.principle}
+                  {grade &&
+                    (grade.score === null
+                      ? " · Score withheld"
+                      : ` · ${grade.score}/${grade.maximum}`)}
+                </summary>
+                <p>{section.finding}</p>
+                <p>
+                  <strong>Evidence limitation</strong> · {section.uncertainty}
+                </p>
+                <p>
+                  <strong>Recommended change</strong> · {section.action}
+                </p>
+                {section.challenge && (
+                  <p>
+                    <strong>Alternative interpretation</strong> ·{" "}
+                    {section.challenge}
+                  </p>
+                )}
+                {section.example && (
+                  <p>
+                    <strong>Illustrative improvement</strong> ·{" "}
+                    {section.example}
+                  </p>
+                )}
+                {section.criteria ? (
+                  <ul>
+                    {section.criteria.map((c) => (
+                      <li key={c.id}>
+                        <strong>{c.question}</strong> ·{" "}
+                        {c.score === null ? "Unscored" : c.score + "/4"}
+                        <p>{c.rationale}</p>
+                        {c.visualPages.length > 0 && (
+                          <p>
+                            Inspected PDF pages{" "}
+                            {c.visualPages.map((n, i) => (
+                              <span key={n}>
+                                {i > 0 && ", "}
+                                <a href={source(n)}>{n}</a>
+                              </span>
+                            ))}
+                          </p>
+                        )}
+                        {c.evidence.map((e) => (
+                          <blockquote key={e.page + e.quote}>
+                            {e.quote}{" "}
+                            <a href={source(e.page)}>PDF page {e.page}</a>
+                          </blockquote>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  section.evidence.map((e) => (
+                    <blockquote key={e.page + e.quote}>
+                      {e.quote} <a href={source(e.page)}>PDF page {e.page}</a>
+                    </blockquote>
+                  ))
+                )}
+              </details>
+            );
+          })}
+        </div>
+      ) : report.status === "needs_help" ? (
+        <p>
+          Your payment is saved.{" "}
+          <a href="/feedback">Contact us about completing this assessment.</a>
+        </p>
+      ) : !report.processing ? (
+        <p role="status">
+          Preparing this assessment. You can return to it in My Reports.
+        </p>
+      ) : null}
+    </article>
   );
 }

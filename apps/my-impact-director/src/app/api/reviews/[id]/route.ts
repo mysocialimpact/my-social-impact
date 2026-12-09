@@ -1,3 +1,4 @@
+import { historicalTiming, reviewStage } from "@/lib/review-timing";
 import { publication, previewNote } from "@/lib/publication";
 import { availableFreePerspectives } from "@/lib/snapshot-choice";
 import { pillarSummary, validPillarSummary } from "@/lib/pillar-summary";
@@ -59,6 +60,29 @@ export async function GET(req: Request, ctx: Context) {
           [r.report_id],
         )
       : [];
+    const framework = r.framework;
+    const processing =
+      (framework === "report" ||
+        framework === "claims" ||
+        framework === "excellence") &&
+      (r.status === "running" || r.status === "queued")
+        ? {
+            startedAt: r.created_at,
+            lastActivityAt: r.updated_at,
+            checkedAt: Date.now(),
+            message: !r.understanding_ready
+              ? "Waiting for the document to finish processing"
+              : r.error_message
+                ? String(r.error_message)
+                : r.status === "queued"
+                  ? "Queued · " +
+                    reviewStage(framework, Number(r.stage), newSnapshot)
+                  : reviewStage(framework, Number(r.stage), newSnapshot),
+            timing: await historicalTiming(framework, {
+              version: String(r.version),
+            }),
+          }
+        : null;
     if (newSnapshot && !full && user.anonymous) {
       const result = r.result as import("@/lib/pipeline").ReviewResult | null;
       const framework = result?.framework;
@@ -73,6 +97,8 @@ export async function GET(req: Request, ctx: Context) {
         {
           id,
           framework: r.framework,
+          version: r.version,
+          processing,
           status: r.status,
           stage: r.stage,
           commercial_model: r.commercial_model,
@@ -147,6 +173,7 @@ export async function GET(req: Request, ctx: Context) {
     return Response.json(
       {
         ...safe,
+        processing,
         available_free_perspectives: available,
         full,
         siblings,

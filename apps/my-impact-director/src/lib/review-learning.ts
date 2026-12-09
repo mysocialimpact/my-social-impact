@@ -16,7 +16,7 @@ const claims: LearningSlide[] = [
     label: "Introduction",
     headline: "GOOD IMPACT CLAIMS NEED GOOD EVIDENCE.",
     explanation:
-      "While we review your report, discover the five principles behind making credible impact claims.",
+      "Explore the five principles of the Social Impact Claims Code and how they help readers judge an impact claim.",
   },
   {
     label: "Evidence",
@@ -69,7 +69,7 @@ const excellence: LearningSlide[] = [
     label: "Introduction",
     headline: "SOCIAL IMPACT IS A MANAGEMENT DISCIPLINE.",
     explanation:
-      "While we review your report, discover how Social Impact Excellence helps organisations embed impact into everyday management.",
+      "Explore the five principles of Social Impact Excellence, from defining your purpose to communicating what you learn.",
   },
   {
     label: "Purpose",
@@ -121,7 +121,7 @@ const legacyReport: LearningSlide[] = [
     label: "Introduction",
     headline: "WE’RE PREPARING YOUR REVIEW.",
     explanation:
-      "While we work, discover five things that make an impact report clear, compelling and engaging.",
+      "Explore the five principles of the Impact Design Review and how they shape a reader’s experience of your report.",
   },
   {
     label: "Readability and hierarchy",
@@ -171,7 +171,7 @@ const report: LearningSlide[] = [
     label: "Introduction",
     headline: "DOES YOUR REPORT MAKE AN IMPACT?",
     explanation:
-      "While we review your report, discover what makes impact communication clear, compelling and memorable.",
+      "Explore the five principles of the Impact Design Review and how they help readers find and understand your evidence.",
   },
   {
     label: "Readability & Copy",

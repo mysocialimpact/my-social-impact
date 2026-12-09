@@ -6,6 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { ProcessingStatus } from "./processing-status";
+import type { Processing } from "@/lib/review-timing";
 import Link from "next/link";
 import Image from "next/image";
 import { learningSlides } from "@/lib/review-learning";
@@ -20,6 +22,9 @@ export function ReviewLearning({
   busy,
   failure,
   snapshot = false,
+  embedded = false,
+  processing,
+  connectionIssue,
 }: {
   framework: Framework;
   version: string;
@@ -29,6 +34,9 @@ export function ReviewLearning({
   busy: boolean;
   failure?: string | null;
   snapshot?: boolean;
+  embedded?: boolean;
+  processing?: Processing | null;
+  connectionIssue?: string;
 }) {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState("forward");
@@ -88,6 +96,7 @@ export function ReviewLearning({
   useEffect(() => {
     const navigate = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
+      if (embedded && !deck.current?.contains(target)) return;
       if (
         event.altKey ||
         event.ctrlKey ||
@@ -104,7 +113,7 @@ export function ReviewLearning({
     };
     window.addEventListener("keydown", navigate);
     return () => window.removeEventListener("keydown", navigate);
-  }, [go, step]);
+  }, [go, step, embedded]);
   const slide = slides[step];
   const intro = step === 0;
   const headline =
@@ -114,11 +123,10 @@ export function ReviewLearning({
       ? "DISCOVER HOW WE ASSESS IT."
       : slide.headline;
   const explanation =
-    intro && state !== "preparing"
-      ? slide.explanation.replace(
-          "While we review your report, discover",
-          "Discover",
-        )
+    intro && state === "preparing"
+      ? "Whilst your Impact Director prepares your review, " +
+        slide.explanation.charAt(0).toLowerCase() +
+        slide.explanation.slice(1)
       : slide.explanation;
   return (
     <section
@@ -147,19 +155,27 @@ export function ReviewLearning({
             <h1>{frameworkNames[framework]}</h1>
           </div>
         </div>
-        <div className={`learning-status is-${state}`} role="status">
-          <strong>
-            <span className="learning-status-dot" aria-hidden="true" />
-            {state === "ready"
-              ? snapshot
-                ? "Your snapshot is ready."
-                : "Your results are ready."
-              : state === "failed"
-                ? "Your review needs attention."
-                : snapshot
-                  ? "Preparing your free snapshot."
-                  : "Preparing your report."}
-          </strong>
+        <div className={`learning-status is-${state}`}>
+          {state === "preparing" && processing && (
+            <ProcessingStatus progress={processing} />
+          )}
+          <div role="status">
+            {!(state === "preparing" && processing) && (
+              <strong>
+                <span className="learning-status-dot" aria-hidden="true" />
+                {state === "ready"
+                  ? snapshot
+                    ? "Your snapshot is ready."
+                    : "Your results are ready."
+                  : state === "failed"
+                    ? "Your review needs attention."
+                    : snapshot
+                      ? "Preparing your free snapshot."
+                      : "Preparing your report."}
+              </strong>
+            )}
+          </div>
+          {connectionIssue && <span role="status">{connectionIssue}</span>}
           {state === "ready" ? (
             <button onClick={onViewResults} className="learning-results">
               View results ↗
