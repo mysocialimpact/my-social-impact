@@ -168,6 +168,7 @@ export function AssessmentCheckout({
   const [readError, setReadError] = useState("");
   useEffect(() => {
     let active = true;
+    let waitingForReports = false;
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       try {
@@ -184,19 +185,19 @@ export function AssessmentCheckout({
         });
         setReadError("");
         if (data.level === "advanced") setTier("ultimate");
-        if (
-          data.reports.some(
-            (report: PurchasedReport) => report.status === "preparing",
-          )
-        )
-          timer = setTimeout(load, 15000);
+        waitingForReports = data.reports.some(
+          (report: PurchasedReport) => report.status === "preparing",
+        );
+        if (waitingForReports) timer = setTimeout(load, 15000);
       } catch (e) {
-        if (active)
+        if (active) {
+          if (waitingForReports) timer = setTimeout(load, 15000);
           setReadError(
             e instanceof Error
               ? e.message
               : "Could not load your paid reports.",
           );
+        }
       }
     }
     void load();

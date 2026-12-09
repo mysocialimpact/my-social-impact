@@ -1,4 +1,7 @@
 "use client";
+import { ReviewLearning } from "./review-learning";
+import { REPORT_VERSION } from "@/lib/report-methodology";
+import type { Processing } from "@/lib/review-timing";
 import { Feedback } from "./feedback";
 import { perspectives } from "@/lib/review-proposition";
 import { isOnboardingTest } from "@/lib/onboarding-test";
@@ -15,6 +18,10 @@ import { ReviewResults } from "./review-results";
 import type { ReviewResult } from "@/lib/pipeline";
 import type { Page } from "@/lib/assessment";
 type Review = {
+  version?: string;
+  commercial_model?: string;
+  processing?: Processing;
+  ingestion?: ExperienceReview["ingestion"];
   full?: boolean;
   preview?: {
     note: string;
@@ -62,6 +69,9 @@ export function ReviewView({
   checkout?: { live: boolean; selling: boolean };
 }) {
   const previous = useRef<{ id: string; status: string } | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState("");
   const setReportAction = useReportAction();
   const { user, loading, error: sessionError } = useSession(),
     [review, setReview] = useState<Review | null>(null),
@@ -93,6 +103,12 @@ export function ReviewView({
             history.replaceState(null, "", url);
           }
         }
+        if (
+          d.framework &&
+          d.framework !== "document" &&
+          d.status !== "complete"
+        )
+          setReading(id);
         previous.current = { id, status: d.status };
         setReview(d);
         window.dispatchEvent(new Event("mid-workspace-refresh"));
@@ -103,8 +119,14 @@ export function ReviewView({
         )
           timer = setTimeout(refresh, 5000);
       } catch (e) {
-        if (!stopped)
+        if (!stopped) {
           setError(e instanceof Error ? e.message : "Please try again.");
+          if (
+            previous.current?.id === id &&
+            previous.current.status !== "complete"
+          )
+            timer = setTimeout(refresh, 5000);
+        }
       } finally {
         inFlight = false;
       }
@@ -151,6 +173,66 @@ export function ReviewView({
         <Link href="/review">Start a new review →</Link>
       </>
     );
+  if (
+    review?.id === id &&
+    sourcePage === undefined &&
+    reading === id &&
+    review.framework &&
+    review.framework !== "document"
+  ) {
+    const failed =
+      review.status === "failed" || review.ingestion?.status === "failed";
+    const ready =
+      review.status === "complete" && !!(review.preview || review.result);
+    return (
+      <div className="two-review immersive-review">
+        <div className="review-stage">
+          <ReviewLearning
+            key={id}
+            framework={review.framework}
+            version={review.version ?? REPORT_VERSION}
+            snapshot={review.commercial_model === "snapshot_v1"}
+            state={ready ? "ready" : failed ? "failed" : "preparing"}
+            processing={review.processing}
+            connectionIssue={
+              retryError ||
+              (error
+                ? "We couldn’t refresh the review status. Checking again shortly."
+                : undefined)
+            }
+            failure={review.error_message || review.ingestion?.error_message}
+            busy={retrying}
+            onViewResults={() => {
+              setReading(null);
+              window.scrollTo(0, 0);
+            }}
+            onRetry={async () => {
+              setRetrying(true);
+              setRetryError("");
+              try {
+                const target =
+                  review.ingestion?.status === "failed"
+                    ? review.ingestion.id
+                    : id;
+                await api("/api/reviews/" + target, {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: "{}",
+                });
+                window.dispatchEvent(new Event("mid-review-refresh"));
+              } catch (e) {
+                setRetryError(
+                  e instanceof Error ? e.message : "Please try again.",
+                );
+              } finally {
+                setRetrying(false);
+              }
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
   if (error)
     return (
       <div className="alert error" role="alert">

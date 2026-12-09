@@ -866,6 +866,10 @@ test(
           config,
         );
         assert.equal(before.status, "preparing");
+        assert.ok(
+          before.processing &&
+            Number.isFinite(new Date(before.processing.startedAt).getTime()),
+        );
         assert.deepEqual(
           (
             await Promise.all([
@@ -943,10 +947,14 @@ test(
         [],
       );
       const intent = await capture(initial);
-      assert.equal(
-        (await purchasedReports(bundle.user, secondReview, config)).length,
-        3,
-      );
+      const pending = await purchasedReports(bundle.user, secondReview, config);
+      assert.equal(pending.length, 3);
+      for (const perspective of pending) {
+        assert.equal(
+          perspective.processing?.message,
+          "0 of 5 principles reviewed",
+        );
+      }
       // Five independent per-principle calls and a final synthesis per perspective.
       for (let i = 0; i < 18; i++)
         assert.equal(await processPaidAssessment(), true);
