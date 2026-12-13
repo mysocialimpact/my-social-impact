@@ -1,0 +1,147 @@
+.purpose {
+  color: #090909;
+  background: #ff592b;
+  overflow: clip;
+}
+.stage {
+  display: grid;
+  width: 91%;
+  max-width: 1512px;
+  margin: auto;
+  grid-template-columns: 52% 48%;
+  align-items: center;
+  padding: clamp(50px, 4.8vw, 87px) 0;
+  gap: 28px 0;
+}
+.purpose .stage h2,
+.output > div,
+.art span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+.stage h2:before {
+  content: "";
+  width: 38px;
+  height: 3px;
+  background: black;
+}
+.stage .type button {
+  display: block;
+  position: relative;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: -0.085em;
+  font-size: min(8.7vw, 145px);
+  line-height: 0.875;
+  text-align: left;
+  transition: transform 0.65s cubic-bezier(0.22, 0.89, 0.2, 1.16);
+  transform-origin: left center;
+  transform: perspective(10em) rotateY(11deg);
+}
+.type button span {
+  display: block;
+  transition:
+    background 0.35s,
+    color 0.35s;
+}
+.stage .type button[data-active="true"] {
+  transform: translateX(0.19em) scale(1.045);
+}
+.stage .type button[data-active="true"] span {
+  color: white;
+}
+.type button:last-child {
+  max-width: 7.9em;
+  font-size: min(6.45vw, 107px);
+  line-height: 0.89;
+}
+.type button:last-child span {
+  max-width: 7.45em;
+}
+.type button:hover span {
+  color: white;
+}
+.stage .art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-column: 2;
+  grid-row: 1/4;
+  touch-action: pan-y pinch-zoom;
+  margin: -4% -6% 0 -7%;
+  cursor: grab;
+  user-select: none;
+}
+.art canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.art span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.stage .art:active {
+  cursor: grabbing;
+}
+.output {
+  min-height: 70px;
+}
+.output > div {
+  font-size: 11px;
+}
+.stage .output p {
+  font-size: clamp(20px, 2.05vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.052em;
+  line-height: 1.1;
+  animation: ask 0.45s ease-out;
+  margin-top: 8px;
+}
+@keyframes ask {
+  from {
+    opacity: 0.2;
+    transform: translateX(-10px);
+  }
+}
+@media (max-width: 720px) {
+  .stage {
+    display: flex;
+    align-items: start;
+    flex-direction: column;
+    gap: 20px;
+    width: 89%;
+    padding-block: 42px;
+  }
+  .stage .type button {
+    font-size: 15.8vw;
+  }
+  .stage .type button:last-child {
+    font-size: 11.35vw;
+  }
+  .stage .art {
+    align-self: center;
+    margin: -4vw auto 0;
+    width: min(90vw, 440px);
+  }
+  .stage .art span {
+    font-size: 11px;
+  }
+  .output {
+    min-height: 54px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .purpose * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

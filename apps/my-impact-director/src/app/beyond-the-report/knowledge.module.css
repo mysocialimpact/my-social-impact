@@ -1,0 +1,302 @@
+.room {
+  background: #f6f5f0;
+  color: #101010;
+  padding: clamp(46px, 4.5vw, 92px) 0 44px;
+}
+.intro {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+}
+.intro h2 {
+  font-size: clamp(54px, 6.9vw, 124px);
+  font-weight: 800;
+  line-height: 0.89;
+  letter-spacing: -0.079em;
+}
+.intro p {
+  max-width: 21em;
+  width: 33%;
+  font-size: clamp(17px, 1.48vw, 23px);
+  line-height: 1.29;
+  font-weight: 500;
+  letter-spacing: -0.028em;
+}
+.stage {
+  height: clamp(425px, 38vw, 660px);
+  position: relative;
+  margin: 4px auto;
+  max-width: 1300px;
+}
+.stage canvas {
+  width: 100%;
+  height: 100%;
+}
+.stage .source,
+.stage .centre {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transform: translate(-50%, -50%);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.stage .source {
+  left: 14%;
+  top: 23.5%;
+  touch-action: none;
+  cursor: grab;
+  background: #f6f5f0;
+  padding: 6px 14px;
+  font-size: clamp(17px, 1.6vw, 25px);
+  white-space: nowrap;
+  user-select: none;
+}
+.stage .source[data-point="1"],
+.stage .source[data-point="3"] {
+  left: 86%;
+}
+.stage .source[data-point="2"],
+.stage .source[data-point="3"] {
+  top: 76.5%;
+}
+.source i {
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  color: white;
+  background: #151515;
+  width: 44px;
+  height: 44px;
+  line-height: 1;
+  font-size: 26px;
+  font-weight: 400;
+  font-style: normal;
+  transition:
+    transform 0.25s,
+    background 0.25s;
+}
+.source svg {
+  width: 22px;
+}
+.source[aria-pressed="true"] i {
+  background: var(--orange);
+  color: #111;
+}
+.source:hover i {
+  transform: scale(1.12);
+}
+.stage .centre {
+  top: 50%;
+  left: 50%;
+  flex-direction: column;
+  gap: 3px;
+  background: #121212;
+  color: white;
+  width: clamp(102px, 9.8vw, 160px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.centre strong {
+  font-size: clamp(29px, 3vw, 48px);
+  letter-spacing: -0.075em;
+  line-height: 1;
+}
+.centre small {
+  font-size: 0.56em;
+  font-weight: 500;
+}
+.centre span {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.stage .centre:is(:hover, [data-over="true"]) {
+  background: var(--orange);
+  color: #111;
+}
+.output {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  max-width: 900px;
+  justify-content: center;
+  margin: 14px auto 0;
+  min-height: 80px;
+}
+.output button {
+  display: flex;
+  font-size: 18px;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.output span {
+  color: #b93710;
+}
+.output p {
+  font-size: 16px;
+  max-width: 39em;
+  line-height: 1.4;
+  animation: up 0.32s ease-out;
+}
+@keyframes up {
+  from {
+    transform: translateY(7px);
+    opacity: 0.5;
+  }
+}
+@media (max-width: 834px) {
+  .intro {
+    display: block;
+  }
+  .intro p {
+    width: 100%;
+    margin-top: 18px;
+    max-width: 32em;
+  }
+  .intro h2 {
+    font-size: 10.5vw;
+  }
+  .stage {
+    height: clamp(428px, 110vw, 650px);
+    margin-top: 15px;
+  }
+  .stage .source {
+    top: 7.7%;
+    left: 23.5%;
+    font-size: clamp(13px, 3.6vw, 18px);
+    gap: 5px;
+    padding: 6px 4px;
+  }
+  .stage .source[data-point="1"],
+  .stage .source[data-point="3"] {
+    left: 76.5%;
+  }
+  .stage .source[data-point="2"],
+  .stage .source[data-point="3"] {
+    top: 92.3%;
+  }
+  .source i {
+    width: 30px;
+    height: 30px;
+    font-size: 21px;
+  }
+  .source svg {
+    width: 18px;
+  }
+  .stage .centre {
+    width: 88px;
+  }
+  .centre span {
+    font-size: 11px;
+  }
+  .output {
+    display: block;
+    min-height: 125px;
+  }
+  .output p {
+    font-size: 15px;
+  }
+}
+.intro {
+  margin-top: 24px;
+}
+.contract {
+  background: #fff;
+  box-shadow: 0 10px 45px #1715120b;
+  padding: clamp(24px, 3vw, 50px);
+  display: grid;
+  grid-template-columns: 40fr 60fr;
+  gap: 6%;
+  margin-top: 28px;
+}
+.contract h3 {
+  font-size: clamp(27px, 2.6vw, 44px);
+  margin: 18px 0;
+  line-height: 1.06;
+}
+.contract p {
+  font-size: 16px;
+  line-height: 1.38;
+  max-width: 35em;
+}
+.contract a {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  font-weight: 700;
+  border-bottom: 2px solid var(--orange);
+  padding-bottom: 4px;
+}
+.choose {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0 18px;
+}
+.choose button {
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  background: #eee;
+  padding: 9px 13px;
+}
+.choose button:hover {
+  background: #ddd;
+}
+.choose [aria-pressed="true"],
+.choose [aria-pressed="true"]:hover {
+  background: var(--orange);
+}
+@media (max-width: 800px) {
+  .contract {
+    display: block;
+  }
+  .contract > div + div {
+    margin-top: 22px;
+  }
+  .contract a {
+    font-size: 15px;
+  }
+  .choose button {
+    padding-inline: 9px;
+    flex: 1;
+    font-size: 13px;
+  }
+}
+.room .choose button {
+  background: #efefef;
+  padding: 10px 14px;
+}
+.room .choose button[aria-pressed="true"] {
+  background: #ff592b;
+}
+.room .choose button:hover {
+  box-shadow: inset 0 0 0 1px #111;
+}
+@media (max-width: 834px) {
+  .room .intro h2 {
+    font-size: 10.35vw;
+  }
+  .room .intro p {
+    margin-top: 18px;
+  }
+  .room .choose button {
+    padding: 8px 6px;
+  }
+}
+.room .contract h3 {
+  margin-block: 16px;
+}
+.room .choose button {
+  touch-action: manipulation;
+}
