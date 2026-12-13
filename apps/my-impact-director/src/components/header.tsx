@@ -76,6 +76,14 @@ function HeaderContents({ audience }: { audience?: string | null }) {
     }
   }
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
+  const accountHref = signedIn
+    ? "/account"
+    : inReview
+      ? "/login?next=" + encodeURIComponent(path)
+      : "/login";
+  const accountLabel = signedIn ? "My account" : "Log in / Sign up";
+  const accountCurrent =
+    path === (signedIn ? "/account" : "/login") ? "page" : undefined;
   useEffect(() => {
     recordVisit();
   }, []);
@@ -204,6 +212,14 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           >
             My Reports
           </Link>
+          <Link
+            className="header-menu-auth"
+            href={accountHref}
+            aria-current={accountCurrent}
+            onClick={() => setOpen(false)}
+          >
+            {accountLabel}
+          </Link>
           {!preview &&
             signedIn &&
             user.emailVerified &&
@@ -236,20 +252,19 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             )}
         </nav>
         <Link
-          href={
-            signedIn
-              ? "/account"
-              : inReview
-                ? "/login?next=" + encodeURIComponent(path)
-                : "/login"
-          }
-          className="header-auth"
-          aria-current={
-            path === (signedIn ? "/account" : "/login") ? "page" : undefined
-          }
+          className="header-future"
+          href="/beyond-the-report"
           onClick={() => setOpen(false)}
         >
-          {signedIn ? "My account" : "Log in / Sign up"}
+          Future of Impact
+        </Link>
+        <Link
+          href={accountHref}
+          className="header-auth"
+          aria-current={accountCurrent}
+          onClick={() => setOpen(false)}
+        >
+          {accountLabel}
         </Link>
         {(!inReview || signedIn) && (
           <Link

@@ -2,7 +2,7 @@ import { Demo } from "./examples";
 import { Contents, Arrow, Portrait } from "./contents";
 import s from "./feature.module.css";
 export const metadata = {
-  title: "Human-led. AI-powered.",
+  title: { absolute: "The Future of Impact" },
   description:
     "Explore a future where every organisation has an Impact Director. Shape an agentic AI role alongside your people and try a working example.",
   alternates: { canonical: "/beyond-the-report" },

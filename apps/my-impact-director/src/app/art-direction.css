@@ -701,3 +701,81 @@ body:has(.chapter-index:not([hidden])) .publication-nav {
     padding-block: 0.4rem;
   }
 }
+
+.campaign-header.simple-header .header-future {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 2px solid var(--orange);
+  color: #080f23;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.campaign-header.simple-header .header-future:hover {
+  background: var(--orange);
+}
+.campaign-header.simple-header nav .header-menu-auth {
+  display: none;
+}
+@media (min-width: 1281px) {
+  .campaign-header.simple-header,
+  .campaign-header.simple-header:has(.founder-build-stamp) {
+    gap: clamp(10px, calc(5vw - 54px), 24px);
+  }
+  .campaign-header.simple-header nav,
+  .campaign-header.simple-header:has(.founder-build-stamp) nav {
+    gap: clamp(10px, calc(5vw - 54px), 24px);
+  }
+}
+@media (min-width: 901px) and (max-width: 1280px) {
+  .campaign-header.simple-header {
+    grid-template-columns: minmax(8rem, 1fr) repeat(4, auto);
+  }
+  .campaign-header.simple-header .header-future {
+    grid-column: 2;
+  }
+  .campaign-header.simple-header .header-review {
+    grid-column: 3;
+  }
+  .campaign-header.simple-header .header-auth {
+    grid-column: 4;
+  }
+  .campaign-header.simple-header .menu-toggle {
+    grid-column: 5;
+  }
+}
+@media (max-width: 1280px) {
+  .campaign-header.simple-header .header-future {
+    grid-row: 1;
+  }
+}
+@media (max-width: 900px) {
+  .campaign-header.simple-header .header-auth {
+    display: none;
+  }
+  .campaign-header.simple-header nav .header-menu-auth {
+    display: block;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .campaign-header.simple-header .header-future {
+    grid-column: 3;
+  }
+}
+@media (max-width: 700px) {
+  .campaign-header.simple-header .header-future {
+    grid-column: 2;
+    min-height: 44px;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .campaign-header.simple-header .header-future {
+    padding-inline: 7px;
+  }
+}
