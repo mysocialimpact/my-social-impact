@@ -1,38 +1,49 @@
 import { sameOrigin } from "@/lib/security";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { currentUser } from "@/sie/lib/auth";
-import { addPurposeEvidence, getPurposeWorkspace, userHasActivePillar } from "@/sie/lib/database";
+import { getPurposeWorkspace, storePurposeEvidencePart } from "@/sie/lib/database";
+import { evidencePartBytes, maxEvidenceBytes } from "@/sie/lib/evidence-size";
 import { PURPOSE_EVIDENCE_CATEGORIES } from "@/sie/lib/purpose";
 
 export const runtime = "nodejs";
 
-const MAX_FILE_SIZE = 15 * 1024 * 1024;
-const ALLOWED_EXTENSIONS = new Set([".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt", ".rtf", ".odt"]);
+const extensions = new Set([".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt", ".rtf", ".odt"]);
+const upload = z.object({
+  uploadId: z.uuid(),
+  part: z.coerce.number().int().nonnegative(),
+  size: z.coerce.number().int().positive().max(maxEvidenceBytes),
+  fileName: z.string().trim().min(1).max(255),
+  mimeType: z.string().max(120),
+  category: z.enum(PURPOSE_EVIDENCE_CATEGORIES),
+  notes: z.string().trim().max(2000),
+});
 
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const user = await currentUser();
     if (!user) return NextResponse.json({ error: "Log in to upload supporting evidence." }, { status: 401 });
-    if (!await userHasActivePillar(user.id, "purpose", user.organisation_id)) return NextResponse.json({ error: "Purpose is not currently active in your programme." }, { status: 403 });
-    const workspace = await getPurposeWorkspace(user.id, user.organisation_id);
-    if (!workspace?.assessmentId || (workspace.status !== "assessment_complete" && workspace.status !== "complete")) throw new Error("Complete the Purpose assessment before adding evidence.");
     const form = await request.formData();
-    if (!user.organisation_id || form.get("organisationId") !== user.organisation_id) return NextResponse.json({ error: "Your workspace has changed. Reopen this assessment from its dashboard." }, { status: 409 });
+    if (!user.organisation_id || form.get("organisationId") !== user.organisation_id || form.get("principalId") !== user.id)
+      return NextResponse.json({ error: "Your workspace has changed. Reopen this assessment from its dashboard." }, { status: 409 });
+    const values = upload.parse(Object.fromEntries(form));
+    const fileName = path.basename(values.fileName);
+    if (!extensions.has(path.extname(fileName).toLowerCase()))
+      throw new Error("Upload a PDF, Office document, text file or presentation.");
     const file = form.get("file");
-    const category = String(form.get("category") || "Other Relevant Documents");
-    const notes = String(form.get("notes") || "").trim();
-    if (!(file instanceof File) || !file.name) throw new Error("Choose a document to upload.");
-    if (file.size > MAX_FILE_SIZE) throw new Error("Each document must be 15MB or smaller.");
-    const extension = path.extname(file.name).toLowerCase();
-    if (!ALLOWED_EXTENSIONS.has(extension)) throw new Error("Upload a PDF, Office document, text file or presentation.");
-    if (!PURPOSE_EVIDENCE_CATEGORIES.includes(category as (typeof PURPOSE_EVIDENCE_CATEGORIES)[number])) throw new Error("Choose a valid evidence category.");
-    const storedName = `${randomUUID()}${extension}`;
-    await addPurposeEvidence(user.id, { fileName: path.basename(file.name), storedName, mimeType: file.type || "application/octet-stream", size: file.size, category, notes, fileData: Buffer.from(await file.arrayBuffer()) }, user.organisation_id);
-    return NextResponse.json({ workspace: await getPurposeWorkspace(user.id, user.organisation_id) }, { status: 201 });
+    const remaining = values.size - values.part * evidencePartBytes;
+    if (!(file instanceof File) || remaining <= 0 || file.size !== Math.min(evidencePartBytes, remaining))
+      throw new Error("This part of the evidence file is incomplete.");
+    const complete = await storePurposeEvidencePart(user.id, user.organisation_id, {
+      ...values, fileName, contents: Buffer.from(await file.arrayBuffer()),
+    });
+    return NextResponse.json({
+      complete,
+      workspace: complete ? await getPurposeWorkspace(user.id, user.organisation_id) : undefined,
+    }, { status: complete ? 201 : 202 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to upload this document." }, { status: 400 });
+    return NextResponse.json({ error: error instanceof z.ZodError ? "Check file type, size and notes." : error instanceof Error ? error.message : "Unable to upload this document." }, { status: 400 });
   }
 }

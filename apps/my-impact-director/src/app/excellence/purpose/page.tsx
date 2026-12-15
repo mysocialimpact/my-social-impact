@@ -21,7 +21,7 @@ const futureFeatures = [
 ];
 
 export default async function PurposePage() {
-  const user = await requireClient();
+  const user = await requireClient("/excellence/purpose");
   if (!await userHasCompletedSnapshot(user.id, user.organisation_id) || !await userHasActivePillar(user.id, "purpose", user.organisation_id)) redirect("/excellence/dashboard");
   const workspace = await getPurposeWorkspace(user.id, user.organisation_id);
   if (!workspace) redirect("/excellence/dashboard");

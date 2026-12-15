@@ -1,3 +1,4 @@
+import { notifyCompletedMaturity } from "@/sie/lib/report-notifications";
 import { sameOrigin } from "@/lib/security";
 import { NextResponse } from "next/server";
 import { currentUser } from "@/sie/lib/auth";
@@ -14,7 +15,10 @@ export async function POST(request: Request) {
     const started = typeof body.startedAt === "string" ? new Date(body.startedAt) : null;
     const startedAt = started && Number.isFinite(started.getTime()) && started.getTime() <= Date.now() ? started.toISOString() : undefined;
     const result = await createClientAssessmentForUser(user.id, Array.isArray(body.answers) ? body.answers : [], { requestId: body.requestId, route: body.route, startedAt, organisationId: user.organisation_id, scope: body.scope });
-    const delivery = { respondent: "not_configured" };
+    const respondent = result.created
+      ? await notifyCompletedMaturity(result.reportId, user.email).catch(() => "failed")
+      : undefined;
+    const delivery = { respondent };
     return NextResponse.json({ reportId: result.reportId, delivery, alreadyCompleted: !result.created }, { status: result.created ? 201 : 200 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to complete your assessment." }, { status: 400 });

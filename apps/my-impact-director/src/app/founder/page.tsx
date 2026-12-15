@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EngagementFeed } from "@/components/engagement-feed";
 import { EngagementRefresh } from "@/components/engagement-refresh";
 import { requireFounderPage } from "@/lib/founder-page";
@@ -14,6 +15,9 @@ export default async function Page() {
         <>
           <EngagementFeed />
           <EngagementRefresh />
+          {process.env.MID_EXCELLENCE_ENABLED === "true" && (
+            <Link className="button secondary" href="/excellence/staff">Excellence programmes</Link>
+          )}
         </>
       }
     />

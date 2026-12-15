@@ -24,7 +24,7 @@ function newTimingSession(): TimingSession {
   return { startedAt: now, lastTickAt: now, lastActivityAt: now, engagedMs: 0, interruptions: 0, inactive: false };
 }
 
-export function DataAssessment({ organisationId, initial, accountLabel, journeyNavigation }: { organisationId: string; initial: DataWorkspace; accountLabel: string; journeyNavigation?: ReactNode }) {
+export function DataAssessment({ principalId, organisationId, initial, accountLabel, journeyNavigation }: { principalId: string; organisationId: string; initial: DataWorkspace; accountLabel: string; journeyNavigation?: ReactNode }) {
   const router = useRouter();
   const [answers, setAnswers] = useState<DataAnswer[]>(initial.answers);
   const [questionIndex, setQuestionIndex] = useState(Math.max(0, Math.min(24, initial.currentQuestion - 1)));
@@ -122,7 +122,7 @@ export function DataAssessment({ organisationId, initial, accountLabel, journeyN
       const response = await fetch("/excellence/api/data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ organisationId, answers, action, currentQuestion: targetQuestion, timing: chapterOpen || introductionOpen ? undefined : timingSnapshot() })
+        body: JSON.stringify({ principalId, organisationId, answers, action, currentQuestion: targetQuestion, timing: chapterOpen || introductionOpen ? undefined : timingSnapshot() })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to save your Data assessment.");

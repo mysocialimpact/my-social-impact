@@ -8,12 +8,12 @@ import { accountIdentityLine } from "@/sie/lib/account-identity";
 export const dynamic = "force-dynamic";
 
 export default async function DataAssessmentPage() {
-  const user = await requireClient();
+  const user = await requireClient("/excellence/data/assessment");
   if (!await userHasCompletedSnapshot(user.id, user.organisation_id) || !await userHasActivePillar(user.id, "data", user.organisation_id)) redirect("/excellence/dashboard");
   const [workspace, journey] = await Promise.all([
     getDataWorkspace(user.id, user.organisation_id),
     getOrganisationJourneyState(user.id, user.organisation_id)
   ]);
   if (!workspace) redirect("/excellence/dashboard");
-  return <DataAssessment organisationId={user.organisation_id!} initial={workspace} accountLabel={accountIdentityLine(user)} journeyNavigation={journey ? <JourneyNavigation journey={journey} /> : null} />;
+  return <DataAssessment principalId={user.id} organisationId={user.organisation_id} initial={workspace} accountLabel={accountIdentityLine(user)} journeyNavigation={journey ? <JourneyNavigation journey={journey} /> : null} />;
 }

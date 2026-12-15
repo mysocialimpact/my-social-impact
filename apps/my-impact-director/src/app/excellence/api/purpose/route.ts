@@ -19,9 +19,9 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: "Log in to access the Purpose pathway." }, { status: 401 });
     if (!await userHasActivePillar(user.id, "purpose", user.organisation_id)) return NextResponse.json({ error: "Purpose is not currently active in your programme." }, { status: 403 });
     const body = await request.json();
-    if (!user.organisation_id || body.organisationId !== user.organisation_id) return NextResponse.json({ error: "Your workspace has changed. Reopen this assessment from its dashboard." }, { status: 409 });
+    if (!user.organisation_id || body.organisationId !== user.organisation_id || body.principalId !== user.id) return NextResponse.json({ error: "Your workspace has changed. Reopen this assessment from its dashboard." }, { status: 409 });
     const workspace = await savePurposeAssessment(user.id, {
-      participant: body.participant || {},
+      participant: { name: String(body.participant?.name || ""), role: String(body.participant?.role || ""), email: user.email },
       answers: Array.isArray(body.answers) ? body.answers : [],
       submit: body.action === "submit"
     }, user.organisation_id);

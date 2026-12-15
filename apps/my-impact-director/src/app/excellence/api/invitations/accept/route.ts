@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const user = await currentUser();
     if (!user) return NextResponse.json({ error: "Sign in to accept." }, { status: 401 });
     const body = await request.json();
-    const result = await acceptOrganisationInvitation(String(body.token || ""), user.id, {});
+    const result = await acceptOrganisationInvitation(String(body.token || ""), user.id, user.email);
     const response = NextResponse.json({ ok: true, destination: "/excellence/dashboard" });
     await setActiveAccountContext(user.session_id, result.organisationId);
     return response;

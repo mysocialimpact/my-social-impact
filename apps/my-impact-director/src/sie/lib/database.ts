@@ -1,5 +1,7 @@
-import { Pool, type PoolClient } from "pg";
-import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { transaction as midTransaction, type PoolClient } from "@/lib/db";
+import { FOUNDER_OWNER } from "@/lib/founder-policy";
+import { evidencePartBytes, maxEvidenceBytes } from "./evidence-size";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { currentOrganisationStage } from "./founder-organisation";
 import { commentaryFor, recommendationFor, scoreAssessment } from "./scoring";
 import { slugify } from "./legacy-import";
@@ -7,308 +9,22 @@ import type { AccountContext, OrganisationJourneyState, OrganisationSummary, Org
 import { purposeMaturity, type PurposeAnswer, type PurposeWorkspace } from "./purpose";
 import { dataMaturity, type DataAnswer, type DataTiming, type DataWorkspace } from "./data";
 import { mergeSnapshotDrafts, validSnapshotAnswers, type SnapshotDraft } from "./snapshot-draft";
-import { validateAssessmentRegistration } from "./registration";
 import { organisationResults, type TeamAssessment } from "./organisation-results";
 
 type Queryable = Pick<PoolClient, "query">;
 type Row = Record<string, unknown>;
 
-let pool: Pool | undefined;
-let schemaPromise: Promise<void> | undefined;
-
-function getPool() {
-  const connectionString = process.env.SIE_FRESH_DATABASE_URL;
-  if (process.env.NODE_ENV === "production" || !connectionString ||
-      !/^postgresql:\/\/127\.0\.0\.1:55417\/sie_browser_synthetic$/.test(connectionString))
-    throw new Error("Excellence integration is only available in the isolated browser rehearsal.");
-  pool ??= new Pool({ connectionString, max: 5, idleTimeoutMillis: 20_000 });
-  return pool;
-}
-
-export function diagnosticError(error: unknown): Record<string, unknown> {
-  if (!(error instanceof Error)) return { value: String(error) };
-  return { name: error.name, message: error.message, stack: error.stack || "" };
-}
-
-export function getDatabaseDiagnostics() {
-  return {
-    provider: "Neon PostgreSQL",
-    databaseConfigured: Boolean(process.env.DATABASE_URL),
-    vercel: process.env.VERCEL ?? null,
-    vercelEnv: process.env.VERCEL_ENV ?? null,
-    nodeEnv: process.env.NODE_ENV ?? null
-  };
-}
-
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS mid_account_links (
-  mid_subject TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE
-);
-
-CREATE TABLE IF NOT EXISTS organisations (
-  id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
-  organisation_type TEXT NOT NULL DEFAULT 'organisation',
-  country TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', website TEXT NOT NULL DEFAULT '',
-  bcorp_status TEXT NOT NULL DEFAULT '', data_status TEXT NOT NULL DEFAULT 'active',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), deleted_at TIMESTAMPTZ
-);
-CREATE TABLE IF NOT EXISTS contacts (
-  id TEXT PRIMARY KEY, organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  name TEXT NOT NULL, email TEXT NOT NULL, whatsapp TEXT NOT NULL DEFAULT '', job_title TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS contact_profiles (
-  id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, first_name TEXT NOT NULL DEFAULT '', full_name TEXT NOT NULL DEFAULT '',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS contact_organisations (
-  contact_profile_id TEXT NOT NULL REFERENCES contact_profiles(id) ON DELETE CASCADE,
-  organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  relationship TEXT NOT NULL DEFAULT 'member', created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (contact_profile_id, organisation_id)
-);
-CREATE TABLE IF NOT EXISTS newsletter_preferences (
-  contact_profile_id TEXT PRIMARY KEY REFERENCES contact_profiles(id) ON DELETE CASCADE,
-  subscribed BOOLEAN NOT NULL, consent_source TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS users (
-  id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'client', job_title TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '',
-  newsletter_opt_in BOOLEAN NOT NULL DEFAULT false,
-  contact_profile_id TEXT UNIQUE REFERENCES contact_profiles(id), created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS organisation_members (
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  member_role TEXT NOT NULL DEFAULT 'member', created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, organisation_id)
-);
-CREATE TABLE IF NOT EXISTS sessions (
-  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  active_context_type TEXT NOT NULL DEFAULT 'account',
-  active_organisation_id TEXT REFERENCES organisations(id) ON DELETE SET NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), expires_at TIMESTAMPTZ NOT NULL
-);
-ALTER TABLE organisations ADD COLUMN IF NOT EXISTS organisation_type TEXT NOT NULL DEFAULT 'organisation';
-ALTER TABLE sessions ADD COLUMN IF NOT EXISTS active_context_type TEXT NOT NULL DEFAULT 'account';
-ALTER TABLE sessions ADD COLUMN IF NOT EXISTS active_organisation_id TEXT REFERENCES organisations(id) ON DELETE SET NULL;
-CREATE TABLE IF NOT EXISTS assessments (
-  id TEXT PRIMARY KEY, organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL,
-  contact_profile_id TEXT REFERENCES contact_profiles(id) ON DELETE SET NULL,
-  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(), source TEXT NOT NULL, status TEXT NOT NULL,
-  overall_score DOUBLE PRECISION, maturity TEXT, assessment_version TEXT NOT NULL DEFAULT 'snapshot-v1'
-);
-CREATE TABLE IF NOT EXISTS assessment_rounds (
-  id TEXT PRIMARY KEY,
-  organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  assessment_type TEXT NOT NULL CHECK (assessment_type IN ('maturity','data')),
-  round_key TEXT NOT NULL,
-  title TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
-  authorised_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  closed_at TIMESTAMPTZ,
-  UNIQUE (organisation_id, assessment_type, round_key)
-);
-ALTER TABLE assessments ADD COLUMN IF NOT EXISTS assessment_round_key TEXT NOT NULL DEFAULT 'initial';
-ALTER TABLE assessments ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
-ALTER TABLE assessments ADD COLUMN IF NOT EXISTS archive_reason TEXT NOT NULL DEFAULT '';
-CREATE TABLE IF NOT EXISTS assessment_drafts (
-  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  request_id TEXT NOT NULL, answers JSONB NOT NULL, answered_count INTEGER NOT NULL DEFAULT 0,
-  current_index INTEGER NOT NULL DEFAULT 0, started_at TIMESTAMPTZ NOT NULL,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS account_assessment_drafts (
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  request_id TEXT NOT NULL, answers JSONB NOT NULL, answered_count INTEGER NOT NULL DEFAULT 0,
-  current_index INTEGER NOT NULL DEFAULT 0, started_at TIMESTAMPTZ NOT NULL,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, organisation_id)
-);
-ALTER TABLE account_assessment_drafts ADD COLUMN IF NOT EXISTS assessment_round_key TEXT NOT NULL DEFAULT 'initial';
-INSERT INTO account_assessment_drafts (user_id,organisation_id,request_id,answers,answered_count,current_index,started_at,updated_at)
-SELECT d.user_id,chosen.organisation_id,d.request_id,d.answers,d.answered_count,d.current_index,d.started_at,d.updated_at
-FROM assessment_drafts d
-JOIN LATERAL (SELECT om.organisation_id FROM organisation_members om WHERE om.user_id=d.user_id ORDER BY (om.member_role='owner') DESC,om.created_at LIMIT 1) chosen ON true
-ON CONFLICT(user_id,organisation_id) DO NOTHING;
-CREATE TABLE IF NOT EXISTS responses (
-  assessment_id TEXT NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
-  question_id INTEGER NOT NULL, score INTEGER NOT NULL, PRIMARY KEY (assessment_id, question_id)
-);
-CREATE TABLE IF NOT EXISTS pillar_scores (
-  assessment_id TEXT NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
-  pillar TEXT NOT NULL, score DOUBLE PRECISION NOT NULL, PRIMARY KEY (assessment_id, pillar)
-);
-CREATE TABLE IF NOT EXISTS reports (
-  id TEXT PRIMARY KEY, assessment_id TEXT UNIQUE NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
-  title TEXT NOT NULL, generated_at TIMESTAMPTZ NOT NULL DEFAULT now(), version TEXT NOT NULL,
-  source TEXT NOT NULL, commentary TEXT NOT NULL, recommendation TEXT NOT NULL, file_path TEXT NOT NULL DEFAULT '',
-  share_version INTEGER NOT NULL DEFAULT 1
-);
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS share_version INTEGER NOT NULL DEFAULT 1;
-CREATE TABLE IF NOT EXISTS assessment_archive_audit (
-  assessment_id TEXT PRIMARY KEY REFERENCES assessments(id) ON DELETE RESTRICT,
-  organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE RESTRICT,
-  report_id TEXT REFERENCES reports(id) ON DELETE RESTRICT,
-  prior_status TEXT NOT NULL,
-  reason TEXT NOT NULL,
-  archived_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  archived_by TEXT NOT NULL,
-  recovery_data JSONB NOT NULL DEFAULT '{}'::jsonb
-);
-CREATE TABLE IF NOT EXISTS report_access_events (
-  id TEXT PRIMARY KEY, report_id TEXT NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
-  event_type TEXT NOT NULL CHECK (event_type IN ('link_request','engaged_view','meeting_click')),
-  occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(), source TEXT NOT NULL DEFAULT 'email'
-);
-CREATE TABLE IF NOT EXISTS report_email_deliveries (
-  id TEXT PRIMARY KEY, report_id TEXT NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
-  recipient_type TEXT NOT NULL CHECK (recipient_type IN ('respondent','msi')),
-  recipient_email TEXT NOT NULL, status TEXT NOT NULL, provider_id TEXT NOT NULL DEFAULT '',
-  last_error TEXT NOT NULL DEFAULT '', attempted_at TIMESTAMPTZ NOT NULL DEFAULT now(), sent_at TIMESTAMPTZ,
-  UNIQUE (report_id, recipient_type)
-);
-CREATE TABLE IF NOT EXISTS restricted_notes (
-  id TEXT PRIMARY KEY, organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  assessment_id TEXT REFERENCES assessments(id) ON DELETE SET NULL,
-  body TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), source TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS lifecycle_events (
-  id TEXT PRIMARY KEY, organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  event_type TEXT NOT NULL, occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(), metadata JSONB NOT NULL DEFAULT '{}'::jsonb
-);
-CREATE TABLE IF NOT EXISTS import_rows (
-  id TEXT PRIMARY KEY, batch_id TEXT NOT NULL, row_number INTEGER NOT NULL,
-  status TEXT NOT NULL, raw_json JSONB NOT NULL, imported_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS purpose_assessments (
-  id TEXT PRIMARY KEY, organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  participant_name TEXT NOT NULL, participant_role TEXT NOT NULL, participant_email TEXT NOT NULL,
-  participant_contact_profile_id TEXT REFERENCES contact_profiles(id) ON DELETE SET NULL,
-  status TEXT NOT NULL DEFAULT 'draft', evidence_status TEXT NOT NULL DEFAULT 'not_started',
-  self_assessment_score DOUBLE PRECISION, maturity TEXT NOT NULL DEFAULT '',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), submitted_at TIMESTAMPTZ,
-  UNIQUE (organisation_id, user_id)
-);
-CREATE TABLE IF NOT EXISTS purpose_responses (
-  purpose_assessment_id TEXT NOT NULL REFERENCES purpose_assessments(id) ON DELETE CASCADE,
-  question_number INTEGER NOT NULL, score INTEGER, comment TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '',
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (purpose_assessment_id, question_number)
-);
-CREATE TABLE IF NOT EXISTS purpose_evidence (
-  id TEXT PRIMARY KEY, purpose_assessment_id TEXT NOT NULL REFERENCES purpose_assessments(id) ON DELETE CASCADE,
-  file_name TEXT NOT NULL, stored_name TEXT NOT NULL, mime_type TEXT NOT NULL, file_size INTEGER NOT NULL,
-  category TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '', file_data BYTEA, uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS data_assessments (
-  id TEXT PRIMARY KEY, organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  status TEXT NOT NULL DEFAULT 'draft', current_question INTEGER NOT NULL DEFAULT 1,
-  self_assessment_score DOUBLE PRECISION, maturity TEXT NOT NULL DEFAULT '',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), submitted_at TIMESTAMPTZ,
-  UNIQUE (organisation_id, user_id)
-);
-ALTER TABLE data_assessments ADD COLUMN IF NOT EXISTS assessment_round_key TEXT NOT NULL DEFAULT 'initial';
-ALTER TABLE data_assessments DROP CONSTRAINT IF EXISTS data_assessments_organisation_id_user_id_key;
-INSERT INTO assessment_rounds (id,organisation_id,assessment_type,round_key,title,status,authorised_at)
-SELECT 'maturity:' || o.id || ':initial',o.id,'maturity','initial','Initial Maturity Assessment','open',o.created_at
-FROM organisations o ON CONFLICT (organisation_id,assessment_type,round_key) DO NOTHING;
-INSERT INTO assessment_rounds (id,organisation_id,assessment_type,round_key,title,status,authorised_at)
-SELECT 'data:' || o.id || ':initial',o.id,'data','initial','Initial Data Assessment','open',o.created_at
-FROM organisations o ON CONFLICT (organisation_id,assessment_type,round_key) DO NOTHING;
-CREATE TABLE IF NOT EXISTS data_responses (
-  data_assessment_id TEXT NOT NULL REFERENCES data_assessments(id) ON DELETE CASCADE,
-  question_number INTEGER NOT NULL, score INTEGER, comment TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '',
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (data_assessment_id, question_number)
-);
-CREATE TABLE IF NOT EXISTS data_question_timings (
-  data_assessment_id TEXT NOT NULL REFERENCES data_assessments(id) ON DELETE CASCADE,
-  question_number INTEGER NOT NULL, elapsed_ms BIGINT NOT NULL DEFAULT 0, engaged_ms BIGINT NOT NULL DEFAULT 0,
-  visit_count INTEGER NOT NULL DEFAULT 0, interruption_count INTEGER NOT NULL DEFAULT 0, anomaly_count INTEGER NOT NULL DEFAULT 0,
-  first_started_at TIMESTAMPTZ, last_started_at TIMESTAMPTZ, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (data_assessment_id, question_number)
-);
-CREATE TABLE IF NOT EXISTS organisation_pillars (
-  organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  pillar TEXT NOT NULL CHECK (pillar IN ('purpose','leadership','data','delivery','communication')),
-  active BOOLEAN NOT NULL DEFAULT false, activated_at TIMESTAMPTZ, activated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
-  PRIMARY KEY (organisation_id, pillar)
-);
-CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);
-CREATE INDEX IF NOT EXISTS assessments_organisation_idx ON assessments(organisation_id, submitted_at DESC);
-CREATE INDEX IF NOT EXISTS assessment_drafts_updated_idx ON assessment_drafts(updated_at DESC);
-CREATE INDEX IF NOT EXISTS lifecycle_organisation_idx ON lifecycle_events(organisation_id, occurred_at DESC);
-CREATE INDEX IF NOT EXISTS report_access_events_report_idx ON report_access_events(report_id, occurred_at DESC);
-CREATE INDEX IF NOT EXISTS data_assessments_organisation_idx ON data_assessments(organisation_id, updated_at DESC);
-CREATE UNIQUE INDEX IF NOT EXISTS assessment_rounds_one_open_idx ON assessment_rounds(organisation_id,assessment_type) WHERE status='open';
-CREATE UNIQUE INDEX IF NOT EXISTS assessments_one_completion_per_round_idx
-  ON assessments(organisation_id,contact_profile_id,assessment_version,assessment_round_key)
-  WHERE status='completed' AND contact_profile_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS data_assessments_one_per_round_idx
-  ON data_assessments(organisation_id,user_id,assessment_round_key);
-CREATE TABLE IF NOT EXISTS password_reset_tokens (
-  token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), expires_at TIMESTAMPTZ NOT NULL, consumed_at TIMESTAMPTZ
-);
-CREATE TABLE IF NOT EXISTS account_context_events (
-  id TEXT PRIMARY KEY, session_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  context_type TEXT NOT NULL, organisation_id TEXT REFERENCES organisations(id) ON DELETE SET NULL,
-  occurred_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS account_context_events_user_idx ON account_context_events(user_id, occurred_at DESC);
-CREATE TABLE IF NOT EXISTS organisation_invitations (
-  id TEXT PRIMARY KEY, organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  email TEXT NOT NULL, invitee_name TEXT NOT NULL DEFAULT '', member_role TEXT NOT NULL DEFAULT 'member',
-  token_hash TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'pending',
-  invited_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), expires_at TIMESTAMPTZ NOT NULL,
-  accepted_at TIMESTAMPTZ, accepted_by TEXT REFERENCES users(id) ON DELETE SET NULL
-);
-CREATE INDEX IF NOT EXISTS organisation_invitations_org_idx ON organisation_invitations(organisation_id, created_at DESC);
-CREATE TABLE IF NOT EXISTS adviser_client_relationships (
-  adviser_organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  client_organisation_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
-  status TEXT NOT NULL DEFAULT 'pending', authorised_by TEXT REFERENCES users(id) ON DELETE SET NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), authorised_at TIMESTAMPTZ,
-  PRIMARY KEY (adviser_organisation_id, client_organisation_id),
-  CHECK (adviser_organisation_id <> client_organisation_id)
-);
-`;
-
-export async function createSchema() {
-  schemaPromise ??= (async () => {
-    // Refuse to initialise SIE against another application's database schema.
-    const schema = await getPool().query<{ data_type: string }>("SELECT data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='organisations' AND column_name='id'");
-    if (schema.rows[0] && schema.rows[0].data_type !== "text") throw new Error("SIE database configuration mismatch. Expected the existing SIE schema.");
-    await getPool().query(SCHEMA);
-  })().catch((error) => {
-    schemaPromise = undefined;
-    throw error;
+// Use the same pool as MID. A transaction-local search path preserves the original
+// SIE queries and prevents a connection returned to the pool retaining this scope.
+async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
+  return midTransaction(async (client) => {
+    await client.query("SET LOCAL search_path TO mid_excellence, pg_catalog, pg_temp");
+    return work(client);
   });
-  await schemaPromise;
 }
 
 async function query<T extends Row = Row>(text: string, values: unknown[] = []) {
-  await createSchema();
-  return getPool().query<T>(text, values);
-}
-
-async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
-  await createSchema();
-  const client = await getPool().connect();
-  try {
-    await client.query("BEGIN");
-    const result = await work(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  return transaction((client) => client.query<T>(text, values));
 }
 
 async function memberOrganisation(db: Queryable, userId: string, organisationId?: string | null) {
@@ -356,100 +72,38 @@ async function ensureContactProfile(db: Queryable, rawEmail: string, fullName = 
   return id;
 }
 
-function passwordHash(password: string, salt = randomBytes(16).toString("hex")) {
-  return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
-}
-
-function passwordMatches(password: string, stored: string) {
-  const [salt, expectedHex] = stored.split(":");
-  if (!salt || !expectedHex) return false;
-  const actual = scryptSync(password, salt, 64);
-  const expected = Buffer.from(expectedHex, "hex");
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
-
 async function uniqueOrganisationSlug(db: Queryable, name: string) {
   const base = slugify(name) || "organisation";
+  await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["mid-excellence-slug:" + base]);
   let candidate = base;
   while ((await db.query("SELECT 1 FROM organisations WHERE slug=$1", [candidate])).rowCount) candidate = `${base}-${randomBytes(3).toString("hex")}`;
   return candidate;
 }
 
-async function registerClient(input: { name: string; email: string; organisation: string; accountType?: "individual" | "organisation"; password: string; jobTitle?: string; country?: string; newsletterOptIn?: boolean; assessmentEntry?: boolean }, connection?: PoolClient) {
-  if (input.assessmentEntry) validateAssessmentRegistration(input);
+async function registerClient(input: { name: string; email: string; organisation: string }, db: PoolClient) {
   const name = input.name.trim();
   const email = input.email.trim().toLowerCase();
-  const accountType = input.accountType === "individual" ? "individual" : "organisation";
-  const organisationName = accountType === "individual" ? `${name}’s account` : input.organisation.trim() || (input.assessmentEntry ? `${name}’s workspace` : "");
-  if (!name || !email.includes("@") || !organisationName || input.password.length < 8) throw new Error("Complete all fields and use a password of at least 8 characters.");
-  if (input.newsletterOptIn !== undefined && typeof input.newsletterOptIn !== "boolean") throw new Error("Invalid newsletter preference.");
+  const accountType = "organisation";
+  const organisationName = input.organisation.trim();
+  if (!name || !email.includes("@") || !organisationName) throw new Error("Complete all required fields.");
   const now = new Date().toISOString();
   const organisationId = randomUUID();
   const userId = randomUUID();
-  const sessionId = randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
-  const insert = async (db: PoolClient) => {
-    // Serialize registration for this email so concurrent retries cannot create duplicate accounts.
-    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`registration:${email}`]);
-    if ((await db.query("SELECT 1 FROM users WHERE email=$1", [email])).rowCount) throw new Error("An account already exists for this email. Please log in instead.");
-    const profileId = await ensureContactProfile(db, email, name, now);
-    const slug = await uniqueOrganisationSlug(db, organisationName);
-    await db.query("INSERT INTO organisations (id,slug,name,organisation_type,country,created_at) VALUES ($1,$2,$3,$4,$5,$6)", [organisationId, slug, organisationName, accountType, input.country?.trim() || "", now]);
-    await db.query(`INSERT INTO assessment_rounds (id,organisation_id,assessment_type,round_key,title,status,authorised_at) VALUES
+  // Serialize registration for this email so concurrent retries cannot create duplicate accounts.
+  await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`registration:${email}`]);
+  if ((await db.query("SELECT 1 FROM users WHERE email=$1", [email])).rowCount) throw new Error("An account already exists for this email. Please log in instead.");
+  const profileId = await ensureContactProfile(db, email, name, now);
+  const slug = await uniqueOrganisationSlug(db, organisationName);
+  await db.query("INSERT INTO organisations (id,slug,name,organisation_type,country,created_at) VALUES ($1,$2,$3,$4,$5,$6)", [organisationId, slug, organisationName, accountType, "", now]);
+  await db.query(`INSERT INTO assessment_rounds (id,organisation_id,assessment_type,round_key,title,status,authorised_at) VALUES
       ($1,$2,'maturity','initial','Initial Maturity Assessment','open',$3),
       ($4,$2,'data','initial','Initial Data Assessment','open',$3)`, [`maturity:${organisationId}:initial`, organisationId, now, `data:${organisationId}:initial`]);
-    await db.query("INSERT INTO users (id,name,email,password_hash,role,job_title,country,newsletter_opt_in,contact_profile_id,created_at) VALUES ($1,$2,$3,$4,'client',$5,$6,$7,$8,$9)", [userId, name, email, passwordHash(input.password), input.jobTitle?.trim() || "", input.country?.trim() || "", Boolean(input.newsletterOptIn), profileId, now]);
-    await db.query("INSERT INTO organisation_members (user_id,organisation_id,member_role,created_at) VALUES ($1,$2,'owner',$3)", [userId, organisationId, now]);
-    await db.query("INSERT INTO contact_organisations (contact_profile_id,organisation_id,relationship,created_at) VALUES ($1,$2,'account-owner',$3)", [profileId, organisationId, now]);
-    await db.query("INSERT INTO newsletter_preferences (contact_profile_id,subscribed,consent_source,updated_at) VALUES ($1,$2,'registration',$3)", [profileId, Boolean(input.newsletterOptIn), now]);
-    await db.query("INSERT INTO lifecycle_events (id,organisation_id,event_type,occurred_at,metadata) VALUES ($1,$2,'account_created',$3,$4::jsonb)", [randomUUID(), organisationId, now, JSON.stringify({ userId, newsletterOptIn: Boolean(input.newsletterOptIn) })]);
-    await db.query("INSERT INTO sessions (id,user_id,active_context_type,active_organisation_id,created_at,expires_at) VALUES ($1,$2,'account',$3,$4,$5)", [sessionId, userId, organisationId, now, expiresAt]);
-    if (input.assessmentEntry) {
-      await db.query("INSERT INTO account_assessment_drafts (user_id,organisation_id,request_id,answers,answered_count,current_index,started_at,updated_at) VALUES ($1,$2,$3,$4::jsonb,0,0,$5,$5)", [userId, organisationId, randomUUID(), JSON.stringify(Array(25).fill(null)), now]);
-    }
-  };
-  if (connection) await insert(connection);
-  else await transaction(insert);
-  return { sessionId, userId, organisationId };
-}
-
-export async function authenticateClient(email: string, password: string) {
-  const result = await query<{ id: string; password_hash: string; role: string }>("SELECT id,password_hash,role FROM users WHERE email=$1", [email.trim().toLowerCase()]);
-  const user = result.rows[0];
-  if (!user || !passwordMatches(password, user.password_hash)) throw new Error("Email or password is incorrect.");
-  const sessionId = randomBytes(32).toString("hex");
-  const now = new Date().toISOString();
-  const membership = (await query<{ organisation_id: string }>("SELECT organisation_id FROM organisation_members WHERE user_id=$1 ORDER BY (member_role='owner') DESC,created_at LIMIT 1", [user.id])).rows[0];
-  const contextType = ["founder", "admin"].includes(user.role) ? "founder" : "account";
-  await query("INSERT INTO sessions (id,user_id,active_context_type,active_organisation_id,created_at,expires_at) VALUES ($1,$2,$3,$4,$5,$6)", [sessionId, user.id, contextType, membership?.organisation_id || null, now, new Date(Date.now() + 30 * 86400000).toISOString()]);
-  return { sessionId, role: user.role, userId: user.id };
-}
-
-export async function issuePasswordReset(email: string) {
-  return transaction(async db => {
-    const user = (await db.query<{id:string;email:string}>("SELECT id,email FROM users WHERE email=$1", [email.trim().toLowerCase()])).rows[0];
-    if (!user) return null;
-    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`reset:${user.id}`]);
-    if ((await db.query("SELECT 1 FROM password_reset_tokens WHERE user_id=$1 AND created_at>now()-interval '1 minute'", [user.id])).rowCount) return null;
-    const token=randomBytes(32).toString("hex");
-    await db.query("INSERT INTO password_reset_tokens(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '30 minutes')", [createHash("sha256").update(token).digest("hex"),user.id]);
-    return {token,email:user.email};
-  });
-}
-
-export async function completePasswordReset(token:string,password:string) {
-  if (!/^[a-f0-9]{64}$/.test(token)||password.length<8||password.length>256) throw new Error("Use a valid reset link and a password of 8–256 characters.");
-  return transaction(async db => {
-    const hash=createHash("sha256").update(token).digest("hex");
-    const candidate=(await db.query<{user_id:string}>("SELECT user_id FROM password_reset_tokens WHERE token_hash=$1",[hash])).rows[0];
-    if(!candidate)throw new Error("This reset link has expired or has already been used. Request a new one.");
-    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`reset:${candidate.user_id}`]);
-    const reset=(await db.query<{user_id:string}>("SELECT user_id FROM password_reset_tokens WHERE token_hash=$1 AND expires_at>now() AND consumed_at IS NULL FOR UPDATE",[hash])).rows[0];
-    if(!reset)throw new Error("This reset link has expired or has already been used. Request a new one.");
-    await db.query("UPDATE users SET password_hash=$1 WHERE id=$2",[passwordHash(password),reset.user_id]);
-    await db.query("UPDATE password_reset_tokens SET consumed_at=now() WHERE user_id=$1 AND consumed_at IS NULL",[reset.user_id]);
-    await db.query("DELETE FROM sessions WHERE user_id=$1",[reset.user_id]);
-  });
+  await db.query("INSERT INTO users (id,name,email,role,job_title,country,newsletter_opt_in,contact_profile_id,created_at) VALUES ($1,$2,$3,'client',$4,$5,$6,$7,$8)", [userId, name, email, "", "", false, profileId, now]);
+  await db.query("INSERT INTO organisation_members (user_id,organisation_id,member_role,created_at) VALUES ($1,$2,'owner',$3)", [userId, organisationId, now]);
+  await db.query("INSERT INTO contact_organisations (contact_profile_id,organisation_id,relationship,created_at) VALUES ($1,$2,'account-owner',$3)", [profileId, organisationId, now]);
+  await db.query("INSERT INTO newsletter_preferences (contact_profile_id,subscribed,consent_source,updated_at) VALUES ($1,$2,'registration',$3)", [profileId, false, now]);
+  await db.query("INSERT INTO lifecycle_events (id,organisation_id,event_type,occurred_at,metadata) VALUES ($1,$2,'account_created',$3,$4::jsonb)", [randomUUID(), organisationId, now, JSON.stringify({ userId, newsletterOptIn: false })]);
+  return { userId, organisationId };
 }
 
 export async function getSessionUser(sessionId: string | undefined) {
@@ -558,35 +212,18 @@ export async function getOrganisationInvitation(token: string) {
     WHERE i.token_hash=$1 AND i.status='pending' AND i.expires_at>now()`, [hash])).rows[0] || null;
 }
 
-export async function acceptOrganisationInvitation(token: string, currentUserId: string | null, input: { name?: string; password?: string }) {
+export async function acceptOrganisationInvitation(token: string, userId: string, verifiedEmail: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("This invitation is invalid or has expired.");
   const hash = createHash("sha256").update(token).digest("hex");
   return transaction(async (db) => {
     const invitation = (await db.query<{ id: string; organisation_id: string; email: string; invitee_name: string; member_role: string }>("SELECT id,organisation_id,email,invitee_name,member_role FROM organisation_invitations WHERE token_hash=$1 AND status='pending' AND expires_at>now() FOR UPDATE", [hash])).rows[0];
     if (!invitation) throw new Error("This invitation is invalid or has expired.");
-    let userId = currentUserId;
-    let sessionId: string | null = null;
-    if (userId) {
-      const user = (await db.query<{ email: string }>("SELECT email FROM users WHERE id=$1", [userId])).rows[0];
-      if (!user || user.email !== invitation.email) throw new Error(`This invitation is for ${invitation.email}. Log in with that email address.`);
-    } else {
-      const existing = (await db.query<{ id: string }>("SELECT id FROM users WHERE email=$1", [invitation.email])).rows[0];
-      if (existing) throw new Error("An account already exists for this email. Log in first, then open the invitation link again.");
-      const name = String(input.name || invitation.invitee_name).trim();
-      const password = String(input.password || "");
-      if (!name || password.length < 8 || password.length > 256) throw new Error("Enter your name and a password of at least 8 characters.");
-      userId = randomUUID();
-      const now = new Date().toISOString();
-      const profileId = await ensureContactProfile(db, invitation.email, name, now);
-      await db.query("INSERT INTO users (id,name,email,password_hash,role,newsletter_opt_in,contact_profile_id,created_at) VALUES ($1,$2,$3,$4,'client',false,$5,$6)", [userId, name, invitation.email, passwordHash(password), profileId, now]);
-      await db.query("INSERT INTO newsletter_preferences (contact_profile_id,subscribed,consent_source,updated_at) VALUES ($1,false,'organisation-invitation',$2) ON CONFLICT(contact_profile_id) DO NOTHING", [profileId, now]);
-      sessionId = randomBytes(32).toString("hex");
-      await db.query("INSERT INTO sessions (id,user_id,active_context_type,active_organisation_id,created_at,expires_at) VALUES ($1,$2,'account',$3,$4,$5)", [sessionId, userId, invitation.organisation_id, now, new Date(Date.now() + 30 * 86400000).toISOString()]);
-    }
-    await db.query("INSERT INTO organisation_members (user_id,organisation_id,member_role,created_at) VALUES ($1,$2,$3,now()) ON CONFLICT(user_id,organisation_id) DO UPDATE SET member_role=EXCLUDED.member_role", [userId, invitation.organisation_id, invitation.member_role]);
+    if (verifiedEmail.trim().toLowerCase() !== invitation.email)
+      throw new Error("Sign in to MID with the email address that was invited.");
+    await db.query("INSERT INTO organisation_members (user_id,organisation_id,member_role,created_at) VALUES ($1,$2,$3,now()) ON CONFLICT(user_id,organisation_id) DO NOTHING", [userId, invitation.organisation_id, invitation.member_role]);
     await db.query("INSERT INTO contact_organisations (contact_profile_id,organisation_id,relationship,created_at) SELECT contact_profile_id,$2,'invited-member',now() FROM users WHERE id=$1 ON CONFLICT DO NOTHING", [userId, invitation.organisation_id]);
     await db.query("UPDATE organisation_invitations SET status='accepted',accepted_at=now(),accepted_by=$1 WHERE id=$2", [userId, invitation.id]);
-    return { userId, organisationId: invitation.organisation_id, sessionId };
+    return { userId, organisationId: invitation.organisation_id };
   });
 }
 
@@ -619,16 +256,14 @@ function maturityScope(userId: string, organisationId: string, roundKey: string)
 }
 
 export async function getMaturityScope(userId: string, organisationId: string | null) {
-  await createSchema();
-  const db = getPool();
+  const db = { query };
   const member = await memberOrganisation(db, userId, organisationId);
   if (!member) throw new Error("Your account is not connected to an organisation.");
   return maturityScope(userId, member.organisation_id, await activeAssessmentRound(db, member.organisation_id, "maturity"));
 }
 
 export async function getAssessmentDraftForUser(userId: string, organisationId?: string | null): Promise<SnapshotDraft | null> {
-  await createSchema();
-  const db = getPool();
+  const db = { query };
   const member = await memberOrganisation(db, userId, organisationId);
   if (!member) return null;
   const roundKey = await activeAssessmentRound(db, member.organisation_id, "maturity");
@@ -778,14 +413,31 @@ export async function getReportDeliveryContext(reportId: string): Promise<Report
   };
 }
 
+export async function authorShareVersion(userId: string, organisationId: string, reportId: string, revoke = false) {
+  const version = (await query<{ share_version: number }>(`WITH permitted AS (
+    SELECT r.id FROM reports r JOIN assessments a ON a.id=r.assessment_id
+    JOIN organisations o ON o.id=a.organisation_id AND o.deleted_at IS NULL
+    JOIN organisation_members m ON m.organisation_id=o.id
+    JOIN users u ON u.id=m.user_id AND u.contact_profile_id=a.contact_profile_id
+    WHERE r.id=$1 AND o.id=$2 AND u.id=$3 AND a.status='completed'
+  ), revoked AS (
+    UPDATE reports r SET share_version=r.share_version+1
+    WHERE $4 AND r.id IN (SELECT id FROM permitted) RETURNING share_version
+  )
+  SELECT share_version FROM revoked UNION ALL
+  SELECT share_version FROM reports r WHERE NOT $4 AND r.id IN (SELECT id FROM permitted)`,
+  [reportId, organisationId, userId, revoke])).rows[0];
+  return version?.share_version ?? null;
+}
+
 export async function getPublicReport(reportId: string, shareVersion: number) {
-  const row = (await query<{ share_version: number }>("SELECT r.share_version FROM reports r JOIN assessments a ON a.id=r.assessment_id WHERE r.id=$1 AND a.status<>'archived'", [reportId])).rows[0];
+  const row = (await query<{ share_version: number }>("SELECT r.share_version FROM reports r JOIN assessments a ON a.id=r.assessment_id JOIN organisations o ON o.id=a.organisation_id AND o.deleted_at IS NULL WHERE r.id=$1 AND a.status='completed'", [reportId])).rows[0];
   if (!row || Number(row.share_version) !== shareVersion) return null;
   return getReport(reportId);
 }
 
 export async function getReportShareVersion(reportId: string) {
-  const row = (await query<{ share_version: number }>("SELECT r.share_version FROM reports r JOIN assessments a ON a.id=r.assessment_id WHERE r.id=$1 AND a.status<>'archived'", [reportId])).rows[0];
+  const row = (await query<{ share_version: number }>("SELECT r.share_version FROM reports r JOIN assessments a ON a.id=r.assessment_id JOIN organisations o ON o.id=a.organisation_id AND o.deleted_at IS NULL WHERE r.id=$1 AND a.status='completed'", [reportId])).rows[0];
   return row ? Number(row.share_version) : null;
 }
 
@@ -832,6 +484,13 @@ export async function getReportEngagementSummaries() {
     engagedViews: Number(row.engaged_views), meetingClicks: Number(row.meeting_clicks),
     respondentEmail: row.respondent_email, emailStatus: row.email_status
   }));
+}
+
+export async function reportDeliveryStatus(reportId: string) {
+  return (await query<{ status: string }>(
+    "SELECT status FROM report_email_deliveries WHERE report_id=$1 AND recipient_type='respondent'",
+    [reportId],
+  )).rows[0]?.status;
 }
 
 export async function reportEmailAlreadySent(reportId: string, recipientType: "respondent" | "msi") {
@@ -978,8 +637,7 @@ export async function userHasCompletedSnapshot(userId: string, organisationId?: 
 }
 
 export async function getCompletedSnapshotReportForCurrentRound(userId: string, organisationId?: string | null) {
-  await createSchema();
-  const db = getPool();
+  const db = { query };
   const member = await memberOrganisation(db, userId, organisationId);
   if (!member?.contact_profile_id) return null;
   const roundKey = await activeAssessmentRound(db, member.organisation_id, "maturity");
@@ -1029,11 +687,12 @@ export async function savePurposeAssessment(userId: string, input: { participant
   await transaction(async (db) => {
     const member = await memberOrganisation(db, userId, organisationId);
     if (!member) throw new Error("Your account is not connected to an organisation.");
-    const existing = (await db.query<{ id: string; status: string }>("SELECT id,status FROM purpose_assessments WHERE organisation_id=$1 AND user_id=$2", [member.organisation_id, userId])).rows[0];
+    await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["mid-excellence-purpose:" + member.organisation_id + ":" + userId]);
+    const existing = (await db.query<{ id: string; status: string }>("SELECT id,status FROM purpose_assessments WHERE organisation_id=$1 AND user_id=$2 FOR UPDATE", [member.organisation_id, userId])).rows[0];
+    if (existing && existing.status !== "draft") throw new Error("Your Purpose assessment is already submitted and locked.");
     const assessmentId = existing?.id || randomUUID();
     const score = input.submit ? Number((answers.slice(0, 20).reduce((total, answer) => total + Number(answer.score), 0) / 20).toFixed(1)) : null;
-    const profileId = await ensureContactProfile(db, participant.email, participant.name, now);
-    await db.query("INSERT INTO contact_organisations (contact_profile_id,organisation_id,relationship,created_at) VALUES ($1,$2,'purpose-participant',$3) ON CONFLICT DO NOTHING", [profileId, member.organisation_id, now]);
+    const profileId = member.contact_profile_id;
     if (existing) await db.query("UPDATE purpose_assessments SET participant_name=$1,participant_role=$2,participant_email=$3,participant_contact_profile_id=$4,status=$5,self_assessment_score=COALESCE($6,self_assessment_score),maturity=CASE WHEN $7<>'' THEN $7 ELSE maturity END,updated_at=$8,submitted_at=CASE WHEN $9 THEN $8 ELSE submitted_at END WHERE id=$10", [participant.name, participant.role, participant.email, profileId, input.submit ? existing.status === "complete" ? "complete" : "assessment_complete" : existing.status, score, score === null ? "" : purposeMaturity(score), now, Boolean(input.submit), assessmentId]);
     else await db.query("INSERT INTO purpose_assessments (id,organisation_id,user_id,participant_name,participant_role,participant_email,participant_contact_profile_id,status,evidence_status,self_assessment_score,maturity,created_at,updated_at,submitted_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'not_started',$9,$10,$11,$11,$12)", [assessmentId, member.organisation_id, userId, participant.name, participant.role, participant.email, profileId, input.submit ? "assessment_complete" : "draft", score, score === null ? "" : purposeMaturity(score), now, input.submit ? now : null]);
     for (const answer of answers) await db.query("INSERT INTO purpose_responses (purpose_assessment_id,question_number,score,comment,answer,updated_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT(purpose_assessment_id,question_number) DO UPDATE SET score=EXCLUDED.score,comment=EXCLUDED.comment,answer=EXCLUDED.answer,updated_at=EXCLUDED.updated_at", [assessmentId, answer.questionNumber, answer.questionNumber <= 20 ? answer.score : null, answer.comment, answer.answer, now]);
@@ -1055,8 +714,7 @@ export async function getDataWorkspace(userId: string, organisationId?: string |
   const member = (await query<{ organisation_id: string; organisation_name: string; name: string; job_title: string; email: string }>(`SELECT o.id organisation_id,o.name organisation_name,u.name,u.job_title,u.email FROM users u JOIN organisation_members om ON om.user_id=u.id JOIN organisations o ON o.id=om.organisation_id AND o.deleted_at IS NULL WHERE u.id=$1 ${organisationId ? "AND o.id=$2" : ""} ORDER BY (om.member_role='owner') DESC,om.created_at LIMIT 1`, organisationId ? [userId, organisationId] : [userId])).rows[0];
   if (!member) return null;
   const respondent = { name: member.name, firstName: member.name.trim().split(/\s+/)[0] || "there", role: member.job_title || "", email: member.email };
-  await createSchema();
-  const roundKey = await activeAssessmentRound(getPool(), member.organisation_id, "data");
+  const roundKey = await activeAssessmentRound({ query }, member.organisation_id, "data");
   const assessment = (await query("SELECT * FROM data_assessments WHERE organisation_id=$1 AND user_id=$2 AND assessment_round_key=$3", [member.organisation_id, userId, roundKey])).rows[0];
   if (!assessment) return { assessmentId: null, organisationName: member.organisation_name, respondent, status: "not_started", score: null, maturity: "", currentQuestion: 1, answers: emptyDataAnswers(), timings: emptyDataTimings(), progress: 0, submittedAt: null };
   const answers = emptyDataAnswers();
@@ -1126,16 +784,51 @@ export async function saveDataAssessment(userId: string, input: {
   return getDataWorkspace(userId, organisationId);
 }
 
-export async function addPurposeEvidence(userId: string, input: { fileName: string; storedName: string; mimeType: string; size: number; category: string; notes: string; fileData: Buffer }, organisationId?: string | null) {
-  const workspace = await getPurposeWorkspace(userId, organisationId);
-  if (!workspace?.assessmentId || !["assessment_complete", "complete"].includes(workspace.status)) throw new Error("Complete the Purpose assessment before adding evidence.");
-  const id = randomUUID();
-  const now = new Date().toISOString();
-  await transaction(async (db) => {
-    await db.query("INSERT INTO purpose_evidence (id,purpose_assessment_id,file_name,stored_name,mime_type,file_size,category,notes,file_data,uploaded_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", [id, workspace.assessmentId, input.fileName, input.storedName, input.mimeType, input.size, input.category, input.notes, input.fileData, now]);
-    await db.query("UPDATE purpose_assessments SET evidence_status='in_progress',updated_at=$1 WHERE id=$2", [now, workspace.assessmentId]);
+export async function storePurposeEvidencePart(
+  userId: string,
+  organisationId: string,
+  input: {
+    uploadId: string; part: number; size: number; contents: Buffer;
+    fileName: string; mimeType: string; category: string; notes: string;
+  },
+) {
+  return transaction(async (db) => {
+    const assessment = (await db.query<{ id: string }>(`SELECT pa.id
+      FROM purpose_assessments pa
+      JOIN organisation_members m ON m.organisation_id=pa.organisation_id AND m.user_id=pa.user_id
+      JOIN organisations o ON o.id=pa.organisation_id AND o.deleted_at IS NULL
+      JOIN organisation_pillars p ON p.organisation_id=o.id AND p.pillar='purpose' AND p.active
+      WHERE pa.user_id=$1 AND pa.organisation_id=$2 AND pa.status='assessment_complete'
+      FOR UPDATE OF pa FOR SHARE OF p`, [userId, organisationId])).rows[0];
+    if (!assessment) throw new Error("Complete the Purpose assessment before adding evidence.");
+    const argumentsForUpload = [assessment.id, input.uploadId];
+    const existing = await db.query("SELECT 1 FROM purpose_evidence WHERE purpose_assessment_id=$1 AND id=$2", argumentsForUpload);
+    if (existing.rowCount) return true;
+    await db.query("DELETE FROM purpose_evidence_parts WHERE purpose_assessment_id=$1 AND recorded_at<now()-interval '1 day'", [assessment.id]);
+    const reserved = (await db.query<{ total: number }>(`SELECT
+      COALESCE((SELECT SUM(file_size) FROM purpose_evidence WHERE purpose_assessment_id=$1),0)
+      + COALESCE((SELECT SUM(octet_length(contents)) FROM purpose_evidence_parts
+        WHERE purpose_assessment_id=$1 AND (upload_id<>$2 OR part<>$3)),0) AS total`,
+      [...argumentsForUpload, input.part])).rows[0];
+    if (Number(reserved.total) + input.contents.byteLength > 4 * maxEvidenceBytes)
+      throw new Error("This assessment can store up to 60 MB of supporting evidence.");
+    await db.query(`INSERT INTO purpose_evidence_parts(purpose_assessment_id,upload_id,part,contents)
+      VALUES($1,$2,$3,$4) ON CONFLICT(purpose_assessment_id,upload_id,part)
+      DO UPDATE SET contents=EXCLUDED.contents,recorded_at=now()`, [...argumentsForUpload,input.part,input.contents]);
+    const count = Math.ceil(input.size / evidencePartBytes);
+    const ready = (await db.query<{ count: string }>("SELECT COUNT(*) AS count FROM purpose_evidence_parts WHERE purpose_assessment_id=$1 AND upload_id=$2", argumentsForUpload)).rows[0];
+    if (Number(ready.count) < count) return false;
+    const parts = (await db.query<{ part: number; contents: Buffer }>(`SELECT part, contents FROM purpose_evidence_parts
+      WHERE purpose_assessment_id=$1 AND upload_id=$2 ORDER BY part`, argumentsForUpload)).rows;
+    if (parts.length !== count || parts.some((p,i) => p.part !== i || p.contents.byteLength !== Math.min(evidencePartBytes,input.size-i*evidencePartBytes)))
+      throw new Error("The uploaded document is incomplete. Choose the file again.");
+    await db.query(`INSERT INTO purpose_evidence(id,purpose_assessment_id,file_name,stored_name,mime_type,file_size,category,notes,file_data)
+      VALUES($1,$2,$3,$1,$4,$5,$6,$7,$8)`,
+    [input.uploadId,assessment.id,input.fileName,input.mimeType,input.size,input.category,input.notes,Buffer.concat(parts.map(p=>p.contents))]);
+    await db.query("DELETE FROM purpose_evidence_parts WHERE purpose_assessment_id=$1 AND upload_id=$2", argumentsForUpload);
+    await db.query("UPDATE purpose_assessments SET evidence_status='in_progress',updated_at=now() WHERE id=$1", [assessment.id]);
+    return true;
   });
-  return id;
 }
 
 export async function completePurposeEvidence(userId: string, organisationId?: string | null) {
@@ -1143,11 +836,21 @@ export async function completePurposeEvidence(userId: string, organisationId?: s
   if (!workspace?.assessmentId || !["assessment_complete", "complete"].includes(workspace.status)) throw new Error("Complete the Purpose assessment first.");
   const now = new Date().toISOString();
   await transaction(async (db) => {
-    await db.query("UPDATE purpose_assessments SET status='complete',evidence_status='complete',updated_at=$1 WHERE id=$2", [now, workspace.assessmentId]);
+    const updated = await db.query("UPDATE purpose_assessments SET status='complete',evidence_status='complete',updated_at=$1 WHERE id=$2 AND status='assessment_complete'", [now, workspace.assessmentId]);
+    if (!updated.rowCount) return;
+    await db.query("DELETE FROM purpose_evidence_parts WHERE purpose_assessment_id=$1", [workspace.assessmentId]);
     const organisation = (await db.query<{ organisation_id: string }>("SELECT organisation_id FROM purpose_assessments WHERE id=$1", [workspace.assessmentId])).rows[0];
     await db.query("INSERT INTO lifecycle_events (id,organisation_id,event_type,occurred_at,metadata) VALUES ($1,$2,'purpose_evidence_completed',$3,$4::jsonb)", [randomUUID(), organisation.organisation_id, now, JSON.stringify({ purposeAssessmentId: workspace.assessmentId, userId, evidenceCount: workspace.evidence.length })]);
   });
   return getPurposeWorkspace(userId, organisationId);
+}
+
+export async function staffPurposeEvidence(id: string, actorId: string) {
+  if (actorId !== FOUNDER_OWNER) throw new Error("MID founder access is required.");
+  return (await query<{ file_name: string; file_data: Buffer }>(`SELECT e.file_name,e.file_data
+    FROM purpose_evidence e JOIN purpose_assessments a ON a.id=e.purpose_assessment_id
+    JOIN organisations o ON o.id=a.organisation_id AND o.deleted_at IS NULL
+    WHERE e.id=$1 AND a.status='complete'`, [id])).rows[0];
 }
 
 export async function getOrganisationSummaries(): Promise<OrganisationSummary[]> {
@@ -1181,7 +884,7 @@ export async function getDashboardMetrics() {
   const organisations = await getOrganisationSummaries();
   const completed = organisations.filter((item) => item.overall > 0);
   const pillarRows = await query<{ pillar: PillarKey; average: number }>("SELECT ps.pillar,AVG(ps.score) average FROM pillar_scores ps JOIN assessments a ON a.id=ps.assessment_id JOIN organisations o ON o.id=a.organisation_id WHERE a.status='completed' AND o.deleted_at IS NULL GROUP BY ps.pillar");
-  return { totalAssessments: completed.reduce((sum, item) => sum + item.assessmentCount, 0), organisations: organisations.length, averageOverall: completed.length ? completed.reduce((sum, item) => sum + item.overall, 0) / completed.length : 0, bcorps: organisations.filter((item) => item.bcorpStatus.toLowerCase() === "yes").length, averagePurpose: Number(pillarRows.rows.find((item) => item.pillar === "purpose")?.average || 0), countries: new Set(organisations.map((item) => item.country).filter(Boolean)).size, sourceRows: Number((await query<{ count: string }>("SELECT COUNT(*) count FROM import_rows")).rows[0]?.count || 0) };
+  return { totalAssessments: completed.reduce((sum, item) => sum + item.assessmentCount, 0), organisations: organisations.length, averageOverall: completed.length ? completed.reduce((sum, item) => sum + item.overall, 0) / completed.length : 0, bcorps: organisations.filter((item) => item.bcorpStatus.toLowerCase() === "yes").length, averagePurpose: Number(pillarRows.rows.find((item) => item.pillar === "purpose")?.average || 0), countries: new Set(organisations.map((item) => item.country).filter(Boolean)).size };
 }
 
 export async function getOrganisationBySlug(slug: string) {
@@ -1202,8 +905,10 @@ export async function getOrganisationBySlug(slug: string) {
       id: string; user_id: string; participant_name: string; participant_role: string; participant_email: string;
       status: string; evidence_status: string; self_assessment_score: number | null; maturity: string;
       created_at: string; updated_at: string; submitted_at: string | null;
+      evidence: { id: string; fileName: string }[];
       responses: { questionNumber: number; score: number | null; comment: string; answer: string }[];
     }>(`SELECT pa.*,
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('id',e.id,'fileName',e.file_name) ORDER BY e.uploaded_at) FROM purpose_evidence e WHERE e.purpose_assessment_id=pa.id),'[]'::jsonb) evidence,
         COALESCE((SELECT jsonb_agg(jsonb_build_object('questionNumber',pr.question_number,'score',pr.score,'comment',pr.comment,'answer',pr.answer) ORDER BY pr.question_number) FROM purpose_responses pr WHERE pr.purpose_assessment_id=pa.id),'[]'::jsonb) responses
       FROM purpose_assessments pa WHERE pa.organisation_id=$1 ORDER BY pa.updated_at DESC`, [organisation.id]),
     query<Row & {
@@ -1247,8 +952,7 @@ export async function setOrganisationPillar(organisationId: string, pillar: Pill
   return transaction(async (db) => {
     const organisation = (await db.query<{ name: string }>("SELECT name FROM organisations WHERE id=$1 AND deleted_at IS NULL FOR UPDATE", [organisationId])).rows[0];
     if (!organisation) throw new Error("Organisation not found.");
-    const founder = (await db.query<{ role: string }>("SELECT role FROM users WHERE id=$1", [founderUserId])).rows[0];
-    if (!founder || !["founder", "admin"].includes(founder.role)) throw new Error("Founder or admin access is required.");
+    if (founderUserId !== FOUNDER_OWNER) throw new Error("MID founder access is required.");
     if (active) {
       const completed = await db.query("SELECT 1 FROM assessments WHERE organisation_id=$1 AND status='completed' LIMIT 1", [organisationId]);
       if (!completed.rowCount) throw new Error("Complete the Maturity Assessment before activating a pillar.");
@@ -1257,10 +961,10 @@ export async function setOrganisationPillar(organisationId: string, pillar: Pill
     if (existing?.active === active) return { changed: false, active, organisationName: organisation.name };
     const now = new Date().toISOString();
     await db.query(`INSERT INTO organisation_pillars (organisation_id,pillar,active,activated_at,activated_by)
-      VALUES ($1,$2,$3,CASE WHEN $3 THEN $4::timestamptz ELSE NULL END,CASE WHEN $3 THEN $5 ELSE NULL END)
+      VALUES ($1,$2,$3,CASE WHEN $3 THEN $4::timestamptz ELSE NULL END,NULL)
       ON CONFLICT(organisation_id,pillar) DO UPDATE SET active=EXCLUDED.active,
         activated_at=CASE WHEN EXCLUDED.active THEN EXCLUDED.activated_at ELSE organisation_pillars.activated_at END,
-        activated_by=CASE WHEN EXCLUDED.active THEN EXCLUDED.activated_by ELSE organisation_pillars.activated_by END`, [organisationId, pillar, active, now, founderUserId]);
+        activated_by=CASE WHEN EXCLUDED.active THEN EXCLUDED.activated_by ELSE organisation_pillars.activated_by END`, [organisationId, pillar, active, now]);
     await db.query("INSERT INTO lifecycle_events (id,organisation_id,event_type,occurred_at,metadata) VALUES ($1,$2,$3,$4,$5::jsonb)", [randomUUID(), organisationId, active ? "pillar_activated" : "pillar_deactivated", now, JSON.stringify({ pillar, founderUserId })]);
     return { changed: true, active, organisationName: organisation.name, occurredAt: now };
   });
@@ -1285,7 +989,7 @@ export async function softDeleteOrganisation(organisationId: string) {
   });
 }
 
-export async function midSession(subject: string, sessionId: string, person: { email: string; name: string }) {
+export async function midSession(subject: string, sessionId: string, person: { email: string; name: string; organisation?: string }) {
   await transaction(async (db) => {
     await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["mid-subject:" + subject]);
     const existing = (await db.query<{ user_id: string }>(
@@ -1295,13 +999,13 @@ export async function midSession(subject: string, sessionId: string, person: { e
     const userId = existing?.user_id ?? (await registerClient({
       name,
       email: person.email,
-      organisation: name + " workspace",
-      password: randomBytes(32).toString("base64url"),
+      organisation: person.organisation?.trim() || name + " workspace",
     }, db)).userId;
     if (!existing) await db.query("INSERT INTO mid_account_links VALUES($1,$2)", [subject,userId]);
     await db.query(`INSERT INTO sessions (id,user_id,active_context_type,active_organisation_id,created_at,expires_at)
       VALUES($1,$2,'account',NULL,now(),now()+interval '30 days')
-      ON CONFLICT(id) DO UPDATE SET expires_at=EXCLUDED.expires_at WHERE sessions.user_id=EXCLUDED.user_id`,
+      ON CONFLICT(id) DO UPDATE SET expires_at=EXCLUDED.expires_at
+      WHERE sessions.user_id=EXCLUDED.user_id AND sessions.expires_at<now()+interval '1 day'`,
       [sessionId,userId]);
   });
   return getSessionUser(sessionId);

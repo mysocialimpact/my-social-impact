@@ -6,7 +6,7 @@ import { getClientDashboard } from '@/sie/lib/database';
 export const dynamic = 'force-dynamic';
 
 export default async function AssessmentsPage() {
-  const user = await requireClient();
+  const user = await requireClient("/excellence/assessments");
   const dashboard = await getClientDashboard(user.id, user.organisation_id);
   const individualAccount = dashboard?.organisation.organisation_type === 'individual';
   return <div className="app-shell"><SiteHeader area="client" /><main className="page-wrap">

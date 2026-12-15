@@ -26,7 +26,7 @@ export default async function AccountPage() {
         </dl>
       }
     />
-    {process.env.NODE_ENV !== "production" && process.env.SIE_FRESH_DATABASE_URL && (
+    {process.env.MID_EXCELLENCE_ENABLED === "true" && (
       <section className="about-frame">
         <h2>Social Impact Excellence</h2>
         <p><a href="/excellence/dashboard">Open your Excellence workspace</a></p>

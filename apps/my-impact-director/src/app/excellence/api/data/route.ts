@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: "Log in to access the Data assessment." }, { status: 401 });
     if (!await userHasActivePillar(user.id, "data", user.organisation_id)) return NextResponse.json({ error: "Data is not currently active in your programme." }, { status: 403 });
     const body = await request.json();
-    if (!user.organisation_id || body.organisationId !== user.organisation_id) return NextResponse.json({ error: "Your workspace has changed. Reopen this assessment from its dashboard." }, { status: 409 });
+    if (!user.organisation_id || body.organisationId !== user.organisation_id || body.principalId !== user.id) return NextResponse.json({ error: "Your workspace has changed. Reopen this assessment from its dashboard." }, { status: 409 });
     const workspace = await saveDataAssessment(user.id, {
       answers: Array.isArray(body.answers) ? body.answers : [],
       submit: body.action === "submit",

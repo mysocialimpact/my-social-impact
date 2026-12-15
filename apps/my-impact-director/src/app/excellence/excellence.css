@@ -1262,3 +1262,54 @@
 @media(max-width:600px){.sie-integration .sie-presentation{padding:0 12px;grid-template-rows:58px minmax(0,1fr) 126px}.sie-integration .sie-top{min-height:58px;font-size:11px;gap:8px}.sie-integration .sie-brand{font-size:10px;gap:7px;white-space:nowrap}.sie-integration .sie-brand>small{font-size:7px;padding:2px 4px}.sie-integration .sie-top-actions{gap:6px}.sie-integration .sie-install-button{min-height:34px;padding:6px 9px;font-size:10px;gap:6px}.sie-integration .sie-install-button svg{width:13px;height:13px}.sie-integration .sie-account-link{min-height:34px;padding:6px 9px;gap:7px;font-size:10px}.sie-integration .sie-install-dialog{padding:28px 22px}.sie-integration .sie-install-dialog h2{font-size:34px}.sie-integration .sie-install-step{align-items:flex-start;flex-wrap:wrap}.sie-integration .sie-chapter{top:17px;font-size:9px}.sie-integration .sie-slide{inset:50px 6% 18px;gap:19px}.sie-integration .sie-slide h2{font-size:36px}.sie-integration .sie-slide-0 h2{font-size:43px}.sie-integration .sie-eyebrow{font-size:9px;line-height:1.6}.sie-integration .sie-lead{font-size:15px;line-height:1.55}.sie-integration .sie-principles{gap:12px;grid-template-columns:1fr}.sie-integration .sie-principles article{display:grid;grid-template-columns:24px 85px 1fr;gap:8px;align-items:start;padding-top:12px}.sie-integration .sie-principles h3{font-size:22px;margin:0}.sie-integration .sie-principles p{font-size:12px}.sie-integration .sie-takeaway{font-size:12px}.sie-integration .sie-pillars{grid-template-columns:1fr;border:0;gap:0;padding:0}.sie-integration .sie-pillars article{display:grid;grid-template-columns:22px 40px 1fr;gap:10px;text-align:left;border-left:1px solid var(--sie-orange);padding:10px 12px;align-items:center}.sie-integration .sie-pillars article:after{display:none}.sie-integration .sie-pillars .pillar-icon{width:36px;height:36px;margin:0;grid-row:span 2}.sie-integration .sie-pillars h3{margin:0;font-size:21px}.sie-integration .sie-pillars p{grid-column:3;font-size:12px}.sie-integration .sie-pillars small{grid-row:span 2}.sie-integration .sie-journey{grid-template-columns:1fr;padding:0;border-top:0;border-left:1px solid var(--sie-orange);gap:18px}.sie-integration .sie-journey li{padding-left:16px;display:grid;grid-template-columns:24px 1fr;gap:4px 8px}.sie-integration .sie-journey h3{font-size:22px;margin:0}.sie-integration .sie-journey p{grid-column:2;font-size:12px}.sie-integration .sie-reasons{grid-template-columns:1fr}.sie-integration .sie-reasons p{gap:12px;padding:12px 0}.sie-integration .sie-reasons strong{font-size:26px}.sie-integration .sie-expertise{grid-template-columns:1fr;gap:12px;padding:0}.sie-integration .sie-expertise h3{font-size:25px}.sie-integration .sie-expertise p{font-size:14px}.sie-integration .sie-plus{font-size:28px}.sie-integration .sie-people{grid-template-columns:1fr;gap:24px}.sie-integration .sie-people article{display:grid;grid-template-columns:112px 1fr;gap:15px}.sie-integration .sie-portrait{grid-row:1}.sie-integration .sie-people img{height:auto;object-position:center top}.sie-integration .sie-person-role{padding-top:0;font-size:9px!important}.sie-integration .sie-people h3{font-size:22px}.sie-integration .sie-person-bio{font-size:12px!important}.sie-integration .sie-person-expertise{font-size:10px!important}.sie-integration .sie-closing{grid-template-columns:1fr;gap:20px;padding-top:18px}.sie-integration .sie-closing h3{font-size:27px}.sie-integration .sie-shed img{width:72px;height:72px}.sie-integration .sie-legal{font-size:9px}.sie-integration .sie-controls{grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;gap:4px 8px;padding:7px 0 max(9px,env(safe-area-inset-bottom))}.sie-integration .sie-control-side button{min-height:36px;padding:8px 12px}.sie-integration .sie-control-previous{grid-column:1;grid-row:1}.sie-integration .sie-control-previous output{position:absolute;left:50%;transform:translateX(-50%)}.sie-integration .sie-control-next{grid-column:3;grid-row:1}.sie-integration .sie-control-centre{display:block;grid-column:1/-1;grid-row:2}.sie-integration .sie-control-centre .sie-dots{display:none}.sie-integration .sie-primary{max-width:none;min-height:44px;font-size:10px;padding:10px 14px}.sie-integration .sie-entry{padding:0 18px 30px}.sie-integration .sie-entry-layout{grid-template-columns:1fr;margin:15px auto;gap:20px}.sie-integration .sie-entry-intro{padding:10px 0}.sie-integration .sie-entry-intro h1{font-size:39px}.sie-integration .sie-entry-intro ol{display:none}.sie-integration .sie-entry-form{padding:22px}.sie-integration .sie-entry h2{font-size:32px}.sie-integration .access-page-editorial{padding:0 18px 35px}.sie-integration .access-editorial-layout{grid-template-columns:1fr;margin:18px auto;gap:24px}.sie-integration .access-editorial-story{padding:14px 0}.sie-integration .access-editorial-story h1{font-size:42px;margin:16px 0}.sie-integration .access-editorial-story>p:not(.sie-eyebrow){font-size:14px}.sie-integration .access-editorial-signature{display:none}.sie-integration .access-editorial-panel{padding:24px 20px}.sie-integration .access-editorial-panel .auth-form h2{font-size:40px}.sie-integration .access-editorial-panel .access-switch{margin-bottom:22px}}
 @media(max-width:380px){.sie-integration .sie-brand{font-size:9px}.sie-integration .sie-install-button span{font-size:9px}.sie-integration .sie-install-button{padding-inline:7px}.sie-integration .sie-account-link{padding-inline:7px}.sie-integration .sie-account-link>span{display:none}}
 @media(max-height:650px) and (min-width:601px){.sie-integration .sie-slide{justify-content:flex-start}.sie-integration .sie-slide h2{font-size:40px}.sie-integration .sie-slide-0 h2{font-size:54px}.sie-integration .sie-people img{height:auto}}
+
+/* Keep the embedded workspace below MID’s existing sticky header. */
+.sie-integration .client-navigation-stack,
+.sie-integration .assessment-navigation-stack {
+  top: var(--header-height, 88px);
+}
+
+.sie-integration .assessment-workspace-page {
+  height: calc(100vh - var(--header-height, 88px));
+  height: calc(100dvh - var(--header-height, 88px));
+}
+
+.sie-integration :is(.snapshot-header, .purpose-tool-header) > span,
+.sie-integration :is(.snapshot-header, .purpose-tool-header) > span small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .sie-integration .assessment-navigation-stack
+    :is(.snapshot-header, .purpose-tool-header) {
+    grid-template-columns: minmax(72px, 1fr) minmax(0, 1.4fr) auto;
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  .sie-integration .assessment-navigation-stack
+    :is(.snapshot-header, .purpose-tool-header) > a:first-child {
+    max-width: 100%;
+    width: 104px;
+  }
+
+  .sie-integration .assessment-navigation-stack
+    :is(.snapshot-header, .purpose-tool-header) > :is(a:last-child, button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+}
+
+.sie-integration :is(.site-header-client, .site-header-admin) nav {
+  position: static;
+  inset: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}

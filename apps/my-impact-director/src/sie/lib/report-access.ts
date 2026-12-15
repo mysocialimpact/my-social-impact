@@ -1,33 +1,28 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-function signingSecret() {
-  const secret = process.env.REPORT_LINK_SECRET || process.env.MSI_BETA_SECRET;
-  if (!secret) throw new Error("REPORT_LINK_SECRET is not configured.");
-  return secret;
+const linkLifetime = 7 * 24 * 3600;
+
+function sign(payload: string) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) throw new Error("Report link signing is unavailable.");
+  return createHmac("sha256", secret)
+    .update("mid-excellence-report-share:" + payload)
+    .digest("base64url");
 }
 
-function signature(reportId: string, shareVersion: number) {
-  return createHmac("sha256", signingSecret()).update(`${reportId}:${shareVersion}`).digest("base64url");
-}
-
-export function createReportAccessToken(reportId: string, shareVersion: number) {
-  return `${reportId}.${signature(reportId, shareVersion)}`;
+export function createReportAccessToken(reportId: string, version: number) {
+  const expires = Math.floor(Date.now() / 1000) + linkLifetime;
+  const payload = `${reportId}.${version}.${expires}`;
+  return `${payload}.${sign(payload)}`;
 }
 
 export function readReportAccessToken(token: string) {
-  const separator = token.lastIndexOf(".");
-  if (separator < 1 || token.length > 180) return null;
-  const reportId = token.slice(0, separator);
-  const supplied = token.slice(separator + 1);
-  if (!/^[A-Za-z0-9_-]{43}$/.test(supplied)) return null;
-  return { reportId, supplied };
-}
-
-export function reportAccessTokenMatches(token: string, shareVersion: number) {
-  const parsed = readReportAccessToken(token);
-  if (!parsed) return null;
-  const expected = signature(parsed.reportId, shareVersion);
-  const left = Buffer.from(parsed.supplied);
-  const right = Buffer.from(expected);
-  return left.length === right.length && timingSafeEqual(left, right) ? parsed.reportId : null;
+  const values = /^([0-9a-f-]{36})\.(\d{1,10})\.(\d{10})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!values) return null;
+  const [, reportId, version, expires, signature] = values;
+  if (Number(expires) <= Math.floor(Date.now() / 1000)) return null;
+  const expected = sign(`${reportId}.${version}.${expires}`);
+  return timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+    ? { reportId, version: Number(version) }
+    : null;
 }

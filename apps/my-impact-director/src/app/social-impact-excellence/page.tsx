@@ -220,7 +220,7 @@ export default function ExcellencePage() {
       <section className={s.tint} aria-labelledby="excellence-next">
         <div className={s.frame}>
           <h2 id="excellence-next">Find your starting point.</h2>
-          {process.env.NODE_ENV !== "production" && process.env.SIE_FRESH_DATABASE_URL && (
+          {process.env.MID_EXCELLENCE_ENABLED === "true" && (
             <p><a href="/excellence/snapshot">Start or resume the Maturity Assessment</a></p>
           )}
           <p>

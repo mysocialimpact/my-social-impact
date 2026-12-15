@@ -12,7 +12,7 @@ function resumeAt(workspace: PurposeWorkspace) {
   return 5;
 }
 
-export function PurposeAssessment({ organisationId, initial, accountLabel, journeyNavigation }: { organisationId: string; initial: PurposeWorkspace; accountLabel: string; journeyNavigation?: ReactNode }) {
+export function PurposeAssessment({ principalId, organisationId, initial, accountLabel, journeyNavigation }: { principalId: string; organisationId: string; initial: PurposeWorkspace; accountLabel: string; journeyNavigation?: ReactNode }) {
   const router = useRouter();
   const [participant, setParticipant] = useState(initial.participant);
   const [answers, setAnswers] = useState<PurposeAnswer[]>(initial.answers);
@@ -43,7 +43,7 @@ export function PurposeAssessment({ organisationId, initial, accountLabel, journ
     setSaving(true);
     setError("");
     try {
-      const response = await fetch("/excellence/api/purpose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ organisationId, participant, answers, action }) });
+      const response = await fetch("/excellence/api/purpose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ principalId, organisationId, participant, answers, action }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to save your assessment.");
       return result.workspace as PurposeWorkspace;
@@ -81,7 +81,7 @@ export function PurposeAssessment({ organisationId, initial, accountLabel, journ
     <section className="purpose-form-wrap">
       <aside className="purpose-guidance"><p className="eyebrow">Guided by MSI</p><h2>You are not doing this alone.</h2><p>The platform structures the assessment. My Social Impact provides support, evidence guidance, review and constructive challenge throughout.</p><p>Need help identifying relevant evidence or interpreting a question? We will work through it with you.</p></aside>
       <div className="purpose-form-content">
-        {screen === 0 && <div className="purpose-participant"><p className="eyebrow">Before you begin</p><h1>Tell us who is completing this assessment.</h1><p>Your organisation is already connected as <strong>{initial.organisationName}</strong>.</p><div className="purpose-fields"><label>Name<input value={participant.name} onChange={(event) => setParticipant({ ...participant, name: event.target.value })} /></label><label>Role<input value={participant.role} onChange={(event) => setParticipant({ ...participant, role: event.target.value })} placeholder="Your role in the organisation" /></label><label>Email Address<input type="email" value={participant.email} onChange={(event) => setParticipant({ ...participant, email: event.target.value })} /></label></div></div>}
+        {screen === 0 && <div className="purpose-participant"><p className="eyebrow">Before you begin</p><h1>Tell us who is completing this assessment.</h1><p>Your organisation is already connected as <strong>{initial.organisationName}</strong>.</p><div className="purpose-fields"><label>Name<input value={participant.name} onChange={(event) => setParticipant({ ...participant, name: event.target.value })} /></label><label>Role<input value={participant.role} onChange={(event) => setParticipant({ ...participant, role: event.target.value })} placeholder="Your role in the organisation" /></label><label>Email Address<input type="email" value={participant.email} readOnly /></label></div></div>}
         {section && <div><p className="eyebrow">{section.title}</p><h1>{section.title}</h1><p className="purpose-intro">{section.introduction}</p><div className="purpose-question-list">{section.questions.map((question, localIndex) => {
           const answerIndex = (screen - 1) * 5 + localIndex;
           const answer = answers[answerIndex];

@@ -11,5 +11,5 @@ export default async function JoinOrganisationPage({ params }: { params: Promise
   const user = await requireClient("/excellence/join/" + token);
   const invitation = await getOrganisationInvitation(token);
   if (!invitation || invitation.email !== user.email) notFound();
-  return <InvitationAcceptance token={token} email={invitation.email} name={invitation.invitee_name} organisationName={invitation.organisation_name} signedInEmail={user?.email} />;
+  return <InvitationAcceptance token={token} email={invitation.email} organisationName={invitation.organisation_name} />;
 }

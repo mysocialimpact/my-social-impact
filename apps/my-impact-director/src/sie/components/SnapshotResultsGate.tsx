@@ -28,7 +28,7 @@ export function SnapshotResultsGate({ scope, userId, accountLabel }: { scope: st
       for (const key of [snapshotStorageKey(scope)]) {
         if (readSnapshotDraft(key)?.requestId === value.requestId) localStorage.removeItem(key);
       }
-      router.replace(`/excellence/reports/${result.reportId}?delivery=${encodeURIComponent(result.delivery?.respondent || "pending")}`);
+      router.replace(`/excellence/reports/${result.reportId}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your answers are safe. Please try again.");
