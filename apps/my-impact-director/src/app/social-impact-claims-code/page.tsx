@@ -91,6 +91,126 @@ export default function ClaimsCodePage() {
           </ul>
         </div>
       </section>
+      <section
+        className={`${s.frame} ${s.spread}`}
+        aria-labelledby="foundations"
+      >
+        <div>
+          <h2 id="foundations">What makes a claim trustworthy?</h2>
+          <p>
+            The Code starts from five commitments. They apply to a sentence in a
+            report just as they do to a headline in a fundraising campaign.
+          </p>
+        </div>
+        <ol className={s.step}>
+          <li>
+            <strong>Truth.</strong> Say what the evidence supports.
+          </li>
+          <li>
+            <strong>Integrity.</strong> Apply the same standard to favourable
+            and unfavourable findings.
+          </li>
+          <li>
+            <strong>Honesty.</strong> Say what remains uncertain or unknown.
+          </li>
+          <li>
+            <strong>Fairness.</strong> Represent credible differences in
+            experiences and interpretations.
+          </li>
+          <li>
+            <strong>Accountability.</strong> Be ready to explain and stand
+            behind the claims you make.
+          </li>
+        </ol>
+      </section>
+      <section className={s.tint} aria-labelledby="apply-code">
+        <div className={s.frame}>
+          <h2 id="apply-code">Apply it to a claim.</h2>
+          <ul className={s.ledger}>
+            <li>
+              <h3>Identify what you’re saying.</h3>
+              <p>
+                Is it about an activity, who participated, a change in people’s
+                lives or what caused that change? Make the time period and
+                population explicit.
+              </p>
+            </li>
+            <li>
+              <h3>Trace it to the source.</h3>
+              <p>
+                Record who collected the evidence, how and when. Check which
+                experiences the source captures, who is missing and whether
+                findings point in different directions.
+              </p>
+            </li>
+            <li>
+              <h3>Match the claim to the evidence.</h3>
+              <p>
+                Attendance records can show reach. Before-and-after measures can
+                show change in those measured. A causal claim needs evidence
+                that addresses what might have happened anyway and the
+                contribution of other factors.
+              </p>
+            </li>
+            <li>
+              <h3>Work through the limits.</h3>
+              <p>
+                Put qualifications next to the result, including denominators
+                and uncertainties. Keep a record of the evidence and decide what
+                to test or improve next.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section
+        className={`${s.frame} ${s.spread}`}
+        aria-labelledby="worked-edit"
+      >
+        <h2 id="worked-edit">One sentence, two different claims.</h2>
+        <div>
+          <p>
+            <strong>Before.</strong> “Our workshops got 18 people into work.”
+          </p>
+          <p>
+            <strong>After.</strong> “Eighteen of the 50 people who answered our
+            follow-up survey said they had started paid work.”
+          </p>
+          <p>
+            The revised wording tells the reader who responded and how the
+            outcome was recorded. A wider claim about all participants would
+            need evidence about people who did not respond. To assess
+            contribution, ask about the role of other support and what people
+            think would have happened without the workshops.
+          </p>
+        </div>
+      </section>
+      <section className={s.tint} aria-labelledby="report-review">
+        <div className={`${s.frame} ${s.spread}`}>
+          <h2 id="report-review">How the Code powers report review.</h2>
+          <div>
+            <p>
+              My Impact Director’s first digital job uses the Code to review
+              material claims against evidence in a report. It checks questions
+              such as whether sources are traceable, limitations are explained
+              and stronger claims have stronger support.
+            </p>
+            <p>
+              Bring a <strong>draft</strong> to spot claims you can qualify,
+              support or rewrite before publishing. Bring a{" "}
+              <strong>published report</strong> to see what readers can verify
+              from the document and where your next report could give them
+              better evidence. The review analyses the report and cites its
+              pages. It cannot authenticate the records behind it.
+            </p>
+            <div className={s.actions}>
+              <Link className={s.primary} href="/review">
+                Review my report for free
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
       <section className={s.frame} aria-labelledby="open-code">
         <h2 id="open-code">An open code for practice.</h2>
         <p>

@@ -33,15 +33,51 @@ const pillars = [
   ],
 ];
 
+const maturityLevels = [
+  [
+    "Very early stage",
+    "Below 2",
+    "Practice is largely informal or has yet to start.",
+  ],
+  [
+    "Developing",
+    "2 to below 3",
+    "Work has started, with important gaps in coverage or consistency.",
+  ],
+  [
+    "Partly established",
+    "3 to below 4",
+    "Several practices are in place and some still need to become routine.",
+  ],
+  ["Strong", "4 to below 4.8", "Most practices are working consistently."],
+  [
+    "Fully embedded",
+    "4.8 to 5",
+    "Practices are routinely applied and sustained.",
+  ],
+];
+
 const journey = [
-  ["Maturity assessment", "Establish where you are across all five pillars."],
-  ["Diagnostic", "Understand what is helping and what is holding you back."],
+  [
+    "Maturity assessment",
+    "Gather perspectives across the five pillars and use the profile as a starting point for discussion.",
+  ],
+  [
+    "Diagnostic",
+    "Explore what is driving the results. Check existing documents, systems and how people work to understand gaps and differences in the evidence.",
+  ],
   [
     "Blueprint",
-    "Describe what better practice would look like for your organisation.",
+    "Use the diagnostic to describe better practice across the five pillars and the changes that would be proportionate for your organisation.",
   ],
-  ["Roadmap", "Agree priorities, owners and a realistic sequence of work."],
-  ["Continuous improvement", "Act, measure, learn and reassess as you go."],
+  [
+    "Roadmap",
+    "Turn those changes into priorities with owners, milestones and a realistic sequence.",
+  ],
+  [
+    "Continuous improvement",
+    "Revisit the evidence and decisions, track whether changes stick and reassess as you learn.",
+  ],
 ];
 
 export default function ExcellencePage() {
@@ -108,6 +144,79 @@ export default function ExcellencePage() {
           ))}
         </ol>
       </section>
+      <section className={s.frame} aria-labelledby="excellence-platform">
+        <div className={s.spread}>
+          <h2 id="excellence-platform">What teams can work on today.</h2>
+          <div>
+            <p>
+              The existing Excellence platform supports an initial maturity
+              assessment, a report and an organisation view that can bring
+              together responses. Where a diagnostic is available to the team,
+              the Purpose pathway supports assessment and evidence gathering,
+              and the Data pathway supports a deeper assessment.
+            </p>
+            <p>
+              The blueprint, roadmap and ongoing improvement describe the next
+              stages of the method. They are a way to translate findings into
+              work the organisation can lead.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section className={s.tint} aria-labelledby="maturity-scoring">
+        <div className={s.frame}>
+          <h2 id="maturity-scoring">How the maturity assessment works.</h2>
+          <div className={s.spread}>
+            <p>
+              The Social Impact Maturity Assessment asks 25 questions, five per
+              pillar. Each answer describes how established a practice is, on a
+              scale from 1 to 5. The score for a pillar is the mean of its five
+              answers. The overall score averages all 25.
+            </p>
+            <p>
+              The starting profile reflects what respondents say. Compare where
+              colleagues agree and where they see things differently before
+              using the profile to decide what needs a closer look.
+            </p>
+          </div>
+          <ul className={s.ledger}>
+            {maturityLevels.map(([label, range, description]) => (
+              <li key={label}>
+                <h3>{label}</h3>
+                <p>
+                  <strong>{range}.</strong> {description}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      <section
+        className={`${s.frame} ${s.spread}`}
+        aria-labelledby="excellence-example"
+      >
+        <h2 id="excellence-example">From a score to a decision.</h2>
+        <div>
+          <p>
+            Suppose a team rates its five Data practices 2, 3, 2, 4 and 3. That
+            averages 2.8. The team may already have a system for managing data,
+            while struggling to collect consistent evidence across activities.
+          </p>
+          <p>
+            A useful diagnostic would compare the definitions and follow-up
+            records teams use. One first improvement might be to agree a
+            definition for a shared outcome, name who owns it and review the
+            next quarter’s evidence together.
+          </p>
+          <p>
+            My Impact Director’s report review uses Excellence to assess what
+            the draft or published report demonstrates. It looks for evidence
+            such as who owns decisions, what the measures mean and what changed
+            in delivery after the team reviewed the findings. A report may omit
+            good practice that happens elsewhere.
+          </p>
+        </div>
+      </section>
       <section className={s.tint} aria-labelledby="excellence-next">
         <div className={s.frame}>
           <h2 id="excellence-next">Find your starting point.</h2>
@@ -118,8 +227,8 @@ export default function ExcellencePage() {
             organisation.
           </p>
           <div className={s.actions}>
-            <a className={s.primary} href={excellence.source}>
-              Explore the full framework ↗
+            <a className={s.primary} href={excellence.source + "#maturity"}>
+              Explore the methodology and maturity assessment ↗
             </a>
             <Link href="/methodology#excellence">
               How report reviews use Excellence
