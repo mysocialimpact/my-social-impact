@@ -8,6 +8,7 @@ import { PricingPreview } from "@/components/pricing-preview";
 import { ChapterMotion } from "@/components/chapter-motion";
 
 export const dynamic = "force-dynamic";
+import { claimsCode, excellence, starterPath } from "@/lib/impact-frameworks";
 import { perspectives } from "@/lib/review-proposition";
 
 const audiences = [
@@ -217,6 +218,16 @@ export default function Home() {
                       : "Available as your free snapshot"}
                   </p>
                   <h4>{f.name}</h4>
+                  {f.id !== "report" && (
+                    <Link
+                      href={
+                        f.id === "claims" ? claimsCode.path : excellence.path
+                      }
+                    >
+                      Explore{" "}
+                      {f.id === "claims" ? claimsCode.name : excellence.name} →
+                    </Link>
+                  )}
                   <p className="framework-question">{f.question}</p>
                   <p className="framework-pillars">{f.pillars}</p>
                   <details className="assessment-method">
@@ -234,6 +245,21 @@ export default function Home() {
                 </div>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+      <section className="review-studio" aria-labelledby="ai-starter">
+        <div className="campaign-width studio-heading">
+          <h2 id="ai-starter">Build on your team’s expertise.</h2>
+          <div>
+            <p>
+              Report review is My Impact Director’s first job. We also help
+              established impact leads strengthen how they work and give lean
+              teams the capability to manage impact.
+            </p>
+            <Link href={starterPath}>
+              Explore the £50 AI strategy starter →
+            </Link>
           </div>
         </div>
       </section>

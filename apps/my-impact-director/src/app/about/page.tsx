@@ -2,12 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { CopyMarcusEmail } from "@/components/service-contact";
 import { AboutIntroCalendar } from "@/components/about-intro-calendar";
-import { contactService, serviceMailto } from "@/lib/services";
+import { excellence } from "@/lib/impact-frameworks";
+import { contactService, MARCUS_EMAIL, serviceMailto } from "@/lib/services";
 import "./about.css";
 export const metadata = {
-  title: "About My Impact Director · Marcus Warry and Dr Chris Arnold",
+  title: "About My Impact Director · Our people",
   description:
-    "Why My Social Impact built My Impact Director, how people shape its intelligence, and how to meet Marcus Warry and Dr Chris Arnold.",
+    "Why My Social Impact built My Impact Director, and how Marcus Warry, Dr Chris Arnold and Gareth Murphy contribute.",
   alternates: { canonical: "/about" },
 };
 const founders = [
@@ -27,11 +28,16 @@ const founders = [
 export default async function AboutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ service?: string | string[] }>;
+  searchParams: Promise<{
+    service?: string | string[];
+    enquiry?: string | string[];
+  }>;
 }) {
-  const { service } = await searchParams;
-  const email =
-    typeof service === "string" && service !== "general"
+  const { service, enquiry } = await searchParams;
+  const isStarter = enquiry === "ai-strategy-starter";
+  const email = isStarter
+    ? `mailto:${MARCUS_EMAIL}?subject=${encodeURIComponent("My Impact Director — £50 AI strategy starter enquiry")}`
+    : typeof service === "string" && service !== "general"
       ? serviceMailto(contactService(service))
       : "mailto:marcus@mysocialimpact.org";
   return (
@@ -173,6 +179,36 @@ export default async function AboutPage({
         </div>
       </section>
       <section
+        id="data-and-technology"
+        className="about-frame about-spread"
+        aria-labelledby="gareth-murphy"
+      >
+        <div>
+          <p className="about-label">
+            Supporting partner · Data, systems and technology
+          </p>
+          <h2 id="gareth-murphy">Gareth Murphy</h2>
+        </div>
+        <div>
+          <p>
+            Gareth brings expertise in data architecture, CRM and business
+            systems. His work helps organisations collect, connect and use
+            impact information when making decisions.
+          </p>
+          <p>
+            Fluid IT is a supporting partner to My Social Impact’s
+            social-enterprise work, bringing practical data and technology
+            expertise to{" "}
+            <Link href={excellence.path}>Social Impact Excellence</Link>.
+          </p>
+          <p>
+            <a href="https://www.mysocialimpact.org/#team">
+              Gareth’s profile at My Social Impact ↗
+            </a>
+          </p>
+        </div>
+      </section>
+      <section
         id="contact"
         data-chapter="Contact"
         tabIndex={-1}
@@ -180,14 +216,28 @@ export default async function AboutPage({
       >
         <div className="about-frame about-spread">
           <div>
-            <h2>Let’s talk.</h2>
-            <p className="about-lead">
-              Sometimes the best place to start is a conversation.
-            </p>
-            <p>
-              Whether you have a question, an idea or something you’d like to
-              explore, I’d be delighted to hear from you.
-            </p>
+            <h2>
+              {isStarter
+                ? "Enquire about the £50 AI strategy starter."
+                : "Let’s talk."}
+            </h2>
+            {isStarter ? (
+              <p className="about-lead">
+                Tell Marcus about the workflow and the first improvement you’d
+                like to try. You’ll agree the scope before deciding whether to
+                proceed.
+              </p>
+            ) : (
+              <>
+                <p className="about-lead">
+                  Sometimes the best place to start is a conversation.
+                </p>
+                <p>
+                  Whether you have a question, an idea or something you’d like
+                  to explore, I’d be delighted to hear from you.
+                </p>
+              </>
+            )}
           </div>
           <div className="about-signature">
             <Image

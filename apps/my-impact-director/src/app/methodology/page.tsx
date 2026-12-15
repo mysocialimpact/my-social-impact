@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { PageIntro } from "@/components/shell";
+import { claimsCode, excellence } from "@/lib/impact-frameworks";
 import { CreativeCaveat } from "@/components/creative-caveat";
 import { rubrics, VERSION, ANCHORS, frameworkNames } from "@/lib/rubric";
 export default function Methodology() {
@@ -60,6 +61,11 @@ export default function Methodology() {
               {f === "claims"
                 ? "We examine the credibility, proportionality, transparency and integrity of the report’s material impact claims. Stronger claims need appropriately stronger evidence."
                 : "We examine what the report demonstrates about understanding, managing and communicating impact. This is separate from the full Social Impact Excellence Maturity Assessment."}
+            </p>
+            <p>
+              <Link href={f === "claims" ? claimsCode.path : excellence.path}>
+                Explore {f === "claims" ? claimsCode.name : excellence.name} →
+              </Link>
             </p>
             {rubrics[f].map(([name, ...questions]) => (
               <details className="finding" key={name}>

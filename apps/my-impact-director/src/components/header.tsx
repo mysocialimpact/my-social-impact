@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { impactFrameworks } from "@/lib/impact-frameworks";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
 import { recordVisit } from "./service-contact";
@@ -212,6 +213,17 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           >
             My Reports
           </Link>
+          {impactFrameworks.map(({ name, path: href }) => (
+            <Link
+              key={href}
+              className="header-menu-framework"
+              href={href}
+              aria-current={path === href ? "page" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              {name}
+            </Link>
+          ))}
           <Link
             className="header-menu-auth"
             href={accountHref}
@@ -297,6 +309,17 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           {open ? "Close" : "Menu"}
           <span aria-hidden="true">{open ? "×" : "+"}</span>
         </button>
+        <nav className="header-frameworks" aria-label="Impact frameworks">
+          {impactFrameworks.map(({ name, path: href }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={path === href ? "page" : undefined}
+            >
+              {name}
+            </Link>
+          ))}
+        </nav>
       </header>
     </>
   );

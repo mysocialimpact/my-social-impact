@@ -1,8 +1,11 @@
 import type { MetadataRoute } from "next";
+import { impactFrameworks, starterPath } from "@/lib/impact-frameworks";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     "",
     "/about",
+    ...impactFrameworks.map(({ path }) => path),
+    starterPath,
     "/impact",
     "/for-funders",
     "/for-b-corps",
