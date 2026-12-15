@@ -195,12 +195,24 @@ export default async function AboutPage({
             CRM and business systems. His work helps organisations collect,
             connect and use impact information when making decisions.
           </p>
+          <a
+            className="about-partner-logo"
+            href="https://www.fluiditconsulting.co.uk/"
+          >
+            <Image
+              src="/brand/fluid-consulting.png"
+              alt="Fluid"
+              width={161}
+              height={54}
+              unoptimized
+            />
+          </a>
           <p>
-            <a href="https://www.fluiditconsulting.co.uk/">Fluid</a> is an
-            established IT consultancy and a supporting partner in the My Impact
-            Director initiative alongside My Social Impact. Its practical data,
-            systems and technology expertise supports our social-enterprise work
-            and <a href={excellence.path}>Social Impact Excellence</a>.
+            Fluid is an established IT consultancy and a supporting partner in
+            the My Impact Director initiative alongside My Social Impact. Its
+            practical data, systems and technology expertise supports our
+            social-enterprise work and{" "}
+            <a href={excellence.path}>Social Impact Excellence</a>.
           </p>
           <p>
             <a href="https://www.mysocialimpact.org/#team">

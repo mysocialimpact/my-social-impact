@@ -292,3 +292,16 @@
   text-underline-offset: 0.2em;
   min-height: 44px;
 }
+
+.about-story .about-partner-logo {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding: 0.8rem 1rem;
+  background: #121212;
+}
+.about-partner-logo img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
