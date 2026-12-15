@@ -220,6 +220,9 @@ export default function ExcellencePage() {
       <section className={s.tint} aria-labelledby="excellence-next">
         <div className={s.frame}>
           <h2 id="excellence-next">Find your starting point.</h2>
+          {process.env.NODE_ENV !== "production" && process.env.SIE_FRESH_DATABASE_URL && (
+            <p><a href="/excellence/snapshot">Start or resume the Maturity Assessment</a></p>
+          )}
           <p>
             My Impact Director’s first digital job is report review. An
             Excellence review looks at what your report shows about your

@@ -1,3 +1,4 @@
+import { deliverRehearsalEmail } from "@/sie/rehearsal-mail";
 import { adoptGuestChoices } from "./snapshot-choice";
 import { isOnboardingTest } from "./onboarding-test";
 import { resolveVerifiedAccount } from "./verified-account";
@@ -125,7 +126,10 @@ export async function requestEmailSave(req: Request, input: unknown) {
   destination.hash = token;
   let response: Response;
   try {
-    response = await fetch("https://api.resend.com/emails", {
+    const transport = process.env.MID_REHEARSAL_OUTBOX
+      ? (_url: string, config: RequestInit) => deliverRehearsalEmail(config)
+      : fetch;
+    response = await transport("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         "content-type": "application/json",

@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function AccountPage() {
   const terms = await publicPricing();
   return (
+    <>
     <AccountOverview
       upgrades={
         <dl className="account-offer-list">
@@ -25,5 +26,12 @@ export default async function AccountPage() {
         </dl>
       }
     />
+    {process.env.NODE_ENV !== "production" && process.env.SIE_FRESH_DATABASE_URL && (
+      <section className="about-frame">
+        <h2>Social Impact Excellence</h2>
+        <p><a href="/excellence/dashboard">Open your Excellence workspace</a></p>
+      </section>
+    )}
+    </>
   );
 }
