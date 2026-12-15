@@ -213,16 +213,16 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           >
             My Reports
           </Link>
+          {/* Document navigation opens these pages at the top in mobile WebKit. */}
           {impactFrameworks.map(({ name, path: href }) => (
-            <Link
+            <a
               key={href}
               className="header-menu-framework"
               href={href}
               aria-current={path === href ? "page" : undefined}
-              onClick={() => setOpen(false)}
             >
               {name}
-            </Link>
+            </a>
           ))}
           <Link
             className="header-menu-auth"
@@ -311,13 +311,13 @@ function HeaderContents({ audience }: { audience?: string | null }) {
         </button>
         <nav className="header-frameworks" aria-label="Impact frameworks">
           {impactFrameworks.map(({ name, path: href }) => (
-            <Link
+            <a
               key={href}
               href={href}
               aria-current={path === href ? "page" : undefined}
             >
               {name}
-            </Link>
+            </a>
           ))}
         </nav>
       </header>

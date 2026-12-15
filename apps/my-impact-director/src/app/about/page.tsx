@@ -198,8 +198,7 @@ export default async function AboutPage({
           <p>
             Fluid IT is a supporting partner to My Social Impact’s
             social-enterprise work, bringing practical data and technology
-            expertise to{" "}
-            <Link href={excellence.path}>Social Impact Excellence</Link>.
+            expertise to <a href={excellence.path}>Social Impact Excellence</a>.
           </p>
           <p>
             <a href="https://www.mysocialimpact.org/#team">

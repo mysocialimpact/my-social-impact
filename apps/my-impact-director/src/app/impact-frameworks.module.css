@@ -130,3 +130,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 740px) {
+  .framework .hero .frame {
+    padding-block: 1.65rem;
+    gap: 1.1rem;
+  }
+  .framework .hero .lead {
+    padding-top: 0.85rem;
+  }
+  .framework .hero + section {
+    padding-block: 1.65rem;
+  }
+  .framework .ledger {
+    margin-top: 1.2rem;
+  }
+}

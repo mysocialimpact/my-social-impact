@@ -46,7 +46,7 @@ const journey = [
 
 export default function ExcellencePage() {
   return (
-    <article className={s.page}>
+    <article className={`${s.page} ${s.framework}`}>
       <header className={s.hero}>
         <div className={s.frame}>
           <div>
@@ -125,7 +125,7 @@ export default function ExcellencePage() {
               How report reviews use Excellence
             </Link>
             <Link href={starterPath}>Explore the AI strategy starter</Link>
-            <Link href={claimsCode.path}>{claimsCode.name}</Link>
+            <a href={claimsCode.path}>{claimsCode.name}</a>
           </div>
         </div>
       </section>

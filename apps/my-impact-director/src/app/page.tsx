@@ -219,14 +219,14 @@ export default function Home() {
                   </p>
                   <h4>{f.name}</h4>
                   {f.id !== "report" && (
-                    <Link
+                    <a
                       href={
                         f.id === "claims" ? claimsCode.path : excellence.path
                       }
                     >
                       Explore{" "}
                       {f.id === "claims" ? claimsCode.name : excellence.name} →
-                    </Link>
+                    </a>
                   )}
                   <p className="framework-question">{f.question}</p>
                   <p className="framework-pillars">{f.pillars}</p>

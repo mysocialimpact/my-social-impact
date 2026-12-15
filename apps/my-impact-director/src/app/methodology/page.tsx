@@ -63,9 +63,9 @@ export default function Methodology() {
                 : "We examine what the report demonstrates about understanding, managing and communicating impact. This is separate from the full Social Impact Excellence Maturity Assessment."}
             </p>
             <p>
-              <Link href={f === "claims" ? claimsCode.path : excellence.path}>
+              <a href={f === "claims" ? claimsCode.path : excellence.path}>
                 Explore {f === "claims" ? claimsCode.name : excellence.name} →
-              </Link>
+              </a>
             </p>
             {rubrics[f].map(([name, ...questions]) => (
               <details className="finding" key={name}>

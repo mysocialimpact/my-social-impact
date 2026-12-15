@@ -45,7 +45,7 @@ const example = [
 
 export default function ClaimsCodePage() {
   return (
-    <article className={s.page}>
+    <article className={`${s.page} ${s.framework}`}>
       <header className={s.hero}>
         <div className={s.frame}>
           <div>
@@ -105,7 +105,7 @@ export default function ClaimsCodePage() {
           <Link href="/methodology#claims">
             How report reviews use the Code
           </Link>
-          <Link href={excellence.path}>{excellence.name}</Link>
+          <a href={excellence.path}>{excellence.name}</a>
         </div>
       </section>
     </article>
