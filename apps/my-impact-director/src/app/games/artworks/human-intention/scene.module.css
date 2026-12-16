@@ -1,0 +1,24 @@
+:global(body):has(.scene) {
+  padding: 0;
+  background: #000;
+  overflow: hidden;
+}
+:global(body):has(.scene)
+  > :global(
+    :is(
+      .skip,
+      .site-header,
+      .global-workspace,
+      #public-feedback,
+      .signature-footer
+    )
+  ) {
+  display: none !important;
+}
+.scene {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+}

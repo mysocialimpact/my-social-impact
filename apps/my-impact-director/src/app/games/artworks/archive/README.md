@@ -16,3 +16,7 @@ The archive isolates the portrait from the original page layout and selects only
 The fourth study tested how far photographs could take a different person's head scan towards a recognisable likeness. Marcus valued the rotation and hair detail. The facial proportions and fixed smile still felt unfamiliar and unsettling to him.
 
 OpenAI Codex assisted development. Python with NumPy and SciPy fitted the base mesh using landmarks and radial basis interpolation. Node.js and @napi-rs/canvas projected the photographs into skin and eye textures. TypeScript, React, WebGL 2 and GLSL run the interactive portrait. The exact AI model is unverified. Only the finished render assets belong here. The original photographs stay outside the archive.
+
+## Human Intention. AI Amplification.
+
+A hand draws out one fine orange thread. As the thread opens into a woven surface, the viewer can bend the folds. The contact point stays fixed. See [the making of the work](./human-intention/README.md) for source materials, model credits, rendering and controls.

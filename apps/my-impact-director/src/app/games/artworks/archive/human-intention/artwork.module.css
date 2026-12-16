@@ -1,0 +1,85 @@
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: clip;
+  isolation: isolate;
+  background: #000;
+  user-select: none;
+}
+.stage img,
+.stage canvas,
+.stage::after {
+  position: absolute;
+  pointer-events: none;
+  width: 100%;
+  height: auto;
+  inset: 0;
+  mix-blend-mode: screen;
+}
+.stage .hand {
+  width: 57%;
+  left: 42.6%;
+  top: 54.32%;
+  transform-origin: 20% 24%;
+  transform: rotate(-12deg);
+  mix-blend-mode: normal;
+}
+.stage::after {
+  content: "";
+  background: radial-gradient(
+    circle at 53.8% 68%,
+    white,
+    #ff9152bb 0.45%,
+    #ff56253d 1.5%,
+    transparent 5%
+  );
+}
+.stage .still {
+  filter: brightness(1.18) saturate(1.27);
+}
+.stage:not([data-live]) canvas,
+.stage[data-live] .still {
+  visibility: hidden;
+}
+.stage[data-live] button {
+  position: absolute;
+  left: 9%;
+  bottom: 9%;
+  border: 1px solid #777;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: white;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  background: #000;
+  transition:
+    background 0.25s,
+    opacity 0.25s;
+}
+.stage button:is(:hover, :focus-visible) {
+  background: #fff;
+  color: black;
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.stage[data-gallery] {
+  touch-action: none;
+  width: min(100vw, 100dvh);
+}
+@media (orientation: portrait) {
+  .stage[data-gallery] {
+    mask-image:
+      linear-gradient(0deg, transparent, #000 12%),
+      linear-gradient(90deg, #000 57%, transparent 76%);
+    mask-composite: add;
+  }
+}
+@media (hover: hover) {
+  .stage[data-gallery]:not(:hover) button:not(:focus-visible) {
+    opacity: 0;
+  }
+}

@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Connection, Mind } from "@/components/director-art";
+import { HumanIntention } from "./games/artworks/archive/human-intention/artwork";
+import { Chorus } from "@/components/chorus";
+import { Mind } from "@/components/director-art";
 import { ReportWindow } from "@/components/report-window";
 import {
   publicImpactEvidence,
@@ -23,27 +25,23 @@ const review = "/impact-report-reviews#upload",
 const audiences = [
   [
     "Charities and NGOs",
-    "Show what changes for people.",
+    "Show how your work changes lives and strengthens communities.",
     review,
-    "M40 56 14 30C2 14 24 0 40 20 56 0 78 14 66 30ZM6 57l16 13h36l16-13",
   ],
   [
     "Social enterprises and B Corps",
-    "Put purpose into daily decisions.",
+    "Grow your business and its impact together.",
     "/for-b-corps",
-    "M40 68V32Q12 34 12 8Q40 7 40 32ZM40 45Q40 13 70 13Q71 45 40 45ZM16 68h48",
   ],
   [
     "Corporates and brands",
-    "Make claims you can stand behind.",
+    "Understand your social impact and act on the evidence.",
     "/social-impact-claims-code",
-    "M8 68h64M15 68V21h21v47M36 68V8h28v60M46 20h8M46 31h8M46 42h8M46 53h8M25 33v5M25 48v5",
   ],
   [
     "People and impact professionals",
-    "Grow your skills and influence.",
+    "Develop your skills and help others make better decisions.",
     ongoingSupportPath,
-    "M30 38a13 13 0 1 0 0-26 13 13 0 0 0 0 26ZM7 70q0-22 23-22t23 22ZM61 8q0 15-13 15 13 0 13 15 0-15 13-15-13 0-13-15Z",
   ],
 ];
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
@@ -58,20 +56,6 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
       strokeWidth="1.9"
     >
       <path d={diagonal ? "M5 19 19 5M5 5h14v14" : "M2 12H22M13 3l9 9-9 9"} />
-    </svg>
-  );
-}
-function Mark({ path }: { path: string }) {
-  return (
-    <svg className={s.mark} aria-hidden="true" viewBox="0 0 80 80" fill="none">
-      <circle fill="#ff5825" cx="54" cy="47" r="22" />
-      <path
-        d={path}
-        stroke="currentColor"
-        strokeWidth="4.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
     </svg>
   );
 }
@@ -96,8 +80,8 @@ const offers = [
     "Human storytelling, writing and design, amplified by AI.",
     "Digitise from £500 · Create from £1,000",
     "/impact-report-reviews#report-production",
-    "/brand/purpose-works.png",
-    "Purpose Works",
+    "/brand/chris-arnold.webp",
+    "Dr Chris Arnold",
   ],
   [
     "Build",
@@ -128,12 +112,18 @@ export default async function Home() {
               <br /> access to an
               <br /> <em>Impact Director.</em>
             </h1>
+            <p className={s.amplify}>
+              Amplify your impact team’s expertise. Get expert support if you
+              don’t have one.
+            </p>
             <div className={s.actions}>
               <Start />
               <a href="#platform">Discover what we do ↓</a>
             </div>
           </div>
-          <Connection />
+          <div className={s.art}>
+            <HumanIntention />
+          </div>
         </div>
       </header>
       <section id="platform" className={s.platform}>
@@ -142,63 +132,54 @@ export default async function Home() {
             Your digital platform for understanding, managing and{" "}
             <em>improving social impact.</em>
           </h2>
-          <div>
-            <p>
-              Free tools. Powerful intelligence. Human support when you need it.
-            </p>
-            <p>
-              We’re a social enterprise making specialist expertise accessible
-              to everyone.
-            </p>
-          </div>
+          <p className={s.promise}>
+            Free tools. Powerful intelligence. Human support whenever you need
+            it.
+          </p>
           <div className={s.pair}>
-            <Link href={ongoingSupportPath}>
-              <b>Already have an impact team?</b>
-              <span>
-                Give them extra expertise and tools. <Arrow diagonal />
-              </span>
-            </Link>
-            <Link href="/get-started">
-              <b>No impact team yet?</b>
-              <span>
-                Work directly with our specialists. <Arrow diagonal />
-              </span>
-            </Link>
+            <div>
+              <h3>Already have an impact team?</h3>
+              <p>
+                Give them sharper insights and practical tools that free up time
+                to make a difference.
+              </p>
+            </div>
+            <div>
+              <h3>No dedicated impact team?</h3>
+              <p>
+                Get specialist intelligence, practical tools and guidance from
+                experienced impact professionals.
+              </p>
+            </div>
           </div>
         </div>
       </section>
-      <section className={s.who} id="audiences">
+      <section
+        className={s.who}
+        id="audiences"
+        aria-labelledby="audience-heading"
+      >
         <div className={s.wrap}>
-          <h2 className={s.label}>Who we’re here for</h2>
-          <Link className={s.invest} href="/for-funders">
-            <Mark path="M10 62v-9l25-9q5-1 5 5l-12 7M35 54l27-15q10-5 9 4L39 68H10ZM38 34V7M25 20 38 7l13 13M15 34V23M61 34V23" />
-            <div>
+          <h2 className={s.label} id="audience-heading">
+            Who we’re here for
+          </h2>
+          <Chorus />
+          <div className={s.people}>
+            <Link href="/for-funders">
               <h3>
-                Investors and funders <Arrow diagonal />
+                Investors and <em>funders</em>
               </h3>
               <p>
-                Give every organisation you back the tools to grow its impact.
+                Give the organisations you back the tools and expertise to grow
+                their impact.
               </p>
-            </div>
-          </Link>
-          <svg
-            className={s.branches}
-            aria-hidden="true"
-            viewBox="0 0 1000 90"
-            preserveAspectRatio="none"
-          >
-            {[125, 375, 625, 875].map((x) => (
-              <path key={x} d={`M500 0C500 58 ${x} 24 ${x} 90`} />
-            ))}
-          </svg>
-          <div className={s.people}>
-            {audiences.map(([name, desc, path, icon]) => (
+              <Arrow diagonal />
+            </Link>
+            {audiences.map(([name, desc, path]) => (
               <Link key={name} href={path}>
-                <Mark path={icon} />
-                <h3>
-                  {name} <Arrow diagonal />
-                </h3>
+                <h3>{name}</h3>
                 <p>{desc}</p>
+                <Arrow diagonal />
               </Link>
             ))}
           </div>
@@ -274,6 +255,7 @@ export default async function Home() {
                 <span>.</span>
               </h3>
               <Image
+                className={name === "Build" ? undefined : s.portrait}
                 src={pic}
                 width={180}
                 height={122}
@@ -281,6 +263,15 @@ export default async function Home() {
                 sizes="(max-width:760px) 100px,170px"
               />
               <div>
+                {name === "Create" && (
+                  <Image
+                    className={s.purposeWordmark}
+                    src="/brand/purpose-works.png"
+                    width={130}
+                    height={54}
+                    alt="Purpose Works"
+                  />
+                )}
                 <p>{description}</p>
                 <b>{price}</b>
               </div>

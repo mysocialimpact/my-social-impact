@@ -24,6 +24,17 @@ type Artwork = {
 
 const artworks: Artwork[] = [
   {
+    id: "human-intention",
+    title: "Human Intention. AI Amplification.",
+    description:
+      "Every strand begins between two fingertips. Move across the folds or focus the pause button and use the arrow keys to shape the light.",
+    process:
+      "We explored three compositions with OpenAI Image Generation and made the hand in monochrome. A custom WebGL 2 shader draws 240 strands around a curved spine. Your movement changes their twist and perspective while the fingertips hold steady.",
+    aiModel: "GPT-6 (Codex) · OpenAI Image Generation (version unreported)",
+    credit: { label: "My Impact Director · The Ideas Shed" },
+    artworkUrl: "/games/artworks/human-intention",
+  },
+  {
     id: "first-light",
     title: "First Light",
     description:
@@ -168,8 +179,8 @@ export function ArtworkGallery() {
         <header className={s.heading}>
           <h2 id="artworks-heading">Digital Artworks</h2>
           <p>
-            Explore interactive portraits, a mirror that transforms your
-            reflection and three worlds shaped by touch.
+            Shape a sculpture of light and explore portraits, a mirror that
+            transforms your reflection and three worlds shaped by touch.
           </p>
         </header>
         <div className={s.grid}>
