@@ -24,28 +24,32 @@ try {
     const page = await context.newPage();
     await page.goto(base);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator(".chapter-index")).toBeVisible();
+    const sectionJump = page.getByRole("combobox", {
+      name: "Jump to a section",
+    });
+    await expect(sectionJump).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
-    const sectionNav = page.getByRole("navigation", { name: "On this page" });
-    const mobileJump = sectionNav.getByRole("combobox");
-    if (await mobileJump.isVisible())
-      await mobileJump.selectOption("reporting-journey");
-    else
-      await sectionNav
-        .getByRole("link", { name: "Reporting journey", exact: true })
-        .click();
+    await sectionJump.selectOption("reporting-journey");
     await expect(page).toHaveURL(/#reporting-journey$/);
     await expect(page.locator(".meet-proposition a.button")).toHaveAttribute(
       "href",
       "/review",
     );
-    await expect(page.locator("#intelligence .preview-compare a")).toHaveAttribute(
-      "href",
-      "/pricing",
-    );
-    await expect(page.locator('header a[href="/games"]')).toHaveCount(1);
+    await expect(
+      page.locator("#intelligence .preview-compare a"),
+    ).toHaveAttribute("href", "/pricing");
+    await expect(page.locator('header a[href="/games"]')).toHaveCount(0);
+    await expect(page.locator('footer a[href="/games"]')).toHaveCount(1);
+    if (width >= 1281) {
+      await expect(page.locator(".header-frameworks")).toBeVisible();
+      await expect(
+        page.locator('.header-frameworks a[href="/impact-design-review"]'),
+      ).toBeVisible();
+    } else {
+      await expect(page.locator(".header-future-compact")).toBeVisible();
+    }
     await expect(
       page.locator('main a[href="/games"], #play-arcade, main iframe'),
     ).toHaveCount(0);
@@ -55,16 +59,28 @@ try {
     const finding = page.locator(".product-example").first();
     await finding.getByRole("radio", { name: "Claims Code" }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(finding.getByRole("heading", { name: /community input/ })).toBeVisible();
+    await expect(
+      finding.getByRole("heading", { name: /community input/ }),
+    ).toBeVisible();
     await finding.getByRole("radio", { name: "Impact Design Review" }).check();
-    const applyEdit = finding.getByRole("button", { name: "Apply suggested edit" });
+    const applyEdit = finding.getByRole("button", {
+      name: "Apply suggested edit",
+    });
     await applyEdit.click();
     await expect(applyEdit).toHaveAttribute("aria-pressed", "true");
-    await expect(finding.getByText("People expected to gain access through funded projects")).toBeVisible();
+    await expect(
+      finding.getByText(
+        "People expected to gain access through funded projects",
+      ),
+    ).toBeVisible();
     const scoring = page.locator(".score-example");
-    await expect(scoring.locator(".score-example-total strong")).toHaveText("65");
+    await expect(scoring.locator(".score-example-total strong")).toHaveText(
+      "65",
+    );
     await scoring.getByRole("radio", { name: "Revised draft" }).check();
-    await expect(scoring.locator(".score-example-total strong")).toHaveText("70");
+    await expect(scoring.locator(".score-example-total strong")).toHaveText(
+      "70",
+    );
     const peerExample = scoring.getByRole("checkbox");
     await peerExample.check();
     await expect(scoring.getByText(/Fictional peer range/)).toBeVisible();

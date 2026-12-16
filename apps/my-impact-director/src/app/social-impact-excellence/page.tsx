@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ongoingSupportPath } from "@/lib/service-journeys";
 import { claimsCode, excellence, starterPath } from "@/lib/impact-frameworks";
 import { PILLARS } from "@/sie/lib/questions";
 import { MaturityExample } from "@/components/maturity-example";
@@ -177,6 +178,7 @@ export default function ExcellencePage() {
               that evidence, prepare decisions and follow up actions through the
               Blueprint, Roadmap and Continuous Improvement stages.
             </p>
+            <p><Link href={ongoingSupportPath}>Explore ongoing support to put your priorities into practice →</Link></p>
           </div>
         </div>
       </section>

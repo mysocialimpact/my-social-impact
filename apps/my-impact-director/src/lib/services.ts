@@ -92,7 +92,7 @@ export const services = {
     name: "Director",
     heading: "A named adviser. A meaningful relationship.",
     intro:
-      "From £495 per month, indicatively. A named experienced adviser, regular strategic conversations, measurement and reporting guidance, and progress reviews. Selected management or board involvement can be agreed within scope.",
+      "From £500 per month, indicatively. A named experienced adviser, regular strategic conversations, measurement and reporting guidance, and progress reviews. Selected management or board involvement can be agreed within scope.",
     benefits: [
       "A professional who gets to know your organisation",
       "Support for management and leadership decisions",
@@ -154,7 +154,7 @@ export const supportTiers = [
   {
     id: "director",
     name: "Director",
-    price: "£495",
+    price: "£500",
     summary: "Your named experienced adviser.",
     detail:
       "Strategic conversations, measurement and reporting guidance, and leadership advice. Selected management or board involvement by agreement.",

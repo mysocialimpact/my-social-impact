@@ -6,6 +6,7 @@ import { ReportCycle } from "@/components/report-cycle";
 import { ReportExample } from "@/components/report-example";
 import { ReportScoreExample } from "@/components/report-score-example";
 import { ReviewUpgradeExample } from "@/components/review-upgrade-example";
+import { ReportProduction } from "@/components/report-production";
 import { ReportPerspectives } from "@/components/report-perspectives";
 import { StartReportReview } from "@/components/start-report-review";
 import { claimsCode, excellence } from "@/lib/impact-frameworks";
@@ -158,6 +159,9 @@ export default function ImpactReportReviews() {
       </section>
 
       <PricingPreview />
+      <section id="report-production" data-chapter="Create or digitise" className="review-studio positioning-paper">
+        <div className="campaign-width"><ReportProduction /></div>
+      </section>
 
       <section id="upload" data-chapter="Get started" className="review-studio">
         <div className="campaign-width positioning-split">

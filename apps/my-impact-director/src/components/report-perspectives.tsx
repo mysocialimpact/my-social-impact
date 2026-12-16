@@ -1,11 +1,12 @@
 import Image from "next/image";
+import { designReviewPath } from "@/lib/service-journeys";
 import { claimsCode, excellence } from "@/lib/impact-frameworks";
 import { perspectives } from "@/lib/review-proposition";
 
 const frameworkLinks = {
   claims: claimsCode.path,
   excellence: excellence.path,
-  report: "/methodology/impact-report-excellence",
+  report: designReviewPath,
 };
 
 export function ReportPerspectives() {

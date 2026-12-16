@@ -1,6 +1,7 @@
 import "./homepage.css";
 import "./positioning.css";
 import Link from "next/link";
+import { bespokeSolutionsPath, designReviewPath, ongoingSupportPath } from "@/lib/service-journeys";
 import { Contact } from "@/components/contact";
 import { ChapterMotion } from "@/components/chapter-motion";
 import { PricingPreview } from "@/components/pricing-preview";
@@ -168,6 +169,28 @@ export default async function Home() {
       </section>
 
       <PricingPreview />
+
+      <section id="put-it-to-work" data-chapter="Put it to work" className="review-studio positioning-paper">
+        <div className="campaign-width positioning-split">
+          <div className="studio-heading" data-reveal>
+            <p className="chapter-label">Work with us</p>
+            <h2>Beyond assessment. <em>From insight to action.</em></h2>
+          </div>
+          <div className="positioning-editorial">
+            <p>
+              Review and improve your report today. When you’re ready, our
+              specialists can help you create or digitise it, strengthen how you
+              manage impact or build a tool around a challenge your team faces.
+            </p>
+            <div className="positioning-links">
+              <Link href="/impact-report-reviews#report-production">Create or digitise a report →</Link>
+              <Link href={designReviewPath}>Design and communications →</Link>
+              <Link href={ongoingSupportPath}>Ongoing impact support →</Link>
+              <Link href={bespokeSolutionsPath}>Bespoke solutions and builds →</Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <Contact />
 

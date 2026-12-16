@@ -1,4 +1,5 @@
 "use client";
+import { designReviewPath } from "@/lib/service-journeys";
 import { perspectives } from "@/lib/review-proposition";
 import { SnapshotResults } from "./snapshot-results";
 import { CommercialTop } from "./report-commercial";
@@ -946,6 +947,16 @@ export function ReviewExperience({
                 )
               }
             />
+            <section className="support-cta" aria-labelledby="report-production-help">
+              <div>
+                <h3 id="report-production-help">Put your findings into practice.</h3>
+                <p>
+                  Purpose Works can help with writing, storytelling and design.
+                  Plan a new report from £1,000 or a focused digital edition from £500.
+                </p>
+              </div>
+              <Link href={designReviewPath + "#report-production"}>See report production options →</Link>
+            </section>
           </>
         ) : (
           <ReviewLearning

@@ -4,9 +4,14 @@ import Image from "next/image";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { impactFrameworks } from "@/lib/impact-frameworks";
+import { designReviewPath } from "@/lib/service-journeys";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
 import { recordVisit } from "./service-contact";
+const assessmentLinks = [
+  ...impactFrameworks,
+  { name: "The Impact Design Review", path: designReviewPath },
+];
 const builtAt = new Date(process.env.MID_BUILD_TIME!);
 const buildNumber = Math.floor(builtAt.getTime() / 1000);
 const buildDate = new Intl.DateTimeFormat("en-GB", {
@@ -39,8 +44,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
     path = usePathname(),
     header = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
-    nav = useRef<HTMLElement>(null),
-    frameworks = useRef<HTMLDetailsElement>(null);
+    nav = useRef<HTMLElement>(null);
   const { user } = useSession(),
     preview =
       user?.founder && (audience === "customer" || audience === "visitor"),
@@ -104,7 +108,6 @@ function HeaderContents({ audience }: { audience?: string | null }) {
   }, []);
   useEffect(() => {
     setOpen(false);
-    frameworks.current?.removeAttribute("open");
     if (path === "/" && location.hash === "#upload")
       requestAnimationFrame(() =>
         document
@@ -190,7 +193,6 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           className={open ? "is-open" : ""}
         >
           <MenuLink
-            className="header-menu-extra"
             href="/"
             aria-current={path === "/" ? "page" : undefined}
           >
@@ -204,29 +206,6 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           >
             Report Reviews
           </MenuLink>
-          <details
-            ref={frameworks}
-            className="header-frameworks"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget))
-                event.currentTarget.open = false;
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && event.currentTarget.open) {
-                event.currentTarget.open = false;
-                event.currentTarget.querySelector("summary")?.focus();
-              }
-            }}
-          >
-            <summary>Frameworks</summary>
-            <div className="header-framework-links">
-              {impactFrameworks.map(({ name, path: href }) => (
-                <a key={href} href={href} aria-current={path === href ? "page" : undefined}>
-                  {name}
-                </a>
-              ))}
-            </div>
-          </details>
           <MenuLink
             href="/about"
             aria-current={path === "/about" ? "page" : undefined}
@@ -246,14 +225,6 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             Pricing
           </MenuLink>
           <MenuLink
-            href="/games"
-            className="header-menu-extra"
-            aria-current={path === "/games" ? "page" : undefined}
-          >
-            Games
-          </MenuLink>
-          <MenuLink
-            className="header-menu-extra"
             href="/about#contact"
             onClick={() => {
               if (open) requestAnimationFrame(() => setOpen(false));
@@ -268,7 +239,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             My Reports
           </MenuLink>
           {/* Document navigation opens these pages at the top in mobile WebKit. */}
-          {impactFrameworks.map(({ name, path: href }) => (
+          {assessmentLinks.map(({ name, path: href }) => (
             <a
               key={href}
               className="header-menu-framework"
@@ -323,7 +294,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             )}
         </nav>
         <Link
-          className="header-future"
+          className="header-future header-future-compact"
           href="/beyond-the-report"
           aria-current={path === "/beyond-the-report" ? "page" : undefined}
           onClick={() => setOpen(false)}
@@ -369,6 +340,21 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           {open ? "Close" : "Menu"}
           <span aria-hidden="true">{open ? "×" : "+"}</span>
         </button>
+        <nav className="header-frameworks" aria-label="Methods and future">
+          {assessmentLinks.map(({ name, path: href }) => (
+            <a key={href} href={href} aria-current={path === href ? "page" : undefined}>
+              {name}
+            </a>
+          ))}
+          <Link
+            className="header-future header-future-secondary"
+            href="/beyond-the-report"
+            aria-current={path === "/beyond-the-report" ? "page" : undefined}
+          >
+            The Future of Impact
+          </Link>
+          <div id="desktop-chapter-menu" />
+        </nav>
       </header>
     </>
   );

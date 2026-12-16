@@ -1,6 +1,8 @@
 import { LinkedServiceContact } from "@/components/linked-service-contact";
 import { DigitalOffer } from "@/components/report-services";
 import { notFound, permanentRedirect } from "next/navigation";
+import Link from "next/link";
+import { designReviewPath } from "@/lib/service-journeys";
 import { PageHero } from "@/components/page-hero";
 
 import { services, type Service } from "@/lib/services";
@@ -35,6 +37,9 @@ export default async function ServicePage({
       </PageHero>
       <section className="section">
         {slug === "digitisation" && <DigitalOffer />}
+        {["preparation", "digitisation", "improvement"].includes(slug) && (
+          <p>Meet <Link href={designReviewPath + "#purpose-works"}>Purpose Works</Link>, our specialist creative partner.</p>
+        )}
         <div id="enquire" data-chapter="Enquire">
           <LinkedServiceContact
             service={slug as Service}

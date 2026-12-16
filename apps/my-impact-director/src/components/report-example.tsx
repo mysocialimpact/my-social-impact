@@ -30,8 +30,10 @@ const findings = [
   },
 ] as const;
 
-export function ReportExample() {
-  const [key, setKey] = useState<(typeof findings)[number]["key"]>("claims");
+export function ReportExample({
+  initialPerspective = "claims",
+}: { initialPerspective?: (typeof findings)[number]["key"] }) {
+  const [key, setKey] = useState(initialPerspective);
   const [revised, setRevised] = useState(false);
   const id = useId();
   const finding = findings.find((item) => item.key === key)!;

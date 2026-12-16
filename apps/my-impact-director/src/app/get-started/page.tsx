@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { starterEnquiry, starterPath } from "@/lib/impact-frameworks";
+import { bespokeSolutionsPath } from "@/lib/service-journeys";
 import s from "../impact-frameworks.module.css";
 
 export const metadata: Metadata = {
@@ -48,7 +49,7 @@ export default function GetStartedPage() {
               Enquire about the £50 starter
             </Link>
           </div>
-          <p>The enquiry is free. The report review is available separately.</p>
+          <p>The enquiry is free. For a specific build, explore <Link href={bespokeSolutionsPath}>starting a project with The Ideas Shed</Link>.</p>
         </div>
       </section>
     </article>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CopyMarcusEmail } from "@/components/service-contact";
 import { AboutIntroCalendar } from "@/components/about-intro-calendar";
+import { designReviewPath, ongoingSupportPath, purposeWorksUrl } from "@/lib/service-journeys";
 import { excellence } from "@/lib/impact-frameworks";
 import { contactService, MARCUS_EMAIL, serviceMailto } from "@/lib/services";
 import "./about.css";
@@ -185,6 +186,24 @@ export default async function AboutPage({
               </article>
             ))}
           </div>
+        </div>
+      </section>
+      <section className="about-frame about-spread" id="human-expertise" data-chapter="Human expertise">
+        <div>
+          <p className="about-label">Specialist delivery</p>
+          <h2>Put good advice <span>into practice.</span></h2>
+        </div>
+        <div>
+          <a href={purposeWorksUrl}>
+            <Image src="/brand/purpose-works.png" alt="Purpose Works" width={185} height={77} />
+          </a>
+          <p>
+            Chris brings creative strategy, marketing and communications to
+            Purpose Works. We work with the team on impact storytelling, design
+            and helping readers understand what the evidence says.
+          </p>
+          <p><Link href={designReviewPath + "#purpose-works"}>Meet our creative delivery partner →</Link></p>
+          <p><Link href={ongoingSupportPath}>Explore ongoing impact support →</Link></p>
         </div>
       </section>
       <section
