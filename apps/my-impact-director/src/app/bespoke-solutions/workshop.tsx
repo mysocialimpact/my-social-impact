@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import type { PinkyState } from "@/components/workshop/pinky-types";
+import { savedBooking } from "@/components/workshop/kickoff";
 import { useSession } from "@/components/session";
 import { UK_PROJECT_TERMS as offer } from "@/components/workshop/project-rules";
 import { ideasShedUrl } from "@/lib/service-journeys";
@@ -218,29 +220,57 @@ type Kind = "paid" | "intro";
 function Studio({ scope }: { scope: string }) {
   const { user, loading: waiting } = useSession();
   const [started, open] = useState(false),
-    [brief, setBrief] = useState(false),
+    [conversation, setConversation] = useState<PinkyState | null>(null),
+    [selection, setSelection] = useState(""),
     [kind, book] = useState<Kind>(),
     [topic, seed] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [terms, showTerms] = useState(false);
   const [restored, restore] = useState(false);
   const key = "mid-pinky-open-" + scope;
+  const emailKey = "mid-pinky-contact-" + scope;
+  const brief = conversation?.assessment;
+  const begun = !!conversation?.exchanges.length;
+  const chatLabel = brief
+    ? "View my brief"
+    : begun
+      ? "Continue with Pinky"
+      : "Talk to Pinky";
+  function sharedEmail(value: string) {
+    setContactEmail(value);
+    try {
+      if (value)
+        sessionStorage.setItem(
+          emailKey,
+          JSON.stringify({ email: value, expires: Date.now() + 86400000 }),
+        );
+      else sessionStorage.removeItem(emailKey);
+    } catch {
+      /* Session storage is optional. */
+    }
+  }
   function moveTo(id: string) {
     requestAnimationFrame(() =>
       document.getElementById(id)?.scrollIntoView({ block: "start" }),
     );
   }
   function start(suggestion = "") {
+    if (!restored) {
+      // An early click can scroll straight away. Resume opens the right
+      // conversation once we know whether the visitor is signed in.
+      location.hash = "conversation";
+      return;
+    }
     if (!started) seed(suggestion);
     open(true);
     try {
       sessionStorage.setItem(key, "1");
     } catch {}
-    moveTo("conversation");
+    moveTo(brief && started ? "pinky-brief-title" : "conversation");
   }
   function reserve(choice: Kind) {
     book(choice);
-    moveTo("kickoff");
+    moveTo("project-booking");
   }
   useEffect(() => {
     if (waiting) return;
@@ -248,30 +278,60 @@ function Studio({ scope }: { scope: string }) {
     const query = params.get("from");
     const suggestion =
       query === "report" || query === "maturity" ? topics[query] : "";
-    let saved = false,
-      hold = false;
+    const draft = savedBooking("mid-shed-hold-" + scope);
+    let saved = false;
     try {
       saved = sessionStorage.getItem(key) === "1";
-      hold = !!JSON.parse(
-        sessionStorage.getItem("mid-shed-hold-" + scope) || "null",
-      )?.reference;
     } catch {}
-    if (
-      saved ||
-      suggestion ||
-      location.hash === "#pinky" ||
-      location.hash === "#conversation"
-    ) {
-      seed(suggestion);
-      open(true);
+    const controller = new AbortController();
+    async function resume() {
+      try {
+        const res = await fetch("/api/we-build/pinky/conversation?resume=1", {
+          cache: "no-store",
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(6000),
+          ]),
+        });
+        if (res.ok) {
+          const current: PinkyState | null = await res.json();
+          if (controller.signal.aborted) return;
+          if (current?.exchanges.length) setConversation(current);
+          const contact = JSON.parse(
+            sessionStorage.getItem(emailKey) || "null",
+          );
+          if (current?.assessment && contact?.expires > Date.now())
+            setContactEmail(contact.email);
+          else sessionStorage.removeItem(emailKey);
+        }
+      } catch {
+        /* Direct booking and manually opening the chat still work. */
+      }
+      if (controller.signal.aborted) return;
+      if (
+        saved ||
+        suggestion ||
+        location.hash === "#pinky" ||
+        location.hash === "#conversation"
+      ) {
+        seed(suggestion);
+        open(true);
+      }
+      if (draft?.reference || params.has("project_session")) book("paid");
+      else if (draft?.returnSlot)
+        book(draft.kind === "intro" ? "intro" : "paid");
+      restore(true);
+      if (params.has("project_session") || location.hash === "#kickoff")
+        moveTo("kickoff");
+      else if (
+        suggestion ||
+        ["#conversation", "#pinky"].includes(location.hash)
+      )
+        moveTo("conversation");
     }
-    if (hold || params.has("project_session")) book("paid");
-    restore(true);
-    if (params.has("project_session") || location.hash === "#kickoff")
-      moveTo("kickoff");
-    else if (suggestion || ["#conversation", "#pinky"].includes(location.hash))
-      moveTo("conversation");
-  }, [key, scope, waiting]);
+    void resume();
+    return () => controller.abort();
+  }, [key, emailKey, scope, waiting]);
   return (
     <article className={s.page}>
       <header className={s.mast}>
@@ -300,22 +360,18 @@ function Studio({ scope }: { scope: string }) {
               </em>
             </h1>
             <p>
-              My Impact Director brings impact expertise, AI and software
-              development together. With The Ideas Shed, we can build practical
-              tools faster and more affordably.
+              <strong>Start with Pinky.</strong> Our AI adviser is on loan from
+              The Ideas Shed. Three quick questions and he’ll turn your idea
+              into a free project brief, ready for your £50 kickoff.
             </p>
             <div className={s.actions}>
-              <button
-                className={s.cta}
-                disabled={!restored}
-                onClick={() => start()}
-              >
-                {started ? "Return to Pinky" : "Talk to Pinky"}{" "}
+              <button className={s.cta} onClick={() => start()}>
+                {chatLabel}{" "}
                 <span>
                   <Rise />
                 </span>
               </button>
-              <a href="#kickoff">Start for £50 ↓</a>
+              <a href="#kickoff">£50 kickoff ↓</a>
             </div>
           </div>
           <div className={s.art}>
@@ -332,19 +388,19 @@ function Studio({ scope }: { scope: string }) {
               </svg>
             </div>
             <Image
-              src="/pinky/pinky-booking-point.webp"
-              width={720}
-              height={870}
-              sizes="(max-width: 760px) 75vw, 43vw"
-              alt="Pinky, The Ideas Shed’s AI project adviser, in sunglasses"
+              src="/pinky/original.webp"
+              width={570}
+              height={1100}
+              sizes="(max-width: 760px) 70vw, 38vw"
+              alt="Pinky, the pink cow from The Ideas Shed, holding his cup of tea"
               preload
             />
-            <div className={s.sticker}>
+            <button className={s.sticker} onClick={() => start()}>
               Meet Pinky
               <span>
                 <Rise reverse />
               </span>
-            </div>
+            </button>
           </div>
         </div>
       </header>
@@ -353,30 +409,46 @@ function Studio({ scope }: { scope: string }) {
           {started ? (
             <PinkyAdviser
               book={reserve}
-              onBrief={setBrief}
-              onSharedEmail={setContactEmail}
+              resumed={conversation}
+              onConversation={setConversation}
+              returnToBooking={selection}
+              onSharedEmail={sharedEmail}
               initialTopic={topic}
-              defaultEmail={user?.anonymous ? "" : user?.email || ""}
+              defaultEmail={
+                contactEmail || (user?.anonymous ? "" : user?.email || "")
+              }
             />
           ) : (
             <div className={s.invitation}>
               <Image
                 alt="Pinky with a cup of tea"
-                src="/pinky/tea.png"
-                width={180}
-                height={225}
-                sizes="155px"
+                src="/pinky/original.webp"
+                width={125}
+                height={241}
+                sizes="125px"
               />
               <div>
                 <h2>
-                  Three questions.
+                  {brief
+                    ? "Splendid."
+                    : begun
+                      ? "Ah, you’re back."
+                      : "I’m Pinky."}
                   <br />
-                  <em>One project brief.</em>
+                  <em>
+                    {brief
+                      ? "Your brief’s ready."
+                      : begun
+                        ? "Shall we carry on?"
+                        : "Fancy a cuppa?"}
+                  </em>
                 </h2>
                 <p>
-                  Tell Pinky, our AI adviser, what gets in your way. Speak or
-                  type. Review the idea together before you share it with a
-                  human.
+                  {brief
+                    ? "I’ve kept your brief handy. Have a read, then decide what to share with the team."
+                    : begun
+                      ? "I’ve saved our conversation. We can pick up right where we left off."
+                      : "Tell me what’s getting in your way. I’ll pop the kettle on and get a brief together for the nerds downstairs."}
                 </p>
               </div>
               <div>
@@ -385,7 +457,7 @@ function Studio({ scope }: { scope: string }) {
                   className={s.cta}
                   onClick={() => start()}
                 >
-                  Let’s talk <span>→</span>
+                  {begun ? chatLabel : "Let’s talk"} <span>→</span>
                 </button>
                 <small>Free · No signup</small>
               </div>
@@ -393,7 +465,6 @@ function Studio({ scope }: { scope: string }) {
           )}
         </div>
       </section>
-      <Demonstrations start={start} />
       <section id="kickoff" className={s.booking}>
         <div className={s.wrap}>
           <div className={s.offer}>
@@ -416,8 +487,8 @@ function Studio({ scope }: { scope: string }) {
                 Start for <em>£50.</em>
               </h2>
               <p>
-                Spend 30 minutes with The Ideas Shed agreeing what to build
-                first. Your £50 deposit counts towards the agreed project price.
+                Bring Pinky’s brief to a 30-minute session with The Ideas Shed.
+                Your £50 deposit counts towards the agreed project price.
               </p>
             </div>
             <div className={s.pricing}>
@@ -441,35 +512,86 @@ function Studio({ scope }: { scope: string }) {
               </details>
             </div>
           </div>
-          <div className={s.actions}>
-            <button
-              className={s.cta}
-              disabled={!restored}
-              aria-pressed={kind === "paid"}
-              onClick={() => reserve("paid")}
-            >
-              Book a £50 kickoff <span>↓</span>
-            </button>
-            <button
-              className={s.text}
-              disabled={!restored}
-              aria-pressed={kind === "intro"}
-              onClick={() => reserve("intro")}
-            >
-              Prefer a free 10-minute chat?
-            </button>
+          <div className={s.sequence}>
+            <div className={s.first}>
+              <Image
+                src="/pinky/original.webp"
+                width={65}
+                height={125}
+                alt=""
+              />
+              <div>
+                <strong>
+                  {brief
+                    ? "Your brief is ready"
+                    : begun
+                      ? "Finish your brief with Pinky"
+                      : "1. Talk to Pinky for free"}
+                </strong>
+                <p>
+                  {brief
+                    ? "I’ll bring your brief to the Details step. You decide what to share."
+                    : begun
+                      ? "Your answers are saved. Pick up where you left off."
+                      : "Answer three questions and take a free project brief into your kickoff."}
+                </p>
+                <button
+                  className={s.text}
+                  disabled={!restored}
+                  onClick={() => start()}
+                >
+                  {chatLabel} →
+                </button>
+              </div>
+            </div>
+            <div className={s.next}>
+              <strong>{begun ? "Choose a time" : "2. Choose a time"}</strong>
+              <p>
+                {selection
+                  ? "You’ve chosen " +
+                    selection +
+                    ". Your time isn’t reserved yet."
+                  : brief
+                    ? "Review your summary before you pay."
+                    : "Already know what you need? You can book directly."}
+              </p>
+              <button
+                className={s.cta}
+                disabled={!restored}
+                aria-pressed={kind === "paid"}
+                onClick={() => reserve("paid")}
+              >
+                {selection && kind === "paid"
+                  ? "Return to my booking"
+                  : "Book a £50 kickoff"}{" "}
+                <span>↓</span>
+              </button>
+              <button
+                className={s.text}
+                disabled={!restored}
+                aria-pressed={kind === "intro"}
+                onClick={() => reserve("intro")}
+              >
+                Prefer a free 10-minute chat?
+              </button>
+            </div>
           </div>
-          {kind && (
-            <ProjectBooking
-              scope={scope}
-              user={user?.anonymous ? null : user}
-              initialKind={kind}
-              pinkyEntry={brief}
-              contactEmail={contactEmail}
-            />
-          )}
+          <div id="project-booking">
+            {kind && (
+              <ProjectBooking
+                scope={scope}
+                user={user?.anonymous ? null : user}
+                initialKind={kind}
+                chat={conversation}
+                onChat={() => start()}
+                onSelection={setSelection}
+                contactEmail={contactEmail}
+              />
+            )}
+          </div>
         </div>
       </section>
+      <Demonstrations start={start} />
       <section id="ideas-shed" className={s.partner}>
         <div className={s.wrap}>
           <Image
@@ -481,8 +603,9 @@ function Studio({ scope }: { scope: string }) {
           <div>
             <h2>Meet the makers.</h2>
             <p>
-              Our specialist development partner builds tools like Ask SORP 2026
-              and the platform you’re using now.
+              My Impact Director brings the impact expertise. The Ideas Shed
+              brings software developers who use AI to build faster and more
+              affordably. Their work includes Ask SORP 2026 and this platform.
             </p>
             <div>
               <a href={ideasShedUrl} target="_blank" rel="noopener noreferrer">
@@ -502,10 +625,15 @@ function Studio({ scope }: { scope: string }) {
               days.
             </p>
             <p>
-              We send your details to The Ideas Shed when you book. Sharing your
-              Pinky conversation is optional. A booking you share it with keeps
-              its own copy. Your browser can remember reservation references for
-              30 days. <Link href="/privacy">Privacy policy</Link> ·{" "}
+              We send your details to The Ideas Shed when you book. You choose
+              whether to include your summary or full conversation. After you
+              request a copy or a human review, this tab can remember your email
+              for up to 24 hours to fill in your booking. When you go from
+              Details to Pinky, this tab can restore your chosen time and
+              booking details for up to 30 minutes. A booking keeps its own copy
+              of what you share. Your browser can remember reservation
+              references for 30 days.{" "}
+              <Link href="/privacy">Privacy policy</Link> ·{" "}
               <Link href="/contact">Request help or deletion</Link>
             </p>
           </details>

@@ -7,7 +7,8 @@ The allowlist in `src/app/api/we-build/[service]/[action]/route.ts` is the entir
 ## Privacy and recovery
 
 * Only two opaque, HTTP-only partner cookies are reissued for the workshop path. They are scoped to the current MID account or to a guest browser. Conversations last up to 24 hours. Deleting one has no effect on copies already shared.
-* A customer copy requires consent and expires in seven days. A human review request records the brief and conversation for the team in the existing private desk for 30 days. Booking attaches the brief only if selected.
+* A customer copy requires consent and expires in seven days. A human review request records the brief and conversation for the team in the existing private desk for 30 days. In Details, the visitor sees an editable preview of the opening idea or the completed brief. It stays private by default. The visitor can attach just the edited summary as the booking note or explicitly include the full brief and conversation.
+* Opening We Build checks for an existing scoped conversation before creating one. The tab can reuse an email supplied for a copy or review for up to 24 hours. A trip from Details to Pinky saves the booking draft in the same tab for 30 minutes. Reopening it checks the time against current availability. Neither a chat transcript nor a sharing preference is saved in the draft.
 * Pending reservations use the original tab recovery mechanism. Confirmed booking references appear in My Progress for up to 30 days on the same browser. The service checks ownership before returning meeting details. No database of duplicated conversations is maintained here.
 * The service's original network and spend limits still apply. Traffic from a shared deployment egress can share an allowance. Never forward unverified network headers or use the public partner label to raise limits.
 

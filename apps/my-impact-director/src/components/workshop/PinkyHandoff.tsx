@@ -7,11 +7,13 @@ import styles from "./handoff.module.css";
 type Audience = "customer" | "team";
 export function PinkyHandoff({
   book,
+  returnToBooking,
   defaultEmail,
   onSharedEmail,
 }: {
   book: (kind: "paid" | "intro") => void;
   defaultEmail: string;
+  returnToBooking?: string;
   onSharedEmail: (email: string) => void;
 }) {
   const [audience, setAudience] = useState<Audience | null>(null),
@@ -78,20 +80,27 @@ export function PinkyHandoff({
           <p>{offer.satisfaction}</p>
         </div>
         <div className={styles.decision}>
-          <a
-            className={styles.book}
-            href="#kickoff"
-            onClick={() => book("paid")}
-          >
-            Book your project — just {offer.deposit} to start →
-          </a>
-          <a href="#kickoff" onClick={() => book("intro")}>
-            I’d like to chat it through first →
-          </a>
+          {returnToBooking ? (
+            <a className={styles.book} href="#project-booking">
+              Return to your booking · {returnToBooking} →
+            </a>
+          ) : (
+            <>
+              <a
+                className={styles.book}
+                href="#project-booking"
+                onClick={() => book("paid")}
+              >
+                Book your project — just {offer.deposit} to start →
+              </a>
+              <a href="#project-booking" onClick={() => book("intro")}>
+                I’d like to chat it through first →
+              </a>
+            </>
+          )}
           <p>
-            The introduction is free. With your permission, Pinky’s idea becomes
-            our meeting agenda. Booking a project starts with a paid creative
-            kickoff.
+            Your summary will be waiting in Details. You choose how much to
+            share with the team.
           </p>
         </div>
         <p className={styles.revisions}>{offer.revisions}</p>

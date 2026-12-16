@@ -2,6 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import {
+  bookingContext,
+  kickoffSummary,
+  savedBooking,
+} from "../src/components/workshop/kickoff";
+import type { PinkyState } from "../src/components/workshop/pinky-types";
+import {
   GET,
   POST,
   DELETE,
@@ -109,4 +115,152 @@ test("the relay separates sign-in, customer links, calendar and partner cookies"
     assert.equal(call.headers.get("authorization"), null);
     assert.doesNotMatch(call.headers.get("cookie") || "", /unrelated/);
   }
+});
+
+test("checking for Pinky never creates a conversation for a new visitor", async (t) => {
+  const calls: Request[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+    calls.push(new Request(url, init));
+    return Response.json({ exchanges: [], assessment: null, remaining: 4 });
+  });
+  const path = "pinky/conversation?resume=1";
+  for (const cookie of [
+    "",
+    "shed-pinky-guest=invalid",
+    "shed-pinky-other=" + "a".repeat(64),
+  ]) {
+    const fresh = new NextRequest(site + "/api/we-build/" + path, {
+      headers: { cookie },
+    });
+    const result = await GET(fresh, ctx("conversation"));
+    assert.equal(await result.json(), null);
+    assert.match(result.headers.get("cache-control")!, /no-store/);
+    assert.equal(result.headers.get("set-cookie"), null);
+  }
+  assert.equal(calls.length, 0);
+  await GET(request("GET", path), ctx("conversation"));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].headers.get("cookie"), "shed-pinky=" + "a".repeat(64));
+  assert.equal(
+    calls[0].url,
+    "https://www.theideasshed.com/api/pinky/conversation",
+  );
+});
+
+const started: PinkyState = {
+  exchanges: [
+    {
+      user: "We need to track our outcomes",
+      assistant: "Who will use it?",
+      inputMode: "text",
+    },
+  ],
+  remaining: 3,
+  assessment: null,
+};
+const finished: PinkyState = {
+  ...started,
+  remaining: 0,
+  assessment: {
+    category: "software",
+    idea: "Track the outcomes of workshops",
+    deliverables: ["A short form", "A dashboard"],
+    expectedOutcome: "Compare workshops",
+    longer: [],
+    needs: [],
+    examples: [],
+    workingTogether: "",
+    cost: "",
+  },
+};
+
+test("Details starts with the visitor’s idea, then uses the completed brief", () => {
+  assert.equal(kickoffSummary(null), "");
+  assert.equal(kickoffSummary(started), started.exchanges[0].user);
+  assert.equal(
+    kickoffSummary(finished),
+    "Track the outcomes of workshops\n• A short form\n• A dashboard",
+  );
+  const long = {
+    ...started,
+    exchanges: [{ ...started.exchanges[0], user: "x".repeat(32000) }],
+  };
+  assert.ok(kickoffSummary(long).length <= 1000);
+  assert.equal(long.exchanges[0].user.length, 32000);
+});
+
+test("a prefilled summary is private until the visitor chooses a sharing option", () => {
+  for (const chat of [started, finished]) {
+    assert.deepEqual(
+      bookingContext(chat, "private", kickoffSummary(chat), " Monday please "),
+      {
+        includePinky: false,
+        note: "Monday please",
+      },
+    );
+    assert.deepEqual(
+      bookingContext(chat, "summary", "My edited text", " Monday please "),
+      {
+        includePinky: false,
+        note: "My edited text\n\nMonday please",
+      },
+    );
+  }
+  assert.deepEqual(
+    bookingContext(finished, "full", kickoffSummary(finished), ""),
+    {
+      includePinky: true,
+      note: undefined,
+    },
+  );
+  assert.deepEqual(bookingContext(finished, "full", "A smaller project", ""), {
+    includePinky: true,
+    note: "A smaller project",
+  });
+  for (const chat of [null, started]) {
+    assert.deepEqual(bookingContext(chat, "full", "Old brief", ""), {
+      includePinky: false,
+      note: undefined,
+    });
+  }
+  assert.deepEqual(bookingContext(null, "summary", "Cleared chat", ""), {
+    includePinky: false,
+    note: undefined,
+  });
+});
+
+test("an expired return from Pinky can't restore personal details or discard a live reservation", (t) => {
+  const previous = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "sessionStorage",
+  );
+  const values = new Map<string, string>();
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => values.get(key),
+      removeItem: (key: string) => values.delete(key),
+    },
+  });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "sessionStorage", previous);
+    else Reflect.deleteProperty(globalThis, "sessionStorage");
+  });
+  const key = "mid-shed-hold-visitor";
+  const draft = {
+    returnSlot: "2027-01-05T10:00:00Z",
+    name: "Test visitor",
+    expires: Date.now() + 60000,
+  };
+  values.set(key, JSON.stringify(draft));
+  assert.deepEqual(savedBooking(key), draft);
+  assert.equal(savedBooking("mid-shed-hold-guest"), null);
+  values.set(key, JSON.stringify({ ...draft, expires: Date.now() - 1 }));
+  assert.equal(savedBooking(key), null);
+  assert.equal(values.has(key), false);
+  values.set(
+    key,
+    JSON.stringify({ ...draft, expires: Date.now() - 1, reference: "held" }),
+  );
+  assert.equal(savedBooking(key)?.reference, "held");
 });

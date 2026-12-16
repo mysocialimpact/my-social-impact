@@ -131,9 +131,9 @@ export default function GetStartedPage() {
               <p className="director-kicker">Get started for £50</p>
               <h2>Let’s solve a problem.</h2>
               <p>
-                Bring a challenge. With The Ideas Shed, we combine impact
-                expertise, AI and software development to explore practical
-                solutions.
+                Talk to Pinky, our AI adviser from The Ideas Shed. He’ll ask
+                three questions and draft a free project brief for your £50
+                kickoff.
               </p>
               <Link
                 className="button primary"

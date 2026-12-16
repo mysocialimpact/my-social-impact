@@ -125,6 +125,16 @@ async function relay(req: NextRequest, context: Context) {
           })
           .join("; ")
       : "";
+    // A visitor opening We Build (including a direct kickoff link) should
+    // never consume a new Pinky session just to check for a previous one.
+    if (
+      req.method === "GET" &&
+      route === "pinky/conversation" &&
+      req.nextUrl.searchParams.get("resume") === "1" &&
+      !cookie
+    ) {
+      return NextResponse.json(null, { headers: privateHeaders });
+    }
     if (cookie) headers.set("cookie", cookie);
     const reply = await fetch(url, {
       method: req.method,

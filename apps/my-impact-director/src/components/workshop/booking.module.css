@@ -165,3 +165,81 @@
     padding: 10px 6px;
   }
 }
+
+.pinky,
+.chosen {
+  background: #ffedf4;
+  border-radius: 16px;
+  padding: clamp(16px, 2vw, 26px);
+  margin: 20px 0 25px;
+}
+.welcome {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.welcome img {
+  flex-shrink: 0;
+  transform: rotate(-4deg);
+  height: auto;
+}
+.welcome h4 {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 32px);
+  letter-spacing: -0.043em;
+}
+.welcome p,
+.panel .chosen p {
+  margin: 6px 0;
+  white-space: pre-line;
+}
+.panel .talk {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 5px 0;
+  min-height: 38px;
+  color: #872449;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  border: 0;
+  background: none;
+}
+.panel .talk:enabled:hover {
+  color: #111;
+  background: none;
+}
+.panel .pinky p[id] {
+  font-size: 14px;
+  line-height: 1.4;
+  margin-bottom: 0;
+}
+.panel .pinky small {
+  margin: 8px 0 0;
+  line-height: 1.35;
+}
+.panel .pinky textarea {
+  resize: vertical;
+}
+@media (max-width: 600px) {
+  .panel {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .welcome {
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .welcome img {
+    width: 42px;
+  }
+  .welcome p {
+    font-size: 15px;
+  }
+  .panel .pinky {
+    padding: 15px;
+  }
+  .panel .pinky :is(select, textarea) {
+    padding: 10px;
+  }
+}

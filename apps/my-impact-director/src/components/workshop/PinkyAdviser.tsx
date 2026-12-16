@@ -92,9 +92,9 @@ function Brief({
           <p className={styles.revealIntro}>{intro || a.idea}</p>
         </div>
         <Image
-          src="/pinky/tea.png"
-          width={168}
-          height={210}
+          src="/pinky/original.webp"
+          width={108}
+          height={208}
           alt="Pinky raising his teacup"
         />
       </header>
@@ -171,16 +171,21 @@ export function PinkyAdviser({
   book,
   defaultEmail,
   onSharedEmail,
-  onBrief,
+  resumed,
+  onConversation,
+  returnToBooking,
 }: {
   initialTopic: string;
   book: (kind: "paid" | "intro") => void;
   defaultEmail: string;
   onSharedEmail: (email: string) => void;
-  onBrief: (available: boolean) => void;
+  resumed: PinkyState | null;
+  onConversation: (chat: PinkyState | null) => void;
+  returnToBooking?: string;
 }) {
-  const [state, setState] = useState<PinkyState | null>(null);
-  const [phase, setPhase] = useState<Phase>("loading");
+  const [state, setState] = useState<PinkyState | null>(resumed);
+  const restored = useRef(!!resumed);
+  const [phase, setPhase] = useState<Phase>(resumed ? "ready" : "loading");
   const [draft, setDraft] = useState("");
   const [inputMode, setInputMode] = useState<"text" | "voice">("text");
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -199,9 +204,10 @@ export function PinkyAdviser({
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    onBrief(!!state?.assessment);
-  }, [state, onBrief]);
+    onConversation(state);
+  }, [state, onConversation]);
   useEffect(() => {
+    if (restored.current && reload === 0) return () => pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
     requestState("GET", controller.signal)
@@ -390,19 +396,37 @@ export function PinkyAdviser({
     >
       <div className={styles.workshop}>
         <header className={styles.intro}>
-          <Image src="/pinky/tea.png" width={62} height={78} alt="" />
-          <h2 id="pinky-chat-title" tabIndex={-1}>
-            Talk to Pinky.
-          </h2>
+          <Image src="/pinky/original.webp" width={72} height={139} alt="" />
+          <div>
+            <h2 id="pinky-chat-title" tabIndex={-1}>
+              {state?.assessment ? "Your brief with Pinky." : "Talk to Pinky."}
+            </h2>
+            <p>
+              {state?.assessment
+                ? "I’ve written it all up. Have a look before we let the nerds downstairs in on it."
+                : hasHistory
+                  ? "I’ve got your notes here. Let’s get the details right before the tea goes cold."
+                  : "Right then, tea’s poured. What’s causing a bit of a faff? I’ll ask three questions and draft a brief for the nerds downstairs."}
+            </p>
+            {returnToBooking && (
+              <a href="#project-booking">
+                Back to your booking · {returnToBooking} ↓
+              </a>
+            )}
+          </div>
         </header>
         {phase !== "cleared" && !state?.assessment && (
           <div className={styles.countdown} data-countdown>
             <div aria-hidden="true" className={styles.steps}>
-              {[3, 2, 1].map((n) => (
+              {[1, 2, 3].map((n) => (
                 <span
                   key={n}
                   data-step={
-                    remaining > n ? "next" : remaining < n ? "done" : "current"
+                    (state?.remaining ?? 4) === 4 || n > 4 - remaining
+                      ? "next"
+                      : n < 4 - remaining
+                        ? "done"
+                        : "current"
                   }
                 >
                   {n}
@@ -414,7 +438,7 @@ export function PinkyAdviser({
               {remaining === 0
                 ? "Three questions complete"
                 : (state?.remaining ?? 4) < 4
-                  ? `Question ${4 - remaining} of 3 · ${remaining} remaining`
+                  ? `Question ${4 - remaining} of 3`
                   : "First, tell me your idea"}
             </strong>
           </div>
@@ -436,7 +460,7 @@ export function PinkyAdviser({
                   <div className={styles.pinkyReply}>
                     <div className={styles.speaker}>
                       <Image
-                        src="/pinky/tea.png"
+                        src="/pinky/original.webp"
                         alt=""
                         width={38}
                         height={38}
@@ -607,6 +631,7 @@ export function PinkyAdviser({
               intro={state.exchanges.at(-1)?.assistant}
             />
             <PinkyHandoff
+              returnToBooking={returnToBooking}
               book={book}
               defaultEmail={defaultEmail}
               onSharedEmail={onSharedEmail}

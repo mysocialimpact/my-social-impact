@@ -7,6 +7,14 @@ import {
   useRef,
   type FormEvent,
 } from "react";
+import Image from "next/image";
+import type { PinkyState } from "./pinky-types";
+import {
+  kickoffSummary,
+  bookingContext,
+  savedBooking,
+  type Sharing,
+} from "./kickoff";
 import { type Identity } from "@/lib/auth";
 import {
   requiresCategoryConfirmation,
@@ -74,13 +82,17 @@ const displayGbpPrice = (pence: number) =>
 export function ProjectBooking({
   user,
   scope,
-  pinkyEntry,
+  chat,
+  onChat,
+  onSelection,
   contactEmail,
   initialKind,
 }: {
   user: Identity | null;
   scope: string;
-  pinkyEntry: boolean;
+  chat: PinkyState | null;
+  onChat: () => void;
+  onSelection: (when: string) => void;
   contactEmail: string;
   initialKind: Kind;
 }) {
@@ -92,13 +104,25 @@ export function ProjectBooking({
   const [weekIndex, setWeekIndex] = useState(0);
   const [day, setDay] = useState("");
   const [name, setName] = useState(user?.name || "");
-  const [email, setEmail] = useState(contactEmail || user?.email || "");
-  useEffect(() => {
-    if (contactEmail) setEmail((current) => current || contactEmail);
-  }, [contactEmail]);
-  const [organisation, setOrganisation] = useState(user?.organisation || "");
+  const [customEmail, setEmail] = useState<string>();
+  const email = customEmail ?? (contactEmail || user?.email || "");
+  const [organisation, setOrganisation] = useState(
+    user?.organisation === "Not supplied" ? "" : user?.organisation || "",
+  );
   const [note, setNote] = useState("");
-  const [includePinky, setIncludePinky] = useState(false);
+  const [sharing, setSharing] = useState<Sharing>("private");
+  const [summary, setSummary] = useState(() => kickoffSummary(chat));
+  const brief = chat?.assessment;
+  const begun = !!chat?.exchanges.length;
+  const project = bookingContext(chat, sharing, summary, note);
+  const includePinky = project.includePinky;
+  const fromPinky = sharing !== "private" && begun;
+  const firstAnswer = chat?.exchanges[0]?.user;
+  useEffect(() => {
+    setSharing("private");
+    setSummary(kickoffSummary(chat));
+  }, [brief, firstAnswer]);
+
   const [discussionError, setDiscussionError] = useState(false);
   const [zone, setZone] = useState(UK_ZONE);
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -122,6 +146,16 @@ export function ProjectBooking({
   const panel = useRef<HTMLDivElement>(null);
   const mounted = useRef(true);
   const polling = useRef(false);
+  const returnSlot = useRef("");
+  const [missedSlot, setMissedSlot] = useState(false);
+  useEffect(() => {
+    onSelection(
+      slot && (step === 1 || step === 2) && !receipt && !checkout && !checking
+        ? meetingLabel(slot)
+        : "",
+    );
+  }, [slot, step, receipt, checkout, checking, onSelection]);
+
   const acceptStatus = useCallback(
     (data: Receipt) => {
       if (data.name) setName(data.name);
@@ -246,20 +280,7 @@ export function ProjectBooking({
     queueMicrotask(() => {
       setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || UK_ZONE);
       const params = new URLSearchParams(location.search);
-      let saved: {
-        organisation?: string;
-        name?: string;
-        email?: string;
-        note?: string;
-        kind?: Kind;
-        reference?: string;
-        requestKey?: string;
-      } | null = null;
-      try {
-        saved = JSON.parse(sessionStorage.getItem(storageKey) || "null");
-      } catch {
-        /* Optional. */
-      }
+      const saved = savedBooking(storageKey);
       if (saved?.name) setName(saved.name);
       if (saved?.email) setEmail(saved.email);
       if (saved?.organisation) setOrganisation(saved.organisation);
@@ -272,6 +293,8 @@ export function ProjectBooking({
       if (reference.current) {
         setStep(2);
         void checkStatus(reference.current);
+      } else if (saved?.returnSlot) {
+        returnSlot.current = saved.returnSlot;
       }
     });
     return () => {
@@ -295,6 +318,16 @@ export function ProjectBooking({
         setSlots(times);
         setWeekIndex(0);
         setDay(times[0] ? ukParts(times[0]).date : "");
+        const previous = returnSlot.current;
+        if (previous) {
+          returnSlot.current = "";
+          if (times.includes(previous)) {
+            setSlot(previous);
+            setStep(1);
+          } else {
+            setMissedSlot(true);
+          }
+        }
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
@@ -340,7 +373,7 @@ export function ProjectBooking({
       panel.current?.focus({ preventScroll: true });
     }
   }, [step]);
-  function remember() {
+  function remember(returnSlot?: string) {
     try {
       sessionStorage.setItem(
         storageKey,
@@ -352,32 +385,47 @@ export function ProjectBooking({
           kind,
           requestKey: requestKey.current,
           reference: reference.current,
+          returnSlot,
+          expires: returnSlot ? Date.now() + 30 * 60000 : undefined,
         }),
       );
     } catch {
       /* Same-browser cookie still owns the record. */
     }
   }
-  const chooseKind = useCallback((next: Kind) => {
-    setLoading(true);
-    setSlots([]);
-    setKind(next);
-    setSlot("");
-    setQuote(null);
-    setMessage("");
-    setStep(0);
-    setTerms(false);
-    setEarly(false);
-    requestKey.current = "";
-  }, []);
+  const discardReturnSlot = useCallback(() => {
+    setMissedSlot(false);
+    returnSlot.current = "";
+    if (savedBooking(storageKey)?.returnSlot) {
+      try {
+        sessionStorage.removeItem(storageKey);
+      } catch {
+        /* Optional. */
+      }
+    }
+  }, [storageKey]);
+  const chooseKind = useCallback(
+    (next: Kind) => {
+      discardReturnSlot();
+      setLoading(true);
+      setSlots([]);
+      setKind(next);
+      setSlot("");
+      setQuote(null);
+      setMessage("");
+      setStep(0);
+      setTerms(false);
+      setEarly(false);
+      requestKey.current = "";
+    },
+    [discardReturnSlot],
+  );
   useEffect(() => {
     if (!checkout && !checking && !receipt && !busy && initialKind !== kind)
       chooseKind(initialKind);
   }, [initialKind, kind, busy, checkout, checking, receipt, chooseKind]);
-  useEffect(() => {
-    if (!pinkyEntry) setIncludePinky(false);
-  }, [pinkyEntry]);
   function chooseTime(next: string) {
+    if (missedSlot) discardReturnSlot();
     setSlot(next);
     setRefresh((value) => value + 1);
     setQuote(null);
@@ -394,7 +442,7 @@ export function ProjectBooking({
   }
   async function reserve() {
     if (busy) return;
-    if (kind === "intro" && !note.trim() && !includePinky) {
+    if (kind === "intro" && !project.note && !includePinky) {
       setDiscussionError(true);
       document.getElementById("booking-discussion")?.focus();
       return;
@@ -413,8 +461,7 @@ export function ProjectBooking({
           name,
           email,
           organisation,
-          note: note.trim() || undefined,
-          includePinky: pinkyEntry && includePinky,
+          ...project,
           terms: terms ? TERMS_VERSION : undefined,
           earlyStart: early,
           promo: applied,
@@ -478,6 +525,7 @@ export function ProjectBooking({
 
   const paid = kind === "paid";
   const ready =
+    (project.note?.length ?? 0) <= 1000 &&
     !busy &&
     (!paid ||
       (quote &&
@@ -521,6 +569,12 @@ export function ProjectBooking({
               ? "Choose your 30-minute kickoff"
               : "Choose your free 10-minute chat"}
           </h3>
+          {missedSlot && (
+            <p role="status">
+              That time is no longer available. Choose another time and we’ll
+              keep your details.
+            </p>
+          )}
           {loading ? (
             <p role="status">Checking the team’s diary…</p>
           ) : !week ? (
@@ -588,6 +642,93 @@ export function ProjectBooking({
           {zone !== UK_ZONE && (
             <p>{meetingLabel(slot, zone)} in your time zone</p>
           )}
+          <section className={s.pinky} aria-label="Pinky and your project">
+            <div className={s.welcome}>
+              <Image
+                src="/pinky/original.webp"
+                width={53}
+                height={102}
+                alt=""
+              />
+              <div>
+                <h4>
+                  {brief
+                    ? "Pinky’s brief is ready."
+                    : begun
+                      ? "We’ve picked up your idea."
+                      : "Haven’t met Pinky yet?"}
+                </h4>
+                <p>
+                  {brief
+                    ? brief.title || "Your project brief"
+                    : begun
+                      ? "I’ve saved your answers. Shall we finish your brief?"
+                      : "Tell me your idea over a cuppa. I’ll ask three questions and write a free brief for your meeting."}
+                </p>
+                <button
+                  type="button"
+                  className={s.talk}
+                  onClick={() => {
+                    remember(slot);
+                    onChat();
+                  }}
+                >
+                  {brief
+                    ? "Review the full brief"
+                    : begun
+                      ? "Continue with Pinky"
+                      : "Talk to Pinky"}{" "}
+                  →
+                </button>
+              </div>
+            </div>
+            {begun && (
+              <>
+                <label>
+                  {brief ? "Project summary" : "Your idea so far"}
+                  <textarea
+                    maxLength={1000}
+                    rows={4}
+                    value={summary}
+                    onChange={(e) => setSummary(e.target.value)}
+                    required={sharing === "summary"}
+                    aria-describedby="share-hint"
+                  />
+                </label>
+                <label>
+                  Share with The Ideas Shed
+                  <select
+                    value={sharing}
+                    onChange={(e) => {
+                      setSharing(e.target.value as Sharing);
+                      setDiscussionError(false);
+                    }}
+                  >
+                    <option value="private">Keep this private</option>
+                    <option value="summary">Only this summary</option>
+                    {brief && (
+                      <option value="full">
+                        Summary, brief and conversation
+                      </option>
+                    )}
+                  </select>
+                </label>
+                <p id="share-hint">
+                  {!fromPinky
+                    ? "Your Pinky chat and summary stay private unless you choose to share them."
+                    : includePinky
+                      ? "Your summary, original brief and conversation will go to the team with your booking."
+                      : "Only the summary above will be attached. Your conversation stays private."}
+                </p>
+              </>
+            )}
+            {!brief && (
+              <small>
+                You can return to this time after your chat. It isn’t reserved
+                yet.
+              </small>
+            )}
+          </section>
           <label>
             Your name
             <input
@@ -621,24 +762,40 @@ export function ProjectBooking({
           </label>
           {paid && (
             <label>
-              Anything to add? (optional)
+              Note for the team (optional)
               <textarea
                 maxLength={1000}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder={
-                  pinkyEntry
-                    ? "You can share Pinky’s brief in the next step."
-                    : "A line about your idea…"
-                }
+                placeholder="Anything else we should know?"
               />
             </label>
           )}
+          {project.note && project.note.length > 1000 && (
+            <p role="alert" className={s.error}>
+              Shorten the summary or note by {project.note.length - 1000}{" "}
+              characters.
+            </p>
+          )}
           <div className={s.row}>
-            <button type="button" onClick={() => setStep(0)}>
+            <button
+              type="button"
+              onClick={() => {
+                discardReturnSlot();
+                setStep(0);
+              }}
+            >
               Change time
             </button>
-            <button className={s.primary}>Review booking →</button>
+            <button
+              className={s.primary}
+              disabled={
+                (project.note?.length ?? 0) > 1000 ||
+                (sharing === "summary" && !summary.trim())
+              }
+            >
+              Review booking →
+            </button>
           </div>
         </form>
       )}
@@ -680,20 +837,32 @@ export function ProjectBooking({
                 Edit details
               </button>
             </p>
-            {pinkyEntry && (
-              <label className={s.consent}>
-                <input
-                  type="checkbox"
+            {note.trim() && paid && (
+              <p>
+                <strong>Note for the team</strong>
+                <br />
+                {note}
+              </p>
+            )}
+            {begun && (
+              <div className={s.chosen}>
+                <strong>
+                  {includePinky
+                    ? "Sharing your full Pinky brief and conversation"
+                    : fromPinky
+                      ? "Sharing your summary only"
+                      : "Your Pinky conversation and summary are private"}
+                </strong>
+                {fromPinky && <p>{summary}</p>}
+                <button
+                  type="button"
+                  className={s.talk}
                   disabled={busy}
-                  checked={includePinky}
-                  onChange={(e) => {
-                    setIncludePinky(e.target.checked);
-                    setDiscussionError(false);
-                  }}
-                />
-                Share my Pinky conversation, assessment and outstanding
-                questions with The Ideas Shed for this booking.
-              </label>
+                  onClick={() => setStep(1)}
+                >
+                  Change sharing
+                </button>
+              </div>
             )}
             {paid ? (
               <fieldset disabled={busy}>
@@ -796,7 +965,9 @@ export function ProjectBooking({
               </fieldset>
             ) : (
               <label>
-                What would you like to discuss?{includePinky && " (optional)"}
+                {fromPinky
+                  ? "Anything else to discuss? (optional)"
+                  : "What would you like to discuss?"}
                 <textarea
                   id="booking-discussion"
                   maxLength={1000}
@@ -812,6 +983,11 @@ export function ProjectBooking({
                   </span>
                 )}
               </label>
+            )}
+            {!paid && (project.note?.length ?? 0) > 1000 && (
+              <p role="alert" className={s.error}>
+                Shorten your summary and note to 1,000 characters in total.
+              </p>
             )}
             <button className={s.primary} disabled={!ready} onClick={reserve}>
               {busy
