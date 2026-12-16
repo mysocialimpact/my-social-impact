@@ -8,22 +8,12 @@ import { ANCHORS, criteria, frameworkNames, type Framework } from "./rubric";
 import type { PaidReport } from "./paid-assessments";
 
 const narrative = z.string().min(12).max(1500);
-const judgement = z
-  .object({
-    id: z.string(),
-    score: z.number().int().min(0).max(4).nullable(),
-    rationale: narrative,
-    evidenceIds: z.array(z.string()).max(4),
-    visualPages: z.array(z.number().int()).max(5),
-  })
-  .strict();
 const extraChallenge = z.object({ challenge: narrative, example: narrative });
 const basicSection = z
   .object({
     finding: narrative,
     uncertainty: narrative,
     action: narrative,
-    criteria: z.array(judgement).min(4).max(5),
   })
   .strict();
 
@@ -74,7 +64,7 @@ export async function analyseBundleStep(
     const plan = z
       .object({
         summary: narrative,
-        priorities: z.array(z.string()).length(principles.length),
+        priorities: z.array(z.enum(principles)).length(principles.length),
       })
       .strict();
     const assessment = await structured(
@@ -118,11 +108,31 @@ export async function analyseBundleStep(
   const images = design ? await renderVisualPages(job.file_bytes!, pages) : [];
   if (design && images.length !== pages.length)
     throw Error("INCOMPLETE_PAGE_RENDER");
+  const passagesById = new Map(
+    passages.map((p) => [p.id, { page: p.page, quote: p.quote }]),
+  );
+  const judgement = z
+    .object({
+      score: z.number().int().min(0).max(4).nullable(),
+      rationale: narrative,
+      evidenceIds: z.array(z.string()).max(4),
+      visualPages: design
+        ? z.array(z.literal(pages)).max(5)
+        : z.array(z.number().int()).length(0),
+    })
+    .strict();
+  const sectionSchema = basicSection
+    .extend({
+      criteria: z
+        .object(Object.fromEntries(tests.map((test) => [test.id, judgement])))
+        .strict(),
+    })
+    .strict();
   const response = await structured(
     advanced
-      ? basicSection
-      : basicSection.extend(extraChallenge.shape).strict(),
-    "Assess every supplied criterion in its original order. Explain how the evidence supports the score, give specific strengths, weaknesses, uncertainty and a practical priority. Scores are on the supplied 0–4 anchors. Use null and explain why when evidence or coverage is insufficient. Cite only literal catalogue IDs. A score of zero for absence requires a wholly readable source and an actual examination of the evidence. " +
+      ? sectionSchema
+      : sectionSchema.extend(extraChallenge.shape).strict(),
+    "Assess every supplied criterion using its exact ID as the key in criteria. Explain how the evidence supports the score, give specific strengths, weaknesses, uncertainty and a practical priority. Scores are on the supplied 0–4 anchors. Use null and explain why when evidence or coverage is insufficient. Cite only literal catalogue IDs. If any source page is unreadable, use null rather than zero for absence of evidence. " +
       (design
         ? "Inspect the attached original physical page renderings. Each scored criterion must cite a page you actually inspected. Apply its criterion-specific anchors. Distinguish observed execution from inferred intent. Do not infer the quality of uninspected pages. "
         : "Every scored criterion must cite source passages. Differentiate activity from impact and disclosure from actual organisational performance. ") +
@@ -144,32 +154,30 @@ export async function analyseBundleStep(
     config,
   );
   onUsage(response.usage);
-  const byId = new Map(
-    passages.map((p) => [p.id, { page: p.page, quote: p.quote }]),
-  );
   const data = response.data;
-  if (data.criteria.length !== tests.length) throw Error("INCOMPLETE_CRITERIA");
-  const checked = data.criteria.map((c, i) => {
-    if (c.id !== tests[i].id || c.visualPages.some((p) => !pages.includes(p)))
-      throw Error("INVALID_CRITERION_REFERENCE");
-    if (
-      c.score !== null &&
-      (design ? !c.visualPages.length : !c.evidenceIds.length)
-    )
-      throw Error("UNSUPPORTED_SCORE");
-    if (!design && c.score === 0 && job.pages.some((p) => !p.readable))
-      throw Error("INCOMPLETE_SOURCE_ABSENCE");
-    const evidence = [...new Set(c.evidenceIds)].map((id) => {
-      const source = byId.get(id);
-      if (!source) throw Error("INVALID_CITATION");
-      return source;
+  const incompleteSource = !design && job.pages.some((page) => !page.readable);
+  const checked = tests.map((test) => {
+    const criterion = data.criteria[test.id];
+    const ids = [...new Set(criterion.evidenceIds)];
+    const evidence = ids.flatMap((id) => {
+      const passage = passagesById.get(id);
+      return passage ? [passage] : [];
     });
+    const supported =
+      ids.length === evidence.length &&
+      (design ? !!criterion.visualPages.length : !!evidence.length);
+    const unsafeAbsence = criterion.score === 0 && incompleteSource;
+    const withhold = criterion.score !== null && (!supported || unsafeAbsence);
     return {
-      id: c.id,
-      question: tests[i].question,
-      score: c.score,
-      rationale: c.rationale,
-      visualPages: [...new Set(c.visualPages)],
+      id: test.id,
+      question: test.question,
+      score: withhold ? null : criterion.score,
+      rationale: withhold
+        ? unsafeAbsence
+          ? "A score for absence of evidence is withheld because some source pages were unreadable."
+          : "A score is withheld because the assessment did not cite evidence for this criterion."
+        : criterion.rationale,
+      visualPages: [...new Set(criterion.visualPages)],
       evidence,
     };
   });

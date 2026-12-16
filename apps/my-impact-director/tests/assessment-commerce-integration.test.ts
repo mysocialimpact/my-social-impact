@@ -5,10 +5,12 @@ import { PDFDocument } from "pdf-lib";
 import {
   purchasedReports,
   processPaidAssessment,
+  retryPaidAssessment,
 } from "../src/lib/paid-assessments";
 import { requireAssessmentStripe } from "../src/lib/assessment-stripe";
 import { criteria } from "../src/lib/rubric";
 import { createReview } from "../src/lib/reviews";
+import { workspaces } from "../src/lib/workspace";
 import { database, query } from "../src/lib/db";
 import type { Identity } from "../src/lib/auth";
 import {
@@ -126,14 +128,18 @@ test(
                         "Show before and after outcomes alongside the attendance measure.",
                     }
                   : {}),
-                criteria: input.tests.map((c: { id: string }) => ({
-                  id: c.id,
-                  score: 2,
-                  rationale:
-                    "Attendance is documented with its measurement limitations.",
-                  evidenceIds: ["P1.1"],
-                  visualPages: input.inspectedPages,
-                })),
+                criteria: Object.fromEntries(
+                  input.tests.map((c: { id: string }) => [
+                    c.id,
+                    {
+                      score: 2,
+                      rationale:
+                        "Attendance is documented with its measurement limitations.",
+                      evidenceIds: ["P1.1"],
+                      visualPages: input.inspectedPages,
+                    },
+                  ]),
+                ),
               }
             : {
                 summary:
@@ -947,11 +953,57 @@ test(
       for (const perspective of pending) {
         assert.equal(
           perspective.processing?.message,
-          "0 of 5 principles reviewed",
+          "Waiting for the assessment to start",
         );
       }
+      const [started] = await workspaces(bundle.user, secondReview);
+      assert.deepEqual(
+        started.paid_assessments.map(
+          (p: { generation: string }) => p.generation,
+        ),
+        ["queued", "queued", "queued"],
+      );
+      assert.ok(await processPaidAssessment());
+      const checkpoint = (
+        await purchasedReports(bundle.user, secondReview, config)
+      ).find((p) => p.completedSections === 1)!;
+      assert.ok(checkpoint);
+      assert.equal(checkpoint.generation, "reviewing");
+      assert.equal(
+        checkpoint.processing?.message,
+        "1 of 5 principles reviewed",
+      );
+      await query(
+        "UPDATE director.paid_perspectives SET attempts=5,last_error='TEST_INTERRUPTED',next_attempt_at=now() WHERE order_id=$1 AND framework=$2",
+        [checkpoint.orderId, checkpoint.framework],
+      );
+      const [interrupted] = await workspaces(bundle.user, secondReview);
+      assert.equal(
+        interrupted.paid_assessments.find(
+          (p: { framework: string }) => p.framework === checkpoint.framework,
+        )?.generation,
+        "interrupted",
+      );
+      await assert.rejects(
+        retryPaidAssessment(
+          displayOnly.user,
+          checkpoint.orderId!,
+          checkpoint.framework!,
+        ),
+        { status: 404 },
+      );
+      await retryPaidAssessment(
+        bundle.user,
+        checkpoint.orderId!,
+        checkpoint.framework!,
+      );
+      const resumed = (
+        await purchasedReports(bundle.user, secondReview, config)
+      ).find((p) => p.framework === checkpoint.framework);
+      assert.equal(resumed?.completedSections, 1);
+      assert.equal(resumed?.generation, "reviewing");
       // Five independent per-principle calls and a final synthesis per perspective.
-      for (let i = 0; i < 18; i++)
+      for (let i = 0; i < 17; i++)
         assert.equal(await processPaidAssessment(), true);
       const ready = await purchasedReports(bundle.user, secondReview, config);
       assert.deepEqual(

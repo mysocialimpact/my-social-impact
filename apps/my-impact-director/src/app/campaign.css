@@ -4062,3 +4062,23 @@ body:not(:has(.permanent-actions)) {
     min-height: 44px;
   }
 }
+
+.workspace-progress-ring {
+  display: inline-block;
+  vertical-align: -0.1em;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.4em;
+  border-width: 1.5px;
+}
+.workspace-assessment-detail {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: #d9deec;
+}
+.workspace-assessment.state-interrupted strong {
+  color: #ffbca7;
+}
+.purchased-perspectives article[id^="paid-assessment-"] {
+  scroll-margin-top: calc(var(--header-height) + var(--workspace-height) + 1rem);
+}

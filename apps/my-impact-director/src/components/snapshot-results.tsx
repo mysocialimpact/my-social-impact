@@ -143,18 +143,20 @@ export function SnapshotResults({
         <header className="snapshot-lead">
           <div>
             <p className="snapshot-label">
-              Your complete review ·{" "}
-              {paidLevels.find((p) => p.key === commerce.level)?.name}
+              {commerce.generationPending
+                ? "Your assessments"
+                : "Your detailed review"}{" "}
+              · {paidLevels.find((p) => p.key === commerce.level)?.name}
             </p>
             <h1>{review.organisation || review.result.context.organisation}</h1>
             <p className="snapshot-title">{review.title}</p>
           </div>
         </header>
         {reportContext}
-        <div id="snapshot-upgrades" data-chapter="Purchased review">
+        <div id="snapshot-upgrades" data-chapter="Assessments">
           {checkout}
         </div>
-        <details className="snapshot-legacy">
+        <details className="snapshot-legacy" id="original-free-snapshot">
           <summary>Open your original free snapshot</summary>
           <SnapshotScores
             result={review.result}

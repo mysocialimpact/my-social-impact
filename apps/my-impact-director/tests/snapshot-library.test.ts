@@ -5,6 +5,7 @@ import { query } from "../src/lib/db";
 import { snapshotHistory, workspaces } from "../src/lib/workspace";
 import {
   snapshotAccess,
+  paidAssessmentAccess,
   type Workspace,
 } from "../src/components/workspace-types";
 
@@ -32,11 +33,26 @@ test("snapshot tracker offers selection, paid options or purchased results at th
   );
   assert.equal(snapshotAccess(w, "excellence")?.explore, true);
   assert.equal(snapshotAccess(w, "report")?.explore, true);
-  w.paid_bundle = { tier: "ultimate", review_id: "paid-id" };
-  assert.match(
-    snapshotAccess(w, "report")!.href,
-    /paid-id.*private-paid-reports/,
+  w.paid_assessments = [
+    {
+      orderId: "order",
+      reviewId: "paid-id",
+      framework: "claims",
+      tier: "ultimate",
+      generation: "reviewing",
+      completedSections: 1,
+    },
+  ];
+  assert.equal(paidAssessmentAccess(w, "claims")?.label, "Reviewing");
+  assert.equal(
+    paidAssessmentAccess(w, "claims")?.detail,
+    "1 of 5 principles reviewed",
   );
+  assert.match(
+    paidAssessmentAccess(w, "claims")!.href,
+    /paid-id.*paid-assessment-order-claims/,
+  );
+  assert.equal(paidAssessmentAccess(w, "excellence"), null);
   assert.equal(
     snapshotAccess({ ...w, commercial_model: "legacy" }, "report"),
     null,

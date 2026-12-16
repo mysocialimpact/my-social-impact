@@ -13,6 +13,7 @@ import { ReviewUpgradeExample } from "./review-upgrade-example";
 
 type Commerce = {
   askUpgradeBarrier?: boolean;
+  generationPending?: boolean;
   pricePolicy?: import("@/lib/commercial-policy-types").BundlePriceTerms;
   level: string;
   founderPreview: boolean;

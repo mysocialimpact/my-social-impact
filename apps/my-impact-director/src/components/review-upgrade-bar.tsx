@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   assessmentTiers,
   assessmentTierNames,
@@ -22,23 +22,7 @@ export function ReviewUpgradeBar({
   onSeen: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const bar = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const el = bar.current!;
-    const size = () =>
-      document.documentElement.style.setProperty(
-        "--review-dock-height",
-        el.offsetHeight + "px",
-      );
-    size();
-    const observer = new ResizeObserver(size);
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      document.documentElement.style.removeProperty("--review-dock-height");
-    };
-  }, []);
   useEffect(() => {
     if (!open) return;
     function close(e: KeyboardEvent) {
@@ -54,12 +38,7 @@ export function ReviewUpgradeBar({
     if (document.visibilityState === "visible") onSeen();
   }, [onSeen]);
   return (
-    <aside
-      ref={bar}
-      className="review-upgrade-bar"
-      aria-label="Upgrade your free review"
-      data-open={open}
-    >
+    <ReviewDock label="Upgrade your free review" open={open}>
       <div>
         <strong className="dock-proposition">{bundleProposition}</strong>
         <strong className="dock-compact-title">
@@ -100,6 +79,44 @@ export function ReviewUpgradeBar({
           ),
         )}
       </nav>
+    </ReviewDock>
+  );
+}
+
+export function ReviewDock({
+  children,
+  label,
+  open,
+}: {
+  children: ReactNode;
+  label: string;
+  open?: boolean;
+}) {
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const size = () =>
+      document.documentElement.style.setProperty(
+        "--review-dock-height",
+        el.offsetHeight + "px",
+      );
+    size();
+    const observer = new ResizeObserver(size);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--review-dock-height");
+    };
+  }, []);
+  return (
+    <aside
+      ref={bar}
+      className="review-upgrade-bar"
+      aria-label={label}
+      data-open={open}
+    >
+      {children}
     </aside>
   );
 }

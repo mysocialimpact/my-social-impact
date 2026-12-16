@@ -15,10 +15,15 @@ import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
 import { money as displayMoney } from "@/lib/review-offers";
 import "./bundle-checkout.css";
 import { bundleProposition } from "@/lib/review-proposition";
-import { ReviewUpgradeBar } from "./review-upgrade-bar";
+import { ReviewDock, ReviewUpgradeBar } from "./review-upgrade-bar";
 import { ReportCommerce } from "./report-commercial";
 import { placement, type Placement } from "@/lib/commercial-placements";
 import { api } from "./session";
+import {
+  assessmentProgressActive,
+  assessmentProgressLabel,
+  paidAssessmentAnchor,
+} from "@/lib/paid-assessment-progress";
 
 type Quote = {
   tier: AssessmentTier;
@@ -196,15 +201,49 @@ export function AssessmentCheckout({
       }).catch(() => {});
   }
   const [readError, setReadError] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const lastGeneration = useRef("");
+  function refreshGeneration() {
+    setRefresh((n) => n + 1);
+    window.dispatchEvent(new Event("mid-workspace-refresh"));
+  }
+  async function retry(report: PurchasedReport) {
+    try {
+      await post("/status", {
+        action: "retry",
+        order: report.orderId,
+        framework: report.framework,
+      });
+    } finally {
+      refreshGeneration();
+    }
+  }
   useEffect(() => {
     let active = true;
     let waitingForReports = false;
+    let loading = false;
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
+      if (loading) return;
+      loading = true;
+      clearTimeout(timer);
       try {
         const data = await post("/status", { review });
         if (!active) return;
         setReports(customerPreview ? [] : data.reports);
+        setConfirmed(false);
+        const generation = JSON.stringify(
+          data.reports.map((report: PurchasedReport) => [
+            report.orderId,
+            report.framework,
+            report.generation,
+            report.completedSections,
+          ]),
+        );
+        if (lastGeneration.current !== generation) {
+          lastGeneration.current = generation;
+          window.dispatchEvent(new Event("mid-workspace-refresh"));
+        }
         setLevel(customerPreview ? "everyday" : data.level);
         setFounder(!!data.founder);
         setCustomerLevel(customerPreview ? "" : data.customerLevel);
@@ -217,8 +256,10 @@ export function AssessmentCheckout({
         });
         setReadError("");
         if (data.level === "advanced" && !data.founder) setTier("ultimate");
-        waitingForReports = data.reports.some(
-          (report: PurchasedReport) => report.status === "preparing",
+        waitingForReports = data.reports.some((report: PurchasedReport) =>
+          report.generation
+            ? assessmentProgressActive(report.generation)
+            : report.status === "preparing",
         );
         if (waitingForReports) timer = setTimeout(load, 15000);
       } catch (e) {
@@ -230,12 +271,16 @@ export function AssessmentCheckout({
               : "Could not load your paid reports.",
           );
         }
+      } finally {
+        loading = false;
       }
     }
+    window.addEventListener("focus", load);
     void load();
     return () => {
       active = false;
       clearTimeout(timer);
+      window.removeEventListener("focus", load);
     };
   }, [review, refresh, customerPreview]);
   const recorded = useRef(new Set<string>());
@@ -276,7 +321,8 @@ export function AssessmentCheckout({
               ? "Your earlier payment covered this upgrade."
               : "Stripe confirmed your payment.",
           );
-          setRefresh((n) => n + 1);
+          setConfirmed(true);
+          refreshGeneration();
           setSelected(false);
           setSession(null);
           setQuote(null);
@@ -369,10 +415,9 @@ export function AssessmentCheckout({
       if (result.founderConfirmed) {
         setQuote(null);
         setSelected(false);
-        setNotice(
-          "Upgrade confirmed for £0.00. Your assessment is available under your purchased reviews.",
-        );
-        setRefresh((value) => value + 1);
+        setNotice("Upgrade confirmed for £0.00.");
+        setConfirmed(true);
+        refreshGeneration();
       } else if (action === "quote") {
         if (live && result.pending?.slot && result.quote.tier === "human") {
           const params = new URLSearchParams({
@@ -473,6 +518,18 @@ export function AssessmentCheckout({
   const ownedBundle = Boolean(
     access.bundle && assessmentTiers.some((t) => t === level),
   );
+  const active = reports.find(
+    (report) =>
+      report.generation && assessmentProgressActive(report.generation),
+  );
+  const interrupted = reports.find(
+    (report) => report.generation === "interrupted",
+  );
+  const dockReport = active ?? interrupted;
+  const dockLink =
+    dockReport?.orderId && dockReport.framework
+      ? "#" + paidAssessmentAnchor(dockReport.orderId, dockReport.framework)
+      : "#private-paid-reports";
   const panel = (
     <section
       id="commercial-checkout"
@@ -490,17 +547,18 @@ export function AssessmentCheckout({
     >
       <h2 id="assessment-checkout-title">
         {ownedBundle
-          ? "Your purchased review"
+          ? "Your assessments"
           : access.bundle
             ? "Choose your intelligence"
             : reports.length
-              ? "Your paid assessment"
+              ? "Your assessments"
               : "Your assessment upgrade"}
       </h2>
       <PaidAssessmentReports
         reports={reports}
         reviewId={review}
         human={customerLevel === "human"}
+        onRetry={retry}
       />
       {access.bundle && terms && (level !== "human" || founderMode) && (
         <div ref={offerRef} className="bundle-selector">
@@ -800,6 +858,7 @@ export function AssessmentCheckout({
     <ReportCommerce.Provider
       value={{
         level,
+        generationPending: confirmed || !!active,
         askUpgradeBarrier:
           selling &&
           !founderMode &&
@@ -818,10 +877,36 @@ export function AssessmentCheckout({
       }}
     >
       {children(panel)}
+      {(confirmed || dockReport) && !session && !completion && (
+        <ReviewDock label="Assessment generation">
+          <div role="status">
+            <strong>
+              {(confirmed || active) && (
+                <span
+                  aria-hidden="true"
+                  className="processing-ring workspace-progress-ring"
+                />
+              )}
+              {dockReport?.generation
+                ? assessmentProgressLabel(dockReport.generation)
+                : "Preparing review"}
+            </strong>
+            <span>
+              {dockReport?.processing?.message ||
+                "You can return to your assessment in My Reports."}
+            </span>
+          </div>
+          <a href={dockLink}>
+            {active || confirmed ? "View progress" : "Resume or retry"}
+          </a>
+        </ReviewDock>
+      )}
       {freeReader &&
+        !confirmed &&
+        !reports.length &&
         terms &&
         (selling || founderMode) &&
-        (level === "everyday" || founderMode) &&
+        level === "everyday" &&
         !session &&
         !completion && (
           <ReviewUpgradeBar

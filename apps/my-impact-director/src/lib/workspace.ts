@@ -3,6 +3,10 @@ import {
   founderAssessmentOrder,
 } from "./assessment-entitlement-sql";
 import { assessmentStripeConfig } from "./assessment-stripe";
+import {
+  paidAssessmentGenerationSQL,
+  type PaidAssessmentProgress,
+} from "./paid-assessment-progress";
 import { reportScoreProjection } from "./report-total";
 import { reportTotal } from "./report-total";
 import type { ReviewResult } from "./pipeline";
@@ -25,6 +29,28 @@ export async function workspaces(
   library?: LibraryPage,
   detail = false,
 ) {
+  const config = assessmentStripeConfig(true);
+  const owner = library ? "$5" : "$3";
+  const merchant = library ? "$6" : "$4";
+  const live = library ? "$7" : "$5";
+  const founder = library ? "$8" : "$6";
+  const paidProgress = `paid_progress AS MATERIALIZED (
+    SELECT o.report_id,o.id AS "orderId",o.review_id AS "reviewId",o.tier,o.bundle,
+      CASE o.tier WHEN 'human' THEN 3 WHEN 'ultimate' THEN 2 ELSE 1 END AS rank,
+      o.paid_at,j.*
+    FROM director.assessment_orders o
+    CROSS JOIN LATERAL (
+      SELECT j.framework,${paidAssessmentGenerationSQL(true)} AS generation,
+        jsonb_array_length(j.sections) AS "completedSections"
+      FROM director.paid_perspectives j WHERE j.order_id=o.id AND o.bundle
+      UNION ALL
+      SELECT o.framework,${paidAssessmentGenerationSQL(false)},NULL::int
+      FROM director.paid_assessments j WHERE j.order_id=o.id AND NOT o.bundle
+    ) j
+    WHERE o.owner_id=${owner} AND ((o.stripe_account=${merchant} AND o.livemode=${live}) OR (${founder} AND ${founderAssessmentOrder}))
+    AND ${earnedAssessmentOrder}
+    ${library ? "" : "AND ($2::uuid IS NULL OR o.report_id=(SELECT report_id FROM director.reviews WHERE id=$2))"}
+  )`;
   const scope = library
     ? `
     SELECT r.id,r.owner_id,r.commercial_model,r.free_perspective,r.title,r.organisation,r.reporting_period,r.created_at,r.expires_at,r.founder_source_consent,
@@ -35,12 +61,24 @@ export async function workspaces(
     AND ($2='' OR strpos(lower(concat_ws(' ',r.title,r.organisation,r.reporting_period,
       to_char(r.created_at AT TIME ZONE 'UTC','YYYY-MM-DD DD/MM/YYYY DD Mon YYYY'),
       to_char(activity.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD DD/MM/YYYY DD Mon YYYY'))),lower($2))>0)
-    AND ($3='all' OR ($3='progress' AND EXISTS(SELECT 1 FROM director.reviews active WHERE active.report_id=r.id AND (active.status IN ('queued','running') OR active.status='complete' AND active.framework IS DISTINCT FROM 'document' AND active.result IS NOT NULL)) OR $3='completed') AND ($3='completed') = (
-      SELECT count(*) = CASE WHEN r.commercial_model='snapshot_v1' THEN 1 ELSE 3 END
-      FROM unnest(CASE WHEN r.commercial_model='snapshot_v1' THEN ARRAY[r.free_perspective] ELSE ARRAY['claims','excellence','report'] END) f
-      WHERE COALESCE((SELECT v.status='complete' AND jsonb_typeof(v.result->'scores'->f)='object'
-        FROM director.reviews v WHERE v.report_id=r.id AND (v.framework=f OR v.framework IS NULL AND f IN ('claims','excellence') AND v.status='complete' AND v.result->'scores' ? f)
-        ORDER BY (v.framework IS NOT NULL) DESC,v.created_at DESC,v.id DESC LIMIT 1),false)
+    AND ($3='all' OR (
+      ($3<>'progress' OR EXISTS(SELECT 1 FROM paid_progress p WHERE p.report_id=r.id)
+        OR EXISTS(SELECT 1 FROM director.reviews v WHERE v.report_id=r.id AND
+          (v.status IN ('queued','running') OR (v.status='complete' AND v.framework IS DISTINCT FROM 'document' AND v.result IS NOT NULL))))
+      AND ($3='completed') = CASE WHEN EXISTS (SELECT 1 FROM paid_progress p WHERE p.report_id=r.id)
+        THEN NOT EXISTS (
+          SELECT 1 FROM (
+            SELECT DISTINCT ON (p.framework) p.generation FROM paid_progress p
+            WHERE p.report_id=r.id ORDER BY p.framework,p.rank DESC,p.paid_at DESC,p."orderId"
+          ) latest WHERE latest.generation<>'completed'
+        )
+        ELSE (
+          SELECT count(*) = CASE WHEN r.commercial_model='snapshot_v1' THEN 1 ELSE 3 END
+          FROM unnest(CASE WHEN r.commercial_model='snapshot_v1' THEN ARRAY[r.free_perspective] ELSE ARRAY['claims','excellence','report'] END) f
+          WHERE COALESCE((SELECT v.status='complete' AND jsonb_typeof(v.result->'scores'->f)='object'
+            FROM director.reviews v WHERE v.report_id=r.id AND (v.framework=f OR v.framework IS NULL AND f IN ('claims','excellence') AND v.status='complete' AND v.result->'scores' ? f)
+            ORDER BY (v.framework IS NOT NULL) DESC,v.created_at DESC,v.id DESC LIMIT 1),false)
+        ) END
     ))
     ORDER BY updated_at DESC,r.id DESC LIMIT 11 OFFSET $4`
     : `
@@ -55,60 +93,37 @@ export async function workspaces(
          FROM jsonb_array_elements(CASE WHEN v.status='complete' AND jsonb_typeof(v.result#>'{actions,actions}')='array'
            THEN v.result#>'{actions,actions}' ELSE '[]'::jsonb END) WITH ORDINALITY AS a(action,position) WHERE position<=3)`
     : "";
-  const rows = await query(
-    `WITH page AS MATERIALIZED (${scope}) SELECT r.commercial_model,r.free_perspective,r.updated_at,(SELECT status FROM director.reviews v WHERE v.report_id=r.id AND v.framework='document' LIMIT 1) AS processing_status, (SELECT jsonb_build_object('id',v.id,'scores',jsonb_build_object('claims',CASE WHEN v.result#>'{scores,claims}' IS NOT NULL THEN jsonb_build_object('overall',v.result#>'{scores,claims,overall}') END,'excellence',CASE WHEN v.result#>'{scores,excellence}' IS NOT NULL THEN jsonb_build_object('overall',v.result#>'{scores,excellence,overall}') END) ${highlights}) FROM director.reviews v WHERE v.report_id=r.id AND v.framework IS NULL AND v.status='complete' AND v.result IS NOT NULL ORDER BY v.created_at LIMIT 1) AS legacy,r.id,r.title,r.organisation,r.reporting_period,r.created_at,r.expires_at,r.founder_source_consent,
+  const rows = await query<
+    Record<string, unknown> & {
+      paid_assessments: (PaidAssessmentProgress & { bundle: boolean })[];
+    }
+  >(
+    `WITH ${paidProgress}, page AS MATERIALIZED (${scope}) SELECT r.commercial_model,r.free_perspective,r.updated_at,(SELECT status FROM director.reviews v WHERE v.report_id=r.id AND v.framework='document' LIMIT 1) AS processing_status, (SELECT jsonb_build_object('id',v.id,'scores',jsonb_build_object('claims',CASE WHEN v.result#>'{scores,claims}' IS NOT NULL THEN jsonb_build_object('overall',v.result#>'{scores,claims,overall}') END,'excellence',CASE WHEN v.result#>'{scores,excellence}' IS NOT NULL THEN jsonb_build_object('overall',v.result#>'{scores,excellence,overall}') END) ${highlights}) FROM director.reviews v WHERE v.report_id=r.id AND v.framework IS NULL AND v.status='complete' AND v.result IS NOT NULL ORDER BY v.created_at LIMIT 1) AS legacy,r.id,r.title,r.organisation,r.reporting_period,r.created_at,r.expires_at,r.founder_source_consent,
  (SELECT v.id FROM director.reviews v WHERE v.report_id=r.id ORDER BY (v.framework='document') DESC NULLS LAST,v.created_at LIMIT 1) AS root_id,
  EXISTS(SELECT 1 FROM director.users u WHERE u.id=r.owner_id AND coalesce(u.canonical_owner_id,u.id)=${library ? "$5" : "$3"}) AS can_share_source,true AS can_delete,
  EXISTS(SELECT 1 FROM director.review_grants g JOIN director.reviews v ON v.id=g.review_id WHERE v.report_id=r.id AND g.owner_id=ANY($1::text[])) AS full,
  COALESCE((SELECT jsonb_agg(jsonb_build_object('id',v.id,'framework',v.framework,'version',v.version,'status',v.status,'has_result',COALESCE(jsonb_typeof(v.result->'scores'->v.framework)='object',false), 'viewed',v.first_viewed_at IS NOT NULL${highlights},
  'publication',${reportScoreProjection},'score' ,v.result->'scores'->v.framework->'overall','delivery',(SELECT CASE WHEN d.delivered_at IS NOT NULL THEN 'accepted' WHEN d.attempts>=8 THEN 'failed' ELSE 'pending' END FROM director.report_deliveries d WHERE d.review_id=v.id AND d.owner_id=ANY($1::text[]) LIMIT 1)) ORDER BY v.created_at DESC,v.id DESC) FROM director.reviews v WHERE v.report_id=r.id AND v.framework IN ('claims','excellence','report')),'[]') AS assessments
+ ,COALESCE((SELECT jsonb_agg(to_jsonb(p)-'report_id'-'rank'-'paid_at' ORDER BY p.rank DESC,p.paid_at DESC,p."orderId") FROM paid_progress p WHERE p.report_id=r.id),'[]') AS paid_assessments
  FROM page r ORDER BY r.updated_at DESC,r.id DESC`,
-    library
-      ? [
-          user.accessIds || [user.id],
-          library.search,
-          library.filter,
-          (library.page - 1) * 10,
-          user.emailVerified ? user.id : null,
-        ]
-      : [
-          user.accessIds || [user.id],
-          reviewId || null,
-          user.emailVerified ? user.id : null,
-        ],
+    [
+      user.accessIds || [user.id],
+      ...(library
+        ? [library.search, library.filter, (library.page - 1) * 10]
+        : [reviewId || null]),
+      user.emailVerified ? user.id : null,
+      config?.account,
+      config?.live,
+      user.founder,
+    ],
   );
   if (reviewId && !rows.length)
     throw new AppError(
       404,
       "This workspace has expired or is unavailable to this account.",
     );
-  const config = assessmentStripeConfig(true);
-  const payments =
-    (config || user.founder) && user.emailVerified && rows.length
-      ? await query<{
-          report_id: string;
-          framework: string;
-          tier: string;
-          bundle: boolean;
-          review_id: string;
-        }>(
-          `SELECT o.report_id,o.framework,o.tier,o.bundle,o.review_id FROM director.assessment_orders o
-       WHERE o.report_id=ANY($1::uuid[]) AND o.owner_id=$2 AND ((o.stripe_account=$3 AND o.livemode=$4) OR ($5 AND ${founderAssessmentOrder})) AND ${earnedAssessmentOrder}
-       ORDER BY CASE o.tier WHEN 'human' THEN 3 WHEN 'ultimate' THEN 2 ELSE 1 END DESC, o.paid_at DESC`,
-          [
-            rows.map((r) => r.id),
-            user.id,
-            config?.account,
-            config?.live,
-            user.founder,
-          ],
-        )
-      : [];
   for (const row of rows) {
-    const reportPayments = payments.filter((p) => p.report_id === row.id);
-    const bundle = reportPayments.find((p) => p.bundle);
-    if (bundle)
-      row.paid_bundle = { tier: bundle.tier, review_id: bundle.review_id };
+    const progress = row.paid_assessments;
     const legacy = row.legacy as {
       id: string;
       summary?: string;
@@ -126,7 +141,7 @@ export async function workspaces(
         assessment.score = reportTotal(assessment.publication);
       if (library || detail)
         assessment.level =
-          reportPayments.find(
+          progress.find(
             (p) => !p.bundle && p.framework === assessment.framework,
           )?.tier ?? "everyday";
       delete assessment.publication;

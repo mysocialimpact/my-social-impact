@@ -1,3 +1,9 @@
+import {
+  assessmentProgressDetail,
+  assessmentProgressLabel,
+  paidAssessmentAnchor,
+  type PaidAssessmentProgress,
+} from "@/lib/paid-assessment-progress";
 import type { Framework } from "@/lib/rubric";
 export type AssessmentState = {
   id: string;
@@ -12,7 +18,7 @@ export type AssessmentState = {
 export type Workspace = {
   commercial_model?: "snapshot_v1" | "legacy";
   free_perspective?: "claims" | "excellence" | null;
-  paid_bundle?: { tier: "advanced" | "ultimate" | "human"; review_id: string };
+  paid_assessments?: PaidAssessmentProgress[];
   id: string;
   root_id: string;
   title: string;
@@ -26,18 +32,20 @@ export type Workspace = {
 };
 export const stateLabel = (a?: AssessmentState) =>
   !a
-    ? "Not started"
+    ? "Available"
     : a.status === "complete" && a.has_result
       ? "Completed"
       : a.status === "failed" || a.status === "complete"
-        ? "Needs attention"
-        : "Preparing";
+        ? "Interrupted"
+        : a.status === "running"
+          ? "Reviewing"
+          : "Preparing review";
 export const stateAction = (a?: AssessmentState) =>
   !a
     ? "Start review"
     : stateLabel(a) === "Completed"
       ? "View results"
-      : stateLabel(a) === "Needs attention"
+      : stateLabel(a) === "Interrupted"
         ? a.status === "failed"
           ? "Retry review"
           : "Resolve issue"
@@ -48,19 +56,10 @@ export function snapshotAccess(workspace: Workspace, framework: Framework) {
   const review = workspace.assessments.find(
     (a) => a.framework === workspace.free_perspective,
   );
-  if (workspace.paid_bundle)
-    return {
-      label: "Purchased",
-      action: "Open paid review",
-      href:
-        "/reviews/" +
-        workspace.paid_bundle.review_id +
-        "?results=1&from=library#private-paid-reports",
-    };
   if (review && framework !== workspace.free_perspective)
     return {
       reviewId: stateLabel(review) === "Completed" ? review.id : undefined,
-      label: "Paid perspective",
+      label: "Available",
       action: "See options",
       explore: true,
       href:
@@ -72,7 +71,7 @@ export function snapshotAccess(workspace: Workspace, framework: Framework) {
     };
   if (!review)
     return {
-      label: framework === "report" ? "Paid perspective" : "Free option",
+      label: "Available",
       explore: framework === "report",
       action: framework === "report" ? "See options" : "Choose perspective",
       href:
@@ -81,4 +80,29 @@ export function snapshotAccess(workspace: Workspace, framework: Framework) {
           : "/reviews/" + workspace.root_id + "#choose-review",
     };
   return null;
+}
+
+export function paidAssessmentAccess(
+  workspace: Workspace,
+  framework: Framework,
+  completedOnly = false,
+) {
+  const paid = workspace.paid_assessments?.find(
+    (job) =>
+      job.framework === framework &&
+      (!completedOnly || job.generation === "completed"),
+  );
+  if (!paid) return null;
+  return {
+    ...paid,
+    label: assessmentProgressLabel(paid.generation),
+    detail: assessmentProgressDetail(paid.generation, paid.completedSections),
+    action:
+      paid.generation === "completed"
+        ? "View results"
+        : paid.generation === "interrupted"
+          ? "Resume or retry"
+          : "View progress",
+    href: `/reviews/${paid.reviewId}?results=1&from=library#${paidAssessmentAnchor(paid.orderId, framework)}`,
+  };
 }

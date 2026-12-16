@@ -15,11 +15,11 @@ test("workspace never advertises results without genuine completed output", () =
     score: null,
     delivery: null,
   };
-  assert.equal(stateLabel(), "Not started");
+  assert.equal(stateLabel(), "Available");
   assert.equal(stateAction(), "Start review");
-  assert.equal(stateLabel(a), "Preparing");
+  assert.equal(stateLabel(a), "Preparing review");
   assert.equal(stateAction(a), "View progress");
-  assert.equal(stateLabel({ ...a, status: "complete" }), "Needs attention");
+  assert.equal(stateLabel({ ...a, status: "complete" }), "Interrupted");
   assert.equal(stateAction({ ...a, status: "complete" }), "Resolve issue");
   assert.equal(
     stateLabel({ ...a, status: "complete", has_result: true }),
@@ -29,5 +29,5 @@ test("workspace never advertises results without genuine completed output", () =
     stateAction({ ...a, status: "complete", has_result: true }),
     "View results",
   );
-  assert.equal(stateLabel({ ...a, status: "failed" }), "Needs attention");
+  assert.equal(stateLabel({ ...a, status: "failed" }), "Interrupted");
 });

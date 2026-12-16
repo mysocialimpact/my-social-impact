@@ -1,4 +1,4 @@
-import { historicalTiming, type Processing } from "./review-timing";
+import type { Processing } from "./review-timing";
 import {
   paidPerspectiveScores,
   type PaidPerspectiveScores,
@@ -21,7 +21,13 @@ import {
 import { query, transaction, type PoolClient } from "./db";
 import { sourcePassages } from "./passages";
 import { criteria, frameworkNames, type Framework } from "./rubric";
-import { dailyUsageCost, recordUsageCost } from "./security";
+import { AppError, dailyUsageCost, recordUsageCost } from "./security";
+import {
+  assessmentProgressDetail,
+  exhaustedPaidAssessmentSQL,
+  paidAssessmentGenerationSQL,
+  type AssessmentGeneration,
+} from "./paid-assessment-progress";
 
 const followUpSchema = (principles: string[], passageIds: string[]) =>
   z
@@ -66,6 +72,8 @@ export type PaidReport = {
 };
 export type PurchasedReport = {
   orderId?: string;
+  generation?: AssessmentGeneration;
+  completedSections?: number | null;
   founder?: boolean;
   processing?: Processing;
   scores?: PaidPerspectiveScores | null;
@@ -84,21 +92,20 @@ export async function purchasedReports(
   type JobStatus = PurchasedReport & {
     started: string;
     activity: string;
-    sourceTier: string;
+    generation: AssessmentGeneration;
     completedSections: number | null;
-    attempts: number;
-    retry: boolean;
   };
   const checkpoint = (
     perspective: "j.framework" | "NULL::text",
-  ) => `j.created_at AS started, o.tier AS "sourceTier", j.attempts, j.last_error IS NOT NULL AS retry,
+  ) => `j.created_at AS started,
     CASE WHEN j.attempts>0 AND j.last_error IS NULL THEN j.next_attempt_at - interval '5 minutes'
     WHEN j.last_error IS NOT NULL THEN greatest(j.created_at,(SELECT max(c.occurred_at) FROM director.report_ai_costs c
       WHERE c.order_id=o.id AND c.perspective IS NOT DISTINCT FROM ${perspective})) ELSE j.next_attempt_at END AS activity`;
   const reports = await query<JobStatus>(
     `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder, j.result, j.model, o.framework, NULL::int AS "completedSections",
     ${checkpoint("NULL::text")},
-    CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
+    ${paidAssessmentGenerationSQL(false)} AS generation,
+    CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN ${exhaustedPaidAssessmentSQL(false)} THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id
     JOIN director.reports r ON r.id=o.report_id
     WHERE o.owner_id=$1 AND (
@@ -109,64 +116,86 @@ export async function purchasedReports(
     )
     AND r.expires_at>now() AND ${earnedAssessmentOrder}
     UNION ALL
-    (SELECT DISTINCT ON (tier,j.framework,founder) CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder,j.result,j.model,j.framework,jsonb_array_length(j.sections) AS "completedSections",
+    SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder,j.result,j.model,j.framework,jsonb_array_length(j.sections) AS "completedSections",
     ${checkpoint("j.framework")},
-    CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
+    ${paidAssessmentGenerationSQL(true)} AS generation,
+    CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN ${exhaustedPaidAssessmentSQL(true)} THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
     JOIN director.reviews v ON v.report_id=o.report_id JOIN director.reports r ON r.id=v.report_id
     WHERE o.owner_id=$1 AND v.id=$2 AND ((o.stripe_account=$3 AND o.livemode=$4) OR ($5 AND ${founderAssessmentOrder}))
     AND r.expires_at>now() AND ${earnedAssessmentOrder}
-    ORDER BY tier,j.framework,founder,(j.result IS NOT NULL) DESC,o.paid_at DESC)
     ORDER BY tier DESC, framework`,
     [user.id, review, config?.account, config?.live, user.founder],
   );
-  return Promise.all(
-    reports.map(
-      async ({
-        started,
-        activity,
-        sourceTier,
-        completedSections,
-        attempts,
-        retry,
-        ...report
-      }): Promise<PurchasedReport> => {
-        if (report.framework && report.status === "preparing") {
-          const bundle = completedSections !== null;
-          const phase =
-            completedSections === 5
-              ? "Preparing the summary and recommendations"
-              : bundle
-                ? `${completedSections} of 5 principles reviewed`
-                : attempts
-                  ? "Assessing the report evidence"
-                  : "Waiting to start";
-          report.processing = {
-            startedAt: started,
-            lastActivityAt: activity,
-            checkedAt: Date.now(),
-            message: retry ? "Waiting for an automatic retry" : phase,
-            timing: await historicalTiming(report.framework, {
-              tier: sourceTier,
-              bundle,
-              live: config?.live ?? false,
-            }),
-          };
+  return reports.map(({ started, activity, ...report }): PurchasedReport => {
+    const message = assessmentProgressDetail(
+      report.generation,
+      report.completedSections,
+    );
+    if (report.status === "preparing" && message) {
+      report.processing = {
+        startedAt: started,
+        lastActivityAt: activity,
+        checkedAt: Date.now(),
+        message,
+        timing: null,
+      };
+    }
+    return report.framework && report.result
+      ? {
+          ...report,
+          scores: paidPerspectiveScores(report.framework, report.result),
         }
-        return report.framework && report.result
-          ? {
-              ...report,
-              scores: paidPerspectiveScores(report.framework, report.result),
-            }
-          : report;
-      },
-    ),
-  );
+      : report;
+  });
+}
+
+export async function retryPaidAssessment(
+  user: Identity,
+  orderId: string,
+  framework: Framework,
+) {
+  const config = assessmentStripeConfig(true);
+  await transaction(async (client) => {
+    const {
+      rows: [order],
+    } = await client.query<{ bundle: boolean }>(
+      `SELECT o.bundle FROM director.assessment_orders o
+       JOIN director.reports r ON r.id=o.report_id
+       WHERE o.id=$1 AND o.owner_id=$2 AND r.expires_at>now()
+       AND ((o.stripe_account=$3 AND o.livemode=$4) OR ($5 AND ${founderAssessmentOrder}))
+       AND (o.bundle OR o.framework=$6) AND ${earnedAssessmentOrder}
+       FOR UPDATE OF o`,
+      [
+        orderId,
+        user.id,
+        config?.account,
+        config?.live,
+        user.founder,
+        framework,
+      ],
+    );
+    if (!order) throw new AppError(404, "This assessment is unavailable.");
+    const bundle = order.bundle;
+    const { rowCount } = await client.query(
+      `UPDATE director.${bundle ? "paid_perspectives" : "paid_assessments"} j
+       SET ${bundle ? "attempts=0" : "retry_offset=attempts"},last_error=NULL,next_attempt_at=now()
+       WHERE j.order_id=$1 ${bundle ? "AND j.framework=$2" : ""} AND j.result IS NULL
+       AND ${exhaustedPaidAssessmentSQL(bundle)}`,
+      bundle ? [orderId, framework] : [orderId],
+    );
+    if (!rowCount)
+      throw new AppError(
+        409,
+        "This assessment is already queued or has finished. Refresh its status.",
+      );
+  });
 }
 
 type Job = {
   order_id: string;
   attempts: number;
+  retry_offset: number;
   tier: PurchasedReport["tier"];
   framework: Framework;
   version: string;
@@ -246,11 +275,11 @@ export async function processPaidAssessment() {
      SELECT j.order_id,o.tier,o.framework,v.version,r.pages,v.findings FROM director.paid_assessments j
      JOIN director.assessment_orders o ON o.id=j.order_id JOIN director.reviews v ON v.id=j.review_id
      JOIN director.reports r ON r.id=v.report_id
-     WHERE j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()
+     WHERE j.result IS NULL AND j.attempts<j.retry_offset+5 AND j.next_attempt_at<=now() AND r.expires_at>now()
      AND ((o.stripe_account=$1 AND o.livemode=$2) OR (${founderAssessmentOrder})) AND ${earnedAssessmentOrder}
      ORDER BY j.next_attempt_at,j.order_id FOR UPDATE OF j SKIP LOCKED LIMIT 1)
     UPDATE director.paid_assessments j SET attempts=attempts+1,next_attempt_at=now()+interval '5 minutes',last_error=NULL
-    FROM candidate c WHERE j.order_id=c.order_id RETURNING c.*,j.attempts`,
+    FROM candidate c WHERE j.order_id=c.order_id RETURNING c.*,j.attempts,j.retry_offset`,
     [config?.account, config?.live],
   );
   if (!job) return processBundleStep(config, policy);
@@ -275,7 +304,7 @@ export async function processPaidAssessment() {
   } catch (error) {
     if (error instanceof AIError) usage ??= error.usage;
     const delay = Math.max(
-      60 * job.attempts,
+      60 * (job.attempts - job.retry_offset),
       error instanceof AIError ? error.retryAfterSeconds || 0 : 0,
     );
     await transaction(async (client) => {

@@ -18,7 +18,6 @@ export function ProcessingStatus({ progress }: { progress: Processing }) {
     Math.floor((now - Date.parse(progress.startedAt)) / 1000),
   );
   const quiet = now - Date.parse(progress.lastActivityAt) >= 10 * 60_000;
-  const late = progress.timing && elapsed > progress.timing.usualUpper;
   return (
     <div className="processing-status">
       <div className="processing-clock">
@@ -29,21 +28,10 @@ export function ProcessingStatus({ progress }: { progress: Processing }) {
         <small>elapsed</small>
       </div>
       <strong role="status">{progress.message}</strong>
-      <span>
-        {progress.timing
-          ? "Typically " +
-            clock(progress.timing.typical) +
-            " for this review (min:sec)."
-          : "There isn’t a reliable timing estimate for this review yet."}
-      </span>
       {quiet ? (
         <span role="status">
           No recent stage update. You can return here or{" "}
           <a href="/about#contact">contact us</a> with your review link.
-        </span>
-      ) : late ? (
-        <span role="status">
-          This is taking longer than usual. Your place is saved.
         </span>
       ) : null}
     </div>

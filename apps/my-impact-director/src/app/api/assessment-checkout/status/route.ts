@@ -1,4 +1,5 @@
-import { purchasedReports } from "@/lib/paid-assessments";
+import { purchasedReports, retryPaidAssessment } from "@/lib/paid-assessments";
+import { FRAMEWORKS } from "@/lib/rubric";
 import { z } from "zod";
 import { identity } from "@/lib/auth";
 import {
@@ -27,10 +28,27 @@ export async function POST(req: Request) {
         403,
         "Verify your account to see payment information.",
       );
+    const input = await readJson(req);
+    if (input.action === "retry") {
+      const { order, framework } = z
+        .object({
+          action: z.literal("retry"),
+          order: z.uuid(),
+          framework: z.enum(FRAMEWORKS),
+        })
+        .strict()
+        .parse(input);
+      await rateLimit("assessment-retry:" + user.id, 8, 3600);
+      await retryPaidAssessment(user, order, framework);
+      return Response.json(
+        { ok: true },
+        { headers: { "cache-control": "no-store" } },
+      );
+    }
     const { id, review } = z
       .object({ id: z.uuid().optional(), review: z.uuid().optional() })
       .strict()
-      .parse(await readJson(req));
+      .parse(input);
     await rateLimit("assessment-status:" + user.id, 90, 900);
     const config =
       user.founder && !id

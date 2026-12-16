@@ -1,5 +1,6 @@
 "use client";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
+import { assessmentProgressActive } from "@/lib/paid-assessment-progress";
 import Link from "next/link";
 import { PerspectiveOptions } from "./perspective-options";
 import dynamic from "next/dynamic";
@@ -11,6 +12,7 @@ import {
   stateLabel,
   stateAction,
   snapshotAccess,
+  paidAssessmentAccess,
 } from "./workspace-types";
 import { FRAMEWORKS, frameworkNames, type Framework } from "@/lib/rubric";
 import { displayScore } from "@/lib/publication";
@@ -57,15 +59,17 @@ function Score({
   fallback?: string;
   snapshot?: boolean;
 }) {
-  const label = a ? stateLabel(a) : fallback || stateLabel(a);
+  const label = fallback ?? stateLabel(a);
   const score =
-    label === "Completed" && a?.score != null ? displayScore(a.score) : null;
+    !fallback && label === "Completed" && a?.score != null
+      ? displayScore(a.score)
+      : null;
   return (
     <span
       className="lib-score"
       style={score ? { borderColor: score.colour } : undefined}
     >
-      {label === "Completed" && a?.level && (
+      {!fallback && label === "Completed" && a?.level && (
         <small>
           {a.level === "everyday"
             ? snapshot
@@ -98,15 +102,18 @@ function useResource<T>(
     let active = true;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let polling = false;
     async function refresh() {
       try {
         const value = await api(url, { signal: controller.signal });
         if (active) {
           setState({ url, value });
-          if (poll(value)) timer = setTimeout(refresh, 12000);
+          polling = poll(value);
+          if (polling) timer = setTimeout(refresh, 12000);
         }
       } catch (e) {
-        if (active)
+        if (active && polling) timer = setTimeout(refresh, 12000);
+        else if (active)
           setState({
             url,
             error: e instanceof Error ? e.message : "Please try again.",
@@ -123,6 +130,9 @@ function useResource<T>(
   return state?.url === url ? state : undefined;
 }
 const pending = (item: Item) =>
+  item.paid_assessments?.some((job) =>
+    assessmentProgressActive(job.generation),
+  ) ||
   item.assessments.some((a) => ["queued", "running"].includes(a.status)) ||
   item.processing_status === "queued" ||
   item.processing_status === "running";
@@ -231,7 +241,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
           </div>
           <p className="lib-caption">
             {filter === "completed"
-              ? "Completed snapshots and complete legacy review sets"
+              ? "Reports with completed assessments"
               : filter === "progress"
                 ? "Assessments or document processing in progress"
                 : "Most recently updated first"}
@@ -277,7 +287,12 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
                         <Score
                           a={w.assessments.find((a) => a.framework === f)}
                           snapshot={w.commercial_model === "snapshot_v1"}
-                          fallback={snapshotAccess(w, f)?.label}
+                          fallback={
+                            paidAssessmentAccess(w, f)?.label ??
+                            (w.assessments.some((a) => a.framework === f)
+                              ? undefined
+                              : snapshotAccess(w, f)?.label)
+                          }
                         />
                       </span>
                     ))}
@@ -421,17 +436,6 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
         </label>
       )}
       {view && <Viewer url={source} />}
-      {w.paid_bundle && (
-        <p>
-          <Link
-            className="button primary"
-            href={`/reviews/${w.paid_bundle.review_id}?results=1&from=library#private-paid-reports`}
-          >
-            Open {assessmentTierNames[w.paid_bundle.tier]} · all three
-            perspectives →
-          </Link>
-        </p>
-      )}
       {FRAMEWORKS.map((f) => {
         const a = w.assessments.find((a) => a.framework === f),
           done = stateLabel(a) === "Completed";
@@ -443,16 +447,40 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
         const href = a
           ? "/reviews/" + a.id + (done ? "?results=1&from=" + entry : "")
           : "";
-        const access = snapshotAccess(w, f);
+        const paid = paidAssessmentAccess(w, f);
+        const access = a || paid ? null : snapshotAccess(w, f);
         return (
           <article key={f}>
             <h3>{frameworkNames[f]}</h3>
             <Score
               a={a}
               snapshot={w.commercial_model === "snapshot_v1"}
-              fallback={access?.label}
+              fallback={paid?.label ?? access?.label}
             />{" "}
-            {a ? (
+            {paid ? (
+              <>
+                <Link href={paid.href}>{paid.action} →</Link>
+                <p>
+                  {assessmentTierNames[paid.tier]}
+                  {paid.detail ? ` · ${paid.detail}` : ""}
+                </p>
+                {done && (
+                  <Link
+                    href={
+                      href +
+                      (w.commercial_model === "snapshot_v1"
+                        ? "#original-free-snapshot"
+                        : "")
+                    }
+                  >
+                    {w.commercial_model === "snapshot_v1"
+                      ? "View free snapshot"
+                      : "View original assessment"}{" "}
+                    →
+                  </Link>
+                )}
+              </>
+            ) : a ? (
               <Link href={href}>{stateAction(a)} →</Link>
             ) : access?.explore ? (
               <PerspectiveOptions
@@ -468,7 +496,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
                 Start review →
               </button>
             )}
-            {done && a?.level && (
+            {!paid && done && a?.level && (
               <p>
                 <Link href={href + "#snapshot-upgrades"}>
                   {a.level === "human"

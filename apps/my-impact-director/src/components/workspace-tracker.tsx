@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { assessmentTierNames } from "@/lib/assessment-pricing";
+import { assessmentProgressActive } from "@/lib/paid-assessment-progress";
 import { PerspectiveOptions } from "./perspective-options";
 import { usePathname } from "next/navigation";
 import { api, useSession } from "./session";
@@ -9,6 +11,7 @@ import {
   stateLabel,
   stateAction,
   snapshotAccess,
+  paidAssessmentAccess,
   type Workspace,
   type AssessmentState,
 } from "./workspace-types";
@@ -18,7 +21,7 @@ export function WorkspaceTracker() {
     [workspaceOwner, setWorkspaceOwner] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState<boolean>();
   const strip = useRef<HTMLElement>(null);
   const path = usePathname();
   const id = path.match(/^\/reviews\/([0-9a-f-]{36})(?:\/|$)/i)?.[1];
@@ -31,13 +34,17 @@ export function WorkspaceTracker() {
     let stopped = false,
       timer: ReturnType<typeof setTimeout>;
     let selected = false,
-      refreshing = false;
+      refreshing = false,
+      refreshRequested = false;
     async function refresh() {
-      if (refreshing) return;
+      if (refreshing) {
+        refreshRequested = true;
+        return;
+      }
       refreshing = true;
       try {
         const d = await api(
-          "/api/workspace",
+          id && selected ? "/api/workspace?review=" + id : "/api/workspace",
           id && !selected
             ? {
                 method: "PUT",
@@ -61,7 +68,8 @@ export function WorkspaceTracker() {
       refreshing = false;
       if (!stopped) {
         clearTimeout(timer);
-        timer = setTimeout(refresh, 10000);
+        timer = setTimeout(refresh, refreshRequested ? 0 : 10000);
+        refreshRequested = false;
       }
     }
     const requested = () => {
@@ -70,12 +78,14 @@ export function WorkspaceTracker() {
     };
     window.addEventListener("mid-workspace-refresh", requested);
     window.addEventListener("mid-review-refresh", requested);
+    window.addEventListener("focus", requested);
     void refresh();
     return () => {
       stopped = true;
       clearTimeout(timer);
       window.removeEventListener("mid-workspace-refresh", requested);
       window.removeEventListener("mid-review-refresh", requested);
+      window.removeEventListener("focus", requested);
     };
   }, [id, path, user?.id, loading]);
   useEffect(() => {
@@ -121,9 +131,24 @@ export function WorkspaceTracker() {
     (user?.anonymous && workspace.commercial_model === "snapshot_v1")
   )
     return null;
+  const progressInView =
+    workspace.paid_assessments?.some(
+      (job) =>
+        assessmentProgressActive(job.generation) ||
+        job.generation === "interrupted",
+    ) ?? false;
+  const showAssessments = expanded ?? progressInView;
   function entry(f: Framework, a?: AssessmentState) {
-    const access = a ? null : snapshotAccess(workspace!, f);
-    const label = access ? access.label : stateLabel(a);
+    const paid = paidAssessmentAccess(workspace!, f);
+    const access = a || paid ? null : snapshotAccess(workspace!, f);
+    const label = paid?.label ?? access?.label ?? stateLabel(a);
+    const olderResult =
+      paid && paid.generation !== "completed"
+        ? paidAssessmentAccess(workspace!, f, true)
+        : null;
+    const active = paid
+      ? assessmentProgressActive(paid.generation)
+      : label === "Preparing review" || label === "Reviewing";
     return (
       <div
         role="group"
@@ -145,10 +170,22 @@ export function WorkspaceTracker() {
           </span>
         </span>
         <strong>
-          <span className="workspace-state-dot" aria-hidden="true" />
+          {active && (
+            <span
+              className="processing-ring workspace-progress-ring"
+              aria-hidden="true"
+            />
+          )}
           {label}
         </strong>
-        {a ? (
+        {paid ? (
+          <Link
+            href={paid.href}
+            aria-label={`${paid.action} — ${frameworkNames[f]} · ${assessmentTierNames[paid.tier]}`}
+          >
+            {paid.action}
+          </Link>
+        ) : a ? (
           <Link
             href={
               "/reviews/" +
@@ -183,6 +220,17 @@ export function WorkspaceTracker() {
             {stateAction(a)}
           </button>
         )}
+        {paid && (
+          <small className="workspace-assessment-detail">
+            {assessmentTierNames[paid.tier]}
+            {paid.detail ? ` · ${paid.detail}` : ""}
+          </small>
+        )}
+        {olderResult && (
+          <Link className="workspace-assessment-detail" href={olderResult.href}>
+            View earlier results
+          </Link>
+        )}
       </div>
     );
   }
@@ -192,7 +240,7 @@ export function WorkspaceTracker() {
       className="workspace-tracker"
       aria-label="Your Impact Director workspace"
       data-report={workspace.id}
-      data-expanded={expanded}
+      data-expanded={showAssessments}
     >
       <div className="workspace-heading">
         <Link href={"/reviews/" + workspace.root_id}>MY REPORTS</Link>
@@ -205,11 +253,12 @@ export function WorkspaceTracker() {
         <button
           className="tracker-disclosure"
           type="button"
-          aria-expanded={expanded}
+          aria-expanded={showAssessments}
           aria-controls="workspace-assessments"
-          onClick={() => setExpanded((value) => !value)}
+          onClick={() => setExpanded(!showAssessments)}
         >
-          Review status <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+          Review status{" "}
+          <span aria-hidden="true">{showAssessments ? "−" : "+"}</span>
         </button>
       </div>
       <div

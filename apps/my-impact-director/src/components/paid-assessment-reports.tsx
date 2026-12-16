@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { ProcessingStatus } from "./processing-status";
 import { ReviewLearning } from "./review-learning";
 import { REPORT_VERSION } from "@/lib/report-methodology";
@@ -6,23 +6,48 @@ import type { PurchasedReport } from "@/lib/paid-assessments";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
 import { frameworkNames } from "@/lib/rubric";
 import { HumanReviewDelivery } from "./human-review-operations";
+import {
+  assessmentProgressLabel,
+  paidAssessmentAnchor,
+} from "@/lib/paid-assessment-progress";
 
 export function PaidAssessmentReports({
   reports,
   reviewId,
   human,
   founderRecord = false,
+  onRetry,
 }: {
   reports: PurchasedReport[];
   reviewId: string;
   human: boolean;
   founderRecord?: boolean;
+  onRetry?: (report: PurchasedReport) => Promise<void>;
 }) {
   const [learning, setLearning] = useState("");
+  const restored = useRef("");
+  useEffect(() => {
+    if (founderRecord) return;
+    const hash = location.hash;
+    if (!hash.startsWith("#paid-assessment-") || restored.current === hash)
+      return;
+    const target = document.getElementById(hash.slice(1));
+    if (target) {
+      restored.current = hash;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    }
+  }, [reports, founderRecord]);
   const source = (page: number) =>
     founderRecord ? "#source-pdf" : `/reviews/${reviewId}/source?page=${page}`;
   return (
     <div className="purchased-perspectives" id="private-paid-reports">
+      {reports.some((report) => report.status === "preparing") && (
+        <p>
+          You can leave this page. Your assessment will keep running and you can
+          return through My Reports.
+        </p>
+      )}
       {human && <HumanReviewDelivery reviewId={reviewId} />}
       {reports.map((report) => {
         const key = [report.orderId, report.tier, report.framework].join("-");
@@ -34,6 +59,7 @@ export function PaidAssessmentReports({
             learning={learning === key}
             onLearn={() => setLearning(key)}
             onClose={() => setLearning("")}
+            onRetry={onRetry}
           />
         );
       })}
@@ -46,14 +72,18 @@ function PaidPerspective({
   learning,
   onLearn,
   onClose,
+  onRetry,
 }: {
   report: PurchasedReport;
   source: (page: number) => string;
   learning: boolean;
   onLearn: () => void;
   onClose: () => void;
+  onRetry?: (report: PurchasedReport) => Promise<void>;
 }) {
   const [waiting, setWaiting] = useState(report.status === "preparing");
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState("");
   const result = useRef<HTMLDivElement>(null);
   function viewResults() {
     onClose();
@@ -61,7 +91,14 @@ function PaidPerspective({
     requestAnimationFrame(() => result.current?.focus());
   }
   return (
-    <article>
+    <article
+      id={
+        report.orderId && report.framework
+          ? paidAssessmentAnchor(report.orderId, report.framework)
+          : undefined
+      }
+      tabIndex={-1}
+    >
       <p className="snapshot-label">
         {assessmentTierNames[report.tier]} · Private assessment
         {report.founder && " · Founder mode"}
@@ -71,6 +108,11 @@ function PaidPerspective({
           ? frameworkNames[report.framework]
           : "Your assessment"}
       </h3>
+      {report.generation && report.generation !== "completed" && (
+        <strong className="paid-generation-label">
+          {assessmentProgressLabel(report.generation)}
+        </strong>
+      )}
       {report.status === "ready" && waiting && (
         <div className="paid-ready">
           <strong role="status">Your results are ready.</strong>{" "}
@@ -199,10 +241,36 @@ function PaidPerspective({
           })}
         </div>
       ) : report.status === "needs_help" ? (
-        <p>
-          Your payment is saved.{" "}
-          <a href="/feedback">Contact us about completing this assessment.</a>
-        </p>
+        <div>
+          <p>Your assessment and any completed work are saved.</p>
+          {onRetry && report.orderId && report.framework ? (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={retrying}
+              onClick={async () => {
+                setRetrying(true);
+                setRetryError("");
+                try {
+                  await onRetry(report);
+                } catch (e) {
+                  setRetryError(
+                    e instanceof Error
+                      ? e.message
+                      : "Could not retry this assessment.",
+                  );
+                } finally {
+                  setRetrying(false);
+                }
+              }}
+            >
+              {retrying ? "Queuing retry…" : "Retry assessment"}
+            </button>
+          ) : (
+            <a href="/feedback">Contact us about this assessment.</a>
+          )}
+          {retryError && <p role="alert">{retryError}</p>}
+        </div>
       ) : !report.processing ? (
         <p role="status">
           Preparing this assessment. You can return to it in My Reports.

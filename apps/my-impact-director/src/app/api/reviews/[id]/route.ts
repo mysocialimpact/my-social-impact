@@ -1,4 +1,4 @@
-import { historicalTiming, reviewStage } from "@/lib/review-timing";
+import { reviewStage } from "@/lib/review-timing";
 import { reviewPreview } from "@/lib/review-editorial";
 import { availableFreePerspectives } from "@/lib/snapshot-choice";
 import { pillarSummary, validPillarSummary } from "@/lib/pillar-summary";
@@ -78,9 +78,7 @@ export async function GET(req: Request, ctx: Context) {
                   ? "Queued · " +
                     reviewStage(framework, Number(r.stage), newSnapshot)
                   : reviewStage(framework, Number(r.stage), newSnapshot),
-            timing: await historicalTiming(framework, {
-              version: String(r.version),
-            }),
+            timing: null,
           }
         : null;
     if (newSnapshot && !full && user.anonymous) {

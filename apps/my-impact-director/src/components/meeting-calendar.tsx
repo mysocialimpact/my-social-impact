@@ -218,6 +218,7 @@ export function MeetingCalendar({
           setReceipt(
             "Your meeting is confirmed. Look for the Google Calendar invitation in your inbox.",
           );
+          window.dispatchEvent(new Event("mid-workspace-refresh"));
           setPending("");
           return;
         }
@@ -294,6 +295,7 @@ export function MeetingCalendar({
           : {}),
       });
       if (result.founderConfirmed) {
+        window.dispatchEvent(new Event("mid-workspace-refresh"));
         setQuote(undefined);
         setReceipt(
           "Founder booking confirmed for £0.00. Your assessment is available in My Reports.",
