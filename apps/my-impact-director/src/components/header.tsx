@@ -116,16 +116,39 @@ function HeaderContents({ audience }: { audience?: string | null }) {
   }, [path]);
   useEffect(() => {
     if (!open) return;
-    nav.current?.querySelector("a")?.focus();
-    const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+    nav.current?.querySelector("a")?.focus({ preventScroll: true });
+
+    const dismissOutside = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !header.current?.contains(event.target)
+      )
         setOpen(false);
-        toggle.current?.focus();
-      }
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    const dismiss = () => setOpen(false);
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      toggle.current?.focus({ preventScroll: true });
+    };
+
+    // Touching an iOS link can blur the current item before the click arrives.
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    window.addEventListener("hashchange", dismiss);
+    window.addEventListener("pageshow", dismiss);
+    window.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+      window.removeEventListener("hashchange", dismiss);
+      window.removeEventListener("pageshow", dismiss);
+      window.removeEventListener("keydown", dismissOnEscape);
+    };
   }, [open]);
+
+  // Let the browser follow links from the expanded menu, including anchors.
+  const MenuLink = open ? "a" : Link;
   return (
     <>
       <a className="skip" href="#main">
@@ -133,10 +156,6 @@ function HeaderContents({ audience }: { audience?: string | null }) {
       </a>
       <header
         ref={header}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget))
-            setOpen(false);
-        }}
         className={`site-header campaign-header simple-header ${["/login", "/register", "/signup"].includes(path) ? "is-auth-page" : ""}`}
       >
         <div
@@ -170,23 +189,21 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           aria-label="Main navigation"
           className={open ? "is-open" : ""}
         >
-          <Link
+          <MenuLink
             className="header-menu-extra"
             href="/"
             aria-current={path === "/" ? "page" : undefined}
-            onClick={() => setOpen(false)}
           >
             Home
-          </Link>
-          <Link
+          </MenuLink>
+          <MenuLink
             href="/impact-report-reviews"
             aria-current={
               path === "/impact-report-reviews" ? "page" : undefined
             }
-            onClick={() => setOpen(false)}
           >
             Report Reviews
-          </Link>
+          </MenuLink>
           <details
             ref={frameworks}
             className="header-frameworks"
@@ -210,49 +227,46 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               ))}
             </div>
           </details>
-          <Link
+          <MenuLink
             href="/about"
             aria-current={path === "/about" ? "page" : undefined}
-            onClick={() => setOpen(false)}
           >
             About Us
-          </Link>
-          <Link
+          </MenuLink>
+          <MenuLink
             href="/impact"
             aria-current={path === "/impact" ? "page" : undefined}
-            onClick={() => setOpen(false)}
           >
             Our Impact
-          </Link>
-          <Link
+          </MenuLink>
+          <MenuLink
             href="/pricing"
             aria-current={path === "/pricing" ? "page" : undefined}
-            onClick={() => setOpen(false)}
           >
             Pricing
-          </Link>
-          <Link
+          </MenuLink>
+          <MenuLink
             href="/games"
             className="header-menu-extra"
             aria-current={path === "/games" ? "page" : undefined}
-            onClick={() => setOpen(false)}
           >
             Games
-          </Link>
-          <Link
+          </MenuLink>
+          <MenuLink
             className="header-menu-extra"
             href="/about#contact"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              if (open) requestAnimationFrame(() => setOpen(false));
+            }}
           >
             Contact
-          </Link>
-          <Link
+          </MenuLink>
+          <MenuLink
             href="/reviews"
             aria-current={path.startsWith("/reviews") ? "page" : undefined}
-            onClick={() => setOpen(false)}
           >
             My Reports
-          </Link>
+          </MenuLink>
           {/* Document navigation opens these pages at the top in mobile WebKit. */}
           {impactFrameworks.map(({ name, path: href }) => (
             <a
@@ -264,21 +278,19 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               {name}
             </a>
           ))}
-          <Link
+          <MenuLink
             href="/review"
             className="header-menu-review"
-            onClick={() => setOpen(false)}
           >
             Free report review
-          </Link>
-          <Link
+          </MenuLink>
+          <MenuLink
             className="header-menu-auth"
             href={accountHref}
             aria-current={accountCurrent}
-            onClick={() => setOpen(false)}
           >
             {accountLabel}
-          </Link>
+          </MenuLink>
           {!preview &&
             signedIn &&
             user.emailVerified &&
