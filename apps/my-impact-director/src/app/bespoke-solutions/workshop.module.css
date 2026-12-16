@@ -649,3 +649,28 @@
     display: none;
   }
 }
+
+@media (max-width: 365px) {
+  .mast .actions {
+    gap: 12px;
+  }
+  .mast .actions .cta {
+    font-size: 14px;
+    padding: 14px;
+    gap: 12px;
+  }
+  .mast .actions a {
+    font-size: 14px;
+  }
+}
+@media (min-width: 761px) and (max-width: 930px) {
+  .mast h1 {
+    font-size: 5.9vw;
+  }
+  .title > p:not(.tag) {
+    max-width: 94%;
+  }
+  .mast .art {
+    right: -3%;
+  }
+}

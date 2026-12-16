@@ -170,11 +170,13 @@ export function PinkyAdviser({
   initialTopic,
   book,
   defaultEmail,
+  onSharedEmail,
   onBrief,
 }: {
   initialTopic: string;
   book: (kind: "paid" | "intro") => void;
   defaultEmail: string;
+  onSharedEmail: (email: string) => void;
   onBrief: (available: boolean) => void;
 }) {
   const [state, setState] = useState<PinkyState | null>(null);
@@ -338,6 +340,7 @@ export function PinkyAdviser({
       setState(result);
       setDraft("");
       setInputMode("text");
+      onSharedEmail("");
       setConfirmClear(false);
       lastRequest.current = null;
       setUpdate("Conversation cleared.");
@@ -603,7 +606,11 @@ export function PinkyAdviser({
               assessment={state.assessment}
               intro={state.exchanges.at(-1)?.assistant}
             />
-            <PinkyHandoff book={book} defaultEmail={defaultEmail} />
+            <PinkyHandoff
+              book={book}
+              defaultEmail={defaultEmail}
+              onSharedEmail={onSharedEmail}
+            />
           </>
         )}
         <div className={styles.session}>

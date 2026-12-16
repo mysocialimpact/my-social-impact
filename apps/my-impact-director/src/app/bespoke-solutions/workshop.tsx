@@ -221,6 +221,7 @@ function Studio({ scope }: { scope: string }) {
     [brief, setBrief] = useState(false),
     [kind, book] = useState<Kind>(),
     [topic, seed] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
   const [terms, showTerms] = useState(false);
   const [restored, restore] = useState(false);
   const key = "mid-pinky-open-" + scope;
@@ -353,6 +354,7 @@ function Studio({ scope }: { scope: string }) {
             <PinkyAdviser
               book={reserve}
               onBrief={setBrief}
+              onSharedEmail={setContactEmail}
               initialTopic={topic}
               defaultEmail={user?.anonymous ? "" : user?.email || ""}
             />
@@ -463,6 +465,7 @@ function Studio({ scope }: { scope: string }) {
               user={user?.anonymous ? null : user}
               initialKind={kind}
               pinkyEntry={brief}
+              contactEmail={contactEmail}
             />
           )}
         </div>

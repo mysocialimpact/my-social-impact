@@ -1131,3 +1131,28 @@
     font-size: 11.45vw;
   }
 }
+
+@media (min-width: 761px) and (max-width: 920px) {
+  .home h1 {
+    font-size: 6.13vw;
+  }
+  .hero .art {
+    right: -7%;
+  }
+  .affect h2 {
+    font-size: 8.1vw;
+  }
+  .affect p {
+    max-width: 39vw;
+  }
+}
+@media (max-width: 365px) {
+  .hero .actions {
+    gap: 10px;
+  }
+  .hero .actions a.cta {
+    font-size: 14px;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+}

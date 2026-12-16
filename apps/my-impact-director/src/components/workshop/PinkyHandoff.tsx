@@ -8,9 +8,11 @@ type Audience = "customer" | "team";
 export function PinkyHandoff({
   book,
   defaultEmail,
+  onSharedEmail,
 }: {
   book: (kind: "paid" | "intro") => void;
   defaultEmail: string;
+  onSharedEmail: (email: string) => void;
 }) {
   const [audience, setAudience] = useState<Audience | null>(null),
     [email, setEmail] = useState(defaultEmail);
@@ -38,6 +40,7 @@ export function PinkyHandoff({
         throw new Error(
           body.error || "We couldn’t confirm your request. Please try again.",
         );
+      onSharedEmail(email.trim());
       if (audience === "team") {
         setStatus(
           body.delivery === "accepted"

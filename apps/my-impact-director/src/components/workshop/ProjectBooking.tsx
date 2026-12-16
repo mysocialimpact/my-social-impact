@@ -75,11 +75,13 @@ export function ProjectBooking({
   user,
   scope,
   pinkyEntry,
+  contactEmail,
   initialKind,
 }: {
   user: Identity | null;
   scope: string;
   pinkyEntry: boolean;
+  contactEmail: string;
   initialKind: Kind;
 }) {
   const storageKey = "mid-shed-hold-" + scope;
@@ -90,7 +92,10 @@ export function ProjectBooking({
   const [weekIndex, setWeekIndex] = useState(0);
   const [day, setDay] = useState("");
   const [name, setName] = useState(user?.name || "");
-  const [email, setEmail] = useState(user?.email || "");
+  const [email, setEmail] = useState(contactEmail || user?.email || "");
+  useEffect(() => {
+    if (contactEmail) setEmail((current) => current || contactEmail);
+  }, [contactEmail]);
   const [organisation, setOrganisation] = useState(user?.organisation || "");
   const [note, setNote] = useState("");
   const [includePinky, setIncludePinky] = useState(false);
