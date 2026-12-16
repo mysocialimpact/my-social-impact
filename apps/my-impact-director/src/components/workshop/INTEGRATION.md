@@ -17,3 +17,9 @@ The allowlist in `src/app/api/we-build/[service]/[action]/route.ts` is the entir
 Under the [website development standard](https://www.theideasshed.com/how-to-build-an-app#website-development-standard), the opening idea and three accepted follow-ups must produce one reviewable brief with all four exchanges after reload. A separate affirmative action must be required before human review or attaching that conversation to a booking. The same booking must reopen after a reload and after an issuer return, with one deposit, the original quote and a confirmed meeting only after payment and calendar verification.
 
 Run `npx tsx --test tests/workshop.test.ts` from the MID app and the partner's `node --test tests/pinky-*.test.mjs tests/project-*.test.mjs tests/booking-concierge.test.mjs` from the Shed checkout. Use an isolated database and offline AI, mail, Stripe and calendar transports for any end-to-end reservation. No test credentials, booking bypass or live fixture routes are shipped.
+
+## AI readiness and the working cycle
+
+The Ideas Shed revision a4a2bb3 supplies lib/ai-ready/content.ts (readiness.ts), lib/how-we-work-stages.ts (stages.ts) and the original PremiumWorkingLoop artwork (public/pinky/loop.webp). Keep ratings, optional questions, boundaries, interpretation and recommendations aligned with that source. The free snapshot runs entirely in the browser. The visitor can print their notes on completion. Drafts and dated rating histories use profile-specific or guest browser storage and can be cleared from the assessment. They are independent of report and maturity records.
+
+The free discussion uses the existing intro appointment. The partner’s separate paid AI review and emailed reports use a different service and are not offered by this integration.

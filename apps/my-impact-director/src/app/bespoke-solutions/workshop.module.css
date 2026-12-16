@@ -154,254 +154,12 @@
   transform: translateY(-50%);
   pointer-events: none;
 }
-.stamp {
-  position: absolute;
-  inset: 0;
-  background: #101010;
-  border-radius: 50%;
-  transform: rotate(-10deg);
-}
-.stamp text {
-  fill: #ffbfdb;
-  font: 700 10.6px var(--sans);
-  letter-spacing: 1.1px;
-}
-.art img {
-  position: absolute;
-  top: 16%;
-  left: 13%;
-  height: 140%;
-  width: 74%;
-  object-fit: contain;
-  transform: rotate(-3deg);
-  transform-origin: 50% 31%;
-  filter: drop-shadow(5px 7px 0 white);
-  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.18, 1.2);
-}
-.mast:has(.cta:hover, .sticker:hover) .art img {
-  transform: rotate(2deg) translateY(-1%) scale(1.02);
-}
-.sticker {
-  pointer-events: auto;
-  color: var(--ink);
-  cursor: pointer;
-  position: absolute;
-  bottom: 11%;
-  right: -3%;
-  padding: 0.5em 0.75em;
-  background: var(--orange);
-  font: 800 clamp(22px, 2.25vw, 40px)/1 var(--sans);
-  letter-spacing: -0.065em;
-  transform: rotate(-8deg);
-  border: 2px solid var(--ink);
-  box-shadow: 4px 4px var(--ink);
-}
-.sticker span {
-  margin-left: 0.4em;
-}
-.invitation {
-  display: grid;
-  grid-template-columns: 18% 1fr auto;
-  align-items: center;
-  gap: 4%;
-}
-.invitation img {
-  height: auto;
-  width: 100%;
-  max-width: 126px;
-  margin: auto;
-  transform: rotate(-7deg);
-}
-.invitation h2 {
-  font-size: clamp(46px, 4.65vw, 85px);
-}
-.invitation p {
-  max-width: 46ch;
-  margin: 1.2em 0 0;
-}
-.invitation small {
-  display: block;
-  font-weight: 650;
-  text-align: center;
-  margin-top: 14px;
-}
 .lab {
   background: var(--ink);
   color: white;
 }
-.examples {
-  display: grid;
-  grid-template-columns: 4fr 5.3fr;
-  gap: 8%;
-  align-items: center;
-}
-.lab h2 {
-  font-size: clamp(56px, 6vw, 106px);
-  max-width: 10ch;
-}
 .lab h2 em {
   color: var(--pink);
-}
-.menu {
-  margin-top: 45px;
-  border-bottom: 1px solid #555;
-}
-.menu button {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  color: #fff;
-  padding: 1em 0;
-  gap: 0.75em;
-  background: none;
-  border: 0;
-  border-top: 1px solid #555;
-  letter-spacing: -0.04em;
-  font: 700 clamp(20px, 2vw, 34px)/1.15 var(--sans);
-  text-align: left;
-}
-.menu button span:first-child {
-  font-size: 0.55em;
-  letter-spacing: 0;
-}
-.menu button span:last-child {
-  margin-left: auto;
-}
-.menu button[aria-pressed="true"],
-.menu button:hover,
-.preview .text {
-  color: var(--pink);
-}
-.preview {
-  min-width: 0;
-}
-.preview p {
-  margin: 1.2em 0 0.75em;
-  max-width: 48ch;
-}
-.screen {
-  border-radius: 16px;
-  background: white;
-  color: var(--ink);
-  overflow: hidden;
-  animation: enter 0.4s ease-out;
-}
-@keyframes enter {
-  from {
-    opacity: 0.35;
-    transform: translateY(12px);
-  }
-}
-.screen > img {
-  width: 100%;
-  display: block;
-  height: auto;
-}
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: #f1efec;
-  padding: 14px 5%;
-  font-size: clamp(11px, 1vw, 16px);
-  font-weight: 650;
-}
-.toolbar i {
-  background: #bcbab9;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-.toolbar span {
-  margin-left: auto;
-}
-.chart,
-.poll {
-  padding: 5% 6% 6%;
-}
-.chart > div:first-child,
-.poll > div {
-  display: flex;
-  gap: 6px;
-}
-.chart button,
-.poll button {
-  border-radius: 24px;
-  font: 650 clamp(12px, 1vw, 18px)/1.2 var(--sans);
-  min-height: 44px;
-  padding: 0.5em 0.95em;
-  background: #fff;
-  color: #111;
-  border: 1px solid #aaa;
-}
-.chart [aria-pressed="true"],
-.poll [aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: white;
-}
-.chart p {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-  font-size: clamp(15px, 1.25vw, 21px);
-  line-height: 1.2;
-  max-width: 24em;
-  font-weight: 600;
-}
-.chart strong {
-  font-size: 4.2em;
-  letter-spacing: -0.08em;
-}
-.plot {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 6%;
-  height: clamp(170px, 15vw, 255px);
-  font-size: clamp(12px, 1vw, 16px);
-  font-weight: 650;
-}
-.plot div {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: end;
-  flex-direction: column;
-  height: 100%;
-  gap: 5px;
-}
-.plot i {
-  background: var(--pink);
-  width: 100%;
-  border-radius: 6px 6px 0 0;
-  transition: height 0.4s ease;
-}
-.plot div:last-child i,
-.tally i {
-  background: var(--orange);
-}
-.poll h3 {
-  font-size: clamp(28px, 3vw, 50px);
-  max-width: 17ch;
-  margin: 0.25em 0 0.8em;
-}
-.poll button {
-  flex: 1;
-  border-radius: 12px;
-  padding: 1em 0.35em;
-}
-.poll svg {
-  width: 50%;
-  display: block;
-  margin: 0 auto 10px;
-}
-.tally {
-  height: 12px;
-  background: #eee;
-}
-.tally i {
-  transition: width 0.4s;
 }
 .booking {
   background: #fff9f3;
@@ -482,7 +240,6 @@
   width: clamp(64px, 7.6vw, 112px);
   height: auto;
   transform: rotate(-4deg);
-  filter: drop-shadow(3px 4px white);
 }
 .next {
   align-self: center;
@@ -532,7 +289,7 @@
 }
 .booking .cta {
   color: var(--ink);
-  background: var(--orange);
+  background: var(--pink);
 }
 .booking .cta:hover {
   box-shadow: 0 5px 0 #111;
@@ -758,5 +515,189 @@
   }
   .mast .art {
     right: -3%;
+  }
+}
+.mast h1 em {
+  font-size: 1.18em;
+}
+.title > p:not(.tag) {
+  max-width: 44ch;
+  margin: 1.1em 0;
+}
+.mast .wrap {
+  padding-block: clamp(42px, 4.6vw, 85px);
+}
+.art img {
+  position: absolute;
+  height: auto;
+}
+.logo {
+  width: 82%;
+  left: 0;
+  top: 6%;
+  transform: rotate(-7deg);
+}
+.cow {
+  width: 44%;
+  right: -2%;
+  bottom: -8%;
+  transform: rotate(5deg);
+  transition: transform 0.45s;
+}
+.mast:has(.cta:hover) .cow {
+  transform: rotate(-4deg) translateY(-3%);
+}
+.booking .cta {
+  background: #111;
+  color: white;
+}
+.method .wrap,
+.ai .wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  align-items: center;
+}
+.method img {
+  width: 100%;
+  height: auto;
+  transition: transform 0.6s;
+}
+.method img:hover {
+  transform: rotate(-3deg);
+}
+.method h2 {
+  font-size: clamp(36px, 4.5vw, 80px);
+}
+.method p,
+.ai p,
+.lab p {
+  margin: 1.25em 0;
+}
+.tabs {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 20px;
+}
+.tabs button {
+  font-size: clamp(12px, 1.1vw, 18px);
+  font-weight: bold;
+  border-radius: 30px;
+  padding: 0.8em 1em;
+  background: white;
+  color: black;
+  border: 1px solid;
+}
+.tabs [aria-pressed="true"],
+.tabs button:hover {
+  background: var(--pink);
+}
+.area {
+  display: grid;
+  grid-template-columns: 8% 29% 1fr 6%;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  color: white;
+  background: none;
+  padding: 24px 0;
+  border: 0;
+  border-top: 1px solid #555;
+}
+.area strong,
+.area span:first-child {
+  font-size: clamp(28px, 4vw, 72px);
+  letter-spacing: -0.05em;
+}
+.area span:first-child,
+.area:hover {
+  color: var(--pink);
+}
+.area svg {
+  justify-self: end;
+  font-size: 2em;
+}
+.ai {
+  background: var(--pink);
+}
+.ai h3 {
+  font-size: clamp(30px, 3vw, 50px);
+}
+.ai a {
+  font-weight: bold;
+  text-decoration: underline;
+}
+.ai .cta {
+  text-decoration: none;
+}
+.partner img {
+  max-width: 108px;
+}
+@media (max-width: 760px) {
+  .mast .wrap {
+    padding-bottom: 0;
+  }
+  .mast h1 {
+    font-size: 12.4vw;
+  }
+  .mast h1 em {
+    font-size: 1.13em;
+  }
+  .art {
+    width: 80%;
+    margin-top: 6px;
+  }
+  .actions {
+    gap: 12px;
+  }
+  .actions a {
+    font-size: 14px;
+  }
+  .method .wrap,
+  .ai .wrap {
+    display: block;
+  }
+  .ai .wrap > div + div {
+    margin-top: 42px;
+  }
+  .tabs button {
+    padding: 10px 7px;
+  }
+  .area {
+    grid-template-columns: 14% 1fr 12%;
+  }
+  .area span:nth-child(3) {
+    grid-row: 2;
+    grid-column: 2/4;
+    font-size: 15px;
+  }
+  .area svg {
+    font-size: 1.4em;
+  }
+  .partner img {
+    width: 19%;
+    float: right;
+  }
+}
+
+@media (max-width: 760px) {
+  .booking .wrap {
+    padding-block: 26px;
+  }
+  .offer .tag {
+    margin-bottom: 1em;
+  }
+  .offer h2 + p {
+    margin: 0.7em 0;
+  }
+  .pricing details {
+    padding: 0.55em 0;
+  }
+  .first,
+  .next {
+    padding: 16px;
+  }
+  .sequence p {
+    margin: 7px 0 10px;
   }
 }

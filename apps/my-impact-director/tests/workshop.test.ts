@@ -264,3 +264,27 @@ test("an expired return from Pinky can't restore personal details or discard a l
   );
   assert.equal(savedBooking(key)?.reference, "held");
 });
+
+import {
+  QUESTIONS,
+  OPEN_QUESTIONS,
+  PILLARS,
+  score,
+} from "../src/components/workshop/readiness";
+
+test("Ideas Shed readiness uses three equally weighted questions per pillar and four optional reflections", () => {
+  assert.equal(OPEN_QUESTIONS.length, 4);
+  assert.equal(PILLARS.length, 7);
+  assert.deepEqual(
+    QUESTIONS.map((q) => q.pillar),
+    Array.from({ length: 21 }, (_, i) => Math.floor(i / 3)),
+  );
+  for (const q of QUESTIONS) assert.equal(q.levels.length, 5);
+  assert.equal(score(Array(21).fill(1)).overall, 0);
+  assert.equal(score(Array(21).fill(5)).overall, 100);
+  const result = score([1, 1, 1, ...Array(18).fill(4)]);
+  assert.equal(result.overall, 64);
+  assert.equal(result.opportunities[0].next, PILLARS[0].next);
+  assert.equal(result.pillars[0].score, 0);
+  assert.throws(() => score(Array(20).fill(3)));
+});

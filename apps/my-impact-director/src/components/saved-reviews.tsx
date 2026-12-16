@@ -105,6 +105,7 @@ export function SavedReviews() {
       </header>
       <ReportLibrary founder={user.founder} />
       <ExcellenceProgress />
+      <RecentProjects key={user.id} scope={user.id} />
       <aside
         id="professional-support"
         className="progress-wrap progress-services"
@@ -120,7 +121,6 @@ export function SavedReviews() {
             <Link href={bespokeSolutionsPath + "#kickoff"}>
               Explore the £50 kickoff →
             </Link>
-            <RecentProjects scope={user.id} />
           </li>
           <li>
             <strong>Manage your account</strong>

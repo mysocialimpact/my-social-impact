@@ -7,7 +7,7 @@ import type { PinkyState } from "@/components/workshop/pinky-types";
 import { savedBooking } from "@/components/workshop/kickoff";
 import { useSession } from "@/components/session";
 import { UK_PROJECT_TERMS as offer } from "@/components/workshop/project-rules";
-import { ideasShedUrl } from "@/lib/service-journeys";
+import { workingStages } from "@/components/workshop/stages";
 import s from "./workshop.module.css";
 
 const loading = () => <p role="status">Opening the workshop…</p>;
@@ -51,169 +51,112 @@ const topics = {
     "Our report review highlighted a gap in the evidence we collect. We’d like a tool that ",
   maturity:
     "Our Impact Maturity Assessment highlighted a process to improve. We’d like to ",
-  dashboard:
-    "We want to see which projects are on track across our portfolio. ",
-  feedback:
-    "We’d like a simpler way to listen to the people our work affects. ",
-  assistant: "We’d like to help people find answers in our own guidance. ",
 };
-function Demonstrations({ start }: { start: (topic: string) => void }) {
-  const [demo, setDemo] = useState(0);
-  const [focus, setFocus] = useState(0);
-  const [rating, rate] = useState<number>();
-  const names = [
-    "Portfolio dashboard",
-    "Participant feedback",
-    "Ask SORP 2026",
-  ];
-  const groups = ["All projects", "Training", "Mentoring"];
-  const figures = [
-    [48, 58, 51, 71, 66, 79],
-    [43, 57, 40, 68, 57, 74],
-    [53, 59, 62, 74, 75, 84],
-  ][focus];
+const areas = [
+  [
+    "Data",
+    "Collect, connect and make sense of information.",
+    "We need better information about ",
+  ],
+  [
+    "Systems",
+    "Get tools working together or build a missing piece.",
+    "Our systems don’t work together when ",
+  ],
+  [
+    "Processes",
+    "Cut repetition and simplify everyday work.",
+    "We spend too much time on ",
+  ],
+  ["Ideas", "Try something you’ve imagined.", "We’ve always wanted to try "],
+];
+function Approach({ start }: { start: (text?: string) => void }) {
+  const [stage, pick] = useState(0);
+  const current = workingStages[stage];
   return (
-    <section className={s.lab} id="possibilities">
-      <div className={s.wrap}>
-        <div className={s.examples}>
+    <>
+      <section className={s.method}>
+        <div className={s.wrap}>
+          <Image
+            width={1254}
+            height={1254}
+            sizes="(max-width:760px) 90vw, 44vw"
+            alt="Think, Build, Test, Grow. People at the centre of a continuous cycle."
+            src="/pinky/loop.webp"
+          />
           <div>
+            <p className={s.tag}>People at the centre</p>
             <h2>
-              What could we <em>build?</em>
+              AI helps us build faster. <em>People help us build better.</em>
             </h2>
-            <div className={s.menu} role="group" aria-label="Choose an example">
-              {names.map((name, i) => (
+            <p>
+              What’s the point of software nobody wants to use? We work with the
+              people who’ll use it to make it accessible, intuitive and fun.
+            </p>
+            <div className={s.tabs}>
+              {workingStages.map((x, i) => (
                 <button
-                  key={name}
-                  onClick={() => setDemo(i)}
-                  aria-pressed={i === demo}
+                  key={x.id}
+                  aria-pressed={stage === i}
+                  onClick={() => pick(i)}
                 >
-                  <span>0{i + 1}</span>
-                  {name}{" "}
-                  <span>
-                    <Rise />
-                  </span>
+                  {x.title}
                 </button>
               ))}
             </div>
-          </div>
-          <div className={s.preview}>
-            <div className={s.screen} key={demo}>
-              <div className={s.toolbar}>
-                <i />
-                <i />
-                <i />
-                <span>
-                  {demo === 2
-                    ? "Built by The Ideas Shed"
-                    : "Interactive demo · fictional data"}
-                </span>
-              </div>
-              {demo === 0 ? (
-                <div className={s.chart}>
-                  <div>
-                    {groups.map((name, i) => (
-                      <button
-                        key={name}
-                        aria-pressed={focus === i}
-                        onClick={() => setFocus(i)}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                  <p aria-live="polite">
-                    <strong>{figures[5]}%</strong> of participants reached their
-                    goals in June
-                  </p>
-                  <div className={s.plot}>
-                    {figures.map((v, i) => (
-                      <div key={i}>
-                        <span>{v}%</span>
-                        <i style={{ height: v + "%" }} />
-                        {["Jan", "Feb", "Mar", "Apr", "May", "Jun"][i]}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : demo === 1 ? (
-                <div className={s.poll}>
-                  <h3>How useful was today’s session?</h3>
-                  <div>
-                    {["Not useful", "A little", "Very useful"].map(
-                      (option, i) => (
-                        <button
-                          key={option}
-                          aria-pressed={rating === i}
-                          onClick={() => rate(i)}
-                        >
-                          <svg
-                            viewBox="0 0 60 60"
-                            fill="none"
-                            aria-hidden="true"
-                            stroke="currentColor"
-                            strokeWidth="3"
-                          >
-                            <circle cx="30" cy="30" r="28" />
-                            <path
-                              d={`M21 18v8m18-8v8M18 40Q30 ${[27, 40, 54][i]} 42 40`}
-                            />
-                          </svg>
-                          {option}
-                        </button>
-                      ),
-                    )}
-                  </div>
-                  <p aria-live="polite">
-                    {rating === undefined
-                      ? "Pick a response. Nothing is sent or saved."
-                      : "Very useful · " +
-                        (rating === 2 ? 15 : 14) +
-                        " of 21 sample replies"}
-                  </p>
-                  <div className={s.tally}>
-                    <i
-                      style={{
-                        width:
-                          (rating === undefined
-                            ? 70
-                            : (100 * (rating === 2 ? 15 : 14)) / 21) + "%",
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <Image
-                  src="/pinky/ask-sorp.webp"
-                  width={810}
-                  height={540}
-                  sizes="(max-width: 760px) 88vw, 48vw"
-                  alt="The Ideas Shed’s Ask SORP 2026 tool for My Social Impact"
-                />
-              )}
+            <div aria-live="polite">
+              <strong>{current.question}</strong>
+              <p>{current.people}</p>
             </div>
-            <p>
-              {
-                [
-                  "See where a programme needs attention. Switch between projects to compare outcomes.",
-                  "Give participants a voice, with feedback that reaches your team as it comes in.",
-                  "A real My Social Impact tool. Charities ask a reporting question and find the relevant paragraphs in the SORP.",
-                ][demo]
-              }
-            </p>
-            <button
-              className={s.text}
-              onClick={() =>
-                start(
-                  [topics.dashboard, topics.feedback, topics.assistant][demo],
-                )
-              }
-            >
-              Discuss something like this with Pinky <Rise />
-            </button>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+      <section className={s.lab} id="possibilities">
+        <div className={s.wrap}>
+          <h2>
+            What’s getting <em>in your way?</em>
+          </h2>
+          <p>Pick a starting point for your conversation with Pinky.</p>
+          {areas.map(([name, copy, topic], i) => (
+            <button className={s.area} key={name} onClick={() => start(topic)}>
+              <span aria-hidden="true">{["⠿", "⊞", "⇶", "✳︎"][i]}</span>
+              <strong>{name}</strong>
+              <span>{copy}</span>
+              <Rise />
+            </button>
+          ))}
+        </div>
+      </section>
+      <section id="ai-ready" className={s.ai}>
+        <div className={s.wrap}>
+          <div>
+            <p className={s.tag}>The Ideas Shed · 10 minutes</p>
+            <h2>
+              Are you <em>AI-ready?</em>
+            </h2>
+            <p>
+              Could your people, data, systems and processes support AI at work?
+              Answer 21 questions for a free snapshot across seven areas and two
+              practical next steps. No sign-up needed.
+            </p>
+            <Link className={s.cta} href="/bespoke-solutions/ai-ready">
+              Take the AI Readiness Assessment →
+            </Link>
+          </div>
+          <div>
+            <h3>Beyond the first build</h3>
+            <p>
+              A small project can uncover bigger opportunities. We can help your
+              team improve data, test AI in everyday tasks and develop a
+              strategy for using it responsibly.
+            </p>
+            <Link href="/ai-strategy-starter">Explore AI strategy →</Link>
+            <br />
+            <Link href="/ongoing-impact-support">Ongoing impact support →</Link>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
 type Kind = "paid" | "intro";
@@ -320,8 +263,10 @@ function Studio({ scope }: { scope: string }) {
       if (draft?.reference || params.has("project_session")) book("paid");
       else if (draft?.returnSlot)
         book(draft.kind === "intro" ? "intro" : "paid");
+      else if (params.get("kind") === "intro") book("intro");
       restore(true);
-      if (params.has("project_session") || location.hash === "#kickoff")
+      if (params.get("kind") === "intro") moveTo("project-booking");
+      else if (params.has("project_session") || location.hash === "#kickoff")
         moveTo("kickoff");
       else if (
         suggestion ||
@@ -352,61 +297,56 @@ function Studio({ scope }: { scope: string }) {
               We Build <i /> with The Ideas Shed
             </p>
             <h1>
-              Have a problem?
+              From idea to
               <br />
-              <em>
-                Let’s build
-                <br /> a solution.
-              </em>
+              <em>action in a day.</em>
             </h1>
             <p>
-              <strong>Start with Pinky.</strong> Our AI adviser is on loan from
-              The Ideas Shed. Three quick questions and he’ll turn your idea
-              into a free project brief, ready for your £50 kickoff.
+              The Ideas Shed builds websites, software and apps with human
+              creativity, technical expertise and AI. Together with My Impact
+              Director, we solve practical problems in the way you work.
+            </p>
+            <p>
+              <strong>Have a problem? Let’s build a solution.</strong>
+              <br />
+              Pinky, our AI adviser, will turn a chat over a cuppa into a
+              project brief.
             </p>
             <div className={s.actions}>
               <button className={s.cta} onClick={() => start()}>
-                {chatLabel}{" "}
+                {begun ? chatLabel : "Let’s talk"}{" "}
                 <span>
                   <Rise />
                 </span>
               </button>
-              <a href="#kickoff">£50 kickoff ↓</a>
+              <a href="#kickoff">Get started for £50 ↓</a>
             </div>
           </div>
           <div className={s.art}>
-            <div className={s.stamp}>
-              <svg viewBox="0 0 180 180" aria-hidden="true">
-                <defs>
-                  <path id="curve" d="M10 90a80 80 0 0 1 160 0" />
-                </defs>
-                <text>
-                  <textPath href="#curve" textLength="251">
-                    THREE QUESTIONS • ONE BRIEF
-                  </textPath>
-                </text>
-              </svg>
-            </div>
             <Image
-              src="/pinky/original.webp"
-              width={570}
-              height={1100}
-              sizes="(max-width: 760px) 70vw, 38vw"
-              alt="Pinky, the pink cow from The Ideas Shed, holding his cup of tea"
+              className={s.logo}
+              src="/brand/the-ideas-shed.png"
+              alt="The Ideas Shed"
+              width={1254}
+              height={1254}
+              sizes="(max-width:760px) 70vw, 35vw"
               preload
             />
-            <button className={s.sticker} onClick={() => start()}>
-              Meet Pinky
-              <span>
-                <Rise reverse />
-              </span>
-            </button>
+            <Image
+              className={s.cow}
+              src="/pinky/original.webp"
+              alt="Pinky with his cup of tea"
+              width={570}
+              height={1100}
+              sizes="(max-width:760px) 33vw, 18vw"
+              preload
+            />
           </div>
         </div>
       </header>
-      <section id="conversation" className={s.chat}>
+      <section id="conversation" hidden={!started}>
         <div className={s.wrap}>
-          {started ? (
+          {started && (
             <PinkyAdviser
               book={reserve}
               resumed={conversation}
@@ -418,50 +358,6 @@ function Studio({ scope }: { scope: string }) {
                 contactEmail || (user?.anonymous ? "" : user?.email || "")
               }
             />
-          ) : (
-            <div className={s.invitation}>
-              <Image
-                alt="Pinky with a cup of tea"
-                src="/pinky/original.webp"
-                width={125}
-                height={241}
-                sizes="125px"
-              />
-              <div>
-                <h2>
-                  {brief
-                    ? "Splendid."
-                    : begun
-                      ? "Ah, you’re back."
-                      : "I’m Pinky."}
-                  <br />
-                  <em>
-                    {brief
-                      ? "Your brief’s ready."
-                      : begun
-                        ? "Shall we carry on?"
-                        : "Fancy a cuppa?"}
-                  </em>
-                </h2>
-                <p>
-                  {brief
-                    ? "I’ve kept your brief handy. Have a read, then decide what to share with the team."
-                    : begun
-                      ? "I’ve saved our conversation. We can pick up right where we left off."
-                      : "Tell me what’s getting in your way. I’ll pop the kettle on and get a brief together for the nerds downstairs."}
-                </p>
-              </div>
-              <div>
-                <button
-                  disabled={!restored}
-                  className={s.cta}
-                  onClick={() => start()}
-                >
-                  {begun ? chatLabel : "Let’s talk"} <span>→</span>
-                </button>
-                <small>Free · No signup</small>
-              </div>
-            </div>
           )}
         </div>
       </section>
@@ -484,11 +380,13 @@ function Studio({ scope }: { scope: string }) {
                 The creative kickoff
               </p>
               <h2>
-                Start for <em>£50.</em>
+                Start with <em>£50.</em>
               </h2>
               <p>
-                Bring Pinky’s brief to a 30-minute session with The Ideas Shed.
-                Your £50 deposit counts towards the agreed project price.
+                <strong>See what we can build in a day.</strong> At your
+                30-minute kickoff we agree what belongs in a useful first
+                version. Your £50 deposit counts towards the agreed project
+                price.
               </p>
             </div>
             <div className={s.pricing}>
@@ -526,7 +424,7 @@ function Studio({ scope }: { scope: string }) {
                     ? "Your brief is ready"
                     : begun
                       ? "Finish your brief with Pinky"
-                      : "1. Talk to Pinky for free"}
+                      : "1. Share your idea"}
                 </strong>
                 <p>
                   {brief
@@ -591,27 +489,26 @@ function Studio({ scope }: { scope: string }) {
           </div>
         </div>
       </section>
-      <Demonstrations start={start} />
+      <Approach start={start} />
       <section id="ideas-shed" className={s.partner}>
         <div className={s.wrap}>
           <Image
-            src="/brand/the-ideas-shed.png"
-            width={186}
-            height={155}
-            alt="The Ideas Shed"
+            src="/pinky/original.webp"
+            width={100}
+            height={193}
+            alt="Pinky"
           />
           <div>
-            <h2>Meet the makers.</h2>
+            <h2>Shall I put the kettle on?</h2>
             <p>
-              My Impact Director brings the impact expertise. The Ideas Shed
-              brings software developers who use AI to build faster and more
-              affordably. Their work includes Ask SORP 2026 and this platform.
+              Bring me the problem. We’ll work out what to ask the nerds
+              downstairs.
             </p>
             <div>
-              <a href={ideasShedUrl} target="_blank" rel="noopener noreferrer">
-                Visit The Ideas Shed <Rise />
-              </a>
-              <Link href="/ai-strategy-starter">Explore AI strategy →</Link>
+              <button className={s.text} onClick={() => start()}>
+                {chatLabel} →
+              </button>
+              <a href="#kickoff">Start with £50 ↑</a>
             </div>
           </div>
           <details id="workshop-privacy">

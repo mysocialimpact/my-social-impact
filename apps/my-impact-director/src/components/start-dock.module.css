@@ -1,0 +1,108 @@
+.dock {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.08fr 1fr;
+  z-index: 38;
+  background: #101625;
+  box-shadow: 0 -3px 22px #1112;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.dock a {
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-decoration: none;
+  padding: 9px 4px;
+  min-height: 68px;
+  font: 700 clamp(14px, 1.26vw, 21px)/1.2 var(--sans);
+  letter-spacing: -0.025em;
+}
+.dock a:nth-child(2) {
+  background: #ff612d;
+  color: #111;
+}
+.dock a:last-child {
+  background: #ffb6d0;
+  color: #111;
+}
+.dock img {
+  object-fit: contain;
+  background: white;
+  border-radius: 50%;
+  padding: 4px;
+  transition: transform 0.2s;
+}
+.dock a:hover img {
+  transform: rotate(-8deg) scale(1.09);
+}
+.dock a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+}
+.dock small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.dock b {
+  display: none;
+}
+body:has(.dock) {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+html:has(.dock) {
+  scroll-padding-bottom: calc(82px + env(safe-area-inset-bottom));
+}
+body:has(
+    :global(#pinky),
+    :global(#project-booking) > *,
+    :global(.intake):focus-within,
+    :global(.intake[data-working]),
+    :global([role="dialog"]),
+    :global(dialog[open]),
+    :global(nav button[aria-expanded="true"])
+  )
+  .dock {
+  display: none;
+}
+@media (max-width: 900px) {
+  .dock strong {
+    display: none;
+  }
+  .dock b {
+    display: block;
+  }
+  .dock a {
+    gap: 5px;
+  }
+  .dock small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 670px) {
+  .dock a {
+    display: block;
+    text-align: center;
+    padding: 9px 2px;
+    min-height: 57px;
+    font-size: clamp(11px, 3.3vw, 15px);
+  }
+  .dock img {
+    display: none;
+  }
+  .dock small {
+    font-size: clamp(9px, 2.55vw, 12px);
+    letter-spacing: -0.03em;
+  }
+}
+@media print {
+  .dock {
+    display: none;
+  }
+}

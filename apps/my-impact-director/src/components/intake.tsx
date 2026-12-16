@@ -187,6 +187,7 @@ export function Intake({
     <div
       className={"intake upload-studio" + (hero ? " upload-hero" : "")}
       id={hero ? "upload" : undefined}
+      data-working={busy || file || find ? "true" : undefined}
     >
       {!enabled && (
         <p className="intake-notice" role="status">

@@ -1,3 +1,4 @@
+import { StartDock } from "@/components/start-dock";
 import type { Metadata } from "next";
 import "@fontsource/dm-sans/400.css";
 import "@fontsource/dm-sans/500.css";
@@ -50,6 +51,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <main id="main">{children}</main>
             <PublicFeedback />
             <CharityReportNavigation footer={<Footer />} />
+            <StartDock />
           </ActionShell>
         </SessionProvider>
       </body>
