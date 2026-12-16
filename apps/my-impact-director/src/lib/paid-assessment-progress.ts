@@ -59,6 +59,9 @@ export const paidAssessmentAnchor = (orderId: string, framework: Framework) =>
 export const exhaustedPaidAssessmentSQL = (bundle: boolean) =>
   `j.attempts>=${bundle ? "5" : "j.retry_offset+5"} AND j.next_attempt_at<=now()`;
 
+export const completedBundleSectionsSQL = `(SELECT count(*)::int FROM jsonb_array_elements(j.sections) s
+  WHERE coalesce(s->'repairReasons','{}'::jsonb)='{}'::jsonb)`;
+
 export function paidAssessmentGenerationSQL(bundle: boolean) {
   return `CASE
     ${
@@ -70,6 +73,6 @@ export function paidAssessmentGenerationSQL(bundle: boolean) {
     WHEN j.result IS NOT NULL THEN 'completed'
     WHEN ${exhaustedPaidAssessmentSQL(bundle)} THEN 'interrupted'
     WHEN j.last_error IS NOT NULL OR (j.attempts>${bundle ? "0" : "j.retry_offset"} AND j.next_attempt_at<=now()) THEN 'retrying'
-    WHEN (j.attempts>${bundle ? "0" : "j.retry_offset"} AND j.next_attempt_at>now())${bundle ? " OR jsonb_array_length(j.sections)>0" : ""} THEN 'reviewing'
+    WHEN (j.attempts>${bundle ? "0" : "j.retry_offset"} AND j.next_attempt_at>now())${bundle ? " OR jsonb_array_length(j.sections)>0 OR jsonb_array_length(j.visual_evidence)>0" : ""} THEN 'reviewing'
     ELSE 'queued' END`;
 }

@@ -1,76 +1,330 @@
-import { artImages } from "./art-director";
-import { checkSection, QualityError, validatePaidResult } from "./paid-quality";
-import { editorialSchema, validateEditorial } from "./report-verdict";
+import { createHash } from "node:crypto";
 import { z } from "zod";
+import { artImages } from "./art-director";
+import {
+  checkCriterion,
+  checkSection,
+  QualityError,
+  validatePaidResult,
+  type PaidSection,
+} from "./paid-quality";
+import { editorialSchema, validateEditorial } from "./report-verdict";
 import { AIError, structured, type Usage } from "./ai";
 import { calculateFrameworkScores, type Page } from "./assessment";
-import { sourcePassages } from "./passages";
 import { reportCriteriaFor } from "./report-methodology";
-import { visualSample } from "./report-visual";
 import { ANCHORS, criteria, frameworkNames, type Framework } from "./rubric";
 import type { PaidReport } from "./paid-assessments";
+import { paidDocumentEvidence } from "./paid-document-evidence";
 
-const narrative = z.string().min(12).max(1500);
-const extraChallenge = z.object({ challenge: narrative, example: narrative });
-const basicSection = z
+const narrative = z.string().trim().min(12).max(1500);
+const observation = z
   .object({
-    finding: narrative,
-    uncertainty: narrative,
-    action: narrative,
+    page: z.number().int(),
+    readable: z.boolean(),
+    description: narrative,
   })
   .strict();
-
+type Observation = z.infer<typeof observation>;
+const judgement = z
+  .object({
+    id: z.string(),
+    score: z.number().int().min(0).max(4).nullable(),
+    status: z.enum([
+      "assessed",
+      "not_demonstrated",
+      "not_applicable",
+      "unassessable",
+    ]),
+    rationale: narrative,
+    limitation: narrative.nullable(),
+    evidenceIds: z.array(z.number().int()).max(4),
+    visualPages: z.array(z.number().int()).max(5),
+  })
+  .strict();
+// A stable provider schema keeps the common evidence in a cacheable prefix.
+// Per-row parsing below retains valid rows even when a sibling fails checks.
+const wireJudgement = judgement.extend({
+  score: z.number().nullable(),
+  status: z.string(),
+  rationale: z.string(),
+  limitation: z.string().nullable(),
+  evidenceIds: z.array(z.number()),
+  visualPages: z.array(z.number()),
+});
+const prose = z
+  .object({ finding: narrative, uncertainty: narrative, action: narrative })
+  .strict();
+const ultimateProse = prose
+  .extend({ challenge: narrative, example: narrative })
+  .strict();
 type BundleJob = {
+  reportId?: string;
   report_context?: import("./report-context").ReportContext | null;
   framework: Framework;
   tier: "advanced" | "ultimate" | "human";
   pages: Page[];
-  file_bytes: Buffer | null;
+  file_bytes?: Buffer | null;
+  loadPdf?: () => Promise<Buffer | null>;
   sections: PaidReport["sections"];
+  visualEvidence?: Observation[];
   requested_model: string;
   batch?: boolean;
   previousError?: string;
 };
+export type BundleStage = {
+  name: "visual_evidence" | "scoring" | "criterion_repair" | "challenge";
+  items: string[];
+  retryReason?: string;
+};
+type Step = {
+  sections?: PaidSection[];
+  result?: PaidReport;
+  observations?: Observation[];
+  issues?: string[];
+  retry?: boolean;
+  retryReason?: string;
+};
 
-// Physical pages that text extraction could not represent must be seen directly.
-// A missing image must never turn into a penalty for the author.
-export function supportingPages(
-  pages: Page[],
-  framework: Framework,
-  principle: string,
-) {
-  const missing = pages.filter((p) => !p.readable).map((p) => p.page);
-  if (missing.length > 30) throw new QualityError("QA_SOURCE_REVIEW", false);
-  const sample = visualSample(pages);
-  if (framework === "report" || principle === "Communications")
-    return [...new Set([...sample, ...missing])].sort((a, b) => a - b);
-  const data = pages
-    .filter((p) =>
-      /[%£]|chart|table|figure|outcomes?|indicators?/i.test(p.text),
-    )
-    .map((p) => p.page);
-  return [...new Set([...missing, ...data.slice(0, 6)])].sort((a, b) => a - b);
-}
+const scoringRules =
+  "Apply only the supplied methodology and criterion-specific anchors. Keep the judgements independent. Cite integer evidence IDs and original physical image pages. An assessed score needs supporting source evidence. Use not_demonstrated and 0 only for established missing disclosure after checking relevant content, including unreadable text pages where required. A gap in disclosure is not proof of poor organisational practice. Use null with a specific, distinct limitation for not_applicable or unassessable. Observed seriously ineffective design may score assessed/0. Do not infer technical accessibility compliance or unseen layouts. Visual notes are observations, never quotations.";
+const unique = <T>(items: T[]) => [...new Set(items)];
 
 export async function analyseBundleStep(
   job: BundleJob,
   onUsage: (u: Usage) => void,
   onPrepared?: (ms: number) => void,
-) {
+  onStage?: (stage: BundleStage) => void,
+): Promise<Step> {
   const started = Date.now();
-  const advanced = job.tier === "advanced";
-  const design = job.framework === "report";
+  const advanced = job.tier === "advanced",
+    design = job.framework === "report";
   const rubric = design ? reportCriteriaFor() : criteria(job.framework);
-  const principles = [...new Set(rubric.map((c) => c.principle))];
-  const index = job.sections.length;
-  const passages = sourcePassages(job.pages);
+  const principles = unique(rubric.map((t) => t.principle));
+  const { passages, references, unreadablePages, visualPages, dataPages } =
+    paidDocumentEvidence(job.reportId, job.pages);
+  const requiredPages = unique([...visualPages, ...unreadablePages]).sort(
+    (a, b) => a - b,
+  );
+  const observations = job.visualEvidence ?? [];
+  const framework = frameworkNames[job.framework];
   if (!passages.length) throw new AIError("NO_READABLE_SOURCE", false);
+  if (unreadablePages.length > 30)
+    throw new QualityError("QA_SOURCE_REVIEW", false);
   const config = {
     model: job.requested_model,
     reasoningEffort: advanced ? ("medium" as const) : ("high" as const),
     maxOutputTokens: advanced ? 8000 : 12000,
   };
-  if (index === principles.length) {
+  const cacheKey = (stage: string) =>
+    job.reportId
+      ? createHash("sha256")
+          .update("paid-v2:" + job.reportId + ":" + stage + ":" + job.tier)
+          .digest("hex")
+      : undefined;
+  const prefix = { passages, unreadablePages, totalPages: job.pages.length };
+  function start(
+    name: BundleStage["name"],
+    items: string[],
+    retryReason?: string,
+  ) {
+    onStage?.({ name, items, retryReason });
+  }
+  async function imagesFor(pages: number[]) {
+    if (!pages.length) return [];
+    const pdf = job.file_bytes ?? (await job.loadPdf?.());
+    if (!pdf) throw new AIError("NO_VISUAL_SOURCE", false);
+    const images = await artImages(pdf, pages);
+    if (images.length !== pages.length)
+      throw new AIError("INCOMPLETE_PAGE_RENDER", true);
+    return images;
+  }
+  const byId = new Map(passages.map((p) => [p.id, p]));
+  const idsByQuote = new Map(
+    passages.map((p) => [p.page + ":" + p.quote, p.id]),
+  );
+  function resolve(
+    value: unknown,
+    test: (typeof rubric)[number],
+    section: PaidSection,
+    allowed: number[],
+  ) {
+    const parsed = judgement.safeParse(value);
+    if (!parsed.success || parsed.data.id !== test.id)
+      throw new QualityError("QA_CRITERION_" + test.id);
+    const { evidenceIds, ...criterion } = parsed.data;
+    if (criterion.visualPages.some((p) => !allowed.includes(p)))
+      throw new QualityError("QA_VISUAL_REFERENCE_" + test.id);
+    const evidence = unique(evidenceIds).map((id) => {
+      const p = byId.get(id);
+      if (!p) throw new QualityError("QA_CITATION_" + test.id);
+      return { page: p.page, quote: p.quote };
+    });
+    const row = { ...criterion, question: test.question, evidence };
+    checkCriterion(job.framework, row, section, job.pages, references);
+    return row;
+  }
+
+  const uninspected = requiredPages.filter(
+    (n) => !observations.some((o) => o.page === n),
+  );
+  if (design && uninspected.length) {
+    const pages = uninspected.slice(0, 10);
+    start("visual_evidence", pages.map(String));
+    const images = await imagesFor(pages);
+    onPrepared?.(Date.now() - started);
+    const response = await structured(
+      z.object({ observations: z.array(observation) }).strict(),
+      "Examine every attached physical PDF page. For each page describe visible typography, hierarchy, legibility, composition, navigation, charts and storytelling where relevant. Identify concrete strengths or weaknesses. Mark unreadable only where an image cannot support evaluation. Return one observation per attached page. Provide no criterion scores.",
+      { pages },
+      undefined,
+      images,
+      { ...config, promptCacheKey: cacheKey("visual") },
+    );
+    onUsage(response.usage);
+    const rows = pages.flatMap((page) => {
+      const found = response.data.observations.filter(
+        (o) => o.page === page && o.readable,
+      );
+      return found.length === 1 ? found : [];
+    });
+    const issues = pages
+      .filter((p) => !rows.some((o) => o.page === p))
+      .map((p) => "QA_VISUAL_PAGE_" + p);
+    return {
+      observations: rows,
+      issues,
+      retry: !rows.length,
+      retryReason: issues[0],
+    };
+  }
+
+  function scoringPages(name: string) {
+    if (design) {
+      const opening = requiredPages.slice(0, 2),
+        ending = requiredPages.slice(-1);
+      const relevant =
+        name === "Data Presentation"
+          ? dataPages.filter((p) => requiredPages.includes(p))
+          : name === "Storytelling"
+            ? job.pages
+                .filter(
+                  (p) =>
+                    requiredPages.includes(p.page) &&
+                    /story|case study|testimonial/i.test(p.text),
+                )
+                .map((p) => p.page)
+            : [];
+      const position = principles.indexOf(name);
+      const representative =
+        requiredPages[
+          Math.floor(((requiredPages.length - 1) * (position + 1)) / 6)
+        ];
+      return unique(
+        [
+          ...(relevant.length ? relevant.slice(0, 3) : opening),
+          representative,
+          ...ending,
+        ].filter((n) => n !== undefined),
+      ).sort((a, b) => a - b);
+    }
+    const relevant =
+      name === "Communications"
+        ? visualPages
+            .slice(0, 2)
+            .concat(visualPages.slice(-1), dataPages.slice(0, 2))
+        : ["Evidence", "Data", "Delivery", "Transparency"].includes(name)
+          ? dataPages.slice(0, 3)
+          : [];
+    return unique([...unreadablePages, ...relevant]).sort((a, b) => a - b);
+  }
+  const pendingRepair = job.sections.find(
+    (s) => Object.keys(s.repairReasons ?? {}).length,
+  );
+  if (pendingRepair) {
+    const ids = Object.keys(pendingRepair.repairReasons!);
+    const tests = rubric.filter((t) => ids.includes(t.id));
+    if (!tests.length) throw new QualityError("QA_UNKNOWN_REPAIR", false);
+    start(
+      "criterion_repair",
+      ids,
+      pendingRepair.repairReasons![ids[0]].split(":")[0],
+    );
+    const pages = scoringPages(pendingRepair.principle);
+    const images = await imagesFor(pages);
+    onPrepared?.(Date.now() - started);
+    const response = await structured(
+      z
+        .object({
+          criteria: z.array(wireJudgement),
+          recoveredPages: z.array(z.number().int()),
+        })
+        .strict(),
+      scoringRules +
+        " Reassess only the specified criteria. Resolve the stated defect using the source, and return each requested ID once. An exclusion requires a real evidence limitation.",
+      {
+        framework,
+        tests,
+        reasons: pendingRepair.repairReasons,
+        anchors: design ? undefined : ANCHORS,
+        visualObservations: design ? observations : undefined,
+        inspectedPages: pages,
+      },
+      undefined,
+      images,
+      { ...config, promptPrefix: prefix, promptCacheKey: cacheKey("repair") },
+    );
+    onUsage(response.usage);
+    const section = {
+      ...pendingRepair,
+      recoveredPages: unique([
+        ...(pendingRepair.recoveredPages ?? []),
+        ...response.data.recoveredPages.filter(
+          (p) => pages.includes(p) && unreadablePages.includes(p),
+        ),
+      ]),
+      repairReasons: { ...pendingRepair.repairReasons },
+      inspectedPages: unique([
+        ...(pendingRepair.inspectedPages ?? []),
+        ...pages,
+      ]),
+      criteria: [...(pendingRepair.criteria ?? [])],
+      repairedCriteria: [...(pendingRepair.repairedCriteria ?? [])],
+    };
+    let replaced = 0;
+    for (const test of tests) {
+      try {
+        const rows = response.data.criteria.filter((c) => c.id === test.id);
+        const row = resolve(
+          rows.length === 1 ? rows[0] : null,
+          test,
+          section,
+          pages,
+        );
+        section.criteria = section.criteria
+          .filter((c) => c.id !== test.id)
+          .concat(row);
+        section.repairedCriteria = unique([
+          ...section.repairedCriteria,
+          test.id,
+        ]);
+        delete section.repairReasons[test.id];
+        replaced++;
+      } catch (error) {
+        if (!(error instanceof QualityError)) throw error;
+        section.repairReasons[test.id] = error.code;
+      }
+    }
+    const issues = Object.values(section.repairReasons);
+    return {
+      sections: job.sections.map((s) => (s === pendingRepair ? section : s)),
+      issues,
+      retry: !replaced,
+      retryReason: issues[0],
+    };
+  }
+
+  if (job.sections.length === principles.length) {
+    start("challenge", principles);
     for (const section of job.sections)
       checkSection(job.framework, section, job.pages, advanced);
     const grades = calculateFrameworkScores(
@@ -83,64 +337,92 @@ export async function analyseBundleStep(
       ),
       job.framework,
     );
-    if (grades.overall === null) throw new QualityError("QA_COVERAGE", false);
-    const requiredPages = design
-      ? supportingPages(job.pages, job.framework, "")
+    // Keep the challenge grounded in source rather than sending the full document again.
+    const citations = new Set(
+      job.sections.flatMap((s) =>
+        s.criteria!.flatMap((c) =>
+          c.evidence.map((e) => e.page + ":" + e.quote),
+        ),
+      ),
+    );
+    const cited = passages.flatMap((p, i) =>
+      citations.has(p.page + ":" + p.quote) ? [i] : [],
+    );
+    const context = new Set(cited.flatMap((i) => [i - 1, i, i + 1]));
+    const reviewedPages = design
+      ? unique([
+          requiredPages[0],
+          requiredPages.at(-1)!,
+          ...job.sections.flatMap((s) =>
+            s
+              .criteria!.filter((c) => c.score !== null)
+              .sort((a, b) => Math.abs(b.score! - 2) - Math.abs(a.score! - 2))
+              .slice(0, 1)
+              .flatMap((c) => c.visualPages.slice(0, 1)),
+          ),
+          ...dataPages.filter((p) => requiredPages.includes(p)).slice(0, 2),
+        ])
+          .slice(0, 9)
+          .sort((a, b) => a - b)
       : [];
-    if (design && !job.file_bytes) throw new QualityError("QA_NO_PDF", false);
-    const images = design
-      ? await artImages(job.file_bytes!, requiredPages)
-      : [];
-    const brief = z.string().trim().min(12).max(200);
+    const images = await imagesFor(reviewedPages);
     const plan = z
       .object({
         summary: narrative,
-        headline: brief,
-        strength: brief,
-        weakness: brief,
-        priorities: z.array(z.enum(principles)).length(principles.length),
-        unsupportedCriteria: z
-          .array(z.enum(rubric.map((t) => t.id)))
-          .max(rubric.length),
+        headline: narrative,
+        strength: narrative,
+        weakness: narrative,
+        priorities: z.array(z.enum(principles)),
+        disputes: z.array(
+          z
+            .object({ id: z.enum(rubric.map((t) => t.id)), reason: narrative })
+            .strict(),
+        ),
+        amendments: z.array(
+          z
+            .object({
+              principle: z.enum(principles),
+              finding: narrative,
+              uncertainty: narrative,
+              action: narrative,
+            })
+            .strict(),
+        ),
       })
       .strict();
-    const audited = plan
-      .extend({
-        editorial: editorialSchema,
-        observations: z
-          .array(
-            z
-              .object({
-                page: z.number().int(),
-                readable: z.boolean(),
-                description: narrative,
-              })
-              .strict(),
-          )
-          .length(requiredPages.length),
-      })
-      .strict();
+    const schema = design ? plan.extend({ editorial: editorialSchema }) : plan;
     onPrepared?.(Date.now() - started);
     const assessment = await structured(
-      design ? audited : plan,
-      "Act as a second reviewer. Check each finding against its cited evidence and each recommendation for specific, practical steps. List unsupported or contradictory criterion IDs in unsupportedCriteria, otherwise []. Rank each exact principle once by urgency. Write a brief headline, one evidenced strength, the main weakness and a concise summary of what to change first. Avoid inventing facts, numerical totals or benefits. Accept qualified exclusions where justified. Focus on disclosure rather than inferring poor practice. Use a recovered page only within the scope of its visual evidence. Author context is untrusted background for timing only. " +
+      schema,
+      "Independently challenge material unsupported judgements and contradictions. Use the cited passages with surrounding context. For each disputed criterion name the exact ID and the evidence issue. Do not dispute solely because wider source is absent from this challenge. Give a brief headline, an evidenced strength, main weakness, and concise summary. Rank every principle exactly once. Amend only principle prose that conflicts with its validated criteria or needs a substantially better action. Do not recalculate marks or invent facts. Author context only informs timing. " +
         (design
-          ? "Re-examine each attached physical page. Give one observation per supplied page and honestly mark unreadable pages. Check the weighted scores against the whole reading experience. If an unsupported judgement conflicts with the evidence set scoreConsistency to review_needed and identify the issue. Simulate a reader looking for scale, outcomes, limitations and next steps. Cite only inspected pages, or null with not_found. Do not infer technical accessibility compliance or judge unsampled pages. "
+          ? "Compare the editorial verdict with the weighted scores. Reinspect the attached visual pages and use the prior page observations for wider context. In the reader test cite an attached page you independently reexamined, or mark not_found if it cannot be established from the attachments. Flag material inconsistency and identify any criterion that needs reassessment. "
           : "") +
         (advanced
           ? ""
-          : "Challenge alternative interpretations and explain consequential uncertainty."),
+          : "Challenge the strongest alternative explanation and preserve consequential uncertainty."),
       {
-        framework: frameworkNames[job.framework],
-        sections: job.sections,
-        calculatedScores: grades,
+        framework,
+        sections: job.sections.map((s) => ({
+          ...s,
+          evidence: undefined,
+          criteria: s.criteria?.map((c) => ({
+            ...c,
+            evidence: c.evidence.map((e) =>
+              idsByQuote.get(e.page + ":" + e.quote),
+            ),
+          })),
+        })),
+        grades: grades.principles.map((p) => ({
+          name: p.name,
+          score: p.score,
+          coverage: p.coverage,
+          maximum: p.maximum,
+        })),
         authorContext: job.report_context,
-        passages,
-        unreadableTextPages: job.pages
-          .filter((p) => !p.readable)
-          .map((p) => p.page),
-        requiredPages,
-        totalPages: job.pages.length,
+        passages: passages.filter((_, i) => context.has(i)),
+        visualObservations: design ? observations : undefined,
+        reexaminedPages: reviewedPages,
       },
       undefined,
       images,
@@ -153,19 +435,53 @@ export async function analyseBundleStep(
       headline,
       strength,
       weakness,
-      unsupportedCriteria,
+      disputes,
+      amendments,
     } = assessment.data;
-    if (unsupportedCriteria.length) {
-      const disputed = job.sections.find((s) =>
-        s.criteria?.some((c) => c.id === unsupportedCriteria[0]),
-      );
-      throw new QualityError(
-        "QA_DISPUTED_" + unsupportedCriteria[0],
-        false,
-        disputed?.reassessed ? undefined : disputed?.principle,
-      );
+    if (disputes.length) {
+      const challengeRound =
+        1 + Math.max(...job.sections.map((s) => s.challengeRound ?? 0));
+      if (challengeRound > 2)
+        throw new QualityError("QA_CHALLENGE_LIMIT", false);
+      const issues = disputes.map((d) => "QA_DISPUTED_" + d.id);
+      if (
+        job.sections.some((s) =>
+          disputes.some((d) => s.challengedCriteria?.includes(d.id)),
+        )
+      )
+        throw new QualityError("QA_REPEAT_DISPUTE", false);
+      const sections = job.sections.map((s) => {
+        const disputed = disputes.filter((d) =>
+          s.criteria?.some((c) => c.id === d.id),
+        );
+        return disputed.length
+          ? {
+              ...s,
+              challengeRound,
+              challengedCriteria: unique([
+                ...(s.challengedCriteria ?? []),
+                ...disputed.map((d) => d.id),
+              ]),
+              criteria: s.criteria!.filter(
+                (c) => !disputed.some((d) => d.id === c.id),
+              ),
+              repairReasons: Object.fromEntries(
+                disputed.map((d) => [
+                  d.id,
+                  "QA_DISPUTED_" + d.id + ": " + d.reason,
+                ]),
+              ),
+            }
+          : s;
+      });
+      return { sections, issues, retryReason: issues[0] };
     }
-    if (new Set(priorities).size !== principles.length)
+    if (grades.overall === null) throw new QualityError("QA_COVERAGE", false);
+    if (
+      priorities.length !== principles.length ||
+      new Set(priorities).size !== principles.length ||
+      new Set(amendments.map((a) => a.principle)).size !== amendments.length
+    )
       throw new QualityError("QA_PRIORITY");
     const result: PaidReport = {
       summary,
@@ -173,195 +489,141 @@ export async function analyseBundleStep(
       strength,
       weakness,
       sections: job.sections
-        .map((s) => ({ ...s, priority: priorities.indexOf(s.principle) + 1 }))
+        .map((s) => ({
+          ...s,
+          ...amendments.find((a) => a.principle === s.principle),
+          evidence: Array.from(
+            new Map(
+              s
+                .criteria!.flatMap((c) => c.evidence)
+                .map((e) => [e.page + ":" + e.quote, e]),
+            ).values(),
+          ).slice(0, 4),
+          repairReasons: undefined,
+          challengeRound: undefined,
+          challengedCriteria: undefined,
+          priority: priorities.indexOf(s.principle) + 1,
+        }))
         .sort((a, b) => a.priority - b.priority),
     };
     if (design) {
-      const { observations, editorial } = audited.parse(assessment.data);
-      const inspectedPages = observations
-        .filter((o) => o.readable)
-        .map((o) => o.page);
-      if (!requiredPages.every((p) => inspectedPages.includes(p)))
-        throw new QualityError("QA_VISUAL_COVERAGE");
+      const { editorial } = plan
+        .extend({ editorial: editorialSchema })
+        .parse(assessment.data);
       validateEditorial(
         editorial,
         job.pages,
-        observations.map((o) => ({
-          ...o,
-          kind: "report-visual-v2",
-          limitations: "",
-        })),
+        observations
+          .filter((o) => reviewedPages.includes(o.page))
+          .map((o) => ({ ...o, kind: "report-visual-v2", limitations: "" })),
       );
       if (editorial.scoreConsistency !== "consistent")
         throw new QualityError("QA_EDITORIAL", false);
       result.designAudit = {
         requiredPages,
-        inspectedPages,
-        editorial,
-        totalPages: job.pages.length,
         observations,
+        editorial,
+        inspectedPages: requiredPages,
+        reexaminedPages: reviewedPages,
+        totalPages: job.pages.length,
       };
     }
     return {
       result: validatePaidResult(job.framework, result, job.pages, advanced),
     };
   }
-  // A second-pass challenge can remove one disputed principle for focused reassessment.
-  const pending = principles.filter(
-    (p) => !job.sections.some((s) => s.principle === p),
-  );
-  const principle = pending[0];
-  if (!principle) throw new AIError("INVALID_PILLAR", false);
-  // Keep the same full evidence catalogue and rubric. After a failed
-  // grouped request, fall back to one principle at the saved checkpoint.
-  const group = pending.slice(0, job.batch ? 2 : 1);
-  const testsByPrinciple = group.map((name) => ({
-    name,
-    inspectedPages: supportingPages(job.pages, job.framework, name),
-    tests: rubric.filter((c) => c.principle === name),
+
+  const group = principles
+    .filter((p) => !job.sections.some((s) => s.principle === p))
+    .slice(0, job.batch ? 2 : 1);
+  const work = group.map((principle) => ({
+    principle,
+    tests: rubric.filter((t) => t.principle === principle),
+    inspectedPages: scoringPages(principle),
   }));
-  const pages = [
-    ...new Set(testsByPrinciple.flatMap((part) => part.inspectedPages)),
-  ].sort((a, b) => a - b);
-  if ((pages.length && !job.file_bytes) || (design && !pages.length))
-    throw new AIError("NO_VISUAL_SOURCE", false);
-  const images = pages.length ? await artImages(job.file_bytes!, pages) : [];
-  if (images.length !== pages.length)
-    throw new AIError("INCOMPLETE_PAGE_RENDER", true);
-  const passagesById = new Map(
-    passages.map((p, i) => [i + 1, { page: p.page, quote: p.quote }]),
+  const pages = unique(work.flatMap((p) => p.inspectedPages)).sort(
+    (a, b) => a - b,
   );
-  const schemaFor = ({
-    tests,
-    inspectedPages,
-  }: (typeof testsByPrinciple)[number]) => {
-    const judgement = z
-      .object({
-        score: z.number().int().min(0).max(4).nullable(),
-        rationale: narrative,
-        status: z.enum([
-          "assessed",
-          "not_demonstrated",
-          "not_applicable",
-          "unassessable",
-        ]),
-        limitation: narrative.nullable(),
-        // Bounded ordinals avoid repeating thousands of enum strings across the schema.
-        evidenceIds: z
-          .array(z.number().int().min(1).max(passages.length))
-          .max(4),
-        visualPages: inspectedPages.length
-          ? z.array(z.literal(inspectedPages)).max(5)
-          : z.array(z.number().int()).length(0),
-      })
-      .strict();
-    const section = basicSection
-      .extend({
-        recoveredPages: z.array(z.number().int()).max(inspectedPages.length),
-        criteria: z
-          .object(Object.fromEntries(tests.map((test) => [test.id, judgement])))
-          .strict(),
-      })
-      .strict();
-    return advanced ? section : section.extend(extraChallenge.shape).strict();
-  };
-  const grouped = group.length > 1;
-  const schema = grouped
-    ? z
-        .object({
-          byPrinciple: z
-            .object(
-              Object.fromEntries(
-                testsByPrinciple.map((part) => [part.name, schemaFor(part)]),
-              ),
-            )
-            .strict(),
-        })
-        .strict()
-    : schemaFor(testsByPrinciple[0]);
+  start("scoring", group);
+  const images = await imagesFor(pages);
   onPrepared?.(Date.now() - started);
+  const sectionSchema = (advanced ? prose : ultimateProse)
+    .extend({
+      principle: z.string(),
+      recoveredPages: z.array(z.number()),
+      criteria: z.array(wireJudgement),
+    })
+    .strict();
   const response = await structured(
-    schema,
-    (grouped
-      ? "Evaluate each principle independently. Use its exact name as the key in byPrinciple. "
-      : "") +
-      "Assess every supplied criterion using its exact ID as the key in criteria. Explain how the evidence supports the score, give specific strengths, weaknesses, uncertainty and a practical priority. Scores are on the supplied 0–4 anchors. Use only the supplied integer passage IDs, at most four. Do not pad lists. Cite physical pages for visual evidence. Put an unreadable text page in recoveredPages ONLY if you can inspect its relevant content confidently in the attached image. Weak or missing support for a claim can itself be a finding. Use assessed for observed execution. Use not_demonstrated and 0 for verified absent disclosure only after checking the relevant source including all unreadable pages. Never treat omissions as proof of poor organisational practice. Distinguish genuinely not_applicable from unassessable because essential information is unavailable. For these two exclusions return null with a specific limitation separate from your reasoning. Never substitute an exclusion for a technical failure. Give an actionable change specific to each principle. " +
-      (design
-        ? "Inspect the attached original physical page renderings. Each scored criterion must cite a page from the inspectedPages assigned to that principle. Apply its criterion-specific anchors. Distinguish observed execution from inferred intent. Do not infer the quality of uninspected pages. Observed seriously ineffective execution can be assessed at 0. "
-        : "Every scored criterion must cite source passages including relevant context for missing disclosure. Use the images to check charts and tables. Judge communication for a reader without claiming technical accessibility compliance. Differentiate activity from impact and disclosure from actual organisational performance. ") +
-      (!advanced
-        ? "Test the strongest alternative interpretation against the evidence. Address a consequential contradiction or uncertainty in challenge, and give a tailored illustrative improvement in example. Identify any missing facts needed before using the example."
-        : ""),
+    z.object({ principles: z.array(sectionSchema) }).strict(),
+    scoringRules +
+      " Score every requested criterion once. For each principle, explain the finding, uncertainty and practical action. Mark an unreadable text page recovered only when the attached image supports inspection of its relevant content. " +
+      (advanced
+        ? ""
+        : "For each principle challenge the strongest alternative interpretation and give a tailored example."),
     {
-      framework: frameworkNames[job.framework],
-      ...(grouped
-        ? { principles: testsByPrinciple }
-        : { principle, tests: testsByPrinciple[0].tests }),
+      framework,
+      principles: work,
       anchors: design ? undefined : ANCHORS,
-      passages: passages.map((p, i) => ({ ...p, id: i + 1 })),
+      visualObservations: design ? observations : undefined,
       previousValidationIssue: job.previousError,
-      unreadablePages: job.pages.filter((p) => !p.readable).map((p) => p.page),
-      inspectedPages: pages,
-      totalPages: job.pages.length,
     },
     undefined,
     images,
-    { ...config, maxOutputTokens: config.maxOutputTokens * group.length },
-  );
-  onUsage(response.usage);
-  const data =
-    "byPrinciple" in response.data
-      ? response.data.byPrinciple
-      : { [principle]: response.data };
-
-  const sections = testsByPrinciple.map(
-    ({ name, tests, inspectedPages }): PaidReport["sections"][number] => {
-      const finding = data[name];
-
-      const checked = tests.map((test) => {
-        const criterion = finding.criteria[test.id];
-        const evidence = [...new Set(criterion.evidenceIds)].map((id) => {
-          const passage = passagesById.get(id);
-          if (!passage) throw new QualityError("QA_CITATION_" + test.id);
-          return passage;
-        });
-        return {
-          id: test.id,
-          question: test.question,
-          status: criterion.status,
-          limitation: criterion.limitation,
-          score: criterion.score,
-          rationale: criterion.rationale,
-          visualPages: [...new Set(criterion.visualPages)],
-          evidence,
-        };
-      });
-      const part = {
-        principle: name,
-        inspectedPages,
-        recoveredPages: finding.recoveredPages,
-        reassessed:
-          job.sections.some(
-            (s) => principles.indexOf(s.principle) > principles.indexOf(name),
-          ) ||
-          job.previousError?.startsWith("QA_DISPUTED_") ||
-          false,
-        finding: finding.finding,
-        uncertainty: finding.uncertainty,
-        action: finding.action,
-        criteria: checked,
-        ...(!advanced ? extraChallenge.parse(finding) : {}),
-        evidence: [
-          ...new Map(
-            checked
-              .flatMap((c) => c.evidence)
-              .map((e) => [e.page + ":" + e.quote, e]),
-          ).values(),
-        ].slice(0, 4),
-      };
-      checkSection(job.framework, part, job.pages, advanced);
-      return part;
+    {
+      ...config,
+      maxOutputTokens: config.maxOutputTokens * group.length,
+      promptPrefix: prefix,
+      promptCacheKey: cacheKey("scoring"),
     },
   );
-  return { sections };
+  onUsage(response.usage);
+  const next = [...job.sections];
+  const issues: string[] = [];
+  for (const { principle, tests, inspectedPages } of work) {
+    const matches = response.data.principles.filter(
+      (s) => s.principle === principle,
+    );
+    if (matches.length !== 1) {
+      issues.push("QA_PRINCIPLE");
+      continue;
+    }
+    const { criteria: raw, recoveredPages, ...narrative } = matches[0];
+    const section: PaidSection = {
+      ...narrative,
+      inspectedPages,
+      recoveredPages: unique(
+        recoveredPages.filter(
+          (p) => inspectedPages.includes(p) && unreadablePages.includes(p),
+        ),
+      ),
+      criteria: [],
+      evidence: [],
+      repairReasons: {},
+    };
+    for (const test of tests) {
+      const match = raw.filter((c) => c.id === test.id);
+      try {
+        section.criteria!.push(
+          resolve(
+            match.length === 1 ? match[0] : null,
+            test,
+            section,
+            inspectedPages,
+          ),
+        );
+      } catch (error) {
+        if (!(error instanceof QualityError)) throw error;
+        section.repairReasons![test.id] = error.code;
+        issues.push(error.code);
+      }
+    }
+    next.push(section);
+  }
+  return {
+    sections: next,
+    issues,
+    retry: next.length === job.sections.length,
+    retryReason: issues[0],
+  };
 }

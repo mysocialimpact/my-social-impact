@@ -7,11 +7,11 @@ import { sourcePassages } from "./passages";
 import type { Page } from "./assessment";
 
 export type PaidSection = PaidReport["sections"][number];
+export type PaidCriterion = NonNullable<PaidSection["criteria"]>[number];
 export class QualityError extends Error {
   constructor(
     public code: string,
     public retryable = true,
-    public reassess?: string,
   ) {
     super(code);
   }
@@ -57,46 +57,56 @@ export function checkSection(
     )
       throw new QualityError("QA_CRITERION");
     seen.add(c.id);
-    if (
-      c.evidence.some((e) => !refs.has(e.page + ":" + e.quote)) ||
-      c.visualPages.some(
-        (n) => !inspected.has(n) || !pages.some((p) => p.page === n),
-      )
-    )
-      throw new QualityError("QA_CITATION_" + c.id);
-    const excluded =
-      c.status === "unassessable" || c.status === "not_applicable";
-    if (excluded) {
-      if (
-        c.score !== null ||
-        !valid(c.limitation) ||
-        c.limitation === c.rationale
-      )
-        throw new QualityError("QA_EXCLUSION_" + c.id);
-      continue;
-    }
-    if (
-      c.score === null ||
-      !Number.isInteger(c.score) ||
-      c.score < 0 ||
-      c.score > 4 ||
-      (c.status === "not_demonstrated" && c.score !== 0) ||
-      (framework !== "report" &&
-        c.score === 0 &&
-        c.status !== "not_demonstrated") ||
-      (framework === "report" ? !c.visualPages.length : !c.evidence.length)
-    )
-      throw new QualityError("QA_SUPPORT_" + c.id);
-    if (
-      c.status === "not_demonstrated" &&
-      pages.some(
-        (p) => !p.readable && !section.recoveredPages?.includes(p.page),
-      )
-    )
-      throw new QualityError("QA_SOURCE_" + c.id);
+    checkCriterion(framework, c, section, pages, refs);
   }
 }
 
+export function checkCriterion(
+  framework: Framework,
+  c: PaidCriterion,
+  section: PaidSection,
+  pages: Page[],
+  refs: Set<string>,
+) {
+  const inspected = new Set(section.inspectedPages);
+  const valid = (s?: string | null) => !!s && s.trim().length >= 12;
+  if (
+    !valid(c.rationale) ||
+    !c.status ||
+    c.evidence.some((e) => !refs.has(e.page + ":" + e.quote)) ||
+    c.visualPages.some(
+      (n) => !inspected.has(n) || !pages.some((p) => p.page === n),
+    )
+  )
+    throw new QualityError("QA_CITATION_" + c.id);
+  const excluded = c.status === "unassessable" || c.status === "not_applicable";
+  if (excluded) {
+    if (
+      c.score !== null ||
+      !valid(c.limitation) ||
+      c.limitation === c.rationale
+    )
+      throw new QualityError("QA_EXCLUSION_" + c.id);
+    return;
+  }
+  if (
+    c.score === null ||
+    !Number.isInteger(c.score) ||
+    c.score < 0 ||
+    c.score > 4 ||
+    (c.status === "not_demonstrated" && c.score !== 0) ||
+    (framework !== "report" &&
+      c.score === 0 &&
+      c.status !== "not_demonstrated") ||
+    (framework === "report" ? !c.visualPages.length : !c.evidence.length)
+  )
+    throw new QualityError("QA_SUPPORT_" + c.id);
+  if (
+    c.status === "not_demonstrated" &&
+    pages.some((p) => !p.readable && !section.recoveredPages?.includes(p.page))
+  )
+    throw new QualityError("QA_SOURCE_" + c.id);
+}
 export function validatePaidResult(
   framework: Framework,
   report: PaidReport,

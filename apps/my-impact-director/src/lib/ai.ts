@@ -28,6 +28,7 @@ export type Usage = {
   inputTokens: number;
   outputTokens: number;
   cachedInputTokens?: number;
+  reasoningTokens?: number;
   cost: number;
   duration: number;
 };
@@ -35,6 +36,8 @@ export type AssessmentAIConfig = {
   model: string;
   reasoningEffort: "low" | "medium" | "high";
   maxOutputTokens: number;
+  promptPrefix?: unknown;
+  promptCacheKey?: string;
 };
 export function modelRates(model: string) {
   const rates: Record<string, { input: number; output: number }> = {
@@ -114,8 +117,19 @@ export async function structured<T extends z.ZodType>(
     body: JSON.stringify({
       model: providerModel(model),
       store: false,
+      ...(configuration?.promptCacheKey
+        ? { prompt_cache_key: configuration.promptCacheKey }
+        : {}),
       messages: [
         { role: "system", content: `${SAFETY}\n${instructions}` },
+        ...(configuration?.promptPrefix
+          ? [
+              {
+                role: "user",
+                content: JSON.stringify(configuration.promptPrefix),
+              },
+            ]
+          : []),
         { role: "user", content },
       ],
       max_completion_tokens: configuration?.maxOutputTokens || 14000,
@@ -161,6 +175,7 @@ export async function structured<T extends z.ZodType>(
     cachedInputTokens: Number(
       r.usage?.prompt_tokens_details?.cached_tokens ?? 0,
     ),
+    reasoningTokens: r.usage?.completion_tokens_details?.reasoning_tokens,
     cost:
       it *
         rates.input *

@@ -6,7 +6,7 @@ import {
   type PaidPerspectiveScores,
 } from "./paid-perspective-scores";
 import { REPORT_VERSION } from "./report-methodology";
-import { analyseBundleStep } from "./bundle-analysis";
+import { analyseBundleStep, type BundleStage } from "./bundle-analysis";
 import { readCommercialPolicy } from "./commercial-policy";
 import {
   earnedAssessmentOrder,
@@ -29,6 +29,7 @@ import {
   assessmentProgressDetail,
   exhaustedPaidAssessmentSQL,
   paidAssessmentGenerationSQL,
+  completedBundleSectionsSQL,
   type AssessmentGeneration,
 } from "./paid-assessment-progress";
 
@@ -61,6 +62,7 @@ export type PaidReport = {
     requiredPages: number[];
     observations: { page: number; readable: boolean; description: string }[];
     inspectedPages: number[];
+    reexaminedPages?: number[];
     totalPages: number;
     editorial: import("./report-verdict").EditorialVerdict;
   };
@@ -69,7 +71,10 @@ export type PaidReport = {
     principle: string;
     inspectedPages?: number[];
     recoveredPages?: number[];
-    reassessed?: boolean;
+    repairReasons?: Record<string, string>;
+    repairedCriteria?: string[];
+    challengedCriteria?: string[];
+    challengeRound?: number;
     criteria?: Array<{
       status?: import("./assessment").Criterion["status"];
       limitation?: string | null;
@@ -141,7 +146,7 @@ export async function purchasedReports(
     AND r.expires_at>now() AND ${earnedAssessmentOrder}
     UNION ALL
     SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder,j.result,j.model,j.framework,o.tier AS "sourceTier", j.methodology_version AS "methodologyVersion",
-    (CASE WHEN j.result IS NOT NULL THEN j.next_attempt_at END) AS "completedAt",jsonb_array_length(j.sections) AS "completedSections",
+    (CASE WHEN j.result IS NOT NULL THEN j.next_attempt_at END) AS "completedAt",${completedBundleSectionsSQL} AS "completedSections",
     ${checkpoint("j.framework")},
     ${paidAssessmentGenerationSQL(true)} AS generation,
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN ${exhaustedPaidAssessmentSQL(true)} THEN 'needs_help' ELSE 'preparing' END AS status
@@ -216,7 +221,7 @@ export async function retryPaidAssessment(
     const bundle = order.bundle;
     const { rowCount } = await client.query(
       `UPDATE director.${bundle ? "paid_perspectives" : "paid_assessments"} j
-       SET ${bundle ? "attempts=0,sections=CASE WHEN last_error LIKE 'QA_%' AND jsonb_array_length(sections)=5 THEN '[]'::jsonb ELSE sections END" : "retry_offset=attempts"},last_error=NULL,next_attempt_at=now()
+       SET ${bundle ? "attempts=0" : "retry_offset=attempts"},last_error=NULL,next_attempt_at=now()
        WHERE j.order_id=$1 ${bundle ? "AND j.framework=$2" : ""} AND j.result IS NULL
        AND ${exhaustedPaidAssessmentSQL(bundle)}`,
       bundle ? [orderId, framework] : [orderId],
@@ -417,15 +422,15 @@ async function processBundleStep(
   };
   const job = await claimPaidJob<BundleJob>(
     `WITH pending AS (
-      SELECT j.order_id,j.framework,o.tier,r.report_context,r.pages,j.last_error AS "previousError", greatest(0,extract(epoch FROM now()-j.next_attempt_at)*1000)::int AS queue_ms,CASE WHEN j.framework='report' OR jsonb_array_length(j.sections)<5 THEN r.file_bytes END AS file_bytes
+      SELECT j.order_id,j.framework,o.tier,r.report_context,r.id::text AS "reportId",r.pages,j.last_error AS "previousError", greatest(0,extract(epoch FROM now()-j.next_attempt_at)*1000)::int AS queue_ms
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
       JOIN director.reports r ON r.id=j.report_id
       WHERE ($5::uuid IS NULL OR j.order_id=$5) AND j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()
         AND ((o.stripe_account=$1 AND o.livemode=$2) OR (${founderAssessmentOrder})) AND ${earnedAssessmentOrder}
       ORDER BY j.next_attempt_at,j.order_id,j.framework LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
-    UPDATE director.paid_perspectives j SET attempts=attempts+1,generation=generation+1,next_attempt_at=now()+interval '5 minutes',
+    UPDATE director.paid_perspectives j SET attempts=attempts+1,generation=generation+1,next_attempt_at=now()+interval '5 minutes',last_error=NULL,
       requested_model=coalesce(requested_model,CASE WHEN p.tier='advanced' THEN $3 ELSE $4 END)
-    FROM pending p WHERE j.order_id=p.order_id AND j.framework=p.framework RETURNING p.*,j.sections,j.requested_model,j.attempts,j.generation`,
+    FROM pending p WHERE j.order_id=p.order_id AND j.framework=p.framework RETURNING p.*,j.sections,j.visual_evidence AS "visualEvidence",j.requested_model,j.attempts,j.generation`,
     [
       config?.account,
       config?.live,
@@ -437,16 +442,30 @@ async function processBundleStep(
   if (!job) return false;
   let usage: Usage | undefined;
   let preparationMs: number | undefined;
+  let stage: BundleStage | undefined;
   let completed: Awaited<ReturnType<typeof analyseBundleStep>> | undefined;
   let failure: unknown;
   try {
     completed = await analyseBundleStep(
-      { ...job, batch: job.attempts === 1 },
+      {
+        ...job,
+        batch: job.attempts === 1,
+        loadPdf: async () => {
+          const [source] = await query<{ file_bytes: Buffer | null }>(
+            "SELECT file_bytes FROM director.reports WHERE id=$1 AND expires_at>now()",
+            [job.reportId],
+          );
+          return source?.file_bytes ?? null;
+        },
+      },
       (u) => {
         usage = u;
       },
       (ms) => {
         preparationMs = ms;
+      },
+      (value) => {
+        stage = value;
       },
     );
   } catch (error) {
@@ -465,8 +484,8 @@ async function processBundleStep(
   await transaction(async (client) => {
     await client.query(
       `WITH cost AS (
-      INSERT INTO director.report_ai_costs(event_key,owner_id,report_id,order_id,occurred_at,cost_usd,incomplete,perspective,model,input_tokens,output_tokens,cached_input_tokens,duration_ms,preparation_ms,queue_ms,reasoning_effort,error_code)
-      SELECT $1,owner_id,report_id,id,now(),$3,$3::numeric IS NULL,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13 FROM director.assessment_orders WHERE id=$2 AND owner_id IS NOT NULL
+      INSERT INTO director.report_ai_costs(event_key,owner_id,report_id,order_id,occurred_at,cost_usd,incomplete,perspective,model,input_tokens,output_tokens,cached_input_tokens,duration_ms,preparation_ms,queue_ms,reasoning_effort,error_code,stage,response_id,reasoning_tokens,work_items,retry_reason,validation_issues)
+      SELECT $1,owner_id,report_id,id,now(),$3,$3::numeric IS NULL,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19 FROM director.assessment_orders WHERE id=$2 AND owner_id IS NOT NULL
       ON CONFLICT DO NOTHING RETURNING order_id,cost_usd)
       UPDATE director.assessment_orders o SET processing_cost_usd=coalesce(o.processing_cost_usd,0)+c.cost_usd
       FROM cost c WHERE o.id=c.order_id AND c.cost_usd IS NOT NULL`,
@@ -484,29 +503,21 @@ async function processBundleStep(
         job.queue_ms,
         job.tier === "advanced" ? "medium" : "high",
         errorCode,
+        stage?.name ?? null,
+        usage?.responseId || null,
+        recordedUsage?.reasoningTokens ?? null,
+        stage?.items ?? null,
+        completed?.retryReason ??
+          errorCode ??
+          stage?.retryReason ??
+          (job.attempts > 1 || stage?.name === "criterion_repair"
+            ? job.previousError
+            : null),
+        completed?.issues ?? null,
       ],
     );
     const key = [job.order_id, job.framework, job.generation];
     if (!completed) {
-      if (
-        failure instanceof QualityError &&
-        failure.reassess &&
-        job.generation < 16
-      ) {
-        // Keep the other validated sections. A repeated challenge goes to support.
-        await client.query(
-          `UPDATE director.paid_perspectives SET sections=$4::jsonb,last_error=$5,attempts=0,next_attempt_at=now()
-           WHERE order_id=$1 AND framework=$2 AND generation=$3 AND result IS NULL`,
-          [
-            ...key,
-            JSON.stringify(
-              job.sections.filter((s) => s.principle !== failure.reassess),
-            ),
-            errorCode,
-          ],
-        );
-        return;
-      }
       const delay = Math.max(
         60 * job.attempts,
         failure instanceof AIError ? (failure.retryAfterSeconds ?? 0) : 0,
@@ -531,15 +542,19 @@ async function processBundleStep(
         [job.order_id],
       );
     const saved = await client.query(
-      `UPDATE director.paid_perspectives SET last_error=NULL,attempts=0,next_attempt_at=now(),model=$4,
-      sections=sections||$5::jsonb,result=$6,methodology_version=CASE WHEN jsonb_array_length(sections)=0 THEN $7 ELSE methodology_version END
+      `UPDATE director.paid_perspectives SET last_error=$8,attempts=CASE WHEN $9 THEN attempts ELSE 0 END,
+      next_attempt_at=now()+make_interval(secs=>CASE WHEN $9 AND attempts<5 THEN 60*attempts ELSE 0 END),model=coalesce($4,model),
+      sections=$5::jsonb,result=$6,methodology_version=coalesce(methodology_version,$7),visual_evidence=visual_evidence||$10::jsonb
       WHERE order_id=$1 AND framework=$2 AND generation=$3 AND result IS NULL`,
       [
         ...key,
-        usage!.model,
-        JSON.stringify(completed.sections ?? []),
+        usage?.model ?? null,
+        JSON.stringify(completed.sections ?? job.sections),
         completed.result ? JSON.stringify(completed.result) : null,
         job.framework === "report" ? REPORT_VERSION : VERSION,
+        completed.retry ? (completed.retryReason ?? "QA_NO_PROGRESS") : null,
+        !!completed.retry,
+        JSON.stringify(completed.observations ?? []),
       ],
     );
     if (saved.rowCount && completed.result)

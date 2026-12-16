@@ -7,6 +7,7 @@ import type { PaidReport } from "./paid-assessments";
 import { assessmentStripeConfig } from "./assessment-stripe";
 import {
   paidAssessmentGenerationSQL,
+  completedBundleSectionsSQL,
   type PaidAssessmentProgress,
 } from "./paid-assessment-progress";
 import { reportScoreProjection } from "./report-total";
@@ -43,7 +44,7 @@ export async function workspaces(
     FROM director.assessment_orders o
     CROSS JOIN LATERAL (
       SELECT j.framework,${paidAssessmentGenerationSQL(true)} AS generation,
-        jsonb_array_length(j.sections) AS "completedSections",
+        ${completedBundleSectionsSQL} AS "completedSections",
         CASE WHEN j.result IS NOT NULL THEN j.next_attempt_at END AS "completedAt",
         j.methodology_version AS "methodologyVersion", ${detail ? "j.result" : "NULL::jsonb"} AS result
       FROM director.paid_perspectives j WHERE j.order_id=o.id AND o.bundle
