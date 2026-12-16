@@ -1,0 +1,279 @@
+/* Apply the editorial changes only to the repositioned home and review pages. */
+.positioning-home .mast-spread {
+  align-items: end;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding-block: clamp(2rem, 5svh, 5rem);
+  min-height: auto;
+}
+
+#main .positioning-home .home-mast .chapter-label {
+  margin-bottom: clamp(0.8rem, 2vw, 1.5rem);
+}
+
+#main .positioning-home .home-mast h1 {
+  font-size: clamp(2.65rem, 5.4vw, 6.5rem);
+  line-height: 0.96;
+  letter-spacing: -0.066em;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+#main .positioning-home .home-mast .vision-purpose {
+  color: #efeeeb;
+  font-size: clamp(1rem, 1.35vw, 1.27rem);
+  margin: 1rem 0 0;
+  max-width: 42ch;
+}
+
+.hero-audiences {
+  margin-top: 1.2rem;
+}
+
+.hero-audiences > p {
+  margin: 0 0 0.55rem;
+  font-size: 0.86rem;
+  color: #dbdad7;
+}
+
+.hero-audiences ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.hero-audiences li {
+  border: 1px solid #686865;
+  color: white;
+  padding: 0.22rem 0.52rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.positioning-home .positioning-text-link {
+  color: #fff;
+  display: inline-block;
+  margin-top: 0.65rem;
+  text-underline-offset: 0.2em;
+}
+
+.positioning-home .positioning-split,
+.positioning-home .positioning-perspectives {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(1.35rem, 5.5vw, 6rem);
+  align-items: start;
+}
+
+.positioning-home .positioning-split .studio-heading,
+.positioning-home .positioning-perspectives .studio-heading {
+  display: block;
+}
+
+.positioning-home .studio-heading p,
+.positioning-editorial p {
+  max-width: 53ch;
+}
+
+.positioning-home .review-studio.positioning-paper {
+  background: #f5f1ea;
+}
+.positioning-home .review-studio.positioning-dark {
+  background: #121212;
+  color: #fff;
+}
+.positioning-home .positioning-dark .studio-heading h2 {
+  color: #fff;
+}
+.positioning-home .positioning-dark .studio-heading h2 em {
+  color: #ff7954;
+}
+.positioning-home .positioning-dark .studio-heading .chapter-label {
+  color: #ff7954;
+}
+.positioning-home .positioning-dark a {
+  color: #fff;
+}
+
+.positioning-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.positioning-benchmark > .eyebrow {
+  color: #ff7954;
+}
+
+.positioning-benchmark {
+  border-block: 1px solid #79736e;
+  padding-block: 1.2rem;
+}
+
+.positioning-milestone {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 0.5rem;
+}
+
+.positioning-milestone strong {
+  font: 800 clamp(3.5rem, 7vw, 7.5rem)/0.93 var(--home-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.07em;
+  color: #ff7954;
+}
+
+.positioning-milestone span {
+  max-width: 18ch;
+}
+
+.report-example {
+  padding: clamp(1.05rem, 2.5vw, 2.4rem);
+  border: 1px solid #bbb5ae;
+  border-top: 3px solid #ef4819;
+  background: #fbf8f3;
+  color: #121212;
+}
+
+.report-example h3 {
+  font-size: clamp(1.35rem, 2.5vw, 2.3rem);
+  line-height: 1.1;
+  margin: 0.6rem 0;
+}
+
+.report-example blockquote {
+  margin: 1rem 0 0.4rem;
+  font-size: clamp(1.02rem, 1.65vw, 1.55rem);
+  font-weight: 700;
+}
+
+.report-example fieldset {
+  padding: 0;
+  margin: 1.3rem 0 0.8rem;
+  border: 0;
+}
+.report-example legend {
+  font-size: 0.85rem;
+  font-weight: 750;
+  margin-bottom: 0.35rem;
+}
+.report-example-controls {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.report-example-controls label {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+.report-example-controls input {
+  position: absolute;
+  opacity: 0;
+  margin: 0;
+}
+.report-example-controls span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #7b746d;
+}
+.report-example-controls input:checked + span {
+  background: #121212;
+  border-color: #121212;
+  color: #fff;
+}
+.report-example-controls input:focus-visible + span {
+  outline: 3px solid #a73314;
+  outline-offset: 2px;
+}
+.report-example-finding {
+  border-top: 1px solid #bbb5ae;
+  padding-top: 0.8rem;
+}
+.report-example-finding h4 {
+  margin: 0;
+}
+.report-example-finding p {
+  margin: 0.35rem 0 0;
+}
+.report-example-finding figure {
+  margin: 0.55rem 0;
+  border-left: 3px solid #ef4819;
+  padding-left: 0.75rem;
+}
+.report-example-finding figcaption {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.report-example-finding figure strong {
+  display: block;
+  font-size: 1.3rem;
+}
+
+.positioning-perspectives .studio-framework h3 {
+  font-size: clamp(1.2rem, 2vw, 1.75rem);
+  margin: 0.25rem 0 0.55rem;
+}
+.positioning-definitions {
+  margin: 0 0 1rem;
+}
+.positioning-definitions > div {
+  border-top: 1px solid #79736e;
+  padding: 0.65rem 0;
+}
+.positioning-definitions dt {
+  font-weight: 750;
+}
+.positioning-definitions dd {
+  margin: 0.15rem 0 0;
+}
+
+@media (max-width: 800px) {
+  .positioning-home .mast-spread {
+    gap: 1.2rem;
+    padding-block: 1.2rem 1.5rem;
+  }
+
+  #main .positioning-home .home-mast h1 {
+    font-size: clamp(2.35rem, 7vw, 4.1rem);
+    text-wrap: wrap;
+  }
+
+  #main .positioning-home .home-mast h1 span {
+    white-space: nowrap;
+  }
+  #main .positioning-home .home-mast .vision-purpose {
+    margin-top: 0.7rem;
+  }
+  .hero-audiences {
+    margin-top: 0.8rem;
+  }
+  .hero-audiences li {
+    padding-inline: 0.36rem;
+    font-size: 0.78rem;
+  }
+
+  .positioning-home .home-mast .meet-proposition h2 {
+    font-size: clamp(1.65rem, 5vw, 2.8rem);
+  }
+  .positioning-home .home-mast .meet-proposition > p {
+    margin-bottom: 0.65rem;
+  }
+  .positioning-home .positioning-split,
+  .positioning-home .positioning-perspectives {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  #main .positioning-home .studio-heading h2 {
+    font-size: clamp(2.15rem, 8.5vw, 3.75rem);
+    overflow-wrap: anywhere;
+  }
+}

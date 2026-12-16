@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Intake } from "@/components/intake";
 import { ready } from "@/lib/reviews";
 import "./first-review.css";
@@ -31,6 +32,9 @@ export default async function Review({
           Your report stays private. Using it for research is optional.{" "}
           <a href="/privacy">Privacy notice</a>
         </p>
+        {from !== "sorp2026" && (
+          <Link href="/impact-report-reviews">How report reviews work →</Link>
+        )}
       </header>
       <div className="first-review-form">
         <Intake

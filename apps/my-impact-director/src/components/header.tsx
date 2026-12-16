@@ -169,6 +169,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           className={open ? "is-open" : ""}
         >
           <Link
+            className="header-menu-extra"
             href="/"
             aria-current={path === "/" ? "page" : undefined}
             onClick={() => setOpen(false)}
@@ -176,18 +177,27 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             Home
           </Link>
           <Link
+            href="/impact-report-reviews"
+            aria-current={
+              path === "/impact-report-reviews" ? "page" : undefined
+            }
+            onClick={() => setOpen(false)}
+          >
+            Report Reviews
+          </Link>
+          <Link
             href="/about"
             aria-current={path === "/about" ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
-            About
+            About Us
           </Link>
           <Link
             href="/impact"
             aria-current={path === "/impact" ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
-            Impact
+            Our Impact
           </Link>
           <Link
             href="/pricing"
@@ -198,12 +208,17 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           </Link>
           <Link
             href="/games"
+            className="header-menu-extra"
             aria-current={path === "/games" ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
             Games
           </Link>
-          <Link href="/about#contact" onClick={() => setOpen(false)}>
+          <Link
+            className="header-menu-extra"
+            href="/about#contact"
+            onClick={() => setOpen(false)}
+          >
             Contact
           </Link>
           <Link
@@ -266,6 +281,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
         <Link
           className="header-future"
           href="/beyond-the-report"
+          aria-current={path === "/beyond-the-report" ? "page" : undefined}
           onClick={() => setOpen(false)}
         >
           Future of Impact
@@ -296,7 +312,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               ? "My review workspace"
               : path === "/review"
                 ? "Go to upload"
-                : "Start a free snapshot"}
+                : "Free report review"}
           </Link>
         )}
         <button

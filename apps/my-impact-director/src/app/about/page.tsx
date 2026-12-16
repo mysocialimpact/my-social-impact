@@ -102,17 +102,26 @@ export default async function AboutPage({
             <p className="about-label">Our purpose</p>
             <h2>Better reporting. Better understanding. Greater impact.</h2>
             <p>
-              You can bring a working draft, explore what a reader can learn
-              from it and keep the feedback beside you as you write.
+              We’re a social enterprise helping organisations define, make,
+              manage, measure and report on impact. Our first job is to
+              <Link href="/impact-report-reviews">
+                {" "}
+                help improve your impact report
+              </Link>
+              .
             </p>
           </div>
           <div>
             <p className="about-label">Our vision</p>
-            <h2>Imagine if everyone had an Impact Director.</h2>
+            <h2>
+              Imagine if every organisation had access to an Impact Director.
+            </h2>
             <p>
-              Over time, we hope to show how reporting develops across genuinely
-              comparable organisations. That will take sufficient comparable
-              evidence, a reliable method and permission to use the data.
+              We want specialist expertise to be within reach of charities,
+              businesses and the organisations that fund them. We combine human
+              judgement and AI to strengthen existing impact teams and help
+              organisations without dedicated expertise build their own
+              capability.
             </p>
             <Link href="/impact">Explore our public impact evidence ↗</Link>
           </div>

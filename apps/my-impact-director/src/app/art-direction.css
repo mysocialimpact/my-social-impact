@@ -819,3 +819,9 @@ body:has(.chapter-index:not([hidden])) .publication-nav {
     display: block;
   }
 }
+
+@media (min-width: 1281px) {
+  .campaign-header.simple-header nav .header-menu-extra {
+    display: none;
+  }
+}

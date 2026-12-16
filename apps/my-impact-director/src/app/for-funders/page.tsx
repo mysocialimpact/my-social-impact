@@ -94,13 +94,13 @@ export default function ForFunders() {
           <p className="eyebrow">Available in beta</p>
           <h2 id="single-report">Start with one report.</h2>
           <p>
-            Sign in, upload a public PDF or one you have permission to share
-            with the service, and choose a free snapshot of its claims or
-            reporting practice. Open the results alongside the report and use
-            them to prepare your next conversation.
+            Upload a public PDF, or one you have permission to share, and choose
+            a free review of its claims or reporting practice. See the first
+            feedback before signing in, then save the findings and use them to
+            prepare your next conversation.
           </p>
-          <Link className="text-link" href="/methodology">
-            Read the assessment methodology →
+          <Link className="text-link" href="/impact-report-reviews">
+            Explore the report review service →
           </Link>
         </div>
         <dl className="funder-questions">
@@ -147,7 +147,9 @@ export default function ForFunders() {
           <p>
             If the first review helps, invite three to five willing
             organisations to try it. Each chooses a report and decides which
-            feedback to share.
+            feedback to share. Repeated use of the same frameworks can help you
+            ask more consistent questions across a portfolio and decide where
+            measurement support would make the most difference.
           </p>
           <p>
             Portfolio summaries and cohort comparisons are proposals. Any future

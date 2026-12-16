@@ -11,6 +11,10 @@ import {
   readinessQuery,
 } from "../src/lib/impact";
 import { measurementLabel, metricIds } from "../src/lib/impact-definitions";
+import {
+  publicEvidenceMilestone,
+  publicImpactEvidence,
+} from "../src/lib/impact-public";
 import { FOUNDER_OWNER } from "../src/lib/founder-policy";
 test("a missing measurement and a measured zero remain distinct", () => {
   assert.equal(measurementLabel(undefined), "Not yet measured");
@@ -33,10 +37,13 @@ test(
       await admin.query("DROP DATABASE " + name + " WITH (FORCE)");
       await admin.end();
     });
+    // This throwaway database exercises the director reporting pipeline. The
+    // separate Excellence migration is intentionally restricted to named databases.
     for (const f of (await readdir("migrations")).sort())
-      if (f.endsWith(".sql"))
+      if (f.endsWith(".sql") && f !== "20261215_excellence.sql")
         await database().query(await readFile("migrations/" + f, "utf8"));
     assert.equal(await latestSnapshot(), undefined);
+    assert.deepEqual(await publicImpactEvidence(), { status: "unavailable" });
     await refreshImpact("test");
     assert.deepEqual(
       Object.values((await latestSnapshot()).measurements),
@@ -105,6 +112,7 @@ test(
     assert.equal(result.measurements.organisations, 21);
     // A saved upload without a completed perspective is excluded.
     assert.equal(result.measurements.reports, 21);
+    assert.deepEqual(await publicImpactEvidence(), { status: "building" });
     assert.equal(result.measurements.research, 20);
     assert.equal(result.measurements.snapshots, 0);
     assert.equal(result.measurements.paid, 0);
@@ -151,6 +159,34 @@ test(
       (await impactDiagnostics()).cohorts.some(
         (c) => c.sector === "B Corps" && c.reports === 1,
       ),
+    );
+    const [{ id: crossPlatformReport }] = await query<{ id: string }>(
+      `INSERT INTO director.reports
+       (owner_id,initiated_by,title,sha256,file_bytes,consent_version,origin,entry_platform)
+       VALUES('alias','alias','Same synthetic PDF from SORP 2026','client-0','','test','customer','sorp2026')
+       RETURNING id`,
+    );
+    await query(
+      `INSERT INTO director.reviews(report_id,initiated_by,version,status,origin,framework,result)
+       VALUES($1,'alias','v1','complete','customer','claims',
+         '{"version":"v1","scores":{"claims":{"overall":66,"provisional":false}}}'::jsonb)`,
+      [crossPlatformReport],
+    );
+    await refreshImpact("test");
+    assert.equal((await latestSnapshot()).measurements.reports, 21);
+    const [prior] = await query<{ definition_version: number }>(
+      "SELECT definition_version FROM director.impact_snapshots ORDER BY measured_at DESC LIMIT 1",
+    );
+    await query(
+      `INSERT INTO director.impact_snapshots(definition_version,measurements)
+       VALUES ($1,jsonb_build_object('reports',$2::int))`,
+      [prior.definition_version, publicEvidenceMilestone],
+    );
+    const publication = await publicImpactEvidence();
+    assert.equal(publication.status, "published");
+    assert.equal(
+      publication.snapshot?.measurements.reports,
+      publicEvidenceMilestone,
     );
   },
 );

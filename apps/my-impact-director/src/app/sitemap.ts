@@ -4,6 +4,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     "",
     "/about",
+    "/impact-report-reviews",
+    "/beyond-the-report",
     ...impactFrameworks.map(({ path }) => path),
     starterPath,
     "/impact",

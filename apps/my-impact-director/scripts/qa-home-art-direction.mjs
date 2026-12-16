@@ -41,9 +41,9 @@ try {
       "href",
       "/review",
     );
-    await expect(page.locator(".preview-grid a.button")).toHaveAttribute(
+    await expect(page.locator("#intelligence a").first()).toHaveAttribute(
       "href",
-      "/pricing",
+      "/impact-report-reviews#intelligence",
     );
     await expect(page.locator('header a[href="/games"]')).toHaveCount(1);
     await expect(

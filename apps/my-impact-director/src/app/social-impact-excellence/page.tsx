@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { claimsCode, excellence, starterPath } from "@/lib/impact-frameworks";
+import { PILLARS } from "@/sie/lib/questions";
+import { MaturityExample } from "@/components/maturity-example";
 import s from "../impact-frameworks.module.css";
 
 export const metadata: Metadata = {
@@ -10,28 +12,16 @@ export const metadata: Metadata = {
   alternates: { canonical: excellence.path },
 };
 
-const pillars = [
-  [
-    "Purpose",
-    "Define the change you want to create and use it to guide strategy.",
-  ],
-  [
-    "Leadership",
+const pillarDefinitions = {
+  purpose: "Define the change you want to create and use it to guide strategy.",
+  leadership:
     "Give people responsibility for impact and make it part of governance and everyday decisions.",
-  ],
-  [
-    "Data",
-    "Collect evidence that answers real questions. Use it to understand what is changing, for whom and where the gaps are.",
-  ],
-  [
-    "Delivery",
+  data: "Collect evidence that answers real questions. Use it to understand what is changing, for whom and where the gaps are.",
+  delivery:
     "Design and improve the activities, products or services that can create that change.",
-  ],
-  [
-    "Communications",
+  communication:
     "Share what you’ve learned and communicate results credibly to the people who need to know.",
-  ],
-];
+};
 
 const maturityLevels = [
   [
@@ -59,24 +49,32 @@ const maturityLevels = [
 
 const journey = [
   [
-    "Maturity assessment",
-    "Gather perspectives across the five pillars and use the profile as a starting point for discussion.",
+    "Assess current maturity",
+    "Gather perspectives across the five pillars and discuss your starting profile.",
   ],
   [
-    "Diagnostic",
-    "Explore what is driving the results. Check existing documents, systems and how people work to understand gaps and differences in the evidence.",
+    "Identify strengths and opportunities",
+    "Use a diagnostic to check the evidence and find what is driving the results.",
   ],
   [
-    "Blueprint",
-    "Use the diagnostic to describe better practice across the five pillars and the changes that would be proportionate for your organisation.",
+    "Prioritise improvements",
+    "Use the Blueprint stage to agree what better practice would look like and where to focus.",
   ],
   [
-    "Roadmap",
-    "Turn those changes into priorities with owners, milestones and a realistic sequence.",
+    "Develop practical actions",
+    "Turn priorities into a Roadmap with owners, milestones and a realistic sequence.",
   ],
   [
-    "Continuous improvement",
-    "Revisit the evidence and decisions, track whether changes stick and reassess as you learn.",
+    "Support implementation",
+    "Help the people responsible make changes part of everyday work and decisions.",
+  ],
+  [
+    "Reassess progress",
+    "Check whether changes have stuck and review evidence of what happened for the people you serve.",
+  ],
+  [
+    "Continue improving",
+    "Keep what works, adapt what doesn’t and agree the next improvement together.",
   ],
 ];
 
@@ -91,20 +89,37 @@ export default function ExcellencePage() {
               Social Impact <span>Excellence.</span>
             </h1>
           </div>
-          <p className={s.lead}>
-            Build impact into the way your organisation works. The five pillars
-            help impact leads strengthen existing practice and lean teams build
-            capability they can sustain.
-          </p>
+          <div className={s.lead}>
+            <p>
+              <strong>
+                Social Impact Excellence defines what good looks like. My Impact
+                Director helps organisations achieve it.
+              </strong>
+            </p>
+            <p>
+              Build impact into your strategy, systems and decisions, whatever
+              the size of your team.
+            </p>
+            <div className={s.actions}>
+              {process.env.MID_EXCELLENCE_ENABLED === "true" && (
+                <a className={s.primary} href="/excellence/snapshot">
+                  Start or resume the Maturity Assessment
+                </a>
+              )}
+              <a href="#maturity-scoring">See how scoring works ↓</a>
+            </div>
+          </div>
         </div>
       </header>
       <section className={s.frame} aria-labelledby="pillars">
         <h2 id="pillars">Five pillars, working together.</h2>
         <ul className={s.ledger}>
-          {pillars.map(([name, detail]) => (
-            <li key={name}>
-              <h3>{name}</h3>
-              <p>{detail}</p>
+          {PILLARS.map(({ key, label, strapline }) => (
+            <li key={key}>
+              <h3>{label}</h3>
+              <p>
+                <strong>{strapline}.</strong> {pillarDefinitions[key]}
+              </p>
             </li>
           ))}
         </ul>
@@ -149,16 +164,18 @@ export default function ExcellencePage() {
           <h2 id="excellence-platform">What teams can work on today.</h2>
           <div>
             <p>
-              The existing Excellence platform supports an initial maturity
-              assessment, a report and an organisation view that can bring
-              together responses. Where a diagnostic is available to the team,
-              the Purpose pathway supports assessment and evidence gathering,
-              and the Data pathway supports a deeper assessment.
+              Use your My Impact Director account to start or resume the
+              maturity assessment, open your report and bring team responses
+              together. Where a diagnostic has been opened for your team,
+              Purpose supports assessment and evidence gathering, and Data
+              supports a deeper assessment.
             </p>
             <p>
-              The blueprint, roadmap and ongoing improvement describe the next
-              stages of the method. They are a way to translate findings into
-              work the organisation can lead.
+              Our human expertise can help you interpret the results, agree
+              priorities and decide where AI and practical tools could support
+              your team. Blueprint, Roadmap and Continuous Improvement describe
+              how to take the work forward. The corresponding digital workflows
+              are part of the direction we’re developing.
             </p>
           </div>
         </div>
@@ -198,10 +215,11 @@ export default function ExcellencePage() {
         <h2 id="excellence-example">From a score to a decision.</h2>
         <div>
           <p>
-            Suppose a team rates its five Data practices 2, 3, 2, 4 and 3. That
-            averages 2.8. The team may already have a system for managing data,
-            while struggling to collect consistent evidence across activities.
+            A team may already have a system for managing data while struggling
+            to collect consistent evidence across activities. Explore how the
+            five questions combine into a single pillar score.
           </p>
+          <MaturityExample />
           <p>
             A useful diagnostic would compare the definitions and follow-up
             records teams use. One first improvement might be to agree a
@@ -217,11 +235,44 @@ export default function ExcellencePage() {
           </p>
         </div>
       </section>
+      <section className={s.tint} aria-labelledby="three-measures">
+        <div className={s.frame}>
+          <h2 id="three-measures">Three different questions.</h2>
+          <dl className={s.measureGrid}>
+            <div>
+              <dt>What does the report show?</dt>
+              <dd>
+                Report review scores describe the evidence and practice visible
+                in a particular document.
+              </dd>
+            </div>
+            <div>
+              <dt>How established is our practice?</dt>
+              <dd>
+                The maturity score reflects responses about how your
+                organisation manages impact across the five pillars.
+              </dd>
+            </div>
+            <div>
+              <dt>What changed for people?</dt>
+              <dd>
+                Better practices can help you improve outcomes. To know whether
+                that happened, gather and examine evidence from the work and the
+                people it serves.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
       <section className={s.tint} aria-labelledby="excellence-next">
         <div className={s.frame}>
           <h2 id="excellence-next">Find your starting point.</h2>
           {process.env.MID_EXCELLENCE_ENABLED === "true" && (
-            <p><a href="/excellence/snapshot">Start or resume the Maturity Assessment</a></p>
+            <p>
+              <a href="/excellence/snapshot">
+                Start or resume the Maturity Assessment
+              </a>
+            </p>
           )}
           <p>
             My Impact Director’s first digital job is report review. An
@@ -230,11 +281,14 @@ export default function ExcellencePage() {
             organisation.
           </p>
           <div className={s.actions}>
-            <a className={s.primary} href={excellence.source + "#maturity"}>
-              Explore the methodology and maturity assessment ↗
+            <a href={excellence.source + "#maturity"}>
+              Read the original Excellence methodology ↗
             </a>
-            <Link href="/methodology#excellence">
+            <Link href="/impact-report-reviews#perspectives">
               How report reviews use Excellence
+            </Link>
+            <Link href="/beyond-the-report">
+              See how AI and people could support the wider role
             </Link>
             <Link href={starterPath}>Explore the AI strategy starter</Link>
             <a href={claimsCode.path}>{claimsCode.name}</a>
