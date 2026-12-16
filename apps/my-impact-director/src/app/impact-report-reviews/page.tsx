@@ -4,6 +4,8 @@ import { ChapterMotion } from "@/components/chapter-motion";
 import { PricingPreview } from "@/components/pricing-preview";
 import { ReportCycle } from "@/components/report-cycle";
 import { ReportExample } from "@/components/report-example";
+import { ReportScoreExample } from "@/components/report-score-example";
+import { ReviewUpgradeExample } from "@/components/review-upgrade-example";
 import { ReportPerspectives } from "@/components/report-perspectives";
 import { StartReportReview } from "@/components/start-report-review";
 import { claimsCode, excellence } from "@/lib/impact-frameworks";
@@ -57,39 +59,22 @@ export default function ImpactReportReviews() {
       </header>
 
       <section
-        id="review-example"
-        data-chapter="Example finding"
-        className="review-studio"
-      >
-        <div className="campaign-width positioning-split">
-          <div className="studio-heading" data-reveal>
-            <p className="chapter-label">A finding you can act on</p>
-            <h2>
-              From the source <em>to the next edit.</em>
-            </h2>
-            <p>
-              Follow a finding back to a public report. See how the evidence
-              affects the wording and what a reader takes from the page.
-            </p>
-          </div>
-          <ReportExample />
-        </div>
-      </section>
-
-      <section
         id="perspectives"
-        data-chapter="Three perspectives"
-        className="review-studio positioning-paper"
+        data-chapter="Three assessments"
+        className="review-studio report-assessments"
       >
-        <div className="campaign-width positioning-perspectives">
-          <div className="studio-heading" data-reveal>
-            <p className="chapter-label">One report, three questions</p>
-            <h2>
-              Claims. Practice. <em>Communication.</em>
-            </h2>
+        <div className="campaign-width">
+          <div className="studio-heading assessment-heading" data-reveal>
+            <div>
+              <p className="chapter-label">One report, three questions</p>
+              <h2>
+                Claims. Practice. <em>Communication.</em>
+              </h2>
+            </div>
             <p>
-              A free account opens and saves the full findings for your chosen
-              free perspective. Every complete paid review includes all three.
+              Choose Claims Code or Social Impact Excellence for your free
+              snapshot. A free account opens and saves the full findings for
+              that choice. Every paid review assesses all three.
             </p>
           </div>
           <ReportPerspectives />
@@ -97,56 +82,51 @@ export default function ImpactReportReviews() {
       </section>
 
       <section
+        id="review-example"
+        data-chapter="Example findings"
+        className="review-studio positioning-dark review-workbench"
+      >
+        <div className="campaign-width">
+          <div className="studio-heading assessment-heading" data-reveal>
+            <div>
+              <p className="chapter-label">A finding you can act on</p>
+              <h2>
+                From the source <em>to the next edit.</em>
+              </h2>
+            </div>
+            <p>
+              See how a reviewer traces a finding back to the evidence and
+              turns it into a practical edit.
+            </p>
+          </div>
+          <ReportExample />
+          <details className="deeper-finding">
+            <summary>What does a deeper AI review add?</summary>
+            <ReviewUpgradeExample framework="claims" />
+          </details>
+        </div>
+      </section>
+
+      <section
         id="report-scores"
         data-chapter="Scores and benchmarks"
-        className="review-studio positioning-dark"
+        className="review-studio positioning-paper review-workbench"
       >
-        <div className="campaign-width positioning-split">
-          <div className="studio-heading" data-reveal>
-            <p className="chapter-label">Scoring and benchmarking</p>
-            <h2>
-              Understand <em>your score.</em>
-            </h2>
+        <div className="campaign-width">
+          <div className="studio-heading assessment-heading" data-reveal>
+            <div>
+              <p className="chapter-label">Scoring and benchmarking</p>
+              <h2>
+                Understand <em>your score.</em>
+              </h2>
+            </div>
             <p>
-              Indicative scores are grounded in what your report demonstrates.
-              Each review keeps its methodology version so you can understand
-              what was assessed.
+              Compare drafts using the same perspective and method. Your
+              review keeps its methodology version. Where there’s too little
+              evidence, the assessment may leave an area unscored.
             </p>
-            <Link href="/methodology#scoring">
-              See the scoring and coverage rules →
-            </Link>
           </div>
-          <div className="positioning-editorial">
-            <dl className="positioning-definitions">
-              <div>
-                <dt>Report review</dt>
-                <dd>
-                  Five pillars contribute up to 20 points each. Follow source
-                  references and look for a practical edit. Scores depend on the
-                  evidence and coverage that the report provides.
-                </dd>
-              </div>
-              <div>
-                <dt>Revisit your own work</dt>
-                <dd>
-                  Review a revised edition and compare the findings against the
-                  same perspective and method. Look at what changed, as well as
-                  the score.
-                </dd>
-              </div>
-              <div>
-                <dt>Peer benchmarking</dt>
-                <dd>
-                  Sector comparisons are in development. We’ll publish them only
-                  where permissions, comparable methods and sample sizes support
-                  a fair comparison.
-                </dd>
-              </div>
-            </dl>
-            <Link href="/impact#benchmarking">
-              See the evidence milestone and safeguards →
-            </Link>
-          </div>
+          <ReportScoreExample />
         </div>
       </section>
 

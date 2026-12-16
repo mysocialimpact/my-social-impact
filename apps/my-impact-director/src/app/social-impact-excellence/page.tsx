@@ -171,11 +171,11 @@ export default function ExcellencePage() {
               supports a deeper assessment.
             </p>
             <p>
-              Our human expertise can help you interpret the results, agree
-              priorities and decide where AI and practical tools could support
-              your team. Blueprint, Roadmap and Continuous Improvement describe
-              how to take the work forward. The corresponding digital workflows
-              are part of the direction we’re developing.
+              Our consultants can help you turn the baseline into priorities,
+              agree who will act and decide what evidence to gather before
+              reassessing. We’re developing AI support to help teams organise
+              that evidence, prepare decisions and follow up actions through the
+              Blueprint, Roadmap and Continuous Improvement stages.
             </p>
           </div>
         </div>

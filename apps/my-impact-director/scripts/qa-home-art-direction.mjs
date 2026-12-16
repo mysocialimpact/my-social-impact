@@ -41,9 +41,9 @@ try {
       "href",
       "/review",
     );
-    await expect(page.locator("#intelligence a").first()).toHaveAttribute(
+    await expect(page.locator("#intelligence .preview-compare a")).toHaveAttribute(
       "href",
-      "/impact-report-reviews#intelligence",
+      "/pricing",
     );
     await expect(page.locator('header a[href="/games"]')).toHaveCount(1);
     await expect(
@@ -51,6 +51,25 @@ try {
     ).toHaveCount(0);
     await expect(page.locator('img[src*="folded-paper"]')).toHaveCount(0);
     await expect(page.locator(".report-cycle")).toBeVisible();
+    await expect(page.locator(".assessment-panel")).toHaveCount(3);
+    const finding = page.locator(".product-example").first();
+    await finding.getByRole("radio", { name: "Claims Code" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(finding.getByRole("heading", { name: /community input/ })).toBeVisible();
+    await finding.getByRole("radio", { name: "Impact Design Review" }).check();
+    const applyEdit = finding.getByRole("button", { name: "Apply suggested edit" });
+    await applyEdit.click();
+    await expect(applyEdit).toHaveAttribute("aria-pressed", "true");
+    await expect(finding.getByText("People expected to gain access through funded projects")).toBeVisible();
+    const scoring = page.locator(".score-example");
+    await expect(scoring.locator(".score-example-total strong")).toHaveText("65");
+    await scoring.getByRole("radio", { name: "Revised draft" }).check();
+    await expect(scoring.locator(".score-example-total strong")).toHaveText("70");
+    const peerExample = scoring.getByRole("checkbox");
+    await peerExample.check();
+    await expect(scoring.getByText(/Fictional peer range/)).toBeVisible();
+    await peerExample.uncheck();
+    await expect(scoring.getByText(/Fictional peer range/)).toHaveCount(0);
     const feedback = page.locator("#public-feedback");
     await feedback.locator("summary").click();
     const send = feedback.getByRole("button", { name: "Send feedback" });
@@ -107,6 +126,8 @@ try {
       const audit = await new AxeBuilder({ page })
         .include(".signature-footer")
         .include("#reporting-journey")
+        .include("#first-job")
+        .include("#review-example")
         .include("#public-feedback")
         .withTags(["wcag2a", "wcag2aa"])
         .analyze();

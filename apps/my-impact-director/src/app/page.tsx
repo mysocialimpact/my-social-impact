@@ -3,14 +3,17 @@ import "./positioning.css";
 import Link from "next/link";
 import { Contact } from "@/components/contact";
 import { ChapterMotion } from "@/components/chapter-motion";
+import { PricingPreview } from "@/components/pricing-preview";
+import { ReportPerspectives } from "@/components/report-perspectives";
 import { ReportCycle } from "@/components/report-cycle";
+import { ReportScoreExample } from "@/components/report-score-example";
 import { ReportExample } from "@/components/report-example";
 import { StartReportReview } from "@/components/start-report-review";
 import {
   publicEvidenceMilestone,
   publicImpactEvidence,
 } from "@/lib/impact-public";
-import { claimsCode, excellence, starterPath } from "@/lib/impact-frameworks";
+import { excellence, starterPath } from "@/lib/impact-frameworks";
 
 export const revalidate = 60;
 
@@ -24,39 +27,11 @@ const audiences = [
   "Investors",
   "Funders",
 ];
-const audienceNeeds = [
-  [
-    "Charities and NGOs",
-    "Show trustees, communities and supporters what changed, what you learned and where the evidence is strongest.",
-    "",
-  ],
-  [
-    "Social enterprises",
-    "Connect your trading activity to the social purpose it serves.",
-    "",
-  ],
-  [
-    "B Corps",
-    "Show how commitments about people and planet translate into decisions and practice.",
-    "/for-b-corps",
-  ],
-  [
-    "Corporates and brands",
-    "Give sustainability and community claims the evidence readers need to understand them.",
-    "",
-  ],
-  [
-    "Investors and funders",
-    "Use a consistent approach to review reports and help the organisations you back strengthen their evidence. Comparable portfolio benchmarks are a longer-term ambition.",
-    "/for-funders",
-  ],
-] as const;
-
 export default async function Home() {
   const impact = await publicImpactEvidence();
 
   return (
-    <div className="campaign creative-home positioning-home">
+    <div className="campaign creative-home positioning-home report-focused-home">
       <ChapterMotion />
       <header
         id="introduction"
@@ -69,38 +44,44 @@ export default async function Home() {
               My Impact Director · A social enterprise
             </p>
             <h1 id="director-title">
-              Imagine if every organisation had access to an{" "}
+              Imagine a world where everyone had an{" "}
               <span>Impact Director.</span>
             </h1>
+            <p className="vision-signature">
+              Human-led. <em>AI-powered.</em> Accessible to everyone.
+            </p>
             <p className="vision-purpose">
-              We make specialist impact intelligence, expertise and tools
-              accessible to all.
+              We strengthen existing impact teams and bring specialist expertise
+              to organisations without one.
             </p>
             <div
+              id="audiences"
               className="hero-audiences"
               aria-label="Who My Impact Director is for"
             >
-              <p>
-                For organisations that make, manage, fund or invest in impact
-              </p>
               <ul>
                 {audiences.map((audience) => (
-                  <li key={audience}>{audience}</li>
+                  <li key={audience}>
+                    {audience === "B Corps" ? (
+                      <Link href="/for-b-corps">{audience}</Link>
+                    ) : audience === "Investors" || audience === "Funders" ? (
+                      <Link href="/for-funders">{audience}</Link>
+                    ) : (
+                      audience
+                    )}
+                  </li>
                 ))}
               </ul>
             </div>
           </div>
           <div className="meet-proposition">
             <h2>
-              Let’s start with your <em>impact report.</em>
+              Your Impact Director’s first job?{" "}
+              <em>Helping you improve your impact report.</em>
             </h2>
-            <p>
-              Improve a draft or get a fresh assessment of a finished report.
-              See what to strengthen and where evidence is thin.
-            </p>
             <StartReportReview />
             <p className="meet-credit">
-              Upload a PDF. See your first feedback before signing in.
+              Upload a draft or finished PDF. See your first feedback before signing in.
             </p>
             <Link
               className="positioning-text-link"
@@ -114,24 +95,50 @@ export default async function Home() {
 
       <section
         id="first-job"
-        data-chapter="Report reviews"
-        className="review-studio"
+        data-chapter="Three assessments"
+        className="review-studio report-assessments"
+        aria-labelledby="how-it-works"
       >
-        <div className="campaign-width positioning-split">
-          <div className="studio-heading" data-reveal>
-            <p className="chapter-label">Our first job</p>
-            <h2>
-              See what a review <em>can find.</em>
-            </h2>
+        <div className="campaign-width">
+          <div className="studio-heading assessment-heading" data-reveal>
+            <div>
+              <p className="chapter-label">How we review your report</p>
+              <h2 id="how-it-works">
+                One report. <em>Three perspectives.</em>
+              </h2>
+            </div>
             <p>
-              Trace a claim to its source and see how a small edit can change
-              what a reader understands.
+              Choose Claims Code or Social Impact Excellence for your free
+              review. Every paid review includes all three perspectives.
             </p>
-            <Link id="how-it-works" href="/impact-report-reviews#perspectives">
-              Explore the three review perspectives →
-            </Link>
+          </div>
+          <ReportPerspectives />
+        </div>
+      </section>
+
+      <section
+        id="review-example"
+        data-chapter="Explore a review"
+        className="review-studio positioning-dark review-workbench"
+      >
+        <div className="campaign-width">
+          <div className="studio-heading assessment-heading" data-reveal>
+            <div>
+              <p className="chapter-label">Inside a review</p>
+              <h2>
+                See what you <em>could change.</em>
+              </h2>
+            </div>
+            <p>
+              Explore findings from a published report. Follow them to the
+              source and see what you could do next.
+            </p>
           </div>
           <ReportExample />
+          <ReportScoreExample anchor="report-scores" />
+          <Link className="workbench-link" href="/impact-report-reviews">
+            Explore the full review experience →
+          </Link>
         </div>
       </section>
 
@@ -144,13 +151,13 @@ export default async function Home() {
           <div className="studio-heading" data-reveal>
             <p className="chapter-label">Why start here?</p>
             <h2>
-              A better report can start <em>a better conversation.</em>
+              A better report. <em>Every time.</em>
             </h2>
             <p>
-              A report shows how you define, deliver and measure impact.
-              Improving it can reveal a missing baseline, a decision that needs
-              clearer ownership or evidence worth collecting next. The review
-              can only assess what the report shows.
+              Bring the draft you have today. Keep your saved findings beside
+              you as you revise, then revisit them when you plan your next
+              edition. A better report can also reveal what evidence is worth
+              collecting next.
             </p>
             <Link href="/impact-report-reviews#report-scores">
               From review findings to practical improvements →
@@ -159,6 +166,10 @@ export default async function Home() {
           <ReportCycle />
         </div>
       </section>
+
+      <PricingPreview />
+
+      <Contact />
 
       <section
         id="impact-management"
@@ -169,7 +180,7 @@ export default async function Home() {
           <div className="studio-heading" data-reveal>
             <p className="chapter-label">Our wider job</p>
             <h2>
-              Make impact part of <em>how you manage.</em>
+              Beyond your <em>impact report.</em>
             </h2>
           </div>
           <div className="positioning-editorial">
@@ -180,10 +191,10 @@ export default async function Home() {
               </strong>
             </p>
             <p>
-              We combine human expertise, AI and practical tools to strengthen
-              the work of impact directors, leads and teams. We also help
-              organisations that have no dedicated impact professional get
-              started.
+              Your report offers a window into how you define, make, manage and
+              measure impact. The full Social Impact Excellence maturity
+              assessment looks further, helping your team embed impact in how
+              it works and decide what to improve next.
             </p>
             <div className="positioning-links">
               <Link href={excellence.path}>
@@ -210,9 +221,9 @@ export default async function Home() {
               Expertise should be <em>within reach.</em>
             </h2>
             <p>
-              The quality of your impact should never depend on what you can
-              afford. Paid reviews and voluntary contributions help keep a first
-              review accessible.
+              Every organisation that takes part helps us improve how impact
+              is defined, made, managed, measured and reported. Paid reviews
+              and voluntary contributions help keep a first review accessible.
             </p>
             <Link href="/impact">See our mission, measures and progress →</Link>
           </div>
@@ -246,28 +257,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <section
-        id="audiences"
-        data-chapter="Who it’s for"
-        className="review-studio positioning-paper"
-      >
-        <div className="campaign-width positioning-split">
-          <div className="studio-heading" data-reveal>
-            <h2>
-              Different organisations. <em>A shared ambition.</em>
-            </h2>
-          </div>
-          <dl className="audience-ledger">
-            {audienceNeeds.map(([name, copy, href]) => (
-              <div key={name}>
-                <dt>{href ? <Link href={href}>{name} →</Link> : name}</dt>
-                <dd>{copy}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
       <section className="review-studio" id="upload" data-chapter="Get started">
         <div className="campaign-width positioning-split">
           <div className="studio-heading" data-reveal>
@@ -281,18 +270,10 @@ export default async function Home() {
               and decide what to change.
             </p>
             <StartReportReview />
-            <div className="positioning-links" id="intelligence">
-              <Link href="/impact-report-reviews#intelligence">
-                Compare AI-led and human-supported reviews →
-              </Link>
-              <Link href={claimsCode.path}>
-                Read the Social Impact Claims Code →
-              </Link>
-            </div>
+
           </div>
         </div>
       </section>
-      <Contact />
     </div>
   );
 }

@@ -39,7 +39,8 @@ function HeaderContents({ audience }: { audience?: string | null }) {
     path = usePathname(),
     header = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
-    nav = useRef<HTMLElement>(null);
+    nav = useRef<HTMLElement>(null),
+    frameworks = useRef<HTMLDetailsElement>(null);
   const { user } = useSession(),
     preview =
       user?.founder && (audience === "customer" || audience === "visitor"),
@@ -103,6 +104,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
   }, []);
   useEffect(() => {
     setOpen(false);
+    frameworks.current?.removeAttribute("open");
     if (path === "/" && location.hash === "#upload")
       requestAnimationFrame(() =>
         document
@@ -185,6 +187,29 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           >
             Report Reviews
           </Link>
+          <details
+            ref={frameworks}
+            className="header-frameworks"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                event.currentTarget.open = false;
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && event.currentTarget.open) {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary>Frameworks</summary>
+            <div className="header-framework-links">
+              {impactFrameworks.map(({ name, path: href }) => (
+                <a key={href} href={href} aria-current={path === href ? "page" : undefined}>
+                  {name}
+                </a>
+              ))}
+            </div>
+          </details>
           <Link
             href="/about"
             aria-current={path === "/about" ? "page" : undefined}
@@ -239,6 +264,13 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               {name}
             </a>
           ))}
+          <Link
+            href="/review"
+            className="header-menu-review"
+            onClick={() => setOpen(false)}
+          >
+            Free report review
+          </Link>
           <Link
             className="header-menu-auth"
             href={accountHref}
@@ -325,17 +357,6 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           {open ? "Close" : "Menu"}
           <span aria-hidden="true">{open ? "×" : "+"}</span>
         </button>
-        <nav className="header-frameworks" aria-label="Impact frameworks">
-          {impactFrameworks.map(({ name, path: href }) => (
-            <a
-              key={href}
-              href={href}
-              aria-current={path === href ? "page" : undefined}
-            >
-              {name}
-            </a>
-          ))}
-        </nav>
       </header>
     </>
   );

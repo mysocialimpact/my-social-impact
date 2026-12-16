@@ -780,34 +780,69 @@ body:has(.chapter-index:not([hidden])) .publication-nav {
   }
 }
 
-.campaign-header.simple-header nav .header-menu-framework {
-  display: none;
-}
+.campaign-header.simple-header nav .header-menu-framework,
+.campaign-header.simple-header nav .header-menu-review,
 .campaign-header.simple-header .header-frameworks {
   display: none;
 }
+
 @media (min-width: 1281px) {
-  .campaign-header.simple-header {
-    flex-wrap: wrap;
-    row-gap: 0;
-    padding-bottom: 0;
-  }
   .campaign-header.simple-header .header-frameworks {
+    position: relative;
+    display: block;
+    margin: 0;
+  }
+  .header-frameworks summary {
     display: flex;
-    flex: 1 0 100%;
-    justify-content: flex-end;
-    margin: 8px 0 0;
-    gap: 1.6rem;
-    border-top: 1px solid #ddd8d0;
-  }
-  .campaign-header.simple-header .header-frameworks a {
-    display: inline-flex;
     align-items: center;
-    min-height: 38px;
-    padding-block: 4px;
+    min-height: 44px;
+    gap: 0.34rem;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    list-style: none;
+    cursor: pointer;
   }
-  .campaign-header.simple-header .header-frameworks a[aria-current="page"] {
+  .header-frameworks summary::-webkit-details-marker {
+    display: none;
+  }
+  .header-frameworks summary::after {
+    content: "";
+    width: 0.38rem;
+    height: 0.38rem;
+    border-right: 1px solid;
+    border-bottom: 1px solid;
+    transform: rotate(45deg);
+    margin-top: -0.25rem;
+  }
+  .header-frameworks[open] summary::after {
+    transform: rotate(225deg);
+    margin-top: 0.15rem;
+  }
+  .header-frameworks:has(a[aria-current="page"]) summary {
     box-shadow: inset 0 -3px 0 var(--orange);
+  }
+  .header-framework-links {
+    position: absolute;
+    min-width: max-content;
+    top: 100%;
+    left: 0;
+    border: 1px solid #ddd8d0;
+    background: #fffefa;
+    box-shadow: 0 8px 20px #12121220;
+    padding: 0.3rem 0.75rem;
+  }
+  .campaign-header.simple-header .header-framework-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 3px;
+  }
+}
+
+@media (max-width: 700px) {
+  body:has(.creative-home) .campaign-header.simple-header nav .header-menu-review {
+    display: block;
   }
 }
 @media (max-width: 1280px) {

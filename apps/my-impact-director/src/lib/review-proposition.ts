@@ -41,7 +41,7 @@ export const perspectives = [
     id: "excellence",
     logo: "excellence.png",
     name: "Social Impact Excellence",
-    question: "How well do you report on your impact?",
+    question: "What does your report reveal about how you manage impact?",
     pillars: "Purpose · Leadership · Data · Delivery · Communications",
     explanation:
       "We look at what your report demonstrates about understanding and managing impact. Twenty tests explore five management pillars. This is a report-based review, separate from a full organisational maturity assessment.",
@@ -52,7 +52,7 @@ export const perspectives = [
     id: "report",
     logo: "impact-design-review-transparent.png",
     name: "The Impact Design Review",
-    question: "How clearly do your pages communicate?",
+    question: "How effectively does your report communicate your impact?",
     pillars:
       "Readability & Copy · Information Hierarchy · Visual Design · Storytelling · Data Presentation",
     explanation:

@@ -3,75 +3,89 @@
 import { useId, useState } from "react";
 import examples from "@/lib/public-review-examples.json";
 
-const views = [
-  { key: "evidence", label: "Evidence" },
-  { key: "recommendation", label: "Suggested edit" },
-  { key: "design", label: "Page design" },
+const findings = [
+  {
+    key: "claims",
+    label: "Claims Code",
+    heading: "Does the wording match the evidence?",
+    strength: "The report gives the scale of the projects funded and states their expected reach.",
+    opportunity: "The same reach figure is presented as both expected and achieved on different pages.",
+    action: "Label each use of the figure as projected or observed. For observed reach, state the reporting period and project status.",
+  },
+  {
+    key: "excellence",
+    label: "Social Impact Excellence",
+    heading: "How does community input shape decisions?",
+    strength: "The report describes local design and community ownership.",
+    opportunity: "A reader cannot follow how stakeholder input informs oversight and learning.",
+    action: "Show whose input was heard, who made the decision, what changed and how the team followed it up.",
+  },
+  {
+    key: "report",
+    label: "Impact Design Review",
+    heading: "Can a reader see what the headline number means?",
+    strength: "The report gives the reach figure a prominent place on the page.",
+    opportunity: "A reader scanning the number can miss that it represents expected reach.",
+    action: "Give the qualifier the same visual prominence as the figure. Keep separately measured reach under its own heading.",
+  },
 ] as const;
 
 export function ReportExample() {
-  const [view, setView] = useState<(typeof views)[number]["key"]>("evidence");
+  const [key, setKey] = useState<(typeof findings)[number]["key"]>("claims");
+  const [revised, setRevised] = useState(false);
   const id = useId();
+  const finding = findings.find((item) => item.key === key)!;
+  const example = examples.examples[key];
 
   return (
-    <div className="report-example">
-      <div className="report-example-source">
-        <p className="eyebrow">From a public report · charity: water, FY2024</p>
-        <h3>People reached, or people a project expects to reach?</h3>
-        <blockquote>“will bring clean water to 1,523,255 people”</blockquote>
-        <a href={examples.source + "#page=12"}>
-          Read the source on PDF page 12 →
-        </a>
+    <div className="report-example product-example">
+      <div className="product-example-index">
+        <p className="eyebrow">Public report example</p>
+        <h3>One report through three lenses.</h3>
+        <p>Drawn from earlier assessments of charity: water’s FY2024 Annual Report.</p>
+        <fieldset>
+          <legend>Choose a perspective</legend>
+          <div className="report-example-controls">
+            {findings.map(({ key: option, label }) => (
+              <label key={option}>
+                <input
+                  type="radio"
+                  name={id}
+                  checked={key === option}
+                  onChange={() => setKey(option)}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </div>
-      <fieldset>
-        <legend>Explore the feedback</legend>
-        <div className="report-example-controls">
-          {views.map(({ key, label }) => (
-            <label key={key}>
-              <input
-                type="radio"
-                name={id}
-                checked={view === key}
-                onChange={() => setView(key)}
-              />
-              <span>{label}</span>
-            </label>
-          ))}
+      <div className="product-example-result">
+        <div className="product-example-finding" aria-live="polite">
+          <p className="eyebrow">{example.principle}</p>
+          <h4>{finding.heading}</h4>
+          <dl className="finding-ledger">
+            <div><dt>What works</dt><dd>{finding.strength}</dd></div>
+            <div><dt>What to clarify</dt><dd>{finding.opportunity}</dd></div>
+            <div><dt>An edit to try</dt><dd>{finding.action}</dd></div>
+          </dl>
+          <a href={examples.source + "#page=" + example.advancedPage}>
+            Read the source PDF, page {example.advancedPage}
+          </a>
         </div>
-      </fieldset>
-      <div className="report-example-finding" aria-live="polite">
-        {view === "evidence" && (
-          <>
-            <h4>Keep the time frame attached.</h4>
-            <p>
-              The future tense describes what funded projects are expected to
-              achieve. Keep that qualification beside the figure wherever it
-              appears.
-            </p>
-          </>
-        )}
-        {view === "recommendation" && (
-          <>
-            <h4>Make the projection explicit.</h4>
-            <p>
-              Try “Projects funded this year are expected to bring clean water
-              to 1,523,255 people.” If you have a count of people already
-              reached, give it its own label and time period.
-            </p>
-          </>
-        )}
-        {view === "design" && (
-          <>
-            <h4>Give the qualifier visual weight.</h4>
+        {key === "report" && (
+          <div className="sample-design" data-revised={revised || undefined}>
             <figure>
-              <figcaption>Expected reach of funded projects</figcaption>
-              <strong>1,523,255 people</strong>
+              <figcaption>Illustrative layout</figcaption>
+              <strong>1,523,255</strong>
+              <p aria-live="polite">
+                {revised ? "People expected to gain access through funded projects" : "People with access"}
+              </p>
             </figure>
-            <p>
-              This illustrative layout puts the time frame where a reader
-              scanning the page will see it.
-            </p>
-          </>
+            <button type="button" aria-pressed={revised} onClick={() => setRevised(!revised)}>
+              Apply suggested edit
+            </button>
+          </div>
         )}
       </div>
     </div>
