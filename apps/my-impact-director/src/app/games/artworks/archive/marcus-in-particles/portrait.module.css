@@ -1,0 +1,108 @@
+.motion,
+.motion button {
+  display: flex;
+  align-items: center;
+}
+.portrait {
+  isolation: isolate;
+  mix-blend-mode: lighten;
+  position: absolute;
+  inset: 0;
+}
+.portrait canvas,
+.poster {
+  mask-image: linear-gradient(
+    180deg,
+    transparent,
+    #000 7%,
+    #000 79%,
+    transparent 99%
+  );
+}
+.portrait canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+  mix-blend-mode: lighten;
+}
+.portrait canvas:active {
+  cursor: grabbing;
+}
+.motion {
+  position: absolute;
+  bottom: 26px;
+  right: 9%;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.motion button {
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+}
+.motion button:last-child {
+  border-radius: 50%;
+  border: 1px solid #666;
+  margin-left: 14px;
+}
+.motion button:hover {
+  color: var(--orange);
+  border-color: currentColor;
+}
+@media (max-width: 950px) {
+  .motion {
+    right: 17%;
+    bottom: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .motion {
+    right: 4%;
+    bottom: 10px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .motion button:last-child {
+    margin-left: 9px;
+  }
+}
+.portrait:not([data-ready="true"]) canvas {
+  background: #000 url(/games/artworks/marcus-in-particles/poster.webp)
+    center/auto 100% no-repeat;
+  cursor: default;
+  touch-action: auto;
+}
+.motion {
+  gap: 0;
+}
+.motion button:not(:last-child) svg {
+  width: 17px;
+}
+.motion button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.portrait[data-identity]:not([data-ready="true"]) canvas {
+  background: none;
+  opacity: 0;
+}
+.poster {
+  position: absolute;
+  inset: 0;
+  background: #000 center / auto 100% no-repeat;
+  pointer-events: none;
+}
+/* Fade the outermost streamers when the canvas ends inside a wide viewport. */
+@media (min-width: 1710px) {
+  .portrait[data-identity] :is(canvas, .poster) {
+    mask-image:
+      linear-gradient(180deg, transparent, #000 7%, #000 79%, transparent 99%),
+      linear-gradient(90deg, #000 83%, transparent 100%);
+    mask-composite: intersect;
+  }
+}

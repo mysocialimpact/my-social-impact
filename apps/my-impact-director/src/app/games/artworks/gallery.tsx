@@ -1,0 +1,160 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Image from "next/image";
+import { useId, useRef, useState } from "react";
+import s from "./gallery.module.css";
+
+const scanCredit = {
+  label: "3D scan by Lee Perry-Smith · Triplegangers · CC BY 3.0",
+  url: "https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith",
+};
+
+const artworks = [
+  {
+    id: "first-light",
+    title: "First Light",
+    description:
+      "A sculpted head emerges from a field of white and orange particles. Turn it to see the silhouette gather and disperse.",
+    aiModel: null,
+    credit: scanCredit,
+    Portrait: dynamic(() =>
+      import("./archive/first-light/portrait").then((m) => m.Portrait),
+    ),
+  },
+  {
+    id: "marcus-in-particles",
+    title: "Marcus in Particles",
+    description:
+      "Marcus Warry’s photographic portrait meets a current of orange particles that responds to the viewer.",
+    aiModel: null,
+    credit: { label: "Source image · Photograph of Marcus Warry" },
+    Portrait: dynamic(() =>
+      import("./archive/marcus-in-particles/portrait").then((m) => m.Portrait),
+    ),
+  },
+  {
+    id: "intelligence-in-motion",
+    title: "Intelligence in Motion",
+    description:
+      "A solid human face and a living orange network share one 3D form. Pulses travel across the brow between the two halves.",
+    aiModel: null,
+    credit: scanCredit,
+    Portrait: dynamic(() =>
+      import("./archive/intelligence-in-motion/portrait").then(
+        (m) => m.Portrait,
+      ),
+    ),
+  },
+] satisfies {
+  id: string;
+  title: string;
+  description: string;
+  aiModel: string | null;
+  credit: { label: string; url?: string };
+  Portrait: React.ComponentType;
+}[];
+
+export function ArtworkGallery() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [selected, select] = useState<(typeof artworks)[number]>();
+  const [large, setLarge] = useState(false);
+  const Portrait = selected?.Portrait;
+
+  function open(artwork: (typeof artworks)[number]) {
+    select(artwork);
+    dialog.current?.showModal();
+  }
+
+  return (
+    <section
+      id="digital-artworks"
+      className={s.gallery}
+      aria-labelledby="artworks-heading"
+    >
+      <div className={s.wrap}>
+        <header className={s.heading}>
+          <h2 id="artworks-heading">Digital Artworks</h2>
+          <p>
+            Three iterations of an interactive portrait, from a particle
+            sculpture to a face where human and artificial intelligence meet.
+          </p>
+        </header>
+        <div className={s.grid}>
+          {artworks.map((artwork) => (
+            <article key={artwork.id} className={s.card}>
+              <button
+                type="button"
+                className={s.cover}
+                data-artwork={artwork.id}
+                onClick={() => open(artwork)}
+                aria-label={`Experience ${artwork.title}`}
+              >
+                <span className={s.preview}>
+                  <Image
+                    src={`/games/artworks/${artwork.id}/poster.webp`}
+                    alt=""
+                    fill
+                    sizes="(max-width: 700px) 92vw, 30vw"
+                  />
+                </span>
+                <span className={s.open}>Experience artwork</span>
+              </button>
+              <div className={s.caption}>
+                <h3>{artwork.title}</h3>
+                <p>{artwork.description}</p>
+                <div className={s.credits}>
+                  <p>AI model · {artwork.aiModel ?? "Unverified"}</p>
+                  <p>
+                    {"url" in artwork.credit ? (
+                      <a href={artwork.credit.url}>{artwork.credit.label}</a>
+                    ) : (
+                      artwork.credit.label
+                    )}
+                  </p>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+      <dialog
+        ref={dialog}
+        className={s.viewer}
+        aria-labelledby={titleId}
+        data-large={large}
+        onClose={() => {
+          select(undefined);
+          setLarge(false);
+        }}
+      >
+        <header className={s.viewerBar}>
+          <h3 id={titleId}>{selected?.title}</h3>
+          <div className={s.actions}>
+            <button type="button" onClick={() => setLarge(!large)}>
+              {large ? "Smaller view" : "Larger view"}
+            </button>
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              autoFocus
+            >
+              Close
+            </button>
+          </div>
+        </header>
+        {selected && Portrait && (
+          <div
+            className={s.stage}
+            style={{
+              backgroundImage: `url(/games/artworks/${selected.id}/poster.webp)`,
+            }}
+          >
+            <Portrait />
+          </div>
+        )}
+      </dialog>
+    </section>
+  );
+}

@@ -88,7 +88,7 @@ export function Footer() {
               ["Social Impact Claims Code", "/social-impact-claims-code"],
               ["The Impact Design Review", designReviewPath],
               ["The Future of Impact", "/beyond-the-report"],
-              ["Games", "/games"],
+              ["Games & Artworks", "/games"],
               ["For funders and investors", "/for-funders"],
               ["For B Corps", "/for-b-corps"],
               ["Pricing", "/pricing"],

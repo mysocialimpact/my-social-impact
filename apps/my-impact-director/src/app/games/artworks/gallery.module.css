@@ -1,0 +1,232 @@
+.jump {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  padding-block: 0.85rem;
+}
+.jump a {
+  font-weight: 700;
+  text-underline-offset: 0.35em;
+}
+.gallery {
+  --orange: #ff592b;
+  background: #101010;
+  color: #f7f5f2;
+  padding-block: clamp(3.25rem, 7vw, 7rem);
+}
+.gallery,
+.games {
+  scroll-margin-top: 2rem;
+}
+.wrap {
+  max-width: 100rem;
+  margin: auto;
+  padding-inline: clamp(1.25rem, 4.5vw, 5rem);
+}
+.heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  margin-bottom: clamp(1.8rem, 4vw, 3.5rem);
+  border-top: 1px solid #65615d;
+  padding-top: 1.25rem;
+}
+.heading h2,
+.caption h3,
+.viewer h3 {
+  color: inherit;
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.heading h2 {
+  font-size: clamp(2.6rem, 6.5vw, 6.5rem);
+}
+.heading p {
+  max-width: 34ch;
+  margin: 0;
+  color: #ccc6c0;
+  line-height: 1.45;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2.35vw, 2.5rem);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-bottom: 1px solid #47413f;
+}
+.cover {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding: 0;
+  border: 1px solid #353535;
+  background: #000;
+  color: #fff;
+}
+.preview {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 0.9;
+}
+.preview img {
+  object-fit: contain;
+  object-position: center;
+}
+[data-artwork="marcus-in-particles"] .preview img {
+  object-fit: cover;
+  object-position: 54% center;
+}
+.open {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  background: #181716;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: left;
+}
+.open::after {
+  content: "";
+  inline-size: 0.65rem;
+  block-size: 0.65rem;
+  flex: none;
+  border-block-start: 1.5px solid var(--orange);
+  border-inline-end: 1.5px solid var(--orange);
+}
+.cover:hover,
+.cover:focus-visible {
+  border-color: var(--orange);
+}
+.cover:hover .open {
+  background: #27201c;
+}
+.caption {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-block: 1.2rem;
+}
+.caption h3 {
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+}
+.caption p {
+  color: #ded7d0;
+  margin: 0.6rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.credits {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+.credits p {
+  font-size: 0.78rem;
+  color: #bcb4ad;
+  margin: 0.3rem 0 0;
+}
+.viewer {
+  background: #0b0b0b;
+  color: white;
+  width: min(52rem, calc(100% - 2rem));
+  max-width: none;
+  padding: 0;
+  border: 1px solid #585453;
+  overflow: hidden;
+}
+.viewer[data-large="true"] {
+  width: calc(100% - 1rem);
+}
+.viewer::backdrop {
+  background: rgb(0 0 0 / 83%);
+}
+:global(body):has(.viewer:modal) {
+  overflow: hidden;
+}
+.viewerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  background: #171615;
+  border-bottom: 1px solid #353535;
+  padding: 0.65rem 1rem;
+  min-height: 3.75rem;
+}
+.viewer h3 {
+  font-size: clamp(1.25rem, 2.4vw, 2rem);
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.actions button {
+  color: white;
+  font-size: 0.85rem;
+  background: #242120;
+  border: 1px solid #68605a;
+  padding: 0.4rem 0.7rem;
+  min-height: 40px;
+}
+.actions button:hover {
+  border-color: var(--orange);
+}
+.stage {
+  position: relative;
+  height: min(65svh, 39rem);
+  overflow: clip;
+  isolation: isolate;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.stage:has(> div) {
+  background-image: none !important;
+}
+.viewer[data-large="true"] .stage {
+  height: calc(100svh - 8rem);
+}
+.stage button {
+  appearance: none;
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+}
+.stage :focus-visible,
+.viewerBar :focus-visible,
+.cover:focus-visible {
+  outline: 2px solid #ffad93;
+  outline-offset: -3px;
+}
+@media (max-width: 700px) {
+  .heading {
+    display: block;
+  }
+  .heading p {
+    margin-top: 0.85rem;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .viewer[data-large="true"] .stage {
+    height: calc(100svh - 9rem);
+  }
+}
+
+/* The modal stage has no scrolling gesture to reserve for vertical pans. */
+.stage [data-ready="true"] canvas {
+  touch-action: pinch-zoom;
+}
