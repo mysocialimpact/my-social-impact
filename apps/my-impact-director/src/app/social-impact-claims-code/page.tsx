@@ -1,241 +1,248 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { claimsCode, excellence } from "@/lib/impact-frameworks";
-import s from "../impact-frameworks.module.css";
+import Image from "next/image";
+import { Arrow } from "@/components/icons";
+import { claimsCode } from "@/lib/impact-frameworks";
+import { Challenge } from "./challenge";
+import s from "./code.module.css";
 
 export const metadata: Metadata = {
   title: claimsCode.name,
   description:
-    "Make social impact claims your evidence can support. Explore the Code’s principles and a practical example of reach, outcomes and attribution.",
+    "Try the five principles of the Social Impact Claims Code on a fictional claim, then get a free assessment of your own impact report.",
   alternates: { canonical: claimsCode.path },
 };
 
-const principles = [
-  ["Evidence", "Check what happened, what changed and how you know."],
+const audiences = [
   [
-    "Proportion",
-    "Match the strength of the claim to the strength of the evidence.",
+    "Charities",
+    "Make a fundraising claim you can stand behind.",
+    "M3 17h4l3-2h5a2 2 0 0 1 0 4h-4m5-1 5-3a2 2 0 0 1 2 3l-7 5h-6l-4-2H3z M13 12 8 7a3.5 3.5 0 1 1 5-5 3.5 3.5 0 1 1 5 5z",
   ],
-  ["Transparency", "Show the source, method, assumptions and limitations."],
   [
-    "Balance",
-    "Include mixed results, different experiences and unintended effects.",
+    "NGOs",
+    "Explain what changed and what your programme contributed.",
+    "M23 12a11 11 0 1 1-22 0 11 11 0 1 1 22 0ZM1 12h22M12 1c-7 6-7 16 0 22 7-6 7-16 0-22Z",
   ],
-  ["Learning", "Use the evidence to decide what to keep, change or test."],
+  [
+    "Social enterprises",
+    "Show what changed for the people you set out to support.",
+    "M12 23v-8C12 6 17 3 23 3c0 8-4 12-11 12Zm0 4C5 19 1 15 1 8c7 0 11 4 11 11Zm0-4 5-6m-5 10-5-5",
+  ],
+  [
+    "B Corps",
+    "Back up the claims in your impact reporting.",
+    "M22 11a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM3 24h18M9 5.5h4a2.7 2.7 0 1 1 0 5.4H9m0-5.4v11h4a2.8 2.8 0 1 0 0-5.6",
+  ],
+  [
+    "Corporates and brands",
+    "Substantiate a claim before it goes into a campaign.",
+    "M1 23h22M3 23V2h12v21m0-14h6v14M7 7h.4m3.5 0h.3M7 11h.4m3.5 0h.3M7 15h.4m3.5 0h.3M8 23v-4h2v4",
+  ],
+  [
+    "Funders and investors",
+    "Test what the evidence supports before making a decision.",
+    "M3 23v-6m6 6V13m6 10v-7m6 7V9M2 12l7-7 5 4 8-8m-7 0h7v7",
+  ],
 ];
 
-const example = [
-  [
-    "Reach",
-    "Attendance records show 120 people took part in employment workshops. That establishes participation.",
-  ],
-  [
-    "Measured outcome",
-    "Of 80 people who completed the same skills assessment before and after the workshops, 52 scored higher. That measures change for those 80.",
-  ],
-  [
-    "Reported outcome",
-    "Of 50 people who answered a follow-up survey, 18 said they had started paid work. Present that as self-reported and give the response count.",
-  ],
-  [
-    "Unsupported attribution",
-    "“Our workshops got 18 people into work” goes beyond the evidence. The survey cannot establish how much the workshops contributed or what would have happened anyway.",
-  ],
-];
+function AssessmentLink() {
+  return (
+    <a
+      className={s.primary}
+      href="https://www.myimpactdirector.com/impact-report-reviews#upload"
+    >
+      Get a free assessment <Arrow />
+    </a>
+  );
+}
 
 export default function ClaimsCodePage() {
   return (
-    <article className={`${s.page} ${s.framework}`}>
+    <article className={s.page}>
       <header className={s.hero}>
         <div className={s.frame}>
-          <div>
-            <p className={s.kicker}>An openly developed code</p>
-            <h1>
-              Social Impact <span>Claims Code.</span>
-            </h1>
+          <figure className={s.collage}>
+            <Image
+              className={s.lens}
+              src="/brand/claims-lens.webp"
+              width={1254}
+              height={1254}
+              preload
+              unoptimized
+              alt=""
+            />
+            <figcaption>
+              <Image
+                src="/brand/claims-code.png"
+                alt={claimsCode.name}
+                width={1078}
+                height={1090}
+                sizes="(max-width: 720px) 155px, 255px"
+                preload
+              />
+              Developed by <strong>My Social Impact</strong>
+            </figcaption>
+          </figure>
+          <h1>
+            Make the strongest claim the evidence allows.{" "}
+            <span>
+              No stronger.
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 370 25"
+                preserveAspectRatio="none"
+              >
+                <path d="M2 17Q96 -4 242 3Q310 6 369 15L357 16L363 19Q208 0 9 22L14 19Z M49 24Q196 2 335 18Q193 10 49 24" />
+              </svg>
+            </span>
+          </h1>
+          <div className={s.copy}>
+            <p>
+              The UK Competition and Markets Authority’s{" "}
+              <a href="https://www.gov.uk/government/publications/green-claims-code-making-environmental-claims?utm_source=chatgpt.com">
+                Green Claims Code
+              </a>{" "}
+              gave organisations a clear reference point for making
+              environmental claims. That inspired us to create a practical
+              benchmark for making and evaluating claims about social impact.
+            </p>
+            <p>
+              The Social Impact Claims Code sets out five principles for claims
+              people can trust. It’s also what we use at My Impact Director to
+              assess the claims in your impact report.
+            </p>
           </div>
-          <p className={s.lead}>
-            Make claims your evidence can support. Show readers what you know,
-            how you know it and where there’s still uncertainty.
-          </p>
+          <div className={s.actions}>
+            <AssessmentLink />
+            <a className={s.secondary} href="#try-the-code">
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path d="M5 2 18 10 5 18Z" />
+              </svg>
+              Try the Code
+            </a>
+          </div>
         </div>
       </header>
-      <section className={s.frame} aria-labelledby="evidence-limits">
-        <p className={s.kicker}>
-          Illustrative example · fictional organisation
-        </p>
-        <h2 id="evidence-limits">What can the evidence support?</h2>
-        <p>
-          An employment support charity wants to describe the difference its
-          workshops made.
-        </p>
-        <ul className={s.ledger}>
-          {example.map(([name, detail]) => (
-            <li key={name}>
-              <h3>{name}</h3>
-              <p>{detail}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className={s.tint} aria-labelledby="principles">
+
+      <section className={s.audience} aria-labelledby="audience">
         <div className={s.frame}>
-          <h2 id="principles">Five principles for better claims.</h2>
-          <ul className={s.ledger}>
-            {principles.map(([name, detail]) => (
-              <li key={name}>
-                <h3>{name}</h3>
-                <p>{detail}</p>
-              </li>
+          <h2 id="audience">
+            Who it’s for<span>.</span>
+          </h2>
+          <div className={s.tiles}>
+            {audiences.map(([name, use, icon]) => (
+              <details key={name}>
+                <summary>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="-1 -1 26 26"
+                    width="32"
+                    height="32"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d={icon} />
+                  </svg>
+                  {name}
+                </summary>
+                <p>{use}</p>
+              </details>
             ))}
-          </ul>
-        </div>
-      </section>
-      <section
-        className={`${s.frame} ${s.spread}`}
-        aria-labelledby="foundations"
-      >
-        <div>
-          <h2 id="foundations">What makes a claim trustworthy?</h2>
-          <p>
-            The Code starts from five commitments. They apply to a sentence in a
-            report just as they do to a headline in a fundraising campaign.
-          </p>
-        </div>
-        <ol className={s.step}>
-          <li>
-            <strong>Truth.</strong> Say what the evidence supports.
-          </li>
-          <li>
-            <strong>Integrity.</strong> Apply the same standard to favourable
-            and unfavourable findings.
-          </li>
-          <li>
-            <strong>Honesty.</strong> Say what remains uncertain or unknown.
-          </li>
-          <li>
-            <strong>Fairness.</strong> Represent credible differences in
-            experiences and interpretations.
-          </li>
-          <li>
-            <strong>Accountability.</strong> Be ready to explain and stand
-            behind the claims you make.
-          </li>
-        </ol>
-      </section>
-      <section className={s.tint} aria-labelledby="apply-code">
-        <div className={s.frame}>
-          <h2 id="apply-code">Apply it to a claim.</h2>
-          <ul className={s.ledger}>
-            <li>
-              <h3>Identify what you’re saying.</h3>
-              <p>
-                Is it about an activity, who participated, a change in people’s
-                lives or what caused that change? Make the time period and
-                population explicit.
-              </p>
-            </li>
-            <li>
-              <h3>Trace it to the source.</h3>
-              <p>
-                Record who collected the evidence, how and when. Check which
-                experiences the source captures, who is missing and whether
-                findings point in different directions.
-              </p>
-            </li>
-            <li>
-              <h3>Match the claim to the evidence.</h3>
-              <p>
-                Attendance records can show reach. Before-and-after measures can
-                show change in those measured. A causal claim needs evidence
-                that addresses what might have happened anyway and the
-                contribution of other factors.
-              </p>
-            </li>
-            <li>
-              <h3>Work through the limits.</h3>
-              <p>
-                Put qualifications next to the result, including denominators
-                and uncertainties. Keep a record of the evidence and decide what
-                to test or improve next.
-              </p>
-            </li>
-          </ul>
-        </div>
-      </section>
-      <section
-        className={`${s.frame} ${s.spread}`}
-        aria-labelledby="worked-edit"
-      >
-        <h2 id="worked-edit">One sentence, two different claims.</h2>
-        <div>
-          <p>
-            <strong>Before.</strong> “Our workshops got 18 people into work.”
-          </p>
-          <p>
-            <strong>After.</strong> “Eighteen of the 50 people who answered our
-            follow-up survey said they had started paid work.”
-          </p>
-          <p>
-            The revised wording tells the reader who responded and how the
-            outcome was recorded. A wider claim about all participants would
-            need evidence about people who did not respond. To assess
-            contribution, ask about the role of other support and what people
-            think would have happened without the workshops.
-          </p>
-        </div>
-      </section>
-      <section className={s.tint} aria-labelledby="report-review">
-        <div className={`${s.frame} ${s.spread}`}>
-          <h2 id="report-review">How the Code powers report review.</h2>
-          <div>
-            <p>
-              My Impact Director’s first digital job uses the Code to review
-              material claims against evidence in a report. It checks questions
-              such as whether sources are traceable, limitations are explained
-              and stronger claims have stronger support.
-            </p>
-            <p>
-              Bring a <strong>draft</strong> to spot claims you can qualify,
-              support or rewrite before publishing. Bring a{" "}
-              <strong>published report</strong> to see what readers can verify
-              from the document and where your next report could give them
-              better evidence. The review analyses the report and cites its
-              pages. It cannot authenticate the records behind it.
-            </p>
-            <p>
-              Impact teams can use the Code before publishing. Investors,
-              funders and other readers can use the same principles to ask
-              better questions about what the evidence supports.
-            </p>
-            <div className={s.actions}>
-              <Link href="/impact-report-reviews#perspectives">
-                Explore the report review service →
-              </Link>
-              <Link href="/for-funders">
-                Using report reviews as a funder or investor
-              </Link>
-            </div>
           </div>
         </div>
       </section>
-      <section className={s.frame} aria-labelledby="open-code">
-        <h2 id="open-code">An open code for practice.</h2>
-        <p>
-          My Social Impact is developing the Code openly. It guides how to make
-          and scrutinise claims. Use of the Code does not provide certification,
-          independent verification or a guarantee that a claim is true.
-        </p>
-        <div className={s.actions}>
-          <a className={s.primary} href={claimsCode.source}>
-            Read the full Code and its development ↗
-          </a>
-          <Link href="/methodology#claims">
-            How report reviews use the Code
-          </Link>
-          <a href={excellence.path}>{excellence.name}</a>
+
+      <Challenge />
+
+      <section className={s.values}>
+        <div className={s.frame}>
+          <h2>
+            Honesty is the best policy<span>.</span>
+          </h2>
+          <p>
+            Say what you know, be open about what’s uncertain, represent
+            people’s experiences fairly and stand behind what you publish.
+          </p>
+          <strong>
+            Truth <span>·</span> Integrity <span>·</span> Honesty <span>·</span>{" "}
+            Fairness <span>·</span> Accountability
+          </strong>
         </div>
       </section>
+
+      <section className={s.assessment}>
+        <div className={s.frame}>
+          <div>
+            <h2>Get a free Social Impact Claims Code assessment.</h2>
+            <AssessmentLink />
+          </div>
+          <div>
+            <p>
+              My Impact Director uses the Code to assess the claims in your
+              impact report. The assessment shows which claims are supported by
+              evidence in the report, where readers need more context, and where
+              stronger evidence or clearer wording would help. Use it on a draft
+              before you publish or on an existing report to see how it holds
+              up.
+            </p>
+            <p>
+              Upload your PDF and choose{" "}
+              <strong>Social Impact Claims Code</strong> as your one free
+              perspective. Preview your AI assessment before signing in. A free
+              account opens and saves the full findings for that perspective.
+            </p>
+            <small>
+              The assessment uses only the evidence in your report. It can’t
+              verify the underlying records.
+            </small>
+          </div>
+        </div>
+      </section>
+
+      <section className={s.review}>
+        <div className={s.frame}>
+          <div>
+            <span className={s.status}>In development</span>
+            <h2>Independent review of impact claims</h2>
+          </div>
+          <div>
+            <p>
+              Marcus Warry, a Chartered Accountant and co-founder of My Social
+              Impact, is developing an audit approach for impact claims and
+              impact reports. It will examine the evidence behind important
+              claims and give funders and investors a clearer basis for deciding
+              how much confidence to place in them.
+            </p>
+            <p>
+              If you’d like to try the approach when it’s ready, email Marcus to
+              register your interest.
+            </p>
+            <a href="mailto:marcus@mysocialimpact.org?subject=Impact%20claims%20audit%20pilot">
+              marcus@mysocialimpact.org <Arrow diagonal />
+            </a>
+          </div>
+        </div>
+      </section>
+      <div className={s.close}>
+        <div className={s.frame}>
+          <p>
+            My Social Impact is developing the Code openly. You can challenge
+            the principles, share examples and help improve the guidance.
+          </p>
+          <a href={claimsCode.source}>
+            Read the full Code on My Social Impact <Arrow diagonal />
+          </a>
+        </div>
+      </div>
     </article>
   );
 }

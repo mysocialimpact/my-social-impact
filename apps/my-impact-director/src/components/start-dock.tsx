@@ -14,7 +14,6 @@ const pages = new Set([
   "/social-impact-excellence",
   "/impact-report-reviews",
   "/impact-design-review",
-  "/social-impact-claims-code",
   "/for-funders",
   "/for-b-corps",
   "/services",
