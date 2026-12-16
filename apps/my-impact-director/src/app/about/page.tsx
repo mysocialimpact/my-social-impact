@@ -180,45 +180,55 @@ export default async function AboutPage({
       </section>
       <section
         id="data-and-technology"
-        className="about-frame about-spread"
+        data-chapter="Supporting partner"
+        className="about-partner"
         aria-labelledby="gareth-murphy"
       >
-        <div>
-          <p className="about-label">
-            Supporting partner · Data, systems and technology
-          </p>
-          <h2 id="gareth-murphy">Gareth Murphy</h2>
-        </div>
-        <div>
-          <p>
-            Gareth is CEO of Fluid. He brings expertise in data architecture,
-            CRM and business systems. His work helps organisations collect,
-            connect and use impact information when making decisions.
-          </p>
-          <a
-            className="about-partner-logo"
-            href="https://www.fluiditconsulting.co.uk/"
-          >
+        <div className="about-frame about-partner-layout">
+          <div className="about-partner-portrait">
             <Image
-              src="/brand/fluid-consulting.png"
-              alt="Fluid"
-              width={161}
-              height={54}
-              unoptimized
+              src="/brand/gareth-murphy.webp"
+              alt="Gareth Murphy"
+              width={960}
+              height={1198}
+              sizes="(max-width: 480px) 90vw, 430px"
             />
-          </a>
-          <p>
-            Fluid is an established IT consultancy and a supporting partner in
-            the My Impact Director initiative alongside My Social Impact. Its
-            practical data, systems and technology expertise supports our
-            social-enterprise work and{" "}
-            <a href={excellence.path}>Social Impact Excellence</a>.
-          </p>
-          <p>
-            <a href="https://www.mysocialimpact.org/#team">
-              Gareth’s profile at My Social Impact ↗
-            </a>
-          </p>
+          </div>
+          <div className="about-partner-copy">
+            <p className="about-label">Data, systems and technology</p>
+            <h2 id="gareth-murphy">Gareth Murphy</h2>
+            <p className="about-lead">CEO of Fluid IT</p>
+            <p>
+              Gareth helps organisations build the data and systems they need
+              to use impact evidence in everyday decisions.
+            </p>
+            <div className="about-partner-credit">
+              <a
+                className="about-partner-logo"
+                href="https://www.fluiditconsulting.co.uk/"
+                aria-label="Visit Fluid IT"
+              >
+                <Image
+                  src="/brand/fluid-consulting.png"
+                  alt=""
+                  width={161}
+                  height={54}
+                  unoptimized
+                />
+              </a>
+              <p>
+                <strong>Fluid IT is supporting this initiative.</strong> The
+                team brings practical technology and data expertise to My
+                Impact Director and{" "}
+                <Link href={excellence.path}>Social Impact Excellence</Link>.
+              </p>
+            </div>
+            <p>
+              <a href="https://www.mysocialimpact.org/#team">
+                Gareth’s profile at My Social Impact →
+              </a>
+            </p>
+          </div>
         </div>
       </section>
       <section
