@@ -7,13 +7,26 @@ export function PrivatePinkyBrief() {
     [status, setStatus] = useState("Opening your private brief…"),
     [attempt, setAttempt] = useState(0);
   const [deleted, setDeleted] = useState(false);
+  useEffect(() => {
+    // Opening a second email link on the same page only changes its fragment.
+    const changed = () => {
+      setBrief("");
+      setDeleted(false);
+      setStatus("Opening your private brief…");
+      setAttempt((n) => n + 1);
+    };
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
   async function remove() {
+    const token = location.hash.slice(1);
     try {
       const response = await fetch("/api/we-build/pinky/brief-link", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: location.hash.slice(1) }),
+        body: JSON.stringify({ token }),
       });
+      if (location.hash.slice(1) !== token) return;
       if (!response.ok) throw new Error();
       setBrief("");
       setDeleted(true);
@@ -25,6 +38,7 @@ export function PrivatePinkyBrief() {
   }
   useEffect(() => {
     const controller = new AbortController();
+    const token = location.hash.slice(1);
     async function read() {
       try {
         const response = await fetch("/api/we-build/pinky/brief-link", {
@@ -32,9 +46,11 @@ export function PrivatePinkyBrief() {
           cache: "no-store",
           signal: controller.signal,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: location.hash.slice(1) }),
+          body: JSON.stringify({ token }),
         });
         const body = await response.json();
+        if (controller.signal.aborted || location.hash.slice(1) !== token)
+          return;
         if (response.ok) {
           setBrief(body.brief);
           setStatus("");
