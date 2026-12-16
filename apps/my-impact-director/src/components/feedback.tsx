@@ -9,7 +9,13 @@ import { api } from "./session";
 
 export function PublicFeedback() {
   const path = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  // The deployment can prerender a different pathname from the browser URL.
+  useEffect(() => setMounted(true), []);
+
   if (
+    !mounted ||
     !path ||
     /^\/(admin|founder|feedback|access|open|account)(\/|$)/.test(path) ||
     path.endsWith("/source")

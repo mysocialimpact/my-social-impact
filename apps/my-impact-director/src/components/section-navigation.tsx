@@ -50,9 +50,9 @@ export function SectionNavigation() {
             document.querySelector(".site-header")?.getBoundingClientRect()
               .bottom ??
             0)) + 18;
-      const current =
-        targets.filter((el) => el.getBoundingClientRect().top <= edge).at(-1) ??
-        targets[0];
+      const current = targets
+        .filter((el) => el.getBoundingClientRect().top <= edge)
+        .at(-1);
       setActive(current?.id ?? "");
     };
     const schedule = () => {
@@ -146,9 +146,12 @@ export function SectionNavigation() {
   const picker = (
     <select
       aria-label="Jump to a section"
-      value={active || chapters?.[0]?.id || ""}
+      value={active}
       onChange={(e) => jump(e.target.value)}
     >
+      <option value="" disabled>
+        Choose a section
+      </option>
       {chapters?.map(({ id, label }) => (
         <option key={id} value={id}>
           {label}
