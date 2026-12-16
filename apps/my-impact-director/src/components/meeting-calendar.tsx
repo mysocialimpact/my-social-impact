@@ -12,6 +12,7 @@ import Link from "next/link";
 import { api, useSession } from "./session";
 import {
   EmbeddedAssessmentCheckout,
+  FounderPrice,
   type Session,
 } from "./assessment-checkout";
 import "./meeting-calendar.css";
@@ -40,7 +41,13 @@ type Options = {
     refunded_pence: number;
   }[];
 };
-type Quote = { list: number; due: number; discount: number; credit: number };
+type Quote = {
+  list: number;
+  due: number;
+  discount: number;
+  credit: number;
+  founder?: boolean;
+};
 const post = (data: object) =>
   api("/api/assessment-checkout", {
     method: "POST",
@@ -68,6 +75,7 @@ export function MeetingCalendar({
 }) {
   const [visit] = useState(() => clientRequestId());
   const { user, loading } = useSession();
+  const founderMode = !!user?.founder;
   const [slots, setSlots] = useState<string[]>([]),
     [zone, setZone] = useState("Europe/London"),
     [day, setDay] = useState(""),
@@ -273,15 +281,24 @@ export function MeetingCalendar({
             : "desktop",
         },
         review,
-        slot,
+        ...(slot ? { slot } : {}),
         ...(!terms && promo.trim() ? { promotion: promo.trim() } : {}),
         ...(terms && humanPrice != null
           ? { chosenPence: checkout && quote ? quote.list : humanPrice }
           : {}),
-        ...(checkout && quote ? { due: quote.due } : {}),
+        ...(checkout && quote
+          ? {
+              due: quote.due,
+              ...(quote.founder ? { founderDiscount: quote.discount } : {}),
+            }
+          : {}),
       });
-      if (result.internal) {
-        setError("Use a customer account for a paid appointment.");
+      if (result.founderConfirmed) {
+        setQuote(undefined);
+        setReceipt(
+          "Founder booking confirmed for £0.00. Your assessment is available in My Reports.",
+        );
+        return;
         return;
       }
       if (result.pending && result.quote.tier !== "human") {
@@ -326,8 +343,10 @@ export function MeetingCalendar({
           {terms
             ? "all three perspectives on your report"
             : "your completed assessment"}{" "}
-          with Marcus on Google Meet for 30 minutes. Pay a £50 deposit to book.
-          We invoice the balance afterwards.
+          with Marcus on Google Meet for 30 minutes.{" "}
+          {founderMode
+            ? "Founder bookings are recorded for testing and your assessment is unlocked immediately."
+            : "Pay a £50 deposit to book. We invoice the balance afterwards."}
         </p>
         <p>
           {terms ? (
@@ -575,7 +594,7 @@ export function MeetingCalendar({
                           Your existing reservation can be resumed at its agreed
                           price.
                         </p>
-                      ) : terms.available.human ? (
+                      ) : terms.available.human || founderMode ? (
                         <BundlePriceChoice
                           value={chosen}
                           disabled={busy}
@@ -608,42 +627,53 @@ export function MeetingCalendar({
                       </strong>
                     </p>
                   )}
-                  {quote && (
-                    <p>
-                      {quote.discount > 0 && (
-                        <>
-                          <strong>
-                            {promo} · {money(quote.discount)} off
-                          </strong>
-                          <br />
-                        </>
-                      )}
-                      £50 deposit today · {money(quote.due - 5000)} invoiced
-                      after the meeting.
-                      {quote.credit > 0
-                        ? " Includes " +
-                          money(quote.credit) +
-                          " in previous payments."
-                        : ""}
-                    </p>
+                  {quote?.founder ? (
+                    <FounderPrice
+                      name="Human Intelligence"
+                      list={quote.list}
+                      discount={quote.discount}
+                    />
+                  ) : (
+                    quote && (
+                      <p>
+                        {quote.discount > 0 && (
+                          <>
+                            <strong>
+                              {promo} · {money(quote.discount)} off
+                            </strong>
+                            <br />
+                          </>
+                        )}
+                        £50 deposit today · {money(quote.due - 5000)} invoiced
+                        after the meeting.
+                        {quote.credit > 0
+                          ? " Includes " +
+                            money(quote.credit) +
+                            " in previous payments."
+                          : ""}
+                      </p>
+                    )
                   )}
                   <button
                     className="button primary"
                     disabled={
-                      !slot ||
+                      (!slot && !founderMode) ||
                       !review ||
                       busy ||
                       access?.review !== review ||
                       (!!terms &&
                         !reservation &&
-                        (!terms.available.human || humanPrice === null))
+                        ((!terms.available.human && !founderMode) ||
+                          humanPrice === null))
                     }
                     onClick={() => calculate(!!quote)}
                   >
                     {busy
                       ? "Checking…"
                       : quote
-                        ? "Pay £50 deposit"
+                        ? quote.founder
+                          ? "Confirm booking — £0.00"
+                          : "Pay £50 deposit"
                         : "Check my price"}
                   </button>
                 </>

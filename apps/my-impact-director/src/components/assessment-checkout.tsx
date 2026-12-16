@@ -5,8 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import {
   assessmentTierNames,
-  assessmentQuote,
-  consultationDeposit,
   assessmentTiers,
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
@@ -29,6 +27,7 @@ type Quote = {
   discount: number;
   packageTotal: number;
   due: number;
+  founder?: boolean;
 };
 export type Session = {
   id: string;
@@ -41,6 +40,28 @@ const moneyFormat = new Intl.NumberFormat("en-GB", {
   currency: "GBP",
 });
 const money = (pence: number) => moneyFormat.format(pence / 100);
+export function FounderPrice({
+  name,
+  list,
+  discount,
+}: {
+  name: string;
+  list: number;
+  discount: number;
+}) {
+  return (
+    <dl>
+      <dt>{name}</dt>
+      <dd>{money(list)}</dd>
+      <dt>Founder discount (100%)</dt>
+      <dd>−{money(discount)}</dd>
+      <dt>Total payable</dt>
+      <dd>
+        <strong>{money(0)}</strong>
+      </dd>
+    </dl>
+  );
+}
 const endpoint = "/api/assessment-checkout";
 function post(path: string, payload: object) {
   return api(endpoint + path, {
@@ -135,6 +156,9 @@ export function AssessmentCheckout({
   const [reports, setReports] = useState<PurchasedReport[]>([]);
   const [refresh, setRefresh] = useState(0);
   const [level, setLevel] = useState("");
+  const [founder, setFounder] = useState(false);
+  const [customerLevel, setCustomerLevel] = useState("");
+  const founderMode = founder && !customerPreview;
   const [access, setAccess] = useState<{
     credit: number;
     bundle?: boolean;
@@ -155,7 +179,7 @@ export function AssessmentCheckout({
     at: Placement,
     target?: AssessmentTier,
   ) {
-    if (live && level && level !== "internal")
+    if (live && level && !founder)
       void fetch(endpoint + "/engagement", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -181,7 +205,9 @@ export function AssessmentCheckout({
         const data = await post("/status", { review });
         if (!active) return;
         setReports(customerPreview ? [] : data.reports);
-        setLevel(data.level);
+        setLevel(customerPreview ? "everyday" : data.level);
+        setFounder(!!data.founder);
+        setCustomerLevel(customerPreview ? "" : data.customerLevel);
         setAccess({
           credit: data.credit ?? 0,
           bundle: data.bundle,
@@ -190,7 +216,7 @@ export function AssessmentCheckout({
           founding: data.founding ?? null,
         });
         setReadError("");
-        if (data.level === "advanced") setTier("ultimate");
+        if (data.level === "advanced" && !data.founder) setTier("ultimate");
         waitingForReports = data.reports.some(
           (report: PurchasedReport) => report.status === "preparing",
         );
@@ -215,7 +241,7 @@ export function AssessmentCheckout({
   const recorded = useRef(new Set<string>());
   const track = useCallback(
     (stage: "view" | "offer", at = entry()) => {
-      if (level === "internal") return;
+      if (founder) return;
       const key = stage + ":" + at;
       if (recorded.current.has(key)) return;
       recorded.current.add(key);
@@ -224,7 +250,7 @@ export function AssessmentCheckout({
       if (stage === "offer" && live && selling && level === "everyday")
         void recordEngagement({ stage: "seen", review });
     },
-    [live, selling, level, review, visit],
+    [live, selling, level, founder, review, visit],
   );
   const [tier, setTier] = useState<AssessmentTier>("advanced");
   const [priceText, setPriceText] = useState("");
@@ -333,11 +359,20 @@ export function AssessmentCheckout({
         ...(choice === "human" && promotion.trim()
           ? { promotion: promotion.trim() }
           : {}),
-        ...(action === "checkout" && quote ? { due: quote.due } : {}),
+        ...(action === "checkout" && quote
+          ? {
+              due: quote.due,
+              ...(quote.founder ? { founderDiscount: quote.discount } : {}),
+            }
+          : {}),
       });
-      if (result.internal) {
+      if (result.founderConfirmed) {
         setQuote(null);
-        setNotice("Founder access is exempt from payment.");
+        setSelected(false);
+        setNotice(
+          "Upgrade confirmed for £0.00. Your assessment is available under your purchased reviews.",
+        );
+        setRefresh((value) => value + 1);
       } else if (action === "quote") {
         if (live && result.pending?.slot && result.quote.tier === "human") {
           const params = new URLSearchParams({
@@ -384,46 +419,19 @@ export function AssessmentCheckout({
       return;
     }
     setPriceText("");
-    if (level === "internal") {
-      setSelected(true);
-      setTier(choice);
-      setQuote(
-        access.pricePolicy
-          ? {
-              tier: choice,
-              list: access.pricePolicy.suggested[choice],
-              credit: 0,
-              discount: 0,
-              packageTotal: access.pricePolicy.suggested[choice],
-              due: access.pricePolicy.suggested[choice],
-            }
-          : assessmentQuote(
-              choice,
-              0,
-              choice === "human" ? (access.founding?.discount ?? 0) : 0,
-            ),
-      );
-      requestAnimationFrame(() =>
-        document
-          .getElementById(
-            access.bundle ? "bundle-order-details" : "commercial-checkout",
-          )
-          ?.focus(),
-      );
-      return;
-    }
     setOfferViewed(true);
     track("offer", at);
     signal("select", at, choice);
     attribution.current = at;
-    if (choice === "human") {
+    if (choice === "human" && !customerPreview) {
       const params = new URLSearchParams({
         review,
         from: at,
         entry: entry(),
         visit,
       });
-      if (access.founding) params.set("promo", access.founding.code);
+      if (access.founding && !founderMode)
+        params.set("promo", access.founding.code);
       location.assign("/book?" + params);
       return;
     }
@@ -451,7 +459,7 @@ export function AssessmentCheckout({
   const offerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const target = offerRef.current;
-    if (!target || !terms || !level || level === "internal") return;
+    if (!target || !terms || !level || founder) return;
     track("view");
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -470,7 +478,12 @@ export function AssessmentCheckout({
       id="commercial-checkout"
       tabIndex={-1}
       hidden={
-        !access.bundle && !selected && !reports.length && !readError && live
+        !access.bundle &&
+        !selected &&
+        !reports.length &&
+        !readError &&
+        !notice &&
+        live
       }
       className="review-followup-checkout"
       aria-labelledby="assessment-checkout-title"
@@ -487,9 +500,9 @@ export function AssessmentCheckout({
       <PaidAssessmentReports
         reports={reports}
         reviewId={review}
-        human={level === "human"}
+        human={customerLevel === "human"}
       />
-      {access.bundle && terms && level !== "human" && (
+      {access.bundle && terms && (level !== "human" || founderMode) && (
         <div ref={offerRef} className="bundle-selector">
           {ownedBundle && <h3>Explore a further review</h3>}
           {ownedBundle && access.credit > 0 && (
@@ -516,9 +529,10 @@ export function AssessmentCheckout({
               const owned =
                 ["everyday", "advanced", "ultimate", "human"].indexOf(level) >=
                 i + 1;
-              if (owned) return null;
+              if (owned && !founderMode) return null;
               const bookable =
-                terms.available[t] && (t !== "human" || access.booking);
+                founderMode ||
+                (terms.available[t] && (t !== "human" || access.booking));
               return (
                 <article
                   key={t}
@@ -548,7 +562,7 @@ export function AssessmentCheckout({
                       >
                         Enquire
                       </a>
-                    ) : selling && bookable ? (
+                    ) : (selling || founderMode) && bookable ? (
                       <button
                         type="button"
                         className="button secondary"
@@ -590,7 +604,9 @@ export function AssessmentCheckout({
           <p>Paid reviews help fund free snapshots for other organisations.</p>
         </div>
       )}
-      {live ? (
+      {founderMode ? (
+        <p>Founder mode applies a 100% discount at checkout.</p>
+      ) : live ? (
         <p>
           {!access.bundle && "One payment for this report and framework. "}
           Payments go to The Ideas Shed Limited for MSI.
@@ -598,12 +614,7 @@ export function AssessmentCheckout({
       ) : (
         <p>Stripe Sandbox. Use a test card.</p>
       )}
-      {live && level === "internal" && !customerPreview && (
-        <p>
-          Customer price preview. Your Founder account is exempt from payment.
-        </p>
-      )}
-      {live && !selling && level === "everyday" && (
+      {live && !selling && !founderMode && level === "everyday" && (
         <p>New paid upgrades are currently unavailable for this account.</p>
       )}
       {access.bundle && selected && (
@@ -615,7 +626,6 @@ export function AssessmentCheckout({
         terms &&
         selected &&
         tier !== "human" &&
-        (level !== "internal" || customerPreview) &&
         !orderId &&
         !session && (
           <>
@@ -663,7 +673,7 @@ export function AssessmentCheckout({
             Close payment form
           </button>
         </>
-      ) : selling && level && !live && !access.bundle ? (
+      ) : selling && level && !live && !access.bundle && !founderMode ? (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -708,7 +718,7 @@ export function AssessmentCheckout({
       ) : null}
       {quote && (
         <div className="notice">
-          <h3>{assessmentTierNames[quote.tier]}</h3>
+          {!quote.founder && <h3>{assessmentTierNames[quote.tier]}</h3>}
           {!access.bundle && quote.tier !== "human" && (
             <p>
               Your selected review will revisit this framework and return five
@@ -716,55 +726,47 @@ export function AssessmentCheckout({
               original score stays the same.
             </p>
           )}
-          <dl>
-            {(quote.discount > 0 || quote.credit > 0) && (
-              <>
-                <dt>
-                  {access.bundle ? "Chosen package price" : "Standard price"}
-                </dt>
-                <dd>{money(quote.list)}</dd>
-              </>
-            )}
-            {!access.bundle && quote.discount > 0 && (
-              <>
-                <dt>Promotion</dt>
-                <dd>−{money(quote.discount)}</dd>
-              </>
-            )}
-            {quote.credit > 0 && (
-              <>
-                <dt>Previous payments credited</dt>
-                <dd>−{money(quote.credit)}</dd>
-              </>
-            )}
-            <dt>
-              {level === "internal" && !customerPreview
-                ? "Customer payment today"
-                : "Due today"}
-            </dt>
-            <dd>
-              <strong>
-                {money(
-                  level === "internal" && quote.tier === "human"
-                    ? consultationDeposit
-                    : quote.due,
-                )}
-              </strong>
-            </dd>
-          </dl>
+          {quote.founder ? (
+            <FounderPrice
+              name={assessmentTierNames[quote.tier]}
+              list={quote.list}
+              discount={quote.discount}
+            />
+          ) : (
+            <dl>
+              {(quote.discount > 0 || quote.credit > 0) && (
+                <>
+                  <dt>
+                    {access.bundle ? "Chosen package price" : "Standard price"}
+                  </dt>
+                  <dd>{money(quote.list)}</dd>
+                </>
+              )}
+              {!access.bundle && quote.discount > 0 && (
+                <>
+                  <dt>Promotion</dt>
+                  <dd>−{money(quote.discount)}</dd>
+                </>
+              )}
+              {quote.credit > 0 && (
+                <>
+                  <dt>Previous payments credited</dt>
+                  <dd>−{money(quote.credit)}</dd>
+                </>
+              )}
+              <dt>Due today</dt>
+              <dd>
+                <strong>{money(quote.due)}</strong>
+              </dd>
+            </dl>
+          )}
           {quote.credit > 0 && (
             <p>
               Total across this assessment’s eligible payments{" "}
               {money(quote.packageTotal)}.
             </p>
           )}
-          {level === "internal" && quote.tier === "human" && (
-            <p>
-              {money(quote.due - consultationDeposit)} invoiced after the
-              consultation.
-            </p>
-          )}
-          {!session && (level !== "internal" || customerPreview) && (
+          {!session && (
             <button
               className="button primary"
               type="button"
@@ -773,9 +775,11 @@ export function AssessmentCheckout({
             >
               {busy
                 ? "Opening checkout…"
-                : quote.due === 0
-                  ? "Use my credit to upgrade"
-                  : `Review the ${money(quote.due)} ${live ? "payment" : "test payment"}`}
+                : quote.founder
+                  ? "Confirm upgrade — £0.00"
+                  : quote.due === 0
+                    ? "Use my credit to upgrade"
+                    : `Review the ${money(quote.due)} ${live ? "payment" : "test payment"}`}
             </button>
           )}
         </div>
@@ -795,18 +799,19 @@ export function AssessmentCheckout({
   return (
     <ReportCommerce.Provider
       value={{
-        level: level === "internal" ? "everyday" : level,
+        level,
         askUpgradeBarrier:
           selling &&
+          !founderMode &&
           offerViewed &&
           level === "everyday" &&
           !selected &&
           !orderId &&
           !busy &&
           !completion,
-        founderPreview: level === "internal" && !customerPreview,
+        founderPreview: founderMode,
         ...access,
-        selling: selling && live,
+        selling: (selling && live) || founderMode,
         busy: busy || completion,
         track,
         select,
@@ -815,13 +820,14 @@ export function AssessmentCheckout({
       {children(panel)}
       {freeReader &&
         terms &&
-        selling &&
-        (level === "everyday" || (customerPreview && level === "internal")) &&
+        (selling || founderMode) &&
+        (level === "everyday" || founderMode) &&
         !session &&
         !completion && (
           <ReviewUpgradeBar
             terms={terms}
             booking={access.booking}
+            founder={founderMode}
             onSelect={(t) => select(t, "bottom")}
             onSeen={() => track("offer", "bottom")}
           />

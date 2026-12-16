@@ -5,7 +5,10 @@ import {
   reserveHumanCapacity,
 } from "./commercial-policy";
 import { enqueueHumanReview } from "./human-review";
-import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
+import {
+  earnedAssessmentOrder,
+  founderAssessmentAccount,
+} from "./assessment-entitlement-sql";
 import { foundingOffer } from "./review-offers";
 import { promotionUsage, bookingCode } from "./consultation-promotions";
 import { recordBookEvent } from "./meeting-books";
@@ -31,6 +34,7 @@ import {
 import {
   assessmentDispute,
   assessmentStripe,
+  assessmentStripeConfig,
   assessmentStripePrice,
   requireAssessmentStripe,
   readAssessmentSession,
@@ -152,7 +156,7 @@ async function purchaseScope(
   client: PoolClient,
   user: Identity,
   review: string,
-  config: AssessmentStripeConfig,
+  config: { account: string; live: boolean },
 ) {
   if (user.anonymous || !user.emailVerified)
     throw new AppError(
@@ -373,7 +377,97 @@ async function newQuote(
   return { quote, promo, current };
 }
 
+const founderScope = { account: founderAssessmentAccount, live: false };
+
+async function founderOrder(
+  user: Identity,
+  input: OrderInput & { due?: number; founderDiscount?: number },
+) {
+  return transaction(async (client) => {
+    const scope = await purchaseScope(client, user, input.review, {
+      ...founderScope,
+      // Founder generation uses the same readable source as customer orders.
+      live: true,
+    });
+    const terms = scope.bundle
+      ? await bundlePriceTerms(client, {
+          ownerId: user.id,
+          reportId: scope.report_id,
+        })
+      : undefined;
+    if (!terms && input.chosenPence !== undefined)
+      throw new AppError(400, "This review uses its original pricing.");
+    const customer = terms
+      ? bundleQuote(
+          {
+            ...terms,
+            available: { advanced: true, ultimate: true, human: true },
+          },
+          input.tier,
+          0,
+          input.chosenPence,
+        )
+      : assessmentQuote(input.tier, 0);
+    const quote = {
+      ...customer,
+      discount: customer.list,
+      packageTotal: 0,
+      due: 0,
+      founder: true as const,
+    };
+    if (input.due === undefined) return { quote };
+    if (input.due !== 0 || input.founderDiscount !== quote.discount)
+      throw new AppError(409, "Refresh your founder price before confirming.");
+    await lockAssessmentScope(client, scope);
+    const key = [
+      ...scopeParameters(scope),
+      scope.bundle,
+      input.tier,
+      founderScope.account,
+    ];
+    const {
+      rows: [existing],
+    } = await client.query<AssessmentOrder>(
+      `SELECT * FROM director.assessment_orders WHERE owner_id=$1 AND report_id=$2 AND
+       (framework=$3 OR bundle) AND bundle=$4 AND tier=$5 AND stripe_account=$6`,
+      key,
+    );
+    if (existing) return { founderConfirmed: true as const, id: existing.id };
+    const {
+      rows: [order],
+    } = await client.query<AssessmentOrder>(
+      `INSERT INTO director.assessment_orders
+       (owner_id,report_id,framework,bundle,tier,stripe_account,review_id,list_pence,discount_pence,
+        credit_pence,amount_pence,state,paid_at,expires_at,msi_attribution)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8,0,0,'paid',now(),now()+interval '1 hour',false)
+       RETURNING *`,
+      [...key, input.review, quote.list],
+    );
+    if (order.bundle) await enqueuePaidPerspectives(client, order);
+    else
+      await client.query(
+        `INSERT INTO director.paid_assessments (order_id,review_id) VALUES ($1,$2)`,
+        [order.id, order.review_id],
+      );
+    await client.query(
+      `INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata)
+       VALUES ($1,'founder-assessment-confirmed',$2,'founder-assessment:'||$3::text,
+               jsonb_build_object('order',$3::text,'tier',$4::text,'listPence',$5::int,'slot',$6::text))`,
+      [
+        user.id,
+        input.review,
+        order.id,
+        order.tier,
+        quote.list,
+        input.slot ?? null,
+      ],
+    );
+    return { founderConfirmed: true as const, id: order.id };
+  });
+}
+
 export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
+  if (user.founder) return founderOrder(user, input);
   const config = requireAssessmentStripe();
   if (config.live && isOnboardingTest(user.email))
     throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
@@ -381,14 +475,8 @@ export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
     if (config.live && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human Intelligence booking is coming soon.");
     const scope = await purchaseScope(client, user, input.review, config);
-    if (
-      scope.bundle &&
-      !user.founder &&
-      input.tier === "human" &&
-      !config.bridge
-    )
+    if (scope.bundle && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human review booking is unavailable.");
-    if (user.founder) return { internal: true as const, tier: input.tier };
     await lockAssessmentScope(client, scope);
     const pending = await pendingOrder(client, scope);
     if (pending)
@@ -410,8 +498,14 @@ export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
 
 export async function openAssessmentOrder(
   user: Identity,
-  input: OrderInput & { due: number },
+  input: OrderInput & { due: number; founderDiscount?: number },
 ) {
+  if (user.founder) return founderOrder(user, input);
+  if (input.founderDiscount !== undefined)
+    throw new AppError(
+      403,
+      "Founder mode is required to confirm this discount.",
+    );
   const config = requireAssessmentStripe();
   if (config.live && isOnboardingTest(user.email))
     throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
@@ -423,14 +517,8 @@ export async function openAssessmentOrder(
     if (meeting && !input.slot)
       throw new AppError(400, "Choose a meeting time.");
     const scope = await purchaseScope(client, user, input.review, config);
-    if (
-      scope.bundle &&
-      !user.founder &&
-      input.tier === "human" &&
-      !config.bridge
-    )
+    if (scope.bundle && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human review booking is unavailable.");
-    if (user.founder) return null;
     await lockAssessmentScope(client, scope);
     const pending = await pendingOrder(client, scope);
     if (pending) {
@@ -526,7 +614,6 @@ export async function openAssessmentOrder(
     }
     return reserved;
   });
-  if (!order) return { internal: true as const, tier: input.tier };
   if (order.state === "paid" && order.bundle && order.amount_pence === 0)
     return {
       id: order.id,
@@ -720,20 +807,46 @@ export function assessmentAccess(
   reviewId: string,
   offers = false,
 ) {
-  const config = requireAssessmentStripe(true);
+  const config = user.founder
+    ? assessmentStripeConfig(true)
+    : requireAssessmentStripe(true);
   return transaction(async (client) => {
-    const scope = await purchaseScope(client, user, reviewId, config);
-    // Founder accounts can inspect the customer offer while retaining their payment exemption.
+    const scope = await purchaseScope(
+      client,
+      user,
+      reviewId,
+      config ?? founderScope,
+    );
     if (!user.founder) await lockAssessmentScope(client, scope);
-    const payments = user.founder
-      ? []
-      : await settledAssessmentPayments(client, scope);
+    const payments = config
+      ? await settledAssessmentPayments(client, scope)
+      : [];
+    const founderPayments = user.founder
+      ? await settledAssessmentPayments(client, {
+          ...scope,
+          stripe_account: founderScope.account,
+          livemode: false,
+        })
+      : [];
+    const customerLevel = currentLevel(scope, payments);
+    const level =
+      [...assessmentTiers]
+        .reverse()
+        .find(
+          (tier) =>
+            tier === customerLevel ||
+            founderPayments.some(
+              (payment) => payment.tier === tier && payment.earned,
+            ),
+        ) ?? "everyday";
     const promo =
-      offers && !scope.bundle && config.live && config.bridge
+      offers && !scope.bundle && config?.live && config.bridge
         ? await findPromotion(client, scope, foundingOffer.code)
         : null;
     return {
-      level: user.founder ? "internal" : currentLevel(scope, payments),
+      level,
+      customerLevel,
+      founder: user.founder,
       bundle: !!scope.bundle,
       pricePolicy: scope.bundle
         ? await bundlePriceTerms(client, {
@@ -745,7 +858,7 @@ export function assessmentAccess(
       founding: promo
         ? { code: foundingOffer.code, discount: promo.discount_pence }
         : null,
-      booking: !!config.bridge,
+      booking: user.founder || !!config?.bridge,
       framework: scope.framework,
     };
   });

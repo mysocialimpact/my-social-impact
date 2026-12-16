@@ -2,11 +2,13 @@
 import { clientRequestId } from "@/lib/client-request-id";
 import { useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
+import { FounderPrice } from "./assessment-checkout";
 import { api } from "./session";
 import { contributionPence } from "@/lib/contribution-amounts";
 type Configuration = {
   available: boolean;
   supported?: boolean;
+  founder?: boolean;
   options?: number[];
   report?: string;
   scope?: string;
@@ -21,6 +23,7 @@ type Checkout = {
   clientSecret?: string | null;
   publishableKey?: string;
   merchant?: string;
+  founderConfirmed?: boolean;
 };
 const money = (pence: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
@@ -185,6 +188,15 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
       setChecking(false);
     }
   }
+  const amountText = choice === "other" ? custom : choice;
+  let amount: number | undefined;
+  if (config.founder) {
+    try {
+      amount = contributionPence(amountText, config.maximum || 100000);
+    } catch {
+      // The confirmation is disabled until the chosen amount is valid.
+    }
+  }
   if (paid || config.supported)
     return (
       <section
@@ -193,8 +205,9 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
       >
         <p className="eyebrow">THANK YOU FOR SUPPORTING MY IMPACT DIRECTOR.</p>
         <p>
-          Thank you. Your contribution helps another organisation access a free
-          snapshot and supports our work to improve reporting intelligence.
+          {config.founder
+            ? "Founder contribution confirmed for £0.00."
+            : "Thank you. Your contribution helps another organisation access a free snapshot and supports our work to improve reporting intelligence."}
         </p>
         <a href="#review-results">Return to your assessment ↑</a>
         <span> · </span>
@@ -246,10 +259,15 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
                   headers: { "content-type": "application/json" },
                   body: JSON.stringify({
                     review: reviewId,
-                    amount: choice === "other" ? custom : choice,
+                    amount: amountText,
+                    ...(config.founder ? { founderDiscount: amount } : {}),
                     attempt: attempt.current,
                   }),
                 });
+                if (result.founderConfirmed) {
+                  setPaid(true);
+                  return;
+                }
                 setCheckout(result);
                 if (["succeeded", "partially_refunded"].includes(result.status))
                   setPaid(true);
@@ -320,8 +338,25 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
                 </label>
               )}
             </fieldset>
-            <button type="submit" className="button primary" disabled={busy}>
-              {busy ? "Opening secure payment…" : "Support our work →"}
+            {config.founder && amount !== undefined && (
+              <FounderPrice
+                name="Voluntary contribution"
+                list={amount}
+                discount={amount}
+              />
+            )}
+            <button
+              type="submit"
+              className="button primary"
+              disabled={busy || (config.founder && amount === undefined)}
+            >
+              {busy
+                ? config.founder
+                  ? "Confirming…"
+                  : "Opening secure payment…"
+                : config.founder
+                  ? "Confirm contribution — £0.00"
+                  : "Support our work →"}
             </button>
           </form>
         ) : (
@@ -383,7 +418,7 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
           <strong>Entirely optional.</strong> Your contribution supports free
           access. A paid upgrade is a separate purchase.
         </p>
-        {!checkout && (
+        {!checkout && !config.founder && (
           <p className="fine-print">
             One-off voluntary support in GBP. Secure payment to{" "}
             {config.legalName}, handled by Stripe. No marketing subscription.

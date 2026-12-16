@@ -2,6 +2,7 @@ import { z } from "zod";
 import { visitor } from "@/lib/auth";
 import {
   contributionConfig,
+  confirmFounderContribution,
   openContribution,
   supportSummary,
 } from "@/lib/contributions";
@@ -31,13 +32,21 @@ export async function POST(req: Request) {
         review: z.uuid(),
         amount: z.string().max(20),
         attempt: z.uuid(),
+        founderDiscount: z.number().int().positive().optional(),
       })
       .strict()
       .parse(await readJson(req));
     await rateLimit(`support-open:${user.id}`, 20, 900);
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
     await rateLimit(`support-open-ip:${ip}`, 30, 3600);
-    return Response.json(await openContribution(user, input), {
+    const result =
+      input.founderDiscount === undefined
+        ? await openContribution(user, input)
+        : await confirmFounderContribution(user, {
+            ...input,
+            founderDiscount: input.founderDiscount,
+          });
+    return Response.json(result, {
       headers: { "cache-control": "no-store" },
     });
   } catch (e) {

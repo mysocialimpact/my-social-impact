@@ -26,14 +26,15 @@ const inputSchema = z.discriminatedUnion("action", [
     context,
     action: z.literal("checkout"),
     due: z.number().int().min(0).max(1000000),
+    founderDiscount: z.number().int().positive().max(1000000).optional(),
   }),
 ]);
 
 export async function POST(req: Request) {
   try {
-    const config = requireAssessmentStripe();
     sameOrigin(req);
     const user = await identity(req);
+    const config = user.founder ? null : requireAssessmentStripe();
     const input = inputSchema.parse(await readJson(req));
     await rateLimit("assessment-checkout:" + user.id, 30, 900);
     const result =
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
         ? await quoteAssessmentOrder(user, input)
         : await openAssessmentOrder(user, input);
     if (
-      config.live &&
+      config?.live &&
       !user.founder &&
       !user.founderInUserMode &&
       input.action === "quote" &&
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
       ).catch(() => console.error("Could not record assessment quote event."));
     }
     if (
-      config.live &&
+      config?.live &&
       !user.founder &&
       !user.founderInUserMode &&
       input.action === "checkout" &&

@@ -305,7 +305,7 @@ export function ReviewView({
         />
       </>
     );
-    return checkout &&
+    return (checkout || user.founder) &&
       user.emailVerified &&
       !user.anonymous &&
       review.status === "complete" &&
@@ -313,11 +313,12 @@ export function ReviewView({
       <AssessmentCheckout
         key={id + user.id}
         review={id}
-        {...checkout}
+        live={checkout?.live ?? true}
         customerPreview={customerPreview}
         freeReader={!!review.full && review.commercial_model === "snapshot_v1"}
         selling={
-          checkout.selling && !(checkout.live && isOnboardingTest(user.email))
+          !!checkout?.selling &&
+          !(checkout.live && isOnboardingTest(user.email))
         }
       >
         {experience}

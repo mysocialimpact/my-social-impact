@@ -5,7 +5,10 @@ import {
 } from "./paid-perspective-scores";
 import { analyseBundleStep } from "./bundle-analysis";
 import { readCommercialPolicy } from "./commercial-policy";
-import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
+import {
+  earnedAssessmentOrder,
+  founderAssessmentOrder,
+} from "./assessment-entitlement-sql";
 import { assessmentUpgradeModels } from "./assessment-pricing";
 import { z } from "zod";
 import type { Identity } from "./auth";
@@ -62,6 +65,8 @@ export type PaidReport = {
   }>;
 };
 export type PurchasedReport = {
+  orderId?: string;
+  founder?: boolean;
   processing?: Processing;
   scores?: PaidPerspectiveScores | null;
   framework?: Framework;
@@ -74,7 +79,7 @@ export type PurchasedReport = {
 export async function purchasedReports(
   user: Identity,
   review: string,
-  config: AssessmentStripeConfig,
+  config: AssessmentStripeConfig | null,
 ) {
   type JobStatus = PurchasedReport & {
     started: string;
@@ -91,24 +96,29 @@ export async function purchasedReports(
     WHEN j.last_error IS NOT NULL THEN greatest(j.created_at,(SELECT max(c.occurred_at) FROM director.report_ai_costs c
       WHERE c.order_id=o.id AND c.perspective IS NOT DISTINCT FROM ${perspective})) ELSE j.next_attempt_at END AS activity`;
   const reports = await query<JobStatus>(
-    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, j.result, j.model, o.framework, NULL::int AS "completedSections",
+    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder, j.result, j.model, o.framework, NULL::int AS "completedSections",
     ${checkpoint("NULL::text")},
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id
     JOIN director.reports r ON r.id=o.report_id
-    WHERE o.owner_id=$1 AND j.review_id=$2 AND o.stripe_account=$3 AND o.livemode=$4
+    WHERE o.owner_id=$1 AND (
+      (j.review_id=$2 AND o.stripe_account=$3 AND o.livemode=$4) OR
+      ($5 AND ${founderAssessmentOrder} AND EXISTS (
+        SELECT 1 FROM director.reviews v WHERE v.id=$2 AND v.report_id=o.report_id AND v.framework=o.framework
+      ))
+    )
     AND r.expires_at>now() AND ${earnedAssessmentOrder}
     UNION ALL
-    (SELECT DISTINCT ON (tier,j.framework) CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier,j.result,j.model,j.framework,jsonb_array_length(j.sections) AS "completedSections",
+    (SELECT DISTINCT ON (tier,j.framework,founder) CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder,j.result,j.model,j.framework,jsonb_array_length(j.sections) AS "completedSections",
     ${checkpoint("j.framework")},
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
     JOIN director.reviews v ON v.report_id=o.report_id JOIN director.reports r ON r.id=v.report_id
-    WHERE o.owner_id=$1 AND v.id=$2 AND o.stripe_account=$3 AND o.livemode=$4
+    WHERE o.owner_id=$1 AND v.id=$2 AND ((o.stripe_account=$3 AND o.livemode=$4) OR ($5 AND ${founderAssessmentOrder}))
     AND r.expires_at>now() AND ${earnedAssessmentOrder}
-    ORDER BY tier,j.framework,(j.result IS NOT NULL) DESC,o.paid_at DESC)
+    ORDER BY tier,j.framework,founder,(j.result IS NOT NULL) DESC,o.paid_at DESC)
     ORDER BY tier DESC, framework`,
-    [user.id, review, config.account, config.live],
+    [user.id, review, config?.account, config?.live, user.founder],
   );
   return Promise.all(
     reports.map(
@@ -139,7 +149,7 @@ export async function purchasedReports(
             timing: await historicalTiming(report.framework, {
               tier: sourceTier,
               bundle,
-              live: config.live,
+              live: config?.live ?? false,
             }),
           };
         }
@@ -227,11 +237,7 @@ async function recordAttemptCost(client: PoolClient, job: Job, usage?: Usage) {
 
 export async function processPaidAssessment() {
   const config = assessmentStripeConfig(true);
-  if (
-    !config ||
-    process.env.REVIEWS_ENABLED !== "true" ||
-    !process.env.OPENAI_API_KEY
-  )
+  if (process.env.REVIEWS_ENABLED !== "true" || !process.env.OPENAI_API_KEY)
     return false;
   const policy = await readCommercialPolicy();
   if ((await dailyUsageCost()) >= policy.dailyBudgetUsd) return false;
@@ -241,11 +247,11 @@ export async function processPaidAssessment() {
      JOIN director.assessment_orders o ON o.id=j.order_id JOIN director.reviews v ON v.id=j.review_id
      JOIN director.reports r ON r.id=v.report_id
      WHERE j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()
-     AND o.stripe_account=$1 AND o.livemode=$2 AND ${earnedAssessmentOrder}
+     AND ((o.stripe_account=$1 AND o.livemode=$2) OR (${founderAssessmentOrder})) AND ${earnedAssessmentOrder}
      ORDER BY j.next_attempt_at,j.order_id FOR UPDATE OF j SKIP LOCKED LIMIT 1)
     UPDATE director.paid_assessments j SET attempts=attempts+1,next_attempt_at=now()+interval '5 minutes',last_error=NULL
     FROM candidate c WHERE j.order_id=c.order_id RETURNING c.*,j.attempts`,
-    [config.account, config.live],
+    [config?.account, config?.live],
   );
   if (!job) return processBundleStep(config, policy);
   let usage: Usage | undefined;
@@ -260,9 +266,9 @@ export async function processPaidAssessment() {
        WHERE order_id=$1 AND attempts=$2 AND result IS NULL`,
         [job.order_id, job.attempts, JSON.stringify(result), usage!.model],
       );
-      if (saved.rowCount && config.live)
+      if (saved.rowCount)
         await client.query(
-          "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) SELECT owner_id,'commercial-fulfilled',review_id::text,'commercial-fulfilled:'||id,jsonb_build_object('order',id,'framework',framework,'target',tier) FROM director.assessment_orders WHERE id=$1 AND livemode AND state='paid' ON CONFLICT(event_key) DO NOTHING",
+          "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) SELECT owner_id,CASE WHEN stripe_account='founder-test' THEN 'founder-assessment-fulfilled' ELSE 'commercial-fulfilled' END,review_id::text,CASE WHEN stripe_account='founder-test' THEN 'founder-assessment-fulfilled:' ELSE 'commercial-fulfilled:' END||id,jsonb_build_object('order',id,'framework',framework,'target',tier) FROM director.assessment_orders WHERE id=$1 AND (livemode OR stripe_account='founder-test') AND state='paid' ON CONFLICT(event_key) DO NOTHING",
           [job.order_id],
         );
     });
@@ -292,7 +298,7 @@ export async function processPaidAssessment() {
 }
 
 async function processBundleStep(
-  config: AssessmentStripeConfig,
+  config: AssessmentStripeConfig | null,
   policy: Awaited<ReturnType<typeof readCommercialPolicy>>,
 ) {
   type BundleJob = Parameters<typeof analyseBundleStep>[0] & {
@@ -306,12 +312,12 @@ async function processBundleStep(
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
       JOIN director.reports r ON r.id=j.report_id
       WHERE j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()
-        AND o.stripe_account=$1 AND o.livemode=$2 AND ${earnedAssessmentOrder}
+        AND ((o.stripe_account=$1 AND o.livemode=$2) OR (${founderAssessmentOrder})) AND ${earnedAssessmentOrder}
       ORDER BY j.next_attempt_at,j.order_id,j.framework LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
     UPDATE director.paid_perspectives j SET attempts=attempts+1,generation=generation+1,next_attempt_at=now()+interval '5 minutes',
       requested_model=coalesce(requested_model,CASE WHEN p.tier='advanced' THEN $3 ELSE $4 END)
     FROM pending p WHERE j.order_id=p.order_id AND j.framework=p.framework RETURNING p.*,j.sections,j.requested_model,j.attempts,j.generation`,
-    [config.account, config.live, policy.advancedModel, policy.ultimateModel],
+    [config?.account, config?.live, policy.advancedModel, policy.ultimateModel],
   );
   if (!job) return false;
   let usage: Usage | undefined;
@@ -379,17 +385,12 @@ async function processBundleStep(
         completed.result ? JSON.stringify(completed.result) : null,
       ],
     );
-    if (
-      saved.rowCount &&
-      completed.result &&
-      config.live &&
-      job.tier !== "human"
-    )
+    if (saved.rowCount && completed.result)
       await client.query(
         `INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata)
-       SELECT o.owner_id,'commercial-fulfilled',o.review_id::text,'commercial-fulfilled:'||o.id,jsonb_build_object('order',o.id,'bundle',true,'target',o.tier)
+       SELECT o.owner_id,CASE WHEN ${founderAssessmentOrder} THEN 'founder-assessment-fulfilled' ELSE 'commercial-fulfilled' END,o.review_id::text,CASE WHEN ${founderAssessmentOrder} THEN 'founder-assessment-fulfilled:' ELSE 'commercial-fulfilled:' END||o.id,jsonb_build_object('order',o.id,'bundle',true,'target',o.tier)
        FROM director.assessment_orders o WHERE o.id=$1 AND ${earnedAssessmentOrder}
-       AND 3=(SELECT count(*) FROM director.paid_perspectives j WHERE j.order_id=o.id AND j.result IS NOT NULL)
+       AND ((o.livemode AND o.tier<>'human') OR (${founderAssessmentOrder})) AND 3=(SELECT count(*) FROM director.paid_perspectives j WHERE j.order_id=o.id AND j.result IS NOT NULL)
        ON CONFLICT(event_key) DO NOTHING`,
         [job.order_id],
       );

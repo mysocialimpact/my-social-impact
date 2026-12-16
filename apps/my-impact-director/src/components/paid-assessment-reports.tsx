@@ -25,7 +25,7 @@ export function PaidAssessmentReports({
     <div className="purchased-perspectives" id="private-paid-reports">
       {human && <HumanReviewDelivery reviewId={reviewId} />}
       {reports.map((report) => {
-        const key = report.tier + "-" + report.framework;
+        const key = [report.orderId, report.tier, report.framework].join("-");
         return (
           <PaidPerspective
             key={key}
@@ -64,6 +64,7 @@ function PaidPerspective({
     <article>
       <p className="snapshot-label">
         {assessmentTierNames[report.tier]} · Private assessment
+        {report.founder && " · Founder mode"}
       </p>
       <h3>
         {report.framework
