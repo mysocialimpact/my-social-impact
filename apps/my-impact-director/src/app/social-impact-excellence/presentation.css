@@ -1,0 +1,756 @@
+.sie-presentation .sie-stage {
+  background: var(--sie-paper);
+  border: 1px solid var(--sie-line);
+  border-radius: 10px;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.sie-presentation .sie-chapter {
+  position: absolute;
+  top: 24px;
+  left: 5%;
+  right: 5%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #666057;
+}
+.sie-presentation .sie-slide {
+  position: absolute;
+  inset: 62px 5% 22px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(16px, 2.4vh, 28px);
+  animation: sie-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sie-presentation .sie-slide[hidden] {
+  display: none;
+}
+.sie-presentation .sie-slide {
+  justify-content: safe center;
+}
+.sie-presentation .sie-slide > * {
+  flex-shrink: 0;
+}
+.sie-presentation .sie-slide h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+  font-size: clamp(38px, 5.1vw, 76px);
+  margin: 0;
+  max-width: 1100px;
+}
+.sie-presentation .sie-slide-0 h2 {
+  font-size: clamp(44px, 6.2vw, 90px);
+  max-width: 1150px;
+}
+.sie-presentation .sie-slide h2:focus {
+  outline: none;
+}
+.sie-presentation .sie-slide em {
+  font-style: normal;
+  color: var(--sie-orange);
+}
+.sie-presentation .sie-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin: 0;
+  color: var(--sie-orange);
+}
+.sie-presentation .sie-slide p {
+  margin: 0;
+}
+.sie-presentation .sie-lead {
+  font-size: clamp(15px, 1.45vw, 20px);
+  line-height: 1.6;
+  max-width: 870px;
+  color: #625b53;
+}
+.sie-presentation .sie-signature {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 8px;
+}
+.sie-presentation .sie-signature small {
+  color: #716b63;
+}
+.sie-presentation .sie-line {
+  height: 1px;
+  width: 90px;
+  background: var(--sie-orange);
+}
+.sie-presentation .sie-principles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 35px;
+  margin-top: 6px;
+}
+.sie-presentation .sie-principles article {
+  border-top: 1px solid var(--sie-line);
+  padding-top: 18px;
+}
+.sie-presentation .sie-slide h3 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(22px, 2.1vw, 30px);
+  letter-spacing: -0.035em;
+  margin: 8px 0 12px;
+}
+.sie-presentation .sie-principles p,
+.sie-presentation .sie-journey p,
+.sie-presentation .sie-expertise p {
+  font-size: 14px;
+  color: #625b53;
+  line-height: 1.6;
+  max-width: 430px;
+}
+.sie-presentation .sie-principles small,
+.sie-presentation .sie-pillars small,
+.sie-presentation .sie-journey li > span {
+  color: var(--sie-orange);
+  font-size: 11px;
+}
+.sie-presentation .sie-takeaway {
+  border-top: 1px solid var(--sie-line);
+  padding-top: 18px;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.sie-presentation .sie-pillars {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+  border-bottom: 1px solid var(--sie-orange);
+  padding: 16px 0 25px;
+}
+.sie-presentation .sie-pillars article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
+.sie-presentation .sie-pillars article:after {
+  content: "";
+  position: absolute;
+  width: 1px;
+  height: 12px;
+  background: var(--sie-orange);
+  bottom: -25px;
+}
+.sie-presentation .sie-pillars .pillar-icon {
+  height: 62px;
+  width: 62px;
+  margin: 14px 0 4px;
+}
+.sie-presentation .sie-pillars h3 {
+  font-size: 22px;
+}
+.sie-presentation .sie-pillars p {
+  font-size: 12px;
+  color: #625b53;
+}
+.sie-presentation .sie-journey {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 20px 0 0;
+  list-style: none;
+  gap: 22px;
+  margin: 0;
+  border-top: 1px solid var(--sie-orange);
+}
+.sie-presentation .sie-journey h3 {
+  font-size: 23px;
+}
+.sie-presentation .sie-journey p {
+  font-size: 13px;
+}
+.sie-presentation .sie-slide-3 {
+  gap: clamp(13px, 1.8vh, 21px);
+}
+.sie-presentation .sie-slide-3 h2 {
+  font-size: clamp(38px, 4.5vw, 66px);
+}
+.sie-presentation .sie-slide-3 .sie-lead {
+  font-size: clamp(15px, 1.45vw, 20px);
+  line-height: 1.5;
+}
+.sie-presentation .sie-slide-3 .sie-journey {
+  gap: clamp(16px, 1.7vw, 27px);
+  padding-top: 18px;
+}
+.sie-presentation .sie-slide-3 .sie-journey h3 {
+  font-size: clamp(18px, 1.55vw, 23px);
+  line-height: 1.08;
+  margin: 9px 0 10px;
+}
+.sie-presentation .sie-slide-3 .sie-journey p {
+  font-size: clamp(11px, 0.86vw, 13px);
+  line-height: 1.55;
+}
+.sie-presentation .sie-reasons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 45px;
+  max-width: 1000px;
+}
+.sie-presentation .sie-reasons p {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  border-bottom: 1px solid var(--sie-line);
+  padding: 15px 0;
+}
+.sie-presentation .sie-reasons span {
+  font-size: 12px;
+  min-width: 90px;
+  color: #625b53;
+}
+.sie-presentation .sie-reasons strong {
+  font:
+    400 clamp(22px, 2.3vw, 34px)/1.2 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+}
+.sie-presentation .sie-fine {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #6c655d;
+}
+.sie-presentation .sie-expertise {
+  display: grid;
+  grid-template-columns: 1fr 60px 1fr;
+  gap: 24px;
+  padding: 16px 0;
+}
+.sie-presentation .sie-expertise small {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  color: #777;
+}
+.sie-presentation .sie-plus {
+  align-self: center;
+  justify-self: center;
+  font: 48px Georgia;
+  color: var(--sie-orange);
+}
+.sie-presentation .sie-people {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+.sie-presentation .sie-portrait {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  background: #e9e5de;
+  overflow: hidden;
+}
+.sie-presentation .sie-people img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center top;
+}
+.sie-presentation .sie-people h3 {
+  font-size: 25px;
+  margin: 5px 0 8px;
+}
+.sie-presentation .sie-person-role {
+  font-size: 10px !important;
+  color: #796f64;
+  line-height: 1.5;
+  padding-top: 12px;
+}
+.sie-presentation .sie-person-expertise {
+  font-size: 11px !important;
+  color: #a93414;
+  line-height: 1.4;
+  margin-bottom: 10px !important;
+}
+.sie-presentation .sie-person-bio {
+  font-size: 12px !important;
+  line-height: 1.6;
+  color: #625b53;
+}
+.sie-presentation .sie-slide-6 h2 {
+  font-size: clamp(35px, 3.6vw, 52px);
+}
+.sie-presentation .sie-slide-6 {
+  gap: 14px;
+}
+.sie-presentation .sie-text-link {
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  align-self: flex-start;
+}
+.sie-presentation .sie-closing {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 48px;
+  border-top: 1px solid var(--sie-line);
+  padding-top: 24px;
+}
+.sie-presentation .sie-closing h3 {
+  font-size: 28px;
+}
+.sie-presentation .sie-closing p {
+  font-size: 13px;
+  color: #625b53;
+  line-height: 1.6;
+  max-width: 520px;
+}
+.sie-presentation .sie-closing a:not(.sie-shed) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sie-presentation .sie-shed {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.sie-presentation .sie-shed img {
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.sie-presentation .sie-shed > span {
+  display: grid;
+  gap: 8px;
+}
+.sie-presentation .sie-shed small {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #777;
+}
+.sie-presentation .sie-shed strong {
+  font-size: 14px;
+}
+.sie-presentation .sie-shed span span {
+  font-size: 12px;
+  color: #625b53;
+  line-height: 1.5;
+}
+.sie-presentation .sie-legal {
+  font-size: 10px;
+  color: #777;
+  line-height: 1.7;
+}
+.sie-presentation .sie-dots {
+  display: flex;
+}
+.sie-presentation .sie-dots button {
+  background: none;
+  border: 0;
+  width: 24px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.sie-presentation .sie-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #aaa;
+}
+.sie-presentation .sie-dots [aria-current] span {
+  background: var(--sie-orange);
+  transform: scale(1.5);
+}
+@keyframes sie-enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--sie-direction) * 45px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sie-presentation .sie-slide {
+    animation: none;
+  }
+}
+@media (max-width: 900px) {
+  .sie-presentation .sie-dots {
+    display: none;
+  }
+  .sie-presentation .sie-people {
+    gap: 20px;
+  }
+  .sie-presentation .sie-slide {
+    justify-content: flex-start;
+  }
+  .sie-presentation .sie-slide-0 {
+    justify-content: center;
+  }
+}
+@media (max-width: 600px) {
+  .sie-presentation .sie-chapter {
+    top: 17px;
+    font-size: 9px;
+  }
+  .sie-presentation .sie-slide {
+    inset: 50px 6% 18px;
+    gap: 19px;
+  }
+  .sie-presentation .sie-slide h2 {
+    font-size: 36px;
+  }
+  .sie-presentation .sie-slide-0 h2 {
+    font-size: 43px;
+  }
+  .sie-presentation .sie-eyebrow {
+    font-size: 9px;
+    line-height: 1.6;
+  }
+  .sie-presentation .sie-lead {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .sie-presentation .sie-principles {
+    gap: 12px;
+    grid-template-columns: 1fr;
+  }
+  .sie-presentation .sie-principles article {
+    display: grid;
+    grid-template-columns: 24px 85px 1fr;
+    gap: 8px;
+    align-items: start;
+    padding-top: 12px;
+  }
+  .sie-presentation .sie-principles h3 {
+    font-size: 22px;
+    margin: 0;
+  }
+  .sie-presentation .sie-principles p {
+    font-size: 12px;
+  }
+  .sie-presentation .sie-takeaway {
+    font-size: 12px;
+  }
+  .sie-presentation .sie-pillars {
+    grid-template-columns: 1fr;
+    border: 0;
+    gap: 0;
+    padding: 0;
+  }
+  .sie-presentation .sie-pillars article {
+    display: grid;
+    grid-template-columns: 22px 40px 1fr;
+    gap: 10px;
+    text-align: left;
+    border-left: 1px solid var(--sie-orange);
+    padding: 10px 12px;
+    align-items: center;
+  }
+  .sie-presentation .sie-pillars article:after {
+    display: none;
+  }
+  .sie-presentation .sie-pillars .pillar-icon {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    grid-row: span 2;
+  }
+  .sie-presentation .sie-pillars h3 {
+    margin: 0;
+    font-size: 21px;
+  }
+  .sie-presentation .sie-pillars p {
+    grid-column: 3;
+    font-size: 12px;
+  }
+  .sie-presentation .sie-pillars small {
+    grid-row: span 2;
+  }
+  .sie-presentation .sie-journey {
+    grid-template-columns: 1fr;
+    padding: 0;
+    border-top: 0;
+    border-left: 1px solid var(--sie-orange);
+    gap: 18px;
+  }
+  .sie-presentation .sie-journey li {
+    padding-left: 16px;
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 4px 8px;
+  }
+  .sie-presentation .sie-journey h3 {
+    font-size: 22px;
+    margin: 0;
+  }
+  .sie-presentation .sie-journey p {
+    grid-column: 2;
+    font-size: 12px;
+  }
+  .sie-presentation .sie-reasons {
+    grid-template-columns: 1fr;
+  }
+  .sie-presentation .sie-reasons p {
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .sie-presentation .sie-reasons strong {
+    font-size: 26px;
+  }
+  .sie-presentation .sie-expertise {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 0;
+  }
+  .sie-presentation .sie-expertise h3 {
+    font-size: 25px;
+  }
+  .sie-presentation .sie-expertise p {
+    font-size: 14px;
+  }
+  .sie-presentation .sie-plus {
+    font-size: 28px;
+  }
+  .sie-presentation .sie-people {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .sie-presentation .sie-people article {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    gap: 15px;
+  }
+  .sie-presentation .sie-portrait {
+    grid-row: 1;
+  }
+  .sie-presentation .sie-people img {
+    height: auto;
+    object-position: center top;
+  }
+  .sie-presentation .sie-person-role {
+    padding-top: 0;
+    font-size: 9px !important;
+  }
+  .sie-presentation .sie-people h3 {
+    font-size: 22px;
+  }
+  .sie-presentation .sie-person-bio {
+    font-size: 12px !important;
+  }
+  .sie-presentation .sie-person-expertise {
+    font-size: 10px !important;
+  }
+  .sie-presentation .sie-closing {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-top: 18px;
+  }
+  .sie-presentation .sie-closing h3 {
+    font-size: 27px;
+  }
+  .sie-presentation .sie-shed img {
+    width: 72px;
+    height: 72px;
+  }
+  .sie-presentation .sie-legal {
+    font-size: 9px;
+  }
+}
+@media (max-height: 650px) and (min-width: 601px) {
+  .sie-presentation .sie-slide {
+    justify-content: flex-start;
+  }
+  .sie-presentation .sie-slide h2 {
+    font-size: 40px;
+  }
+  .sie-presentation .sie-slide-0 h2 {
+    font-size: 54px;
+  }
+  .sie-presentation .sie-people img {
+    height: auto;
+  }
+}
+/* Embed the original deck within the Director page, keeping the controls in reach. */
+.sie-presentation {
+  --sie-paper: #fbfaf7;
+  --sie-ink: #171512;
+  --sie-orange: #ce370e;
+  --sie-line: #ddd7ce;
+  color: var(--sie-ink);
+  background: var(--sie-paper);
+  border-radius: 12px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(510px, 74svh, 760px);
+  overflow: hidden;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+.sie-presentation .sie-stage {
+  border: 0;
+}
+.sie-presentation .sie-slide {
+  overscroll-behavior: auto;
+}
+.sie-presentation .sie-slide :is(h2, h3) {
+  color: #171512;
+}
+.sie-presentation .sie-controls {
+  border-top: 1px solid #ddd7ce;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 4%;
+}
+.sie-presentation .sie-control-side button {
+  background: #161616;
+  color: white;
+  border: none;
+  border-radius: 40px;
+  padding: 12px 20px;
+  font-size: 14px;
+}
+.sie-presentation .sie-control-side button:enabled:hover {
+  background: #ce370e;
+}
+.sie-presentation output {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  overflow: hidden;
+}
+.sie-presentation .sie-control-centre {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.sie-presentation .sie-primary {
+  font-weight: 700;
+  font-size: 14px;
+}
+.sie-presentation .sie-dots {
+  display: flex;
+}
+.sie-presentation .sie-pillars img {
+  mix-blend-mode: multiply;
+}
+@media (max-width: 1100px) {
+  .sie-presentation .sie-primary {
+    display: none;
+  }
+  .sie-presentation:has(.sie-slide-7:not([hidden])) .sie-primary {
+    display: block;
+    text-align: center;
+  }
+  .sie-presentation:has(.sie-slide-7:not([hidden])) .sie-dots {
+    display: none;
+  }
+  .sie-presentation .sie-pillars,
+  .sie-presentation .sie-journey {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+  .sie-presentation .sie-pillars article:after {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .sie-presentation .sie-control-side button {
+    padding: 0;
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+  }
+  .sie-presentation .sie-control-side button span {
+    display: none;
+  }
+  .sie-presentation .sie-dots button {
+    width: clamp(19px, 5.7vw, 24px);
+  }
+  .sie-presentation .sie-pillars,
+  .sie-presentation .sie-journey,
+  .sie-presentation .sie-people,
+  .sie-presentation .sie-closing {
+    grid-template-columns: 1fr;
+  }
+  .sie-presentation .sie-pillars {
+    gap: 0;
+  }
+  .sie-presentation .sie-slide h2 {
+    font-size: clamp(29px, 8.9vw, 40px);
+  }
+  .sie-presentation .sie-slide {
+    justify-content: flex-start;
+  }
+  .sie-presentation .sie-slide-0 {
+    justify-content: safe center;
+  }
+  .sie-presentation .sie-line {
+    width: 32px;
+  }
+  .sie-presentation .sie-people article {
+    grid-template-columns: 28% 1fr;
+  }
+  .sie-presentation .sie-people img {
+    width: 100%;
+  }
+  .sie-presentation .sie-journey p {
+    font-size: 13px;
+  }
+  .sie-presentation .sie-slide-3 .sie-journey h3 {
+    margin: 0;
+  }
+  .sie-presentation .sie-primary {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}
+.sie-presentation .sie-portrait {
+  align-self: start;
+  background: none;
+}
+.sie-presentation .sie-slide-2 {
+  gap: 14px;
+}
+.sie-presentation .sie-slide-2 h2 {
+  font-size: clamp(32px, 4vw, 62px);
+}
+.sie-presentation .sie-slide-3 .sie-journey p {
+  font-size: 13px;
+}
+@media (min-width: 701px) {
+  .sie-presentation .sie-people img {
+    height: clamp(108px, 16vh, 154px);
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+  .sie-presentation .sie-portrait {
+    justify-content: start;
+  }
+}
+@media (max-width: 600px) {
+  .sie-presentation .sie-pillars article {
+    padding-block: 6px;
+    row-gap: 4px;
+  }
+  .sie-presentation .sie-slide-2 .sie-lead {
+    font-size: 14px;
+  }
+}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { impactFrameworks } from "@/lib/impact-frameworks";
+import { excellence, impactFrameworks } from "@/lib/impact-frameworks";
 import { designReviewPath } from "@/lib/service-journeys";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
@@ -421,7 +421,16 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             </svg>
             {accountLabel}
           </Link>
-          {(!inReview || signedIn) && (
+          {path === excellence.path ? (
+            <Link
+              className="header-review"
+              href="/excellence/snapshot"
+              onClick={dismiss}
+            >
+              Assess maturity
+              <Arrow />
+            </Link>
+          ) : (!inReview || signedIn) && (
             <Link
               href={
                 inReview

@@ -1,299 +1,276 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ongoingSupportPath } from "@/lib/service-journeys";
-import { claimsCode, excellence, starterPath } from "@/lib/impact-frameworks";
-import { PILLARS } from "@/sie/lib/questions";
+import Image from "next/image";
+import { excellence } from "@/lib/impact-frameworks";
+import {
+  ongoingSupportPath,
+  bespokeSolutionsPath,
+} from "@/lib/service-journeys";
 import { MaturityExample } from "@/components/maturity-example";
-import s from "../impact-frameworks.module.css";
+import { PILLARS } from "@/sie/lib/questions";
+import { maturityFor } from "@/sie/lib/scoring";
+import { Pillars, Journey } from "./explorers";
+import { ImpactPresentation } from "./presentation";
+import s from "./excellence.module.css";
 
 export const metadata: Metadata = {
   title: excellence.name,
   description:
-    "Explore the five pillars of Social Impact Excellence and how to turn evidence into better decisions and practical improvement.",
+    "Explore My Social Impact’s five pillars, start your Impact Maturity Assessment and see how My Impact Director helps you embed impact in everyday decisions.",
   alternates: { canonical: excellence.path },
 };
 
-const pillarDefinitions = {
-  purpose: "Define the change you want to create and use it to guide strategy.",
-  leadership:
-    "Give people responsibility for impact and make it part of governance and everyday decisions.",
-  data: "Collect evidence that answers real questions. Use it to understand what is changing, for whom and where the gaps are.",
-  delivery:
-    "Design and improve the activities, products or services that can create that change.",
-  communication:
-    "Share what you’ve learned and communicate results credibly to the people who need to know.",
-};
+function Assessment() {
+  return (
+    <a className={s.cta} href="/excellence/snapshot">
+      Start your Impact Maturity Assessment <span aria-hidden="true">→</span>
+    </a>
+  );
+}
 
-const maturityLevels = [
-  [
-    "Very early stage",
-    "Below 2",
-    "Practice is largely informal or has yet to start.",
-  ],
-  [
-    "Developing",
-    "2 to below 3",
-    "Work has started, with important gaps in coverage or consistency.",
-  ],
-  [
-    "Partly established",
-    "3 to below 4",
-    "Several practices are in place and some still need to become routine.",
-  ],
-  ["Strong", "4 to below 4.8", "Most practices are working consistently."],
-  [
-    "Fully embedded",
-    "4.8 to 5",
-    "Practices are routinely applied and sustained.",
-  ],
+const levels = [
+  "1 to below 2",
+  "2 to below 3",
+  "3 to below 4",
+  "4 to below 4.8",
+  "4.8 to 5",
 ];
-
-const journey = [
-  [
-    "Assess current maturity",
-    "Gather perspectives across the five pillars and discuss your starting profile.",
-  ],
-  [
-    "Identify strengths and opportunities",
-    "Use a diagnostic to check the evidence and find what is driving the results.",
-  ],
-  [
-    "Prioritise improvements",
-    "Use the Blueprint stage to agree what better practice would look like and where to focus.",
-  ],
-  [
-    "Develop practical actions",
-    "Turn priorities into a Roadmap with owners, milestones and a realistic sequence.",
-  ],
-  [
-    "Support implementation",
-    "Help the people responsible make changes part of everyday work and decisions.",
-  ],
-  [
-    "Reassess progress",
-    "Check whether changes have stuck and review evidence of what happened for the people you serve.",
-  ],
-  [
-    "Continue improving",
-    "Keep what works, adapt what doesn’t and agree the next improvement together.",
-  ],
-];
+// Illustrative profile from My Social Impact, not a respondent's answers.
+const profile = [4.2, 3.5, 1.6, 3.8, 3.1];
 
 export default function ExcellencePage() {
   return (
-    <article className={`${s.page} ${s.framework}`}>
+    <article className={s.page}>
       <header className={s.hero}>
-        <div className={s.frame}>
-          <div>
-            <p className={s.kicker}>My Social Impact methodology</p>
+        <div className={s.wrap}>
+          <div className={s.intro}>
+            <div className={s.label}>Social Impact Excellence</div>
             <h1>
-              Social Impact <span>Excellence.</span>
+              Imagine a world where <em>social impact</em> is taken as seriously
+              as financial performance.
             </h1>
-          </div>
-          <div className={s.lead}>
             <p>
-              <strong>
-                Social Impact Excellence defines what good looks like. My Impact
-                Director helps organisations achieve it.
-              </strong>
-            </p>
-            <p>
-              Build impact into your strategy, systems and decisions, whatever
-              the size of your team.
+              Social Impact Excellence is My Social Impact’s methodology for
+              making impact part of everyday decisions. My Impact Director helps
+              you put it into practice.
             </p>
             <div className={s.actions}>
-              {process.env.MID_EXCELLENCE_ENABLED === "true" && (
-                <a className={s.primary} href="/excellence/snapshot">
-                  Start or resume the Maturity Assessment
-                </a>
-              )}
-              <a href="#maturity-scoring">See how scoring works ↓</a>
+              <Assessment />
+              <a href="#presentation" className={s.watch}>
+                <span aria-hidden="true" />
+                View presentation
+              </a>
+            </div>
+            <div className={s.meta}>
+              25 questions <span>·</span> 10–15 minutes{" "}
+              <a href="/excellence/snapshot">Resume assessment</a>
             </div>
           </div>
+        </div>
+        <div className={s.art} aria-hidden="true">
+          <div className={s.sun} />
+          <Image
+            src="/brand/excellence/hands.png"
+            alt=""
+            width={1254}
+            height={1254}
+            sizes="(max-width:800px) 100vw, 53vw"
+            priority
+          />
         </div>
       </header>
-      <section className={s.frame} aria-labelledby="pillars">
-        <h2 id="pillars">Five pillars, working together.</h2>
-        <ul className={s.ledger}>
-          {PILLARS.map(({ key, label, strapline }) => (
-            <li key={key}>
-              <h3>{label}</h3>
+      <Pillars />
+      <section className={s.dark}>
+        <div className={s.wrap}>
+          <div className={s.lead}>
+            <div>
+              <small className={s.label}>
+                Interactive presentation / 08 slides
+              </small>
+              <h2>
+                Impact as a <em>management discipline.</em>
+              </h2>
+            </div>
+            <p>
+              Organisations don’t achieve financial excellence simply by
+              producing annual accounts. Leaders build financial thinking into
+              strategy, governance, systems and daily decisions. Social impact
+              deserves the same rigour, in every team, long before anyone writes
+              the annual report.
+            </p>
+          </div>
+          <ImpactPresentation />
+          <div className={s.caption}>
+            Swipe or use arrows{" "}
+            <a href={excellence.source}>Original methodology →</a>
+          </div>
+        </div>
+      </section>
+      <section className={s.block} id="journey">
+        <div className={s.wrap}>
+          <small className={s.label}>
+            The Social Impact Excellence journey
+          </small>
+          <h2>
+            Five pillars. <em>One system.</em>
+          </h2>
+          <p className={s.summary}>
+            Strong data is wasted if leaders never use it. A clear purpose needs
+            effective delivery. See how one employment programme can strengthen
+            all five pillars through a continuous cycle of improvement.
+          </p>
+          <Journey />
+        </div>
+      </section>
+      <section id="maturity-scoring" className={s.paper}>
+        <div className={s.wrap}>
+          <div className={s.lead}>
+            <div>
+              <small className={s.label}>The Impact Maturity Assessment</small>
+              <h2>
+                Start with <em>where you are.</em>
+              </h2>
               <p>
-                <strong>{strapline}.</strong> {pillarDefinitions[key]}
+                Rate 25 practices, five per pillar, from 1 to 5. Your
+                self-assessment report shows how established those practices are
+                and where you could improve. Compare colleagues’ answers to see
+                where perceptions differ.
               </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className={s.tint} aria-labelledby="data-decisions">
-        <div className={`${s.frame} ${s.spread}`}>
-          <h2 id="data-decisions">Data for decisions.</h2>
-          <div>
-            <p>
-              Say you need to decide which support to expand. Agree what
-              improvement would look like, check who is missing from your data
-              and compare experiences across groups. That might show where to
-              adapt delivery or where to gather more evidence before committing
-              resources.
-            </p>
-            <p>
-              Agree who will review the evidence, when they’ll do it and which
-              decision it will inform.
-            </p>
+              <Assessment />
+            </div>
+            <div className={s.profile}>
+              <h3>Illustrative maturity profile</h3>
+              {PILLARS.map(({ label }, i) => (
+                <div key={label}>
+                  <strong>{label}</strong>
+                  <span>
+                    <i style={{ width: profile[i] * 20 + "%" }} />
+                  </span>
+                  <b>{profile[i]} / 5</b>
+                </div>
+              ))}
+              <p id="data-decisions">
+                Data scores lowest here. Before expanding a service, check
+                whether teams collect comparable evidence about who benefits.
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
-      <section className={`${s.frame} ${s.spread}`} aria-labelledby="journey">
-        <div>
-          <h2 id="journey">From diagnosis to improvement.</h2>
-          <p>
-            Start with a structured view of where you are. Then turn what you
-            learn into changes your team can own, at a scale that suits your
-            organisation.
-          </p>
-        </div>
-        <ol className={s.step}>
-          {journey.map(([name, detail]) => (
-            <li key={name}>
-              <strong>{name}.</strong> {detail}
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section className={s.frame} aria-labelledby="excellence-platform">
-        <div className={s.spread}>
-          <h2 id="excellence-platform">What teams can work on today.</h2>
-          <div>
-            <p>
-              Use your My Impact Director account to start or resume the
-              maturity assessment, open your report and bring team responses
-              together. Where a diagnostic has been opened for your team,
-              Purpose supports assessment and evidence gathering, and Data
-              supports a deeper assessment.
-            </p>
-            <p>
-              Our consultants can help you turn the baseline into priorities,
-              agree who will act and decide what evidence to gather before
-              reassessing. We’re developing AI support to help teams organise
-              that evidence, prepare decisions and follow up actions through the
-              Blueprint, Roadmap and Continuous Improvement stages.
-            </p>
-            <p><Link href={ongoingSupportPath}>Explore ongoing support to put your priorities into practice →</Link></p>
-          </div>
-        </div>
-      </section>
-      <section className={s.tint} aria-labelledby="maturity-scoring">
-        <div className={s.frame}>
-          <h2 id="maturity-scoring">How the maturity assessment works.</h2>
-          <div className={s.spread}>
-            <p>
-              The Social Impact Maturity Assessment asks 25 questions, five per
-              pillar. Each answer describes how established a practice is, on a
-              scale from 1 to 5. The score for a pillar is the mean of its five
-              answers. The overall score averages all 25.
-            </p>
-            <p>
-              The starting profile reflects what respondents say. Compare where
-              colleagues agree and where they see things differently before
-              using the profile to decide what needs a closer look.
-            </p>
-          </div>
-          <ul className={s.ledger}>
-            {maturityLevels.map(([label, range, description]) => (
-              <li key={label}>
-                <h3>{label}</h3>
+          <details id="excellence-example">
+            <summary>How scoring works · Try a calculation</summary>
+            <div className={s.calculation}>
+              <div>
                 <p>
-                  <strong>{range}.</strong> {description}
+                  Each pillar score is the mean of its five answers. The overall
+                  score averages all 25. The scale describes your current
+                  practice and gives you a starting point for the Diagnostic.
                 </p>
-              </li>
-            ))}
-          </ul>
+                {levels.map((range, i) => (
+                  <div key={range}>
+                    <strong>{maturityFor(i + 1)}</strong> {range}
+                  </div>
+                ))}
+              </div>
+              <MaturityExample />
+            </div>
+          </details>
         </div>
       </section>
-      <section
-        className={`${s.frame} ${s.spread}`}
-        aria-labelledby="excellence-example"
-      >
-        <h2 id="excellence-example">From a score to a decision.</h2>
-        <div>
-          <p>
-            A team may already have a system for managing data while struggling
-            to collect consistent evidence across activities. Explore how the
-            five questions combine into a single pillar score.
+      <section id="excellence-platform" className={s.dark}>
+        <div className={s.wrap}>
+          <small className={s.label}>My Impact Director</small>
+          <h2 className={s.statement}>
+            Social Impact Excellence is our <em>job description.</em>
+          </h2>
+          <p className={s.summary}>
+            The methodology sets the ambition for how you manage impact. My
+            Impact Director brings the people, intelligence and practical tools
+            to put it to work. Reviewing a report is one small part of that
+            role.
           </p>
-          <MaturityExample />
-          <p>
-            A useful diagnostic would compare the definitions and follow-up
-            records teams use. One first improvement might be to agree a
-            definition for a shared outcome, name who owns it and review the
-            next quarter’s evidence together.
-          </p>
-          <p>
-            My Impact Director’s report review uses Excellence to assess what
-            the draft or published report demonstrates. It looks for evidence
-            such as who owns decisions, what the measures mean and what changed
-            in delivery after the team reviewed the findings. A report may omit
-            good practice that happens elsewhere.
-          </p>
-        </div>
-      </section>
-      <section className={s.tint} aria-labelledby="three-measures">
-        <div className={s.frame}>
-          <h2 id="three-measures">Three different questions.</h2>
-          <dl className={s.measureGrid}>
+          <div className={s.columns}>
             <div>
-              <dt>What does the report show?</dt>
-              <dd>
-                Report review scores describe the evidence and practice visible
-                in a particular document.
-              </dd>
+              <h3>Human-led.</h3>Experienced specialists challenge assumptions
+              and bring context, creativity and strategic judgement. We work
+              alongside impact directors and their teams, and give organisations
+              without a dedicated lead access to the same expertise.
             </div>
             <div>
-              <dt>How established is our practice?</dt>
-              <dd>
-                The maturity score reflects responses about how your
-                organisation manages impact across the five pillars.
-              </dd>
+              <h3>AI-powered.</h3>AI can speed up research, organise evidence
+              and help build tools. For example, it can flag missing follow-ups.
+              People decide what those gaps mean and how to reach those who went
+              unheard.
             </div>
             <div>
-              <dt>What changed for people?</dt>
-              <dd>
-                Better practices can help you improve outcomes. To know whether
-                that happened, gather and examine evidence from the work and the
-                people it serves.
-              </dd>
+              <h3>Built with you.</h3>Today you can assess maturity, compare
+              team responses and access reports. Where enabled, Purpose and Data
+              diagnostics go deeper. Our consultants can guide the Blueprint,
+              Roadmap and implementation.
             </div>
-          </dl>
-        </div>
-      </section>
-      <section className={s.tint} aria-labelledby="excellence-next">
-        <div className={s.frame}>
-          <h2 id="excellence-next">Find your starting point.</h2>
-          {process.env.MID_EXCELLENCE_ENABLED === "true" && (
+          </div>
+          <details>
+            <summary>What’s in development?</summary>
             <p>
-              <a href="/excellence/snapshot">
-                Start or resume the Maturity Assessment
-              </a>
+              We’re developing AI support for interpreting evidence, planning
+              improvements and following up actions. Our longer-term ambition is
+              to monitor progress with you across all five pillars, extending
+              Impact Director-level intelligence to every organisation.{" "}
+              <a href="/beyond-the-report">Explore The Future of Impact →</a>
             </p>
-          )}
-          <p>
-            My Impact Director’s first digital job is report review. An
-            Excellence review looks at what your report shows about your
-            practice. The full maturity assessment looks across the
-            organisation.
-          </p>
-          <div className={s.actions}>
-            <a href={excellence.source + "#maturity"}>
-              Read the original Excellence methodology ↗
+          </details>
+        </div>
+      </section>
+      <section className={s.block}>
+        <div className={s.wrap}>
+          <small className={s.label}>Putting the Roadmap to work</small>
+          <h2>
+            From a priority to <em>a change in practice.</em>
+          </h2>
+          <div className={s.services}>
+            <a href={ongoingSupportPath}>
+              Ongoing impact support{" "}
+              <span>
+                Work with an adviser from £149 per month to review progress and
+                plan the next improvement.
+              </span>
+              →
             </a>
-            <Link href="/impact-report-reviews#perspectives">
-              How report reviews use Excellence
-            </Link>
-            <Link href="/beyond-the-report">
-              See how AI and people could support the wider role
-            </Link>
-            <Link href={starterPath}>Explore the AI strategy starter</Link>
-            <a href={claimsCode.path}>{claimsCode.name}</a>
+            <a href="/services">
+              Specialist consultancy{" "}
+              <span>
+                Investigate gaps, develop your strategy or strengthen impact
+                reporting and communications.
+              </span>
+              →
+            </a>
+            <a href={bespokeSolutionsPath}>
+              Bespoke solutions{" "}
+              <span>
+                Start with a £50 problem-solving session. Scope a dashboard,
+                data collection system, custom software or AI-assisted workflow.
+              </span>
+              →
+            </a>
+          </div>
+          <a href="/pricing">See pricing and options →</a>
+        </div>
+      </section>
+      <section id="three-measures" className={s.end}>
+        <div className={s.wrap}>
+          <small className={s.label}>The ultimate test</small>
+          <h2>
+            What changed <em>for people?</em>
+          </h2>
+          <p>
+            A report review examines what a document demonstrates. Maturity
+            describes how consistently you manage impact. A higher score alone
+            can’t tell you whether more people kept a job.
+          </p>
+          <p>
+            That takes evidence of outcomes and the experiences of the people
+            you support. Use both to decide where to invest, what to change and
+            how to help more people thrive.
+          </p>
+          <div id="excellence-next">
+            <Assessment />
           </div>
         </div>
       </section>
