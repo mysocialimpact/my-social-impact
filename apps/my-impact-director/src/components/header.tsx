@@ -13,7 +13,7 @@ const assessmentLinks = [
   { name: "The Impact Design Review", path: designReviewPath },
 ];
 const builtAt = new Date(process.env.MID_BUILD_TIME!);
-const buildNumber = Math.floor(builtAt.getTime() / 1000) % 10_000;
+const buildLabel = process.env.MID_BUILD_LABEL;
 const buildDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Kampala",
   day: "2-digit",
@@ -181,9 +181,9 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             <time
               className="founder-build-stamp"
               dateTime={builtAt.toISOString()}
-              aria-label={`Build ${buildNumber}, ${buildDate} at ${buildTime} Kampala time`}
+              aria-label={`${buildLabel}, ${buildDate} at ${buildTime} Kampala time`}
             >
-              <strong>Build {buildNumber}</strong>
+              <strong>{buildLabel}</strong>
               <span>{buildDate}</span>
               <span>{buildTime} EAT</span>
             </time>

@@ -35,7 +35,14 @@ for (const game of registry as {
 const arcadeSources = [...gameOrigins].map((origin) => " " + origin).join("");
 const config: NextConfig = {
   // Embed the compilation time in the client bundle so an older tab identifies its own build.
-  env: { MID_BUILD_TIME: new Date().toISOString() },
+  env: {
+    MID_BUILD_TIME: new Date().toISOString(),
+    MID_BUILD_LABEL: process.env.MID_BUILD_NUMBER
+      ? `Build ${process.env.MID_BUILD_NUMBER}`
+      : process.env.VERCEL_ENV === "preview"
+        ? "Preview build"
+        : "Local build",
+  },
   poweredByHeader: false,
   serverExternalPackages: ["pg", "unpdf", "@napi-rs/canvas", "pdfjs-dist"],
   outputFileTracingIncludes: {
