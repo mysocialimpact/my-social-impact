@@ -19,6 +19,9 @@ const files = [
   "src/lib/rubric.ts",
   "src/lib/passages.ts",
   "src/lib/paid-perspective-scores.ts",
+  "src/lib/paid-document-evidence.ts",
+  "src/lib/paid-quality.ts",
+  "src/lib/paid-release.ts",
   "src/lib/snapshot-choice.ts",
   "src/app/api/worker/route.ts",
   "src/app/api/assessment-checkout/worker/route.ts",
@@ -79,6 +82,12 @@ export async function readAssessmentBuildSource(
     advancedTokens: numeric(bundle, /maxOutputTokens: advanced \? (\d+)/),
     ultimateTokens: numeric(bundle, /maxOutputTokens: advanced \? \d+ : (\d+)/),
     batch: numeric(bundle, /job\.batch \? (\d+) : \d+/),
+    visualEvidenceBatch: numeric(bundle, /uninspected\.slice\(0, (\d+)\)/),
+    challengeRounds: numeric(bundle, /challengeRound > (\d+)/),
+    paidQualityVersion: passage(
+      "src/lib/paid-release.ts",
+      /paidQualityVersion = "([^"]+)"/,
+    ),
     maxPerspectives: numeric(paid, /capacity\.active >= (\d+)/),
     leaseMinutes: numeric(
       paid,

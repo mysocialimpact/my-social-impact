@@ -34,7 +34,14 @@ export function expectedCalls(c: LiveConfiguration, p: Product) {
     !c.runtime.methods
   )
     return "Unverified";
-  return `${FRAMEWORKS.reduce((sum, f) => sum + Math.ceil(c.runtime.methods![f].principles / batch) + 1, 0)} calls on the first pass`;
+  const fixed = FRAMEWORKS.reduce(
+    (sum, f) => sum + Math.ceil(c.runtime.methods![f].principles / batch) + 1,
+    0,
+  );
+  const visualBatch = value(c, "visualEvidenceBatch");
+  return visualBatch
+    ? `${fixed} base calls + 1 per ${visualBatch} Design pages inspected (rounded up)`
+    : `${fixed} calls on the first pass`;
 }
 function modelDifference(
   config: LiveConfiguration,
@@ -171,10 +178,12 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
       : {
           title: "Prepare evidence",
           label: "Each perspective",
-          summary:
-            "Use stored physical-page passages for Claims and Excellence. Design also renders its assigned original PDF pages for each batch. Coverage and sampling rules are defined in the source.",
+          summary: value(c, "visualEvidenceBatch")
+            ? `Build a shared catalogue from stored, numbered passages. Keep the derived catalogue in a bounded worker cache. Design runs a dedicated visual inspection in batches of up to ${display(value(c, "visualEvidenceBatch"))} required pages and saves the observations for scoring and challenge.`
+            : "Use stored physical-page passages for Claims and Excellence. Design renders its assigned original PDF pages for each batch.",
           files: [
             "src/lib/passages.ts",
+            "src/lib/paid-document-evidence.ts",
             "src/lib/report-visual.ts",
             "src/lib/bundle-analysis.ts",
           ],
@@ -200,10 +209,13 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
   ];
   if (p !== "free")
     stages.push({
-      title: "Synthesis and priorities",
+      title: value(c, "paidQualityVersion")
+        ? "Challenge and prioritise"
+        : "Synthesis and priorities",
       label: model,
-      summary:
-        p === "ultimate"
+      summary: value(c, "paidQualityVersion")
+        ? `One challenge and synthesis call per methodology reviews scored evidence and ranks actions. Design reexamines selected physical pages for editorial consistency. Up to ${display(value(c, "challengeRounds"))} dispute rounds can send individual criteria back for targeted repair.`
+        : p === "ultimate"
           ? "An additional call per methodology ranks action priorities and independently challenges provisional findings against the catalogue. Ultimate also asks each assessed principle for an alternative interpretation and illustrative improvement."
           : "An additional call per methodology ranks the supplied principle findings and identifies the most practical first step.",
       files: ["src/lib/bundle-analysis.ts", "src/lib/ai.ts"],
@@ -215,13 +227,18 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
       summary:
         p === "free"
           ? "Resolve exact source citations before scoring. Coverage rules determine whether a total is publishable. Persist the selected snapshot and its source record."
-          : "Validate structured responses, exact identifiers, evidence support, page scope and priorities. Persist each methodology and record bundle completion after all three finish. The bundled Design result publishes principle scores. The overall Design score requires a separate editorial audit.",
+          : value(c, "paidQualityVersion")
+            ? `Validate citations, criterion coverage and the evidence supporting each score. Publish the bundle when all three perspectives carry the ${display(value(c, "paidQualityVersion"))} quality record. Design also requires complete inspection of its required pages and a consistent editorial audit.`
+            : "Validate structured responses, exact identifiers, evidence support, page scope and priorities. The overall Design score requires an editorial audit.",
       files: [
         p === "free"
           ? "src/lib/free-snapshot.ts"
           : "src/lib/paid-perspective-scores.ts",
         "src/lib/assessment.ts",
         "src/lib/report-methodology.ts",
+        ...(p !== "free"
+          ? ["src/lib/paid-quality.ts", "src/lib/paid-release.ts"]
+          : []),
         p === "free" ? "src/lib/pipeline.ts" : "src/lib/paid-assessments.ts",
       ],
     },
@@ -231,7 +248,7 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
       summary:
         p === "free"
           ? `Queued stages resume according to the snapshot worker. The worker function limit is ${display(value(c, "freeDeadline"))} seconds; provider backoff and unassessable findings are recorded in the code and stage ledger.`
-          : `A perspective lease lasts ${display(value(c, "leaseMinutes"))} minutes. There are up to ${display(value(c, "attempts"))} attempts per checkpoint before manual resume. A grouped failure falls back to an individual principle at the saved checkpoint. Paid worker function limit ${display(value(c, "paidDeadline"))} seconds.`,
+          : `A perspective lease lasts ${display(value(c, "leaseMinutes"))} minutes. There are up to ${display(value(c, "attempts"))} attempts per checkpoint before manual resume. ${value(c, "paidQualityVersion") ? "Repair only flagged criteria and retain validated work. A grouped request can fall back to one principle." : "A grouped request can fall back to one principle at the saved checkpoint."} Paid worker function limit ${display(value(c, "paidDeadline"))} seconds.`,
       files:
         p === "free"
           ? [
@@ -473,7 +490,7 @@ export function ProductConfiguration({
                 `${qty(m?.calls)} / ${qty(m?.errorEvents)}`,
               ],
               ["Input / output tokens", `${qty(m?.input)} / ${qty(m?.output)}`],
-              ["Reasoning tokens", "Unrecorded in this ledger"],
+              ["Reasoning tokens", qty(m?.reasoning)],
               [
                 "Cache share for metered input",
                 m?.cacheInput

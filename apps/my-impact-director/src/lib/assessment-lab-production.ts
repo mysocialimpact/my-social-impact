@@ -251,6 +251,7 @@ export type DeploymentMetrics = {
   retried: number | null;
   input: number | null;
   output: number | null;
+  reasoning: number | null;
   cached: number | null;
   cacheInput: number | null;
   models: string[];
@@ -265,7 +266,7 @@ export async function productionMetrics(days = 30) {
   ), paid AS (
     SELECT o.tier, p.complete,p.failed,
       CASE WHEN p.complete AND c.calls>0 AND NOT c.incomplete THEN o.processing_cost_usd END AS cost,
-      CASE WHEN p.complete THEN p.seconds END AS seconds,c.calls,c.errors AS errors,c.input,c.output,c.cached,c.cache_input,c.models,
+      CASE WHEN p.complete THEN p.seconds END AS seconds,c.calls,c.errors AS errors,c.input,c.output,c.reasoning,c.cached,c.cache_input,c.models,
       c.incomplete OR c.calls=0 AS incomplete, CASE WHEN c.errors>0 THEN true WHEN c.calls>0 AND NOT c.unspecified THEN false END AS retried
     FROM recent_orders o
     JOIN LATERAL(SELECT count(*)=3 AND count(result)=3 AS complete,
@@ -273,7 +274,7 @@ export async function productionMetrics(days = 30) {
        extract(epoch FROM max(next_attempt_at)-min(created_at)) AS seconds
        FROM director.paid_perspectives WHERE order_id=o.id HAVING count(*)>0) p ON true
     CROSS JOIN LATERAL(SELECT count(*)::int AS calls,count(*) FILTER(WHERE error_code IS NOT NULL)::int AS errors,
-      sum(input_tokens) AS input,sum(output_tokens) AS output,sum(cached_input_tokens) AS cached,
+      sum(input_tokens) AS input,sum(output_tokens) AS output,sum(reasoning_tokens) AS reasoning,sum(cached_input_tokens) AS cached,
       sum(input_tokens) FILTER(WHERE cached_input_tokens IS NOT NULL) AS cache_input,
       array_agg(DISTINCT model) FILTER(WHERE model IS NOT NULL) AS models,
       coalesce(bool_or(incomplete OR cost_usd IS NULL),false) AS incomplete,
@@ -283,7 +284,7 @@ export async function productionMetrics(days = 30) {
     SELECT 'free' AS tier,v.status='complete' AS complete,v.status='failed' AS failed,
       CASE WHEN v.status='complete' AND c.calls>0 AND NOT c.incomplete THEN v.cost_usd END AS cost,
       CASE WHEN v.status='complete' THEN extract(epoch FROM v.updated_at-v.created_at) END AS seconds,
-      c.calls,c.errors,c.input,c.output,NULL::bigint AS cached,NULL::bigint AS cache_input,c.models,
+      c.calls,c.errors,c.input,c.output,NULL::bigint AS reasoning,NULL::bigint AS cached,NULL::bigint AS cache_input,c.models,
       c.incomplete OR c.calls=0 AS incomplete,CASE WHEN c.calls>0 OR c.errors>0 THEN c.retried END AS retried
     FROM director.reviews v JOIN director.reports r ON r.id=v.report_id
     CROSS JOIN LATERAL (SELECT count(*) FILTER(WHERE model IS NOT NULL OR response_id IS NOT NULL)::int AS calls,
@@ -301,7 +302,7 @@ export async function productionMetrics(days = 30) {
     percentile_cont(0.5) WITHIN GROUP(ORDER BY cost)::float8 AS median,max(cost)::float8 AS highest,
     avg(seconds)::float8 AS seconds,nullif(sum(calls),0)::float8 AS calls,
     sum(errors)::float8 AS "errorEvents",count(*) FILTER(WHERE retried)::int AS retried,sum(input)::float8 AS input,
-    sum(output)::float8 AS output,sum(cached)::float8 AS cached,sum(cache_input)::float8 AS "cacheInput",
+    sum(output)::float8 AS output,sum(reasoning)::float8 AS reasoning,sum(cached)::float8 AS cached,sum(cache_input)::float8 AS "cacheInput",
     count(*) FILTER(WHERE cached IS NOT NULL)::int AS "cacheSamples",
     ARRAY(SELECT DISTINCT m FROM samples x CROSS JOIN LATERAL unnest(x.models) m WHERE x.tier=s.tier ORDER BY m) AS models,
     count(*) FILTER(WHERE incomplete)::int AS incomplete FROM samples s GROUP BY s.tier`,
