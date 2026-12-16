@@ -8,7 +8,7 @@ import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
 import { recordVisit } from "./service-contact";
 const builtAt = new Date(process.env.MID_BUILD_TIME!);
-const buildNumber = Math.floor(builtAt.getTime() / 1000);
+const buildNumber = Math.floor(builtAt.getTime() / 1000) % 10_000;
 const buildDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Kampala",
   day: "2-digit",
