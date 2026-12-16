@@ -2,6 +2,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { makeScan } from "./scan";
+import { profiles, type PortraitKey } from "./portrait/profiles";
+import type { makePortrait } from "./portrait/renderer";
 import s from "./feature.module.css";
 
 export function Arrow({ angle = 0 }: { angle?: number }) {
@@ -82,18 +84,26 @@ export function Contents() {
   );
 }
 
-export function Portrait() {
+const original = { yaw: -1.19, pitch: -0.09 };
+const frontal = { yaw: 0, pitch: 0 };
+
+export function Portrait({ identity }: { identity?: PortraitKey }) {
+  const profile = identity && profiles[identity];
+  const start = profile ? frontal : original;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const [paused, pause] = useState(false);
 
   const stop = useRef(false);
-  const goal = useRef({ yaw: -1.19, pitch: -0.09, down: false, x: 0, y: 0 });
+  const played = useRef(false);
+  const goal = useRef({ ...start, down: false, x: 0, y: 0 });
+  const hover = useRef({ x: 0, y: 0, strength: 0 });
   const redraw = useRef(() => {});
   useEffect(() => {
     const el = canvas.current!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const changed = () => {
+      hover.current.strength = 0;
       pause(motion.matches);
       stop.current = motion.matches;
       redraw.current();
@@ -109,27 +119,68 @@ export function Portrait() {
       energy = 0;
     let yaw = goal.current.yaw,
       pitch = goal.current.pitch;
-    let scan: ReturnType<typeof makeScan>;
+    let scan: ReturnType<typeof makeScan | typeof makePortrait>;
+    let pressure = 0,
+      px = 0,
+      py = 0;
+    let slow = 0,
+      compact = false;
     function request() {
       if (active && visible && scan && !id && !document.hidden)
         id = requestAnimationFrame(tick);
     }
     function tick(now: number) {
       id = 0;
-      if (!visible || !scan) return;
-      const dt = Math.min(0.05, (now - prev) / 1000);
+      if (!visible || !scan || document.hidden) return;
+      const gap = now - prev;
+      const dt = Math.min(0.05, gap / 1000);
       const target = goal.current;
       if (dt < 0.029 && !target.down && !stop.current) {
         request();
         return;
       }
+      // Respond to sustained missed frames, never a single stutter. On
+      // software renderers keep a still frame with manual orbit and Play.
+      if ("reduceLoad" in scan && drawn && !stop.current && !target.down) {
+        slow = Math.max(0, slow + (gap > (compact ? 125 : 55) ? 1 : -2));
+        if (slow >= 10) {
+          slow = 0;
+          if (!compact) {
+            compact = true;
+            scan.reduceLoad();
+          } else if (!played.current) {
+            stop.current = true;
+            pause(true);
+          }
+        }
+      }
       prev = now;
       if (!stop.current) time += dt;
-      const k = motion.matches ? 1 : 1 - Math.exp(-dt * 11);
+      const k =
+        motion.matches || (profile && stop.current)
+          ? 1
+          : 1 - Math.exp(-dt * 11);
       yaw += (target.yaw - yaw) * k;
       pitch += (target.pitch - pitch) * k;
-      energy += ((target.down && !motion.matches ? 0.55 : 0) - energy) * k;
-      scan.draw(time, yaw + 0.04 * Math.sin(0.52 * time), pitch, energy);
+      energy += ((target.down && !stop.current ? 0.55 : 0) - energy) * k;
+      if (profile) {
+        const cursor = hover.current;
+        const follow = pressure < 0.01 ? 1 : k;
+        px += (cursor.x - px) * follow;
+        py += (cursor.y - py) * follow;
+        pressure += ((stop.current ? 0 : cursor.strength) - pressure) * k;
+        scan.draw(
+          time,
+          yaw + 0.012 * Math.sin(0.52 * time) + 0.00004 * pressure * px,
+          pitch + 0.00002 * pressure * py,
+          energy,
+          px,
+          py,
+          pressure,
+        );
+      } else {
+        scan.draw(time, yaw + 0.04 * Math.sin(0.52 * time), pitch, energy);
+      }
       if (!drawn) {
         setReady(true);
         drawn = true;
@@ -138,13 +189,15 @@ export function Portrait() {
         !stop.current ||
         Math.abs(yaw - target.yaw) +
           Math.abs(pitch - target.pitch) +
-          Math.abs(energy) >
+          Math.abs(energy) +
+          pressure >
           0.001
       )
         request();
     }
     const io = new IntersectionObserver((e) => {
       visible = e[0].isIntersecting;
+      if (!visible) slow = 0;
       request();
     });
     io.observe(el);
@@ -153,6 +206,7 @@ export function Portrait() {
       setReady(false);
       drawn = false;
       scan = undefined;
+      generation++;
     }
     function restored() {
       if (!active) return;
@@ -167,19 +221,34 @@ export function Portrait() {
     ro.observe(el);
     redraw.current = request;
     document.addEventListener("visibilitychange", request);
-    function load() {
-      fetch("/beyond/scan.bin")
-        .then((r) => r.arrayBuffer())
-        .then((data) => {
-          if (!active) return;
+    let generation = 0;
+    async function load() {
+      const current = ++generation;
+      try {
+        if (profile) {
+          const photo = new window.Image();
+          photo.src = profile.photo;
+          const [{ makePortrait }, calibration] = await Promise.all([
+            import("./portrait/renderer"),
+            profile.load(),
+            photo.decode(),
+          ]);
+          if (!active || generation !== current) return;
+          compact = false;
+          slow = 0;
+          scan = makePortrait(el, photo, calibration);
+        } else {
+          const response = await fetch("/beyond/scan.bin");
+          if (!response.ok) return;
+          const data = await response.arrayBuffer();
+          if (!active || generation !== current) return;
           scan = makeScan(el, data);
-          if (!scan) return;
-          scan.resize();
-          request();
-        })
-        .catch(() => {
-          if (active) setReady(false);
-        });
+        }
+        scan?.resize();
+        request();
+      } catch {
+        if (active && generation === current) setReady(false);
+      }
     }
     load();
     return () => {
@@ -193,23 +262,46 @@ export function Portrait() {
       io.disconnect();
       scan?.dispose();
     };
-  }, []);
+  }, [profile]);
+  // Limit the camera orbit to angles covered by the source photograph.
+  function turn(step: number) {
+    const limit = profile ? 0.23 : 1.7;
+    goal.current.yaw = Math.max(
+      -limit,
+      Math.min(limit, goal.current.yaw + step * (profile ? 0.3 : 1)),
+    );
+  }
   function rotate(step: number) {
-    goal.current.yaw = Math.max(-1.7, Math.min(1.7, goal.current.yaw + step));
+    turn(step);
     redraw.current();
   }
   function release() {
+    hover.current.strength = 0;
     goal.current.down = false;
     redraw.current();
   }
   return (
-    <div className={s.portrait} data-ready={ready}>
+    <div className={s.portrait} data-ready={ready} data-identity={identity}>
+      {profile && !ready && (
+        <div
+          className={s.poster}
+          style={{ backgroundImage: `url(${profile.poster})` }}
+          aria-hidden="true"
+        />
+      )}
       <canvas
         ref={canvas}
-        aria-label="Digital portrait. Drag or use left and right arrow keys to rotate. Home resets."
+        aria-label={
+          (profile
+            ? `Portrait of ${profile.name} dissolving into orange particles.`
+            : "Digital portrait.") +
+          (ready
+            ? " Drag or use left and right arrow keys to rotate. Home resets."
+            : "")
+        }
         tabIndex={ready ? 0 : -1}
         onPointerDown={(e) => {
-          if (!e.isPrimary) return;
+          if (!ready || !e.isPrimary) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           Object.assign(goal.current, {
             down: true,
@@ -220,26 +312,33 @@ export function Portrait() {
         }}
         onPointerMove={(e) => {
           const g = goal.current;
-          if (!g.down || !e.isPrimary) return;
-          g.yaw = Math.max(
-            -1.7,
-            Math.min(
-              1.7,
-              g.yaw + ((e.clientX - g.x) * 3) / e.currentTarget.clientWidth,
-            ),
-          );
-          g.pitch = Math.max(
-            -0.42,
-            Math.min(0.3, g.pitch + (e.clientY - g.y) * 0.003),
-          );
+          if (!ready || !e.isPrimary) return;
+          if (profile && !stop.current) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const scale = 1120 / rect.height;
+            hover.current = {
+              x: (e.clientX - rect.left - rect.width / 2) * scale,
+              y: (e.clientY - rect.top - rect.height / 2) * scale,
+              strength: 1,
+            };
+            redraw.current();
+          }
+          if (!g.down) return;
+          turn(((e.clientX - g.x) * 3) / e.currentTarget.clientWidth);
+          const dy = e.clientY - g.y;
+          g.pitch = profile
+            ? Math.max(-0.09, Math.min(0.09, g.pitch + dy * 0.0008))
+            : Math.max(-0.42, Math.min(0.3, g.pitch + dy * 0.003));
           g.x = e.clientX;
           g.y = e.clientY;
           redraw.current();
         }}
+        onPointerLeave={() => {
+          hover.current.strength = 0;
+        }}
         onLostPointerCapture={release}
         onKeyDown={(e) => {
-          if (e.key === "Home")
-            Object.assign(goal.current, { yaw: -1.19, pitch: -0.09 });
+          if (e.key === "Home") Object.assign(goal.current, start);
           else if (e.key === "ArrowLeft" || e.key === "ArrowRight")
             rotate(e.key === "ArrowLeft" ? -0.16 : 0.16);
           else return;
@@ -257,7 +356,7 @@ export function Portrait() {
           </button>
           <button
             onClick={() => {
-              Object.assign(goal.current, { yaw: -1.19, pitch: -0.09 });
+              Object.assign(goal.current, start);
               redraw.current();
             }}
             aria-label="Drag to rotate. Reset portrait"
@@ -274,6 +373,8 @@ export function Portrait() {
           <button
             aria-label={paused ? "Play motion" : "Pause motion"}
             onClick={() => {
+              hover.current.strength = 0;
+              if (paused) played.current = true;
               pause(!paused);
               stop.current = !paused;
               redraw.current();
