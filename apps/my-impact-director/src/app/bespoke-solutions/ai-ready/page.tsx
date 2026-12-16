@@ -23,11 +23,26 @@ export default function Page() {
 }
 function Check({ scope }: { scope: string }) {
   const [notes, setNotes] = useState<{ date: string; items: string[] }>();
-  const { data, save, failed } = useReadiness(scope);
-  const [view, show] = useState<number>();
-  if (!data) return <p>Opening your snapshot…</p>;
+  const { data, save, error, saving, retry } = useReadiness(scope);
+  const [view, show] = useState<number | null>(() => null);
+  if (!data)
+    return (
+      <div className={s.page}>
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <button onClick={() => location.reload()}>Reload assessment</button>
+          </>
+        ) : (
+          <p role="status">Opening your snapshot…</p>
+        )}
+      </div>
+    );
   const { draft, results } = data;
-  const result = results[view ?? (draft ? -1 : 0)];
+  const linked = results.findIndex(
+    (item) => item.date === new URLSearchParams(location.search).get("result"),
+  );
+  const result = results[view ?? (linked >= 0 ? linked : draft ? -1 : 0)];
   const stats = result && score(result.ratings);
   const i = draft?.step ?? 0,
     q = QUESTIONS[i];
@@ -44,7 +59,7 @@ function Check({ scope }: { scope: string }) {
         reflections: Array(4).fill(""),
       },
     });
-    show(undefined);
+    show(-1);
     top();
   }
   return (
@@ -55,23 +70,40 @@ function Check({ scope }: { scope: string }) {
         <h1 id="snapshot" tabIndex={-1}>
           AI Readiness {stats ? "Snapshot" : "Assessment"}
         </h1>
-        {failed ? (
-          <p role="alert">
-            Storage unavailable. Keep this page open to retain your answers.
+        <p>
+          {scope === "guest"
+            ? "Guest progress is saved in this browser."
+            : "Your account keeps your progress and results across devices."}{" "}
+          Leave out sensitive information.{" "}
+          {scope === "guest" && !draft && !stats && (
+            <>
+              <Link href="/login?next=%2Fbespoke-solutions%2Fai-ready">
+                Sign in before starting
+              </Link>{" "}
+              to sync your assessment.
+            </>
+          )}
+        </p>
+        {scope !== "guest" && (
+          <p role="status">
+            {saving
+              ? "Saving to your account…"
+              : !error
+                ? "Saved to your account"
+                : ""}
           </p>
-        ) : (
-          <p>
-            Saved in this browser{" "}
-            {scope === "guest" ? "as a guest" : "for your profile"}. Leave out
-            sensitive information.{" "}
-            {scope === "guest" && !draft && !stats && (
-              <>
-                <Link href="/login?next=%2Fbespoke-solutions%2Fai-ready">
-                  Sign in before starting
-                </Link>{" "}
-                to see this in My Progress.
-              </>
-            )}
+        )}
+        {error && (
+          <p role="alert">
+            {error}{" "}
+            {scope !== "guest" &&
+              (error.includes("changed") ? (
+                <button onClick={() => location.reload()}>
+                  Load saved assessment
+                </button>
+              ) : (
+                <button onClick={retry}>Retry save</button>
+              ))}
           </p>
         )}
         {stats ? (
@@ -122,7 +154,7 @@ function Check({ scope }: { scope: string }) {
             {draft ? (
               <button
                 onClick={() => {
-                  show(undefined);
+                  show(-1);
                   top();
                 }}
               >
@@ -226,6 +258,7 @@ function Check({ scope }: { scope: string }) {
               onClick={() => {
                 if (q) save({ results, draft: { ...draft, step: i + 1 } });
                 else {
+                  show(0);
                   const date = new Date().toISOString();
                   setNotes({
                     date,
@@ -289,13 +322,11 @@ function Check({ scope }: { scope: string }) {
           <button
             onClick={() => {
               if (
-                confirm(
-                  "Delete this AI readiness draft and snapshot history from this browser?",
-                )
+                confirm("Delete your AI readiness draft and snapshot history?")
               ) {
                 setNotes(undefined);
                 save({ results: [] });
-                show(undefined);
+                show(-1);
                 top();
               }
             }}

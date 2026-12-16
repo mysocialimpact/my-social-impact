@@ -28,8 +28,13 @@ export function RecentProjects({ scope }: { scope: string }) {
       /* Browser history is optional. */
     }
   }, [scope]);
-  const { data, failed } = useReadiness(scope);
+  const { data, error } = useReadiness(scope);
   const latest = data?.results[0];
+  const previous = data?.results[1];
+  const change =
+    latest && previous
+      ? score(latest.ratings).overall - score(previous.ratings).overall
+      : undefined;
   return (
     <section className="progress-wrap progress-services" id="ai-journey">
       <Image
@@ -39,12 +44,12 @@ export function RecentProjects({ scope }: { scope: string }) {
         alt="The Ideas Shed"
       />
       <h2>Your AI journey.</h2>
-      <p>AI readiness, briefs and bookings on this browser.</p>
+      <p>Follow your AI readiness over time and revisit your project work.</p>
       <ul>
         <li>
           <strong>AI Readiness Assessment</strong>
-          {failed
-            ? "Storage unavailable"
+          {error
+            ? "AI readiness is temporarily unavailable."
             : !data
               ? "Checking…"
               : data.draft
@@ -54,8 +59,53 @@ export function RecentProjects({ scope }: { scope: string }) {
                 : latest
                   ? "Completed"
                   : "Not started"}
-          {latest && (
-            <p>Latest AI readiness score · {score(latest.ratings).overall}%</p>
+          {latest && data && (
+            <>
+              <p>
+                Latest AI readiness score · {score(latest.ratings).overall}%
+              </p>
+              {change !== undefined && (
+                <p>
+                  {change === 0
+                    ? "Same score as your previous assessment"
+                    : `${Math.abs(change)} percentage points ${change > 0 ? "higher" : "lower"} than your previous assessment`}
+                </p>
+              )}
+              <details open>
+                <summary>Score history</summary>
+                <table>
+                  <caption className="sr-only">
+                    AI readiness results by date
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Assessment</th>
+                      <th scope="col">Score</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.results.map((result) => (
+                      <tr key={result.date}>
+                        <td>
+                          <Link
+                            href={
+                              "/bespoke-solutions/ai-ready?result=" +
+                              encodeURIComponent(result.date)
+                            }
+                          >
+                            {new Date(result.date).toLocaleString("en-GB", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </Link>
+                        </td>
+                        <td>{score(result.ratings).overall}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            </>
           )}
           <Link href="/bespoke-solutions/ai-ready">
             {data?.draft
