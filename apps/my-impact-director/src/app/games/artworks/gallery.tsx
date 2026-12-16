@@ -46,10 +46,28 @@ const artworks = [
       ),
     ),
   },
+  {
+    id: "marcus-in-motion",
+    title: "Marcus in Motion",
+    description:
+      "Turn the head to see strands of grey hair become threads of orange light. The movement worked, but Marcus didn’t recognise himself in the face or its fixed smile.",
+    process:
+      "We used OpenAI Codex to help write the code. Python, NumPy and SciPy helped us reshape an existing 3D head to fit Marcus Warry’s photographs. We mapped the photos onto the surface with Node.js and Canvas. React and TypeScript handle rotation, while WebGL 2 shaders draw the hair, particles and pulses of light.",
+    aiModel: null,
+    credit: {
+      label:
+        "Adapted from Infinite, 3D Head Scan by Lee Perry-Smith · Triplegangers · CC BY 3.0",
+      url: scanCredit.url,
+    },
+    Portrait: dynamic(() =>
+      import("./archive/marcus-in-motion/portrait").then((m) => m.Portrait),
+    ),
+  },
 ] satisfies {
   id: string;
   title: string;
   description: string;
+  process?: string;
   aiModel: string | null;
   credit: { label: string; url?: string };
   Portrait: React.ComponentType;
@@ -77,8 +95,8 @@ export function ArtworkGallery() {
         <header className={s.heading}>
           <h2 id="artworks-heading">Digital Artworks</h2>
           <p>
-            Three iterations of an interactive portrait, from a particle
-            sculpture to a face where human and artificial intelligence meet.
+            Follow the portrait from its first cloud of particles to the
+            challenge of capturing a familiar smile in 3D.
           </p>
         </header>
         <div className={s.grid}>
@@ -96,7 +114,7 @@ export function ArtworkGallery() {
                     src={`/games/artworks/${artwork.id}/poster.webp`}
                     alt=""
                     fill
-                    sizes="(max-width: 700px) 92vw, 30vw"
+                    sizes="(max-width: 700px) 92vw, (max-width: 1199px) 45vw, 22vw"
                   />
                 </span>
                 <span className={s.open}>Experience artwork</span>
@@ -104,6 +122,12 @@ export function ArtworkGallery() {
               <div className={s.caption}>
                 <h3>{artwork.title}</h3>
                 <p>{artwork.description}</p>
+                {artwork.process && (
+                  <details className={s.process}>
+                    <summary>How we built it</summary>
+                    <p>{artwork.process}</p>
+                  </details>
+                )}
                 <div className={s.credits}>
                   <p>AI model · {artwork.aiModel ?? "Unverified"}</p>
                   <p>

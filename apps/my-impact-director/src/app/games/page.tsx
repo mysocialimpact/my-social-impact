@@ -9,7 +9,7 @@ import styles from "@/components/arcade/arcade.module.css";
 export const metadata: Metadata = {
   title: "Games & Artworks",
   description:
-    "Play the five Arcade games and explore three interactive portraits from The Future of Impact.",
+    "Play the five Arcade games and explore the interactive portrait archive from The Future of Impact.",
 };
 
 export default function Games() {

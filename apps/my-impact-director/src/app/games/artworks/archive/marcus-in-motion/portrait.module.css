@@ -1,0 +1,68 @@
+.portrait {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+.portrait canvas {
+  display: block;
+  width: 100%;
+  height: calc(100% - 46px);
+  cursor: grab;
+}
+.portrait canvas:active {
+  cursor: grabbing;
+}
+.portrait[data-ready="false"] canvas {
+  cursor: default;
+  background: url(/games/artworks/marcus-in-motion/poster.webp) center / contain
+    no-repeat;
+}
+.motion {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.motion button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  font: inherit;
+  letter-spacing: -0.014em;
+  cursor: pointer;
+}
+.motion button:first-child,
+.motion button:nth-child(3) {
+  color: var(--orange);
+}
+.motion button:last-child {
+  border: 1px solid #555;
+  border-radius: 50%;
+  margin-left: 16px;
+}
+.motion button:hover {
+  color: var(--orange);
+  border-color: currentColor;
+}
+.motion button:is(:first-child, :nth-child(3)):hover {
+  color: #fff;
+}
+.fallback {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  margin: 0;
+  padding: 8px;
+  background: rgb(0 0 0 / 80%);
+  color: #ccc;
+  font-size: 0.8rem;
+  text-align: center;
+}
