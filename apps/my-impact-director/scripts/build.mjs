@@ -1,3 +1,4 @@
+import { writeAssessmentConfiguration } from "./assessment-configuration.mjs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
@@ -41,6 +42,8 @@ if (process.env.VERCEL_ENV === "production") {
     process.exit(1);
   }
 }
+
+await writeAssessmentConfiguration();
 
 const next = fileURLToPath(
   new URL("../node_modules/next/dist/bin/next", import.meta.url),

@@ -47,6 +47,10 @@ const config: NextConfig = {
   serverExternalPackages: ["pg", "unpdf", "@napi-rs/canvas", "pdfjs-dist"],
   outputFileTracingIncludes: {
     "/*": ["./node_modules/pdfjs-dist/standard_fonts/**/*"],
+    "/founder/assessment-lab/**": ["./artifacts/assessment-configuration.json"],
+    "/api/internal/assessment-configuration": [
+      "./artifacts/assessment-configuration.json",
+    ],
   },
   async rewrites() {
     return {

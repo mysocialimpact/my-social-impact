@@ -1,4 +1,7 @@
+import { writeAssessmentConfiguration } from "./assessment-configuration.mjs";
 import { spawn } from "node:child_process";
+await writeAssessmentConfiguration();
+
 const args = process.argv.slice(2);
 const port = args.includes("--port")
   ? args[args.indexOf("--port") + 1]

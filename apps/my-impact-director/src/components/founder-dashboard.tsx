@@ -200,6 +200,9 @@ export function FounderDashboard({
           <Link className="button primary" href="/founder/engagement">
             Needs attention →
           </Link>{" "}
+          <Link className="button" href="/founder/assessment-lab">
+            Assessment Lab →
+          </Link>{" "}
           <Link href="/founder/people">People &amp; Clients →</Link>{" "}
           <Link href={funderDirectoryUrl}>Funders &amp; investors →</Link>
           <Link href="/founder/meetings">Meetings &amp; invoices →</Link>
@@ -234,10 +237,12 @@ export function FounderDashboard({
                 {label}
               </option>
             ))}
+            <option value="/founder/assessment-lab">Assessment Lab</option>
             <option value="/founder/impact">Impact</option>
             <option value="/founder/roadmap">Roadmap</option>
           </select>
         </label>
+        <Link href="/founder/assessment-lab">Assessment Lab</Link>
         <Link href="/founder/impact">Impact</Link>
         <Link href="/founder/roadmap">Roadmap</Link>
         {tabs.map(([key, label]) => (
