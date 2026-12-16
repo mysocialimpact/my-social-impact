@@ -129,6 +129,9 @@ function HeaderContents({ audience }: { audience?: string | null }) {
         setOpen(false);
     };
     const dismiss = () => setOpen(false);
+    const dismissOnRestore = (event: PageTransitionEvent) => {
+      if (event.persisted) dismiss();
+    };
     const dismissOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
@@ -139,13 +142,13 @@ function HeaderContents({ audience }: { audience?: string | null }) {
     document.addEventListener("pointerdown", dismissOutside);
     document.addEventListener("focusin", dismissOutside);
     window.addEventListener("hashchange", dismiss);
-    window.addEventListener("pageshow", dismiss);
+    window.addEventListener("pageshow", dismissOnRestore);
     window.addEventListener("keydown", dismissOnEscape);
     return () => {
       document.removeEventListener("pointerdown", dismissOutside);
       document.removeEventListener("focusin", dismissOutside);
       window.removeEventListener("hashchange", dismiss);
-      window.removeEventListener("pageshow", dismiss);
+      window.removeEventListener("pageshow", dismissOnRestore);
       window.removeEventListener("keydown", dismissOnEscape);
     };
   }, [open]);

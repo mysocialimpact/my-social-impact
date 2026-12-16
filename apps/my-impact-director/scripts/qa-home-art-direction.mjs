@@ -49,6 +49,14 @@ try {
       ).toBeVisible();
     } else {
       await expect(page.locator(".header-future-compact")).toBeVisible();
+      const menu = page.locator("header.simple-header .menu-toggle");
+      await menu.click();
+      await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false })),
+      );
+      await expect(menu).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveAttribute("aria-expanded", "false");
     }
     await expect(
       page.locator('main a[href="/games"], #play-arcade, main iframe'),
