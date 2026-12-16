@@ -59,19 +59,32 @@ export function paidPerspectiveScores(
         id: c.id,
         score,
         status:
-          score === null
+          c.status ??
+          (score === null
             ? "unassessable"
             : score === 0 && !design
               ? "not_demonstrated"
-              : "assessed",
+              : "assessed"),
       });
     }
   }
   if (rows.length !== rubric.length) return invalid;
   const scores = calculateFrameworkScores(rows, framework, undefined, version);
   const minimum = design ? 4 : COVERAGE.minimumPerPrinciple;
+  const audit = result.designAudit;
+  const audited =
+    audit?.editorial.scoreConsistency === "consistent" &&
+    audit.requiredPages.length > 0 &&
+    audit.requiredPages.every(
+      (n) => audit.inspectedPages.includes(n) && n > 0 && n <= audit.totalPages,
+    ) &&
+    result.sections.every((s) =>
+      s.criteria?.every((c) =>
+        c.visualPages.every((n) => audit.inspectedPages.includes(n)),
+      ),
+    );
   return {
-    overall: design ? null : scores.overall,
+    overall: design && !audited ? null : scores.overall,
     coverage: scores.coverage,
     total: rubric.length,
     principles: scores.principles.map((p) => ({
@@ -80,10 +93,15 @@ export function paidPerspectiveScores(
       maximum: p.maximum,
       coverage: p.coverage,
     })),
-    explanation: design
-      ? "The principle scores describe the sampled PDF pages. This review did not record the editorial audit needed to publish an overall design score."
-      : scores.provisional
-        ? "An overall score needs at least 16 of 20 criteria, with at least three in each principle. The available evidence falls below that threshold."
-        : "Each of the five principles contributes up to 20 points. The assessment averages its scored criteria on the 0–4 scale and excludes unassessable criteria.",
+    explanation:
+      design && audited
+        ? scores.provisional
+          ? "A total requires at least 22 of 25 criteria and four in every pillar."
+          : "Readability and copy 25%, information hierarchy 30%, visual design 25%, storytelling 10%, data presentation 10%. Indicative AI-assisted editorial judgement."
+        : design
+          ? "The principle scores describe the sampled PDF pages. This review did not record the editorial audit needed to publish an overall design score."
+          : scores.provisional
+            ? "An overall score needs at least 16 of 20 criteria, with at least three in each principle. The available evidence falls below that threshold."
+            : "Each of the five principles contributes up to 20 points. The assessment averages its scored criteria on the 0–4 scale and excludes unassessable criteria.",
   };
 }

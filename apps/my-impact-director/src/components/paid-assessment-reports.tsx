@@ -1,3 +1,4 @@
+import { PaidDashboard } from "./paid-dashboard";
 import { useEffect, useState, useRef } from "react";
 import { ProcessingStatus } from "./processing-status";
 import { ReviewLearning } from "./review-learning";
@@ -46,12 +47,14 @@ export function PaidAssessmentReports({
     founderRecord ? "#source-pdf" : `/reviews/${reviewId}/source?page=${page}`;
   return (
     <div className="purchased-perspectives" id="private-paid-reports">
-      {reports.some((report) => report.status === "preparing") && (
-        <p>
-          You can leave this page. Your assessment will keep running and you can
-          return through My Reports.
-        </p>
-      )}
+      <PaidDashboard reports={reports} reviewId={reviewId} />
+      {!reports.some((r) => r.status === "needs_help") &&
+        reports.some((report) => report.status === "preparing") && (
+          <p>
+            You can leave this page. Your assessment will keep running and you
+            can return through My Reports.
+          </p>
+        )}
       {human && <HumanReviewDelivery reviewId={reviewId} />}
       <AssessmentComparison reports={reports} reviewId={reviewId} />
       {reports.map((report) => {
@@ -60,6 +63,7 @@ export function PaidAssessmentReports({
           <PaidPerspective
             key={key}
             report={report}
+            reviewId={reviewId}
             source={source}
             learning={learning === key}
             onLearn={() => setLearning(key)}
@@ -72,6 +76,7 @@ export function PaidAssessmentReports({
   );
 }
 function PaidPerspective({
+  reviewId,
   report,
   source,
   learning,
@@ -80,6 +85,7 @@ function PaidPerspective({
   onRetry,
 }: {
   report: PurchasedReport;
+  reviewId: string;
   source: (page: number) => string;
   learning: boolean;
   onLearn: () => void;
@@ -183,6 +189,24 @@ function PaidPerspective({
             </section>
           )}
           <p>{report.result.summary}</p>
+          {report.result.designAudit && (
+            <details>
+              <summary>Editorial checks and page coverage</summary>
+              <p>{report.result.designAudit.editorial.verdict}</p>
+              <p>{report.result.designAudit.editorial.scoreExplanation}</p>
+              <p>
+                Inspected {report.result.designAudit.inspectedPages.length} of{" "}
+                {report.result.designAudit.totalPages} physical PDF pages.
+                Unseen layouts are outside this review.
+              </p>
+              {report.result.designAudit.observations.map((o) => (
+                <p key={o.page}>
+                  <a href={source(o.page)}>PDF page {o.page}</a> ·{" "}
+                  {o.description}
+                </p>
+              ))}
+            </details>
+          )}
           {report.result.sections.map((section) => {
             const grade = report.scores?.principles.find(
               (p) => p.name === section.principle,
@@ -196,6 +220,15 @@ function PaidPerspective({
                     (grade.score === null
                       ? " · Score withheld"
                       : ` · ${grade.score}/${grade.maximum}`)}
+                  {grade && grade.score != null && (
+                    <span className="paid-grade" aria-hidden="true">
+                      <i
+                        style={{
+                          width: (grade.score * 100) / grade.maximum + "%",
+                        }}
+                      />
+                    </span>
+                  )}
                 </summary>
                 <p>{section.finding}</p>
                 <p>
@@ -219,29 +252,44 @@ function PaidPerspective({
                 <details>
                   <summary>View supporting evidence</summary>{" "}
                   {section.criteria ? (
-                    <ul>
+                    <ul className="paid-criteria">
                       {section.criteria.map((c) => (
                         <li key={c.id}>
-                          <strong>{c.question}</strong> ·{" "}
-                          {c.score === null ? "Unscored" : c.score + "/4"}
-                          <p>{c.rationale}</p>
-                          {c.visualPages.length > 0 && (
-                            <p>
-                              Inspected PDF pages{" "}
-                              {c.visualPages.map((n, i) => (
-                                <span key={n}>
-                                  {i > 0 && ", "}
-                                  <a href={source(n)}>{n}</a>
-                                </span>
-                              ))}
-                            </p>
-                          )}
-                          {c.evidence.map((e) => (
-                            <blockquote key={e.page + e.quote}>
-                              {e.quote}{" "}
-                              <a href={source(e.page)}>PDF page {e.page}</a>
-                            </blockquote>
-                          ))}
+                          <details>
+                            <summary>
+                              {c.question} ·{" "}
+                              <span>
+                                {c.status === "not_applicable"
+                                  ? "Not applicable"
+                                  : c.status === "unassessable"
+                                    ? "Insufficient evidence"
+                                    : c.status === "not_demonstrated"
+                                      ? "Not demonstrated · 0/4"
+                                      : c.score === null
+                                        ? "Unscored"
+                                        : c.score + "/4"}
+                              </span>
+                            </summary>
+                            {c.limitation && <p>{c.limitation}</p>}
+                            <p>{c.rationale}</p>
+                            {c.visualPages.length > 0 && (
+                              <p>
+                                Inspected PDF pages{" "}
+                                {c.visualPages.map((n, i) => (
+                                  <span key={n}>
+                                    {i > 0 && ", "}
+                                    <a href={source(n)}>{n}</a>
+                                  </span>
+                                ))}
+                              </p>
+                            )}
+                            {c.evidence.map((e) => (
+                              <blockquote key={e.page + e.quote}>
+                                {e.quote}{" "}
+                                <a href={source(e.page)}>PDF page {e.page}</a>
+                              </blockquote>
+                            ))}
+                          </details>
                         </li>
                       ))}
                     </ul>
@@ -259,8 +307,11 @@ function PaidPerspective({
         </div>
       ) : report.status === "needs_help" ? (
         <div>
-          <p>Your assessment and any completed work are saved.</p>
-          {onRetry && report.orderId && report.framework ? (
+          <p>Your work is saved. We couldn’t verify this assessment.</p>
+          {!report.qualityHold &&
+          onRetry &&
+          report.orderId &&
+          report.framework ? (
             <button
               type="button"
               className="button secondary"
@@ -284,7 +335,9 @@ function PaidPerspective({
               {retrying ? "Queuing retry…" : "Retry assessment"}
             </button>
           ) : (
-            <a href="/feedback">Contact us about this assessment.</a>
+            <a href={"/feedback?from=/reviews/" + reviewId}>
+              Contact us about this assessment.
+            </a>
           )}
           {retryError && <p role="alert">{retryError}</p>}
         </div>

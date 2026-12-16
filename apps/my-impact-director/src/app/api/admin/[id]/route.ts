@@ -1,3 +1,4 @@
+import { releasedBundleSQL } from "@/lib/paid-release";
 import { earnedAssessmentOrder } from "@/lib/assessment-entitlement-sql";
 import { paidPerspectiveScores } from "@/lib/paid-perspective-scores";
 import type { PurchasedReport } from "@/lib/paid-assessments";
@@ -25,7 +26,7 @@ export async function POST(
  SELECT coalesce(jsonb_agg(to_jsonb(jobs)),'[]') FROM (
  SELECT DISTINCT ON (o.tier,j.framework) CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier,j.framework,j.result,'ready' AS status
  FROM director.assessment_orders o JOIN director.users buyer ON buyer.id=o.owner_id JOIN director.users owner ON owner.id=p.owner_id
- CROSS JOIN LATERAL (SELECT a.framework,a.result FROM director.paid_perspectives a WHERE a.order_id=o.id UNION ALL SELECT o.framework,a.result FROM director.paid_assessments a WHERE a.order_id=o.id AND a.review_id=p.id) j
+ CROSS JOIN LATERAL (SELECT a.framework,a.result FROM director.paid_perspectives a WHERE a.order_id=o.id AND ${releasedBundleSQL("o.id")} UNION ALL SELECT o.framework,a.result FROM director.paid_assessments a WHERE a.order_id=o.id AND a.review_id=p.id) j
  WHERE o.report_id=p.report_id AND (o.review_id=p.id OR o.bundle) AND o.livemode AND j.result IS NOT NULL AND ${earnedAssessmentOrder}
  AND coalesce(buyer.canonical_owner_id,buyer.id)=coalesce(owner.canonical_owner_id,owner.id)
  AND (p.quality_consent OR coalesce(owner.canonical_owner_id,owner.id)=$2)

@@ -1,3 +1,4 @@
+import { releasedBundleSQL } from "./paid-release";
 import { query } from "./db";
 import type { Framework } from "./rubric";
 
@@ -30,7 +31,7 @@ export async function historicalTiming(
        JOIN director.assessment_orders o ON o.id=j.order_id
        ${cohort.bundle ? "" : "JOIN director.audit a ON a.event_key='commercial-fulfilled:'||o.id"}
        WHERE ${cohort.bundle ? "j.framework=$1 AND j.reused_order_id IS NULL" : "o.framework=$1"}
-       AND o.tier=$2 AND o.livemode=$3 AND j.result IS NOT NULL ORDER BY j.created_at DESC LIMIT 50`;
+       AND o.tier=$2 AND o.livemode=$3 AND ${cohort.bundle ? releasedBundleSQL("j.order_id") : "j.result IS NOT NULL"} ORDER BY j.created_at DESC LIMIT 50`;
   const [value] = await query<Timing>(
     `WITH sample AS (${sample}) SELECT
      round(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM finish-start)))::int AS typical,

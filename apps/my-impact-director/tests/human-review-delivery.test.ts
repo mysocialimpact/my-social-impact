@@ -105,6 +105,17 @@ test(
       await assert.rejects(
         updateHumanReview(actor, change("deliver", 2, content)),
       );
+      await assert.rejects(
+        updateHumanReview(
+          actor,
+          change("deliver", 2, { ...content, attest: true }),
+        ),
+        { status: 409 },
+      );
+      await query(
+        `UPDATE director.paid_perspectives SET result='{"quality":{"version":"evidence-v1"}}' WHERE order_id=$1`,
+        [id],
+      );
       await updateHumanReview(
         actor,
         change("deliver", 2, { ...content, attest: true }),

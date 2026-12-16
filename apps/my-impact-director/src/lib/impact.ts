@@ -1,3 +1,4 @@
+import { releasedBundleSQL } from "./paid-release";
 import { query, transaction } from "./db";
 import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
 import { accountScope } from "./founder-scopes";
@@ -34,7 +35,7 @@ export const measurementQuery = `${impactScope}, eligible_orders AS (
  WHERE o.livemode AND ${earnedAssessmentOrder}
 ), paid_deliveries AS (
  SELECT o.id,o.report_id,o.framework,o.bundle FROM eligible_orders o
- WHERE (o.bundle AND (SELECT count(*) FROM director.paid_perspectives p WHERE p.order_id=o.id AND jsonb_typeof(p.result)='object')=3
+ WHERE (o.bundle AND ${releasedBundleSQL("o.id")}
         AND (o.tier<>'human' OR EXISTS (SELECT 1 FROM director.human_reviews h WHERE h.order_id=o.id AND h.status='delivered')))
  OR (NOT o.bundle AND o.tier<>'human' AND EXISTS (SELECT 1 FROM director.paid_assessments p WHERE p.order_id=o.id AND jsonb_typeof(p.result)='object'))
 ), completed AS (

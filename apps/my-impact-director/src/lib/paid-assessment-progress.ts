@@ -1,3 +1,4 @@
+import { releasedBundleSQL, verifiedPerspectiveSQL } from "./paid-release";
 import type { AssessmentTier } from "./assessment-pricing";
 import type { Framework } from "./rubric";
 
@@ -44,7 +45,7 @@ export function assessmentProgressDetail(
   if (generation === "retrying") return "Waiting for an automatic retry";
   if (generation === "queued") return "Waiting for the assessment to start";
   if (generation !== "reviewing") return null;
-  if (sections === 5) return "Preparing the summary and recommendations";
+  if (sections === 5) return "Checking evidence and all three assessments";
   return sections
     ? `${sections} of 5 ${framework === "excellence" ? "pillars" : "principles"} reviewed`
     : "Reviewing the report evidence";
@@ -60,6 +61,12 @@ export const exhaustedPaidAssessmentSQL = (bundle: boolean) =>
 
 export function paidAssessmentGenerationSQL(bundle: boolean) {
   return `CASE
+    ${
+      bundle
+        ? `WHEN j.result IS NOT NULL AND NOT ${verifiedPerspectiveSQL("j")} THEN 'interrupted'
+    WHEN j.result IS NOT NULL AND NOT ${releasedBundleSQL("j.order_id")} THEN 'reviewing'`
+        : ""
+    }
     WHEN j.result IS NOT NULL THEN 'completed'
     WHEN ${exhaustedPaidAssessmentSQL(bundle)} THEN 'interrupted'
     WHEN j.last_error IS NOT NULL OR (j.attempts>${bundle ? "0" : "j.retry_offset"} AND j.next_attempt_at<=now()) THEN 'retrying'

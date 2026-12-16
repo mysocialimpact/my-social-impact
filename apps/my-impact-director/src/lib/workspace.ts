@@ -139,7 +139,8 @@ export async function workspaces(
     );
   for (const row of rows) {
     for (const job of row.paid_assessments) {
-      if ((detail || library) && job.result)
+      if (job.generation !== "completed") job.completedAt = null;
+      if ((detail || library) && job.result && job.generation === "completed")
         job.score =
           paidPerspectiveScores(job.framework, job.result)?.overall ?? null;
       delete job.result;

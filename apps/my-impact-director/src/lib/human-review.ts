@@ -1,3 +1,4 @@
+import { releasedBundleSQL } from "./paid-release";
 import { z } from "zod";
 import { query, transaction, type PoolClient } from "./db";
 import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
@@ -46,7 +47,7 @@ export async function humanQueue(actor: string, page: number) {
   return query(
     `SELECT h.*,r.title,r.organisation,o.meeting_at,o.paid_pence,o.invoice_balance_pence,
     CASE WHEN h.reviewer_id=$3 THEN (SELECT jsonb_object_agg(p.framework,p.result)
-     FROM director.paid_perspectives p WHERE p.order_id=o.id AND p.result IS NOT NULL) END AS ai
+     FROM director.paid_perspectives p WHERE p.order_id=o.id AND ${releasedBundleSQL("o.id")}) END AS ai
     ${scope} WHERE ${activeScope} ORDER BY (h.status='delivered'),h.due_at,h.order_id LIMIT 21 OFFSET $4`,
     [...merchant(), actor, page * 20],
   );
@@ -94,7 +95,7 @@ export async function updateHumanReview(
       const {
         rows: [ready],
       } = await client.query(
-        "SELECT count(*)::int AS count FROM director.paid_perspectives WHERE order_id=$1 AND result IS NOT NULL",
+        `SELECT CASE WHEN ${releasedBundleSQL("$1::uuid")} THEN 3 ELSE 0 END AS count`,
         [change.id],
       );
       if (ready.count !== 3)

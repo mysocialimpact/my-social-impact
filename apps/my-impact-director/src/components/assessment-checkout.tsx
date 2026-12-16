@@ -520,14 +520,23 @@ export function AssessmentCheckout({
   const ownedBundle = Boolean(
     access.bundle && assessmentTiers.some((t) => t === level),
   );
-  const active = reports.find(
-    (report) =>
-      report.generation && assessmentProgressActive(report.generation),
-  );
+  const held = reports.some((r) => r.status === "needs_help");
+  const ownedTiers = [
+    ...new Set([
+      ...(access.ownedTiers ?? []),
+      ...reports.map((r) => r.sourceTier ?? r.tier),
+    ]),
+  ];
+  const active = !held
+    ? reports.find(
+        (report) =>
+          report.generation && assessmentProgressActive(report.generation),
+      )
+    : undefined;
   const interrupted = reports.find(
     (report) => report.generation === "interrupted",
   );
-  const dockReport = active ?? interrupted;
+  const dockReport = interrupted ?? active;
   const dockLink =
     dockReport?.orderId && dockReport.framework
       ? "#" + paidAssessmentAnchor(dockReport.orderId, dockReport.framework)
@@ -562,109 +571,119 @@ export function AssessmentCheckout({
         human={customerLevel === "human"}
         onRetry={retry}
       />
-      {access.bundle && terms && (level !== "human" || founderMode) && (
-        <div ref={offerRef} className="bundle-selector">
-          {ownedBundle && <h3>Explore a further review</h3>}
-          {ownedBundle && access.credit > 0 && (
-            <p>
-              Eligible previous payments of {displayMoney(access.credit)} count
-              towards a further review. Your exact balance appears before
-              checkout.
-            </p>
-          )}
-          {ownedBundle ? (
-            <p>Each level covers all three perspectives on this report.</p>
-          ) : (
-            <>
-              <h3>{bundleProposition}</h3>
+      {!held &&
+        access.bundle &&
+        terms &&
+        level &&
+        (level !== "human" || founderMode) && (
+          <div ref={offerRef} className="bundle-selector">
+            {ownedBundle && <h3>Explore a further review</h3>}
+            {ownedBundle && access.credit > 0 && (
               <p>
-                Every level includes a more detailed assessment of your free
-                perspective, plus the other two. Choose the depth of analysis
-                and support that suits your team.
+                Eligible previous payments of {displayMoney(access.credit)}{" "}
+                count towards a further review. Your exact balance appears
+                before checkout.
               </p>
-            </>
-          )}
-          <div className="bundle-menu">
-            {assessmentTiers.map((t, i) => {
-              const owned =
-                ["everyday", "advanced", "ultimate", "human"].indexOf(level) >=
-                i + 1;
-              if (founderMode ? access.ownedTiers?.includes(t) : owned)
-                return null;
-              const bookable =
-                founderMode ||
-                (terms.available[t] && (t !== "human" || access.booking));
-              return (
-                <article
-                  key={t}
-                  className={t === "ultimate" ? "recommended" : ""}
-                >
-                  <div className="bundle-title">
-                    <h3>{assessmentTierNames[t]}</h3>
-                    <strong className="bundle-price">
-                      {displayMoney(terms.suggested[t])}
-                    </strong>
-                  </div>
-                  <p className="bundle-benefit">
-                    {
-                      [
-                        "Get findings linked to your report and practical edits across all three perspectives.",
-                        "Recommended. Examine conflicting evidence and alternative explanations, with priorities and examples for your report.",
-                        "Build on Ultimate AI with a 30-minute specialist consultation and written findings.",
-                      ][i]
-                    }
-                  </p>
-                  <div className="bundle-actions">
-                    {!bookable && t === "human" ? (
-                      <a
-                        className="button secondary"
-                        href="/contact"
-                        aria-label="Enquire about Human Intelligence"
-                      >
-                        Enquire
-                      </a>
-                    ) : (selling || founderMode) && bookable ? (
-                      <button
-                        type="button"
-                        className="button secondary"
-                        disabled={busy || completion || !!session}
-                        onClick={() => select(t, "insight")}
-                      >
-                        {t === "human"
-                          ? "Choose a time"
-                          : "Choose " + assessmentTierNames[t]}
-                      </button>
-                    ) : (
-                      <a className="button secondary" href="/contact">
-                        Enquire
-                      </a>
-                    )}
-                    <details>
-                      <summary aria-label={assessmentTierNames[t] + " details"}>
-                        Details
-                      </summary>
-                      <p>
-                        {t === "advanced"
-                          ? "Find source-linked explanations, strengths and practical changes across claims, reporting and design."
-                          : t === "ultimate"
-                            ? "Our recommended AI review examines conflicting evidence and alternative explanations. It adds examples and priorities across all three perspectives."
-                            : "Includes Ultimate AI and a 30-minute consultation. Your assigned specialist can read the uploaded report. We aim to add written findings to My Reports within two days after your session. A £50 deposit secures a booking."}
-                      </p>
-                      {t !== "human" && (
-                        <p>
-                          AI findings are based on your report and cannot
-                          independently verify impact.
-                        </p>
+            )}
+            {ownedBundle ? (
+              <p>Each level covers all three perspectives on this report.</p>
+            ) : (
+              <>
+                <h3>{bundleProposition}</h3>
+                <p>
+                  Every level includes a more detailed assessment of your free
+                  perspective, plus the other two. Choose the depth of analysis
+                  and support that suits your team.
+                </p>
+              </>
+            )}
+            <div className="bundle-menu">
+              {assessmentTiers.map((t, i) => {
+                const owned =
+                  ["everyday", "advanced", "ultimate", "human"].indexOf(
+                    level,
+                  ) >=
+                  i + 1;
+                if (ownedTiers.includes(t) || (!founderMode && owned))
+                  return null;
+                const bookable =
+                  founderMode ||
+                  (terms.available[t] && (t !== "human" || access.booking));
+                return (
+                  <article
+                    key={t}
+                    className={t === "ultimate" ? "recommended" : ""}
+                  >
+                    <div className="bundle-title">
+                      <h3>{assessmentTierNames[t]}</h3>
+                      <strong className="bundle-price">
+                        {displayMoney(terms.suggested[t])}
+                      </strong>
+                    </div>
+                    <p className="bundle-benefit">
+                      {
+                        [
+                          "Get findings linked to your report and practical edits across all three perspectives.",
+                          "Recommended. Examine conflicting evidence and alternative explanations, with priorities and examples for your report.",
+                          "Build on Ultimate AI with a 30-minute specialist consultation and written findings.",
+                        ][i]
+                      }
+                    </p>
+                    <div className="bundle-actions">
+                      {!bookable && t === "human" ? (
+                        <a
+                          className="button secondary"
+                          href="/contact"
+                          aria-label="Enquire about Human Intelligence"
+                        >
+                          Enquire
+                        </a>
+                      ) : (selling || founderMode) && bookable ? (
+                        <button
+                          type="button"
+                          className="button secondary"
+                          disabled={busy || completion || !!session}
+                          onClick={() => select(t, "insight")}
+                        >
+                          {t === "human"
+                            ? "Choose a time"
+                            : "Choose " + assessmentTierNames[t]}
+                        </button>
+                      ) : (
+                        <a className="button secondary" href="/contact">
+                          Enquire
+                        </a>
                       )}
-                    </details>
-                  </div>
-                </article>
-              );
-            })}
+                      <details>
+                        <summary
+                          aria-label={assessmentTierNames[t] + " details"}
+                        >
+                          Details
+                        </summary>
+                        <p>
+                          {t === "advanced"
+                            ? "Find source-linked explanations, strengths and practical changes across claims, reporting and design."
+                            : t === "ultimate"
+                              ? "Our recommended AI review examines conflicting evidence and alternative explanations. It adds examples and priorities across all three perspectives."
+                              : "Includes Ultimate AI and a 30-minute consultation. Your assigned specialist can read the uploaded report. We aim to add written findings to My Reports within two days after your session. A £50 deposit secures a booking."}
+                        </p>
+                        {t !== "human" && (
+                          <p>
+                            AI findings are based on your report and cannot
+                            independently verify impact.
+                          </p>
+                        )}
+                      </details>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <p>
+              Paid reviews help fund free snapshots for other organisations.
+            </p>
           </div>
-          <p>Paid reviews help fund free snapshots for other organisations.</p>
-        </div>
-      )}
+        )}
       {founderMode ? (
         <p>Founder mode applies a 100% discount at checkout.</p>
       ) : live ? (
@@ -873,7 +892,8 @@ export function AssessmentCheckout({
           !completion,
         founderPreview: founderMode,
         ...access,
-        selling: (selling && live) || founderMode,
+        ownedTiers,
+        selling: !held && ((selling && live) || founderMode),
         busy: busy || completion,
         track,
         select,

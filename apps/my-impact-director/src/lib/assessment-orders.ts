@@ -1,3 +1,4 @@
+import { releasedBundleSQL } from "./paid-release";
 import {
   bundlePriceTerms,
   bundleQuote,
@@ -1210,7 +1211,7 @@ async function enqueuePaidPerspectives(
      LEFT JOIN LATERAL (
        SELECT j.result,j.model,j.order_id,j.methodology_version FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
        WHERE p.tier='human' AND o.tier='ultimate' AND o.id<>p.id AND o.owner_id=p.owner_id AND o.report_id=p.report_id
-       AND o.stripe_account=p.stripe_account AND o.livemode=p.livemode AND j.framework=f.framework AND j.result IS NOT NULL
+       AND o.stripe_account=p.stripe_account AND o.livemode=p.livemode AND j.framework=f.framework AND ${releasedBundleSQL("o.id")}
        AND j.requested_model=$2 AND ${earnedAssessmentOrder} ORDER BY o.paid_at DESC LIMIT 1
      ) previous ON true ON CONFLICT DO NOTHING`,
     [order.id, model],

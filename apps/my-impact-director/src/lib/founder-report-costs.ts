@@ -1,3 +1,4 @@
+import { releasedBundleSQL, verifiedPerspectiveSQL } from "./paid-release";
 import { founderAssessmentOrder } from "./assessment-entitlement-sql";
 import type { CostScope } from "./founder-filters";
 import { accountScope } from "./founder-scopes";
@@ -74,10 +75,10 @@ export async function founderReportCosts(
       JOIN director.reviews v ON v.id=j.review_id
       UNION ALL
       SELECT j.order_id::text||':'||j.framework,j.report_id,j.framework,coalesce(j.methodology_version,'Version not recorded'),j.created_at,
-             CASE WHEN j.result IS NOT NULL THEN 'complete' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs help' ELSE 'preparing' END,
+             CASE WHEN ${releasedBundleSQL("o.id")} THEN 'complete' WHEN j.result IS NOT NULL AND NOT ${verifiedPerspectiveSQL("j")} THEN 'needs help'  WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs help' ELSE 'preparing' END,
              o.owner_id,CASE WHEN ${founderAssessmentOrder} THEN 'founder' WHEN NOT o.livemode THEN 'test' END,o.tier,j.model,
              (SELECT sum(c.cost_usd) FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework),
-             EXISTS(SELECT 1 FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework AND (c.incomplete OR c.cost_usd IS NULL)),o.id,CASE WHEN j.result IS NOT NULL THEN j.next_attempt_at END
+             EXISTS(SELECT 1 FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework AND (c.incomplete OR c.cost_usd IS NULL)),o.id,CASE WHEN ${releasedBundleSQL("o.id")} THEN j.next_attempt_at END
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
     ), labelled AS (
       SELECT j.*,r.title,jsonb_array_length(r.pages) AS pages,coalesce(nullif(trim(r.organisation),''),nullif(trim(r.understanding_context->>'organisation'),'')) AS client,
@@ -149,9 +150,9 @@ export async function founderReportCosts(
         CASE WHEN jsonb_array_length(r.pages)<=15 THEN '1–15 pages'
              WHEN jsonb_array_length(r.pages)<=40 THEN '16–40 pages'
              WHEN r.pages IS NOT NULL THEN '41+ pages' ELSE 'Pages unrecorded' END AS length,
-        j.result IS NOT NULL AS complete,
+        ${releasedBundleSQL("o.id")} AS complete,
         (j.result IS NULL AND j.attempts>=5 AND j.next_attempt_at<=now()) AS interrupted,
-        CASE WHEN j.result IS NOT NULL THEN extract(epoch FROM j.next_attempt_at-j.created_at) END AS seconds,
+        CASE WHEN ${releasedBundleSQL("o.id")} THEN extract(epoch FROM j.next_attempt_at-j.created_at) END AS seconds,
         c.calls,c.errors,c.cost
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
       JOIN director.reports r ON r.id=j.report_id

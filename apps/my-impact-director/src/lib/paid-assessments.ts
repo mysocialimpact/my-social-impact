@@ -1,3 +1,5 @@
+import { QualityError } from "./paid-quality";
+import { releasedBundleSQL } from "./paid-release";
 import type { Processing } from "./review-timing";
 import {
   paidPerspectiveScores,
@@ -51,10 +53,26 @@ const followUpSchema = (principles: string[], passageIds: string[]) =>
     .strict();
 
 export type PaidReport = {
+  quality?: { version: string; overall: number; coverage: number };
+  headline?: string;
+  strength?: string;
+  weakness?: string;
+  designAudit?: {
+    requiredPages: number[];
+    observations: { page: number; readable: boolean; description: string }[];
+    inspectedPages: number[];
+    totalPages: number;
+    editorial: import("./report-verdict").EditorialVerdict;
+  };
   summary: string;
   sections: Array<{
     principle: string;
+    inspectedPages?: number[];
+    recoveredPages?: number[];
+    reassessed?: boolean;
     criteria?: Array<{
+      status?: import("./assessment").Criterion["status"];
+      limitation?: string | null;
       id: string;
       question: string;
       score: number | null;
@@ -79,6 +97,7 @@ export type PurchasedReport = {
   generation?: AssessmentGeneration;
   completedSections?: number | null;
   founder?: boolean;
+  qualityHold?: boolean;
   processing?: Processing;
   scores?: PaidPerspectiveScores | null;
   framework?: Framework;
@@ -134,6 +153,17 @@ export async function purchasedReports(
     [user.id, review, config?.account, config?.live, user.founder],
   );
   return reports.map(({ started, activity, ...report }): PurchasedReport => {
+    if (
+      report.completedSections !== null &&
+      report.generation !== "completed"
+    ) {
+      report.qualityHold =
+        report.result !== null && report.generation === "interrupted";
+      report.status =
+        report.generation === "interrupted" ? "needs_help" : "preparing";
+      report.result = null;
+      report.completedAt = null;
+    }
     const message = assessmentProgressDetail(
       report.generation,
       report.completedSections,
@@ -186,7 +216,7 @@ export async function retryPaidAssessment(
     const bundle = order.bundle;
     const { rowCount } = await client.query(
       `UPDATE director.${bundle ? "paid_perspectives" : "paid_assessments"} j
-       SET ${bundle ? "attempts=0" : "retry_offset=attempts"},last_error=NULL,next_attempt_at=now()
+       SET ${bundle ? "attempts=0,sections=CASE WHEN last_error LIKE 'QA_%' AND jsonb_array_length(sections)=5 THEN '[]'::jsonb ELSE sections END" : "retry_offset=attempts"},last_error=NULL,next_attempt_at=now()
        WHERE j.order_id=$1 ${bundle ? "AND j.framework=$2" : ""} AND j.result IS NULL
        AND ${exhaustedPaidAssessmentSQL(bundle)}`,
       bundle ? [orderId, framework] : [orderId],
@@ -387,7 +417,7 @@ async function processBundleStep(
   };
   const job = await claimPaidJob<BundleJob>(
     `WITH pending AS (
-      SELECT j.order_id,j.framework,o.tier,r.report_context,r.pages, greatest(0,extract(epoch FROM now()-j.next_attempt_at)*1000)::int AS queue_ms,CASE WHEN j.framework='report' AND jsonb_array_length(j.sections)<5 THEN r.file_bytes END AS file_bytes
+      SELECT j.order_id,j.framework,o.tier,r.report_context,r.pages,j.last_error AS "previousError", greatest(0,extract(epoch FROM now()-j.next_attempt_at)*1000)::int AS queue_ms,CASE WHEN j.framework='report' OR jsonb_array_length(j.sections)<5 THEN r.file_bytes END AS file_bytes
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
       JOIN director.reports r ON r.id=j.report_id
       WHERE ($5::uuid IS NULL OR j.order_id=$5) AND j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()
@@ -424,7 +454,7 @@ async function processBundleStep(
     if (error instanceof AIError) usage ??= error.usage;
   }
   const errorCode = !completed
-    ? failure instanceof AIError
+    ? failure instanceof AIError || failure instanceof QualityError
       ? failure.code
       : failure instanceof Error && failure.name === "TimeoutError"
         ? "AI_TIMEOUT"
@@ -458,18 +488,38 @@ async function processBundleStep(
     );
     const key = [job.order_id, job.framework, job.generation];
     if (!completed) {
+      if (
+        failure instanceof QualityError &&
+        failure.reassess &&
+        job.generation < 16
+      ) {
+        // Keep the other validated sections. A repeated challenge goes to support.
+        await client.query(
+          `UPDATE director.paid_perspectives SET sections=$4::jsonb,last_error=$5,attempts=0,next_attempt_at=now()
+           WHERE order_id=$1 AND framework=$2 AND generation=$3 AND result IS NULL`,
+          [
+            ...key,
+            JSON.stringify(
+              job.sections.filter((s) => s.principle !== failure.reassess),
+            ),
+            errorCode,
+          ],
+        );
+        return;
+      }
       const delay = Math.max(
         60 * job.attempts,
         failure instanceof AIError ? (failure.retryAfterSeconds ?? 0) : 0,
       );
       await client.query(
-        `UPDATE director.paid_perspectives SET last_error=$4,next_attempt_at=now()+make_interval(secs=>$5), attempts=CASE WHEN $6 THEN 5 ELSE attempts END
+        `UPDATE director.paid_perspectives SET last_error=$4,next_attempt_at=now()+make_interval(secs=>CASE WHEN $6 OR attempts>=5 THEN 0 ELSE $5::integer END), attempts=CASE WHEN $6 THEN 5 ELSE attempts END
         WHERE order_id=$1 AND framework=$2 AND generation=$3 AND result IS NULL`,
         [
           ...key,
           errorCode,
           delay,
-          failure instanceof AIError && !failure.retryable,
+          (failure instanceof AIError || failure instanceof QualityError) &&
+            !failure.retryable,
         ],
       );
       return;
@@ -497,7 +547,7 @@ async function processBundleStep(
         `INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata)
        SELECT o.owner_id,CASE WHEN ${founderAssessmentOrder} THEN 'founder-assessment-fulfilled' ELSE 'commercial-fulfilled' END,o.review_id::text,CASE WHEN ${founderAssessmentOrder} THEN 'founder-assessment-fulfilled:' ELSE 'commercial-fulfilled:' END||o.id,jsonb_build_object('order',o.id,'bundle',true,'target',o.tier)
        FROM director.assessment_orders o WHERE o.id=$1 AND ${earnedAssessmentOrder}
-       AND ((o.livemode AND o.tier<>'human') OR (${founderAssessmentOrder})) AND 3=(SELECT count(*) FROM director.paid_perspectives j WHERE j.order_id=o.id AND j.result IS NOT NULL)
+       AND ((o.livemode AND o.tier<>'human') OR (${founderAssessmentOrder})) AND ${releasedBundleSQL("o.id")}
        ON CONFLICT(event_key) DO NOTHING`,
         [job.order_id],
       );

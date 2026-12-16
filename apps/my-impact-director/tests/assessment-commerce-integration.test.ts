@@ -9,7 +9,8 @@ import {
 } from "../src/lib/paid-assessments";
 import { requireAssessmentStripe } from "../src/lib/assessment-stripe";
 import { criteria } from "../src/lib/rubric";
-import { createReview } from "../src/lib/reviews";
+import { processOne } from "../src/lib/pipeline";
+import { createReview, getReview, startFramework } from "../src/lib/reviews";
 import { workspaces } from "../src/lib/workspace";
 import { database, query } from "../src/lib/db";
 import type { Identity } from "../src/lib/auth";
@@ -103,6 +104,8 @@ test(
     let live = false;
     const models: string[] = [];
     let bundleModelCalls = 0;
+    let corruptCitation = true;
+    let challengeOnce = true;
     const originalFetch = globalThis.fetch;
 
     globalThis.fetch = async (input, options) => {
@@ -111,6 +114,43 @@ test(
         const { model, response_format, messages } = JSON.parse(
           String(options?.body),
         );
+        if (
+          response_format.json_schema.schema.properties.observationEvidenceIds
+        ) {
+          const input = JSON.parse(messages[1].content[0].text);
+          assert.match(input.passages[0].quote, /attendance/);
+          return Response.json({
+            id: "synthetic",
+            model,
+            usage: { prompt_tokens: 200, completion_tokens: 100 },
+            choices: [
+              {
+                finish_reason: "stop",
+                message: {
+                  content: JSON.stringify({
+                    organisation: "Test Community Group",
+                    reportTitle: "Test report",
+                    reportingPeriod: null,
+                    observation:
+                      "The report documents attendance at local workshops.",
+                    observationEvidenceIds: ["P1.1"],
+                    criteria: Object.fromEntries(
+                      criteria("claims").map(({ id }) => [
+                        id,
+                        {
+                          status: "assessed",
+                          score: 2,
+                          reason: "The text supplies partial support.",
+                          evidenceIds: ["P1.1"],
+                        },
+                      ]),
+                    ),
+                  }),
+                },
+              },
+            ],
+          });
+        }
         if (!response_format.json_schema.schema.properties.sections) {
           bundleModelCalls++;
           const input = JSON.parse(messages[1].content[0].text);
@@ -120,7 +160,11 @@ test(
           ) => ({
             finding: "The report states what the programme recorded.",
             uncertainty: "The outcomes cannot be independently checked.",
-            action: "Support the next report with comparative outcome data.",
+            action:
+              "Support the next report with comparative outcome data for " +
+              tests[0].id +
+              ".",
+            recoveredPages: [],
             ...(model === "gpt-6-astra"
               ? {
                   challenge:
@@ -136,7 +180,9 @@ test(
                   score: 2,
                   rationale:
                     "Attendance is documented with its measurement limitations.",
-                  evidenceIds: ["P1.1"],
+                  status: "assessed",
+                  limitation: null,
+                  evidenceIds: corruptCitation ? [1, 9999] : [1],
                   visualPages: inspectedPages,
                 },
               ]),
@@ -159,6 +205,50 @@ test(
               : {
                   summary:
                     "Begin with the clearest opportunities in the supported source.",
+                  headline: "The report establishes attendance.",
+                  strength: "Clear participation counts.",
+                  weakness: "The outcome changes are unclear.",
+                  unsupportedCriteria:
+                    challengeOnce &&
+                    input.framework === "Social Impact Claims Code"
+                      ? ["claims.2.1"]
+                      : [],
+                  ...(input.framework === "The Impact Design Review"
+                    ? {
+                        observations: [
+                          {
+                            page: 1,
+                            readable: true,
+                            description:
+                              "An attendance table appears on this page.",
+                          },
+                        ],
+                        editorial: {
+                          verdict:
+                            "The table is easy to find but comparisons are unclear.",
+                          attention: "A strong heading introduces a busy page.",
+                          scoreConsistency: "consistent",
+                          scoreExplanation:
+                            "The partial evidence matches the observed weaknesses.",
+                          readerTest: Object.fromEntries(
+                            [
+                              "outcomes",
+                              "scale",
+                              "limitations",
+                              "nextSteps",
+                            ].map((k) => [
+                              k,
+                              {
+                                finding:
+                                  "The table identifies an attendance measure.",
+                                page: 1,
+                                access: "effortful",
+                              },
+                            ]),
+                          ),
+                        },
+                      }
+                    : {}),
                   priorities: input.sections.map(
                     (s: { principle: string }) => s.principle,
                   ),
@@ -173,6 +263,9 @@ test(
               ),
             );
           }
+          if (input.sections && input.framework === "Social Impact Claims Code")
+            challengeOnce = false;
+          corruptCitation = false;
           return Response.json({
             id: "synthetic",
             model,
@@ -927,18 +1020,32 @@ test(
         }
       }
       assert.deepEqual(models, ["gpt-6.1-sol", "gpt-6-astra"]);
-      const bundle = await reviewer("bundle");
+      // Exercise the same stored PDF and owner from free ingestion through both paid tiers.
+      const { user: buyer } = await reviewer("bundle");
       const displayOnly = await reviewer("other-bundle-reader");
-      await query(
-        "UPDATE director.reports SET commercial_model='snapshot_v1',free_perspective='claims',file_bytes=$2,pages=$3 WHERE id=$1",
-        [
-          bundle.report,
-          upload,
-          JSON.stringify([
-            { page: 1, readable: true, extraction: "text", text: sampleText },
-          ]),
-        ],
+      const source = await PDFDocument.create();
+      source.addPage().drawText(sampleText, { x: 40, y: 650, size: 11 });
+      const uploaded = await createReview(
+        buyer,
+        Buffer.from(await source.save()),
+        "Review sample.pdf",
+        true,
+        false,
+        null,
+        true,
+        "snapshot_v1",
       );
+      assert.ok(await processOne(uploaded.id));
+      const child = await startFramework(buyer, uploaded.id, "claims");
+      assert.ok(await processOne(child.id));
+      assert.ok(await processOne(child.id));
+      const snapshot = await getReview(buyer, child.id);
+      assert.equal(snapshot.status, "complete");
+      const bundle = {
+        user: buyer,
+        review: child.id,
+        report: snapshot.report_id as string,
+      };
       const secondReview = randomUUID();
       await query(
         "INSERT INTO director.reviews(id,report_id,version,framework,status,result) VALUES($1,$2,'qa-bundle','excellence','complete',$3)",
@@ -979,14 +1086,26 @@ test(
         ["queued", "queued", "queued"],
       );
       assert.ok(await processPaidAssessment());
+      const [failed] = await query(
+        "SELECT framework,sections,last_error,result FROM director.paid_perspectives WHERE order_id=$1 AND attempts=1",
+        [initial.id],
+      );
+      assert.equal(failed.last_error, "AI_SCHEMA_INVALID");
+      assert.equal(failed.result, null);
+      assert.deepEqual(failed.sections, []);
+      await query(
+        "UPDATE director.paid_perspectives SET next_attempt_at=now()-interval '1 minute' WHERE order_id=$1 AND attempts=1",
+        [initial.id],
+      );
+      assert.ok(await processPaidAssessment());
       const checkpoint = (
         await purchasedReports(bundle.user, secondReview, config)
-      ).find((p) => p.completedSections === 2)!;
+      ).find((p) => p.completedSections === 1)!;
       assert.ok(checkpoint);
       assert.equal(checkpoint.generation, "reviewing");
       assert.equal(
         checkpoint.processing?.message,
-        "2 of 5 principles reviewed",
+        "1 of 5 principles reviewed",
       );
       await query(
         "UPDATE director.paid_perspectives SET attempts=5,last_error='TEST_INTERRUPTED',next_attempt_at=now() WHERE order_id=$1 AND framework=$2",
@@ -1015,11 +1134,14 @@ test(
       const resumed = (
         await purchasedReports(bundle.user, secondReview, config)
       ).find((p) => p.framework === checkpoint.framework);
-      assert.equal(resumed?.completedSections, 2);
+      assert.equal(resumed?.completedSections, 1);
       assert.equal(resumed?.generation, "reviewing");
       // Two principles per request with unchanged evidence coverage, plus synthesis.
-      for (let i = 0; i < 11; i++)
+      for (let i = 0; i < 12; i++)
         assert.equal(await processPaidAssessment(), true);
+      const waiting = await purchasedReports(bundle.user, secondReview, config);
+      assert.ok(waiting.every((p) => p.status !== "ready" && !p.result));
+      assert.equal(await processPaidAssessment(), true);
       const ready = await purchasedReports(bundle.user, secondReview, config);
       assert.deepEqual(
         ready.map((r) => [
@@ -1038,10 +1160,36 @@ test(
         [
           [50, 5],
           [50, 5],
-          [null, 5],
+          [50, 5],
         ],
       );
-      assert.equal(bundleModelCalls, 12);
+      assert.equal(bundleModelCalls, 15);
+      assert.ok(
+        ready
+          .find((r) => r.framework === "claims")!
+          .result!.sections.some((s) => s.reassessed),
+      );
+      const [unvalidated] = await query(
+        "UPDATE director.paid_perspectives SET result=result-'quality' WHERE framework='report' AND order_id=$1 RETURNING result",
+        [initial.id],
+      );
+      assert.ok(unvalidated.result);
+      const withheld = await purchasedReports(
+        bundle.user,
+        secondReview,
+        config,
+      );
+      assert.ok(
+        withheld.every((r) => !r.result && r.generation !== "completed"),
+      );
+      assert.ok(withheld.find((r) => r.framework === "report")!.qualityHold);
+      await query(
+        "UPDATE director.paid_perspectives SET result=$2 WHERE framework='report' AND order_id=$1",
+        [
+          initial.id,
+          JSON.stringify(ready.find((r) => r.framework === "report")!.result),
+        ],
+      );
       assert.equal(await processPaidAssessment(), false);
       assert.deepEqual(
         await purchasedReports(displayOnly.user, bundle.review, config),
