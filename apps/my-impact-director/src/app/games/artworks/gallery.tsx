@@ -10,7 +10,19 @@ const scanCredit = {
   url: "https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith",
 };
 
-const artworks = [
+type Artwork = {
+  id: string;
+  title: string;
+  description: string;
+  process?: string;
+  aiModel: string | null;
+  credit: { label: string; url?: string };
+} & (
+  | { Portrait: React.ComponentType; artworkUrl?: never }
+  | { artworkUrl: string; Portrait?: never }
+);
+
+const artworks: Artwork[] = [
   {
     id: "first-light",
     title: "First Light",
@@ -63,15 +75,76 @@ const artworks = [
       import("./archive/marcus-in-motion/portrait").then((m) => m.Portrait),
     ),
   },
-] satisfies {
-  id: string;
-  title: string;
-  description: string;
-  process?: string;
-  aiModel: string | null;
-  credit: { label: string; url?: string };
-  Portrait: React.ComponentType;
-}[];
+  {
+    id: "the-magic-mirror",
+    title: "The Magic Mirror",
+    description:
+      "Become liquid metal, stardust or a figure from the other side in a mirror shaped by you. You can also explore with the camera off.",
+    aiModel: null,
+    credit: { label: "Made by The Ideas Shed" },
+    artworkUrl: "https://mirror.theideasshed.com/",
+  },
+  {
+    id: "the-impossible-playground",
+    title: "The Impossible Playground",
+    description:
+      "A living sculpture of light. Move to attract it, drag to bend it and hold to pass into another of three impossible worlds.",
+    aiModel: null,
+    credit: { label: "Made by The Ideas Shed" },
+    artworkUrl: "https://the-impossible-playground.vercel.app/",
+  },
+];
+
+function ArtworkCover({
+  artwork,
+  onOpen,
+}: {
+  artwork: Artwork;
+  onOpen: () => void;
+}) {
+  const cover = (
+    <>
+      <span className={s.preview}>
+        <Image
+          src={`/games/artworks/${artwork.id}/poster.webp`}
+          alt=""
+          fill
+          sizes="(max-width: 700px) 92vw, (max-width: 1019px) 45vw, 29vw"
+        />
+      </span>
+      <span className={s.open}>
+        {artwork.artworkUrl ? "Open original artwork" : "Experience artwork"}
+      </span>
+    </>
+  );
+
+  if (artwork.artworkUrl) {
+    return (
+      <a
+        className={s.cover}
+        data-artwork={artwork.id}
+        href={artwork.artworkUrl}
+        target="_blank"
+        rel="noopener"
+        aria-label={`Open ${artwork.title} (opens in a new tab)`}
+      >
+        {cover}
+      </a>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className={s.cover}
+      data-artwork={artwork.id}
+      onClick={onOpen}
+      aria-label={`Experience ${artwork.title}`}
+    >
+      {cover}
+    </button>
+  );
+}
 
 export function ArtworkGallery() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -95,30 +168,14 @@ export function ArtworkGallery() {
         <header className={s.heading}>
           <h2 id="artworks-heading">Digital Artworks</h2>
           <p>
-            Follow the portrait from its first cloud of particles to the
-            challenge of capturing a familiar smile in 3D.
+            Explore interactive portraits, a mirror that transforms your
+            reflection and three worlds shaped by touch.
           </p>
         </header>
         <div className={s.grid}>
           {artworks.map((artwork) => (
             <article key={artwork.id} className={s.card}>
-              <button
-                type="button"
-                className={s.cover}
-                data-artwork={artwork.id}
-                onClick={() => open(artwork)}
-                aria-label={`Experience ${artwork.title}`}
-              >
-                <span className={s.preview}>
-                  <Image
-                    src={`/games/artworks/${artwork.id}/poster.webp`}
-                    alt=""
-                    fill
-                    sizes="(max-width: 700px) 92vw, (max-width: 1199px) 45vw, 22vw"
-                  />
-                </span>
-                <span className={s.open}>Experience artwork</span>
-              </button>
+              <ArtworkCover artwork={artwork} onOpen={() => open(artwork)} />
               <div className={s.caption}>
                 <h3>{artwork.title}</h3>
                 <p>{artwork.description}</p>
