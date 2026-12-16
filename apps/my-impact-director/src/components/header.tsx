@@ -13,7 +13,7 @@ const assessmentLinks = [
   { name: "The Impact Design Review", path: designReviewPath },
 ];
 const builtAt = new Date(process.env.MID_BUILD_TIME!);
-const buildNumber = Math.floor(builtAt.getTime() / 1000);
+const buildNumber = Math.floor(builtAt.getTime() / 1000) % 10_000;
 const buildDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Kampala",
   day: "2-digit",
