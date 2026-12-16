@@ -131,13 +131,8 @@ export function WorkspaceTracker() {
     (user?.anonymous && workspace.commercial_model === "snapshot_v1")
   )
     return null;
-  const progressInView =
-    workspace.paid_assessments?.some(
-      (job) =>
-        assessmentProgressActive(job.generation) ||
-        job.generation === "interrupted",
-    ) ?? false;
-  const showAssessments = expanded ?? progressInView;
+  const showAssessments =
+    expanded ?? Boolean(workspace.paid_assessments?.length);
   function entry(f: Framework, a?: AssessmentState) {
     const paid = paidAssessmentAccess(workspace!, f);
     const access = a || paid ? null : snapshotAccess(workspace!, f);
