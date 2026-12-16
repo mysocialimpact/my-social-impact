@@ -812,8 +812,11 @@ body:has(.chapter-index:not([hidden])) .publication-nav {
 }
 @media (max-width: 1280px) {
   .campaign-header.simple-header nav.is-open {
+    max-height: calc(100vh - var(--header-height, 90px));
     max-height: calc(100dvh - var(--header-height, 90px));
     overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   }
   .campaign-header.simple-header nav .header-menu-framework {
     display: block;
