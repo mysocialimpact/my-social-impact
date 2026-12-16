@@ -80,6 +80,10 @@ try {
     await expect(
       page.locator(".chapter-index, #desktop-chapter-menu, header select"),
     ).toHaveCount(0);
+    await expect(header.locator('#main-nav a[href="/"]')).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     const future = header.locator(".header-future:visible");
     if (width < 1200) {
       await menu.click();

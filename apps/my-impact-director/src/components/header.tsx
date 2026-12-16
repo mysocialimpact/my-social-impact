@@ -66,8 +66,10 @@ function ReviewHeader() {
   return <HeaderContents audience={useSearchParams().get("audience")} />;
 }
 function HeaderContents({ audience }: { audience?: string | null }) {
+  // Vercel can render the revalidated homepage under its internal /index route.
+  const pathname = usePathname();
+  const path = pathname === "/index" ? "/" : pathname;
   const [open, setOpen] = useState(false),
-    path = usePathname(),
     header = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
     nav = useRef<HTMLElement>(null);
