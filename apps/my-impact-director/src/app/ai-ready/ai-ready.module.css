@@ -1,0 +1,231 @@
+.page {
+  --ink: #19141b;
+  --paper: #fffaf7;
+  --pink: #ffabd1;
+  --line: #d6bdca;
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 clamp(16px, 1.35vw, 21px)/1.55 var(--sans);
+}
+.frame {
+  width: min(88%, 1320px);
+  margin-inline: auto;
+  padding-block: clamp(42px, 7vw, 108px);
+}
+.page h1,
+.page h2 {
+  margin: 0;
+  font-weight: 750;
+  line-height: 0.99;
+  letter-spacing: -0.071em;
+  text-wrap: balance;
+}
+.page h2 {
+  font-size: clamp(43px, 6vw, 90px);
+}
+.page h1 {
+  font-size: clamp(59px, 9.5vw, 148px);
+}
+.page em {
+  font: italic 400 1.11em/0.95 var(--serif);
+  letter-spacing: -0.04em;
+  color: inherit;
+}
+.page p {
+  margin: 1rem 0;
+  max-width: 52ch;
+}
+.page .eyebrow {
+  margin-top: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 12px;
+  font-weight: 750;
+}
+.hero {
+  background: #1c1520;
+  color: white;
+  overflow: hidden;
+}
+.hero .frame,
+.snapshot .frame,
+.consultancy .frame,
+.build .frame {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  align-items: center;
+}
+.hero h1 em {
+  color: var(--pink);
+}
+.heroCopy {
+  position: relative;
+  z-index: 1;
+}
+.heroCopy > p:not(.access, .eyebrow) {
+  max-width: 38ch;
+  margin-block: 26px;
+}
+.page .access {
+  font-size: 14px;
+  margin: 0.65rem 0 0;
+}
+.art {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  background: repeating-radial-gradient(
+    circle closest-side,
+    transparent 0 22%,
+    #f8a4d14c 23% 23.3%,
+    transparent 24% 34%
+  );
+}
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #bf4f8b90, transparent 69%);
+}
+.art img {
+  width: 77%;
+  height: auto;
+  transform: rotate(-7deg);
+  filter: drop-shadow(0 8px 22px #21101d);
+}
+.page a {
+  text-underline-offset: 4px;
+  font-weight: 700;
+}
+.page .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--ink);
+  color: white;
+  border-radius: 35px;
+  padding: 13px 20px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.hero .button {
+  background: var(--pink);
+  color: var(--ink);
+}
+.button:hover {
+  box-shadow: 0 4px 0 #ca538e;
+}
+.page :is(a, button):focus-visible {
+  outline: 3px solid #c93f85;
+  outline-offset: 4px;
+}
+.pillars {
+  margin: 0;
+}
+.pillars > div {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pillars dt {
+  font-weight: 800;
+}
+.pillars dd {
+  margin: 0;
+  font-size: 0.85em;
+}
+.strategy {
+  background: #f2d8e6;
+}
+.roadmap ol {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  list-style: none;
+  padding: 0;
+  margin: 28px 0 0;
+  gap: 2px;
+}
+.roadmap button {
+  border: 0;
+  width: 100%;
+  padding: 14px 4px;
+  background: #fff8fc;
+  color: var(--ink);
+  font: 750 clamp(13px, 1.4vw, 21px)/1.2 var(--sans);
+}
+.roadmap button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.roadmap button:hover:not([aria-pressed="true"]) {
+  background: var(--pink);
+}
+.roadmap > div {
+  padding: 22px;
+  background: var(--ink);
+  color: white;
+  min-height: 7em;
+}
+.roadmap p {
+  margin: 0.3em 0;
+}
+.consultancy {
+  background: #fff8fc;
+}
+.build {
+  background: var(--pink);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 24px;
+}
+.method {
+  margin: 0 auto;
+  width: min(100%, 330px);
+}
+.method img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.method figcaption {
+  font-size: 0.85em;
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .hero .frame,
+  .snapshot .frame,
+  .consultancy .frame,
+  .build .frame {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .hero .frame {
+    padding-bottom: 18px;
+  }
+  .art {
+    width: min(67%, 290px);
+    margin: auto;
+  }
+  .heroCopy > p:not(.access, .eyebrow) {
+    margin-block: 16px;
+  }
+  .roadmap ol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .method {
+    width: min(76%, 300px);
+    margin: 20px 0 0;
+  }
+}

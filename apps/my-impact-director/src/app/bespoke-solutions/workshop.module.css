@@ -551,8 +551,7 @@
   background: #111;
   color: white;
 }
-.method .wrap,
-.ai .wrap {
+.method .wrap {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6%;
@@ -570,7 +569,6 @@
   font-size: clamp(36px, 4.5vw, 80px);
 }
 .method p,
-.ai p,
 .lab p {
   margin: 1.25em 0;
 }
@@ -617,19 +615,6 @@
   justify-self: end;
   font-size: 2em;
 }
-.ai {
-  background: var(--pink);
-}
-.ai h3 {
-  font-size: clamp(30px, 3vw, 50px);
-}
-.ai a {
-  font-weight: bold;
-  text-decoration: underline;
-}
-.ai .cta {
-  text-decoration: none;
-}
 .partner img {
   max-width: 108px;
 }
@@ -653,12 +638,8 @@
   .actions a {
     font-size: 14px;
   }
-  .method .wrap,
-  .ai .wrap {
+  .method .wrap {
     display: block;
-  }
-  .ai .wrap > div + div {
-    margin-top: 42px;
   }
   .tabs button {
     padding: 10px 7px;
@@ -699,5 +680,51 @@
   }
   .sequence p {
     margin: 7px 0 10px;
+  }
+}
+
+.startingPoints {
+  background: #fff9f3;
+}
+.startingPoints .wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding-block: clamp(20px, 3vw, 42px);
+}
+.startingPoints .wrap > div {
+  padding: clamp(19px, 3vw, 38px);
+}
+.startingPoints .wrap > div:first-child {
+  background: #fbd7e5;
+}
+.startingPoints .wrap > div:last-child {
+  background: #1c1520;
+  color: white;
+}
+.startingPoints h2 {
+  font-size: clamp(26px, 3.1vw, 47px);
+  text-wrap: balance;
+}
+.startingPoints p {
+  margin: 10px 0 16px;
+  font-size: 0.91em;
+}
+.startLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px 22px;
+  flex-wrap: wrap;
+}
+.startLinks a {
+  font-size: 0.83em;
+  font-weight: 750;
+  color: #ffc0db;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 700px) {
+  .startingPoints .wrap {
+    grid-template-columns: 1fr;
   }
 }

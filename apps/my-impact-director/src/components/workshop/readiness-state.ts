@@ -8,6 +8,7 @@ import {
 
 const endpoint = "/api/ai-readiness";
 const empty = { results: [] };
+const storagePrefix = "mid-readiness-v1-";
 function readLocal(key: string) {
   try {
     const record = readinessRecord.safeParse(
@@ -17,6 +18,9 @@ function readLocal(key: string) {
   } catch {
     return undefined;
   }
+}
+export function readGuestReadinessResults() {
+  return readLocal(storagePrefix + "guest")?.results ?? [];
 }
 async function writeAccount(
   account: string,
@@ -39,7 +43,7 @@ async function writeAccount(
   return (await response.json()).revision as number;
 }
 export function useReadiness(scope: string) {
-  const key = "mid-readiness-v1-" + scope;
+  const key = storagePrefix + scope;
   const guest = scope === "guest";
   const [data, set] = useState<RecordBook>();
   const [error, setError] = useState("");

@@ -8,6 +8,7 @@ import { savedBooking } from "@/components/workshop/kickoff";
 import { useSession } from "@/components/session";
 import { UK_PROJECT_TERMS as offer } from "@/components/workshop/project-rules";
 import { workingStages } from "@/components/workshop/stages";
+import { aiReadyPath, aiReadinessAssessmentPath } from "@/lib/service-journeys";
 import s from "./workshop.module.css";
 
 const loading = () => <p role="status">Opening the workshop…</p>;
@@ -127,35 +128,6 @@ function Approach({ start }: { start: (text?: string) => void }) {
           ))}
         </div>
       </section>
-      <section id="ai-ready" className={s.ai}>
-        <div className={s.wrap}>
-          <div>
-            <p className={s.tag}>The Ideas Shed · 10 minutes</p>
-            <h2>
-              Are you <em>AI-ready?</em>
-            </h2>
-            <p>
-              Could your people, data, systems and processes support AI at work?
-              Answer 21 questions for a free snapshot across seven areas and two
-              practical next steps. No sign-up needed.
-            </p>
-            <Link className={s.cta} href="/bespoke-solutions/ai-ready">
-              Take the AI Readiness Assessment →
-            </Link>
-          </div>
-          <div>
-            <h3>Beyond the first build</h3>
-            <p>
-              A small project can uncover bigger opportunities. We can help your
-              team improve data, test AI in everyday tasks and develop a
-              strategy for using it responsibly.
-            </p>
-            <Link href="/ai-strategy-starter">Explore AI strategy →</Link>
-            <br />
-            <Link href="/ongoing-impact-support">Ongoing impact support →</Link>
-          </div>
-        </div>
-      </section>
     </>
   );
 }
@@ -261,9 +233,9 @@ function Studio({ scope }: { scope: string }) {
         open(true);
       }
       if (draft?.reference || params.has("project_session")) book("paid");
+      else if (params.get("kind") === "intro") book("intro");
       else if (draft?.returnSlot)
         book(draft.kind === "intro" ? "intro" : "paid");
-      else if (params.get("kind") === "intro") book("intro");
       restore(true);
       if (params.get("kind") === "intro") moveTo("project-booking");
       else if (params.has("project_session") || location.hash === "#kickoff")
@@ -344,6 +316,34 @@ function Studio({ scope }: { scope: string }) {
           </div>
         </div>
       </header>
+      <section
+        id="ai-ready"
+        className={s.startingPoints}
+        aria-label="Two ways to work with The Ideas Shed"
+      >
+        <div className={s.wrap}>
+          <div>
+            <h2>Already have an idea or a problem?</h2>
+            <p>Talk to Pinky, prepare a brief and get started for £50.</p>
+            <button className={s.text} onClick={() => start()}>
+              {chatLabel} →
+            </button>
+          </div>
+          <div>
+            <h2>Where could AI help you?</h2>
+            <p>
+              Take the free assessment to see which opportunities are worth
+              exploring.
+            </p>
+            <div className={s.startLinks}>
+              <Link href={aiReadyPath}>Explore AI Ready →</Link>
+              <Link href={aiReadinessAssessmentPath}>
+                Take the assessment →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
       <section id="conversation" hidden={!started}>
         <div className={s.wrap}>
           {started && (

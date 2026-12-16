@@ -6,7 +6,7 @@ import { paidLevels } from "@/lib/review-proposition";
 import { money } from "@/lib/review-offers";
 import { supportTiers } from "@/lib/services";
 import { ReportProduction } from "@/components/report-production";
-import { bespokeSolutionsPath, ideasShedKickoffUrl, ongoingSupportPath } from "@/lib/service-journeys";
+import { aiConsultancyPath, bespokeSolutionsPath, ideasShedKickoffUrl, ongoingSupportPath } from "@/lib/service-journeys";
 import "./pricing.css";
 
 export const metadata: Metadata = {
@@ -230,6 +230,7 @@ export default async function PricingPage() {
           </p>
           <p><a href={ideasShedKickoffUrl}>Book a £50 kickoff →</a></p>
           <Link href={bespokeSolutionsPath}>Explore what we can build →</Link>
+          <p><Link href={aiConsultancyPath}>Explore AI strategy and consultancy →</Link></p>
         </div>
       </section>
 

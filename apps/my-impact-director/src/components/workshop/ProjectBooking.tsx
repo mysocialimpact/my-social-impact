@@ -147,6 +147,7 @@ export function ProjectBooking({
   const mounted = useRef(true);
   const polling = useRef(false);
   const returnSlot = useRef("");
+  const firstKind = useRef(initialKind);
   const [missedSlot, setMissedSlot] = useState(false);
   useEffect(() => {
     onSelection(
@@ -293,7 +294,7 @@ export function ProjectBooking({
       if (reference.current) {
         setStep(2);
         void checkStatus(reference.current);
-      } else if (saved?.returnSlot) {
+      } else if (saved?.returnSlot && saved.kind === firstKind.current) {
         returnSlot.current = saved.returnSlot;
       }
     });

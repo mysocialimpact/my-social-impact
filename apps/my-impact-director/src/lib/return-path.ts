@@ -14,6 +14,7 @@ export function safeReturnPath(value?: string, fallback = "/reviews") {
       /^\/excellence\/(?:snapshot(?:\/results)?|dashboard|account|staff(?:\/[a-z0-9-]{1,100})?|purpose(?:\/assessment|\/evidence)?|data(?:\/assessment)?|assessments|reports(?:\/[a-z0-9-]{1,64})?|join\/[a-f0-9]{64})$/.test(url.pathname) ||
       [
         "/about",
+        "/bespoke-solutions/ai-ready",
         "/book",
         "/account/research",
         "/founder/impact",

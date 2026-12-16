@@ -9,6 +9,7 @@ const pages = new Set([
   "/pricing",
   "/contact",
   "/bespoke-solutions",
+  "/ai-ready",
   "/ongoing-impact-support",
   "/impact",
   "/social-impact-excellence",

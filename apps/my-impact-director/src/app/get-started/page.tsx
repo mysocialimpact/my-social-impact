@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  aiReadyPath,
   bespokeSolutionsPath,
   ongoingSupportPath,
 } from "@/lib/service-journeys";
@@ -141,6 +142,7 @@ export default function GetStartedPage() {
               >
                 Let’s build something →
               </Link>
+              <p><Link href={aiReadyPath}>Explore AI Ready and the free assessment →</Link></p>
             </div>
             <div className="director-start-kickoff">
               <Image

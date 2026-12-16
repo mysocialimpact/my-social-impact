@@ -5,6 +5,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { excellence, impactFrameworks } from "@/lib/impact-frameworks";
 import {
+  aiConsultancyPath,
+  aiReadyPath,
   bespokeSolutionsPath,
   designReviewPath,
   ongoingSupportPath,
@@ -52,6 +54,73 @@ function FutureLink({
       {compact ? "Future of Impact" : "The Future of Impact"}
       <Arrow diagonal />
     </Link>
+  );
+}
+
+const ideasShedLinks = [
+  { label: "We Build", href: bespokeSolutionsPath },
+  { label: "Are you AI-ready?", href: aiReadyPath },
+  { label: "AI Strategy & Consultancy", href: aiConsultancyPath },
+];
+
+function BuildMenu({ path, dismiss }: { path: string; dismiss: () => void }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const closeOutside = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        menu.current &&
+        !menu.current.contains(event.target)
+      ) {
+        menu.current.open = false;
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, []);
+  useEffect(() => {
+    if (menu.current) menu.current.open = false;
+  }, [path]);
+
+  return (
+    <details
+      className="header-build-menu"
+      ref={menu}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && menu.current?.open) {
+          event.stopPropagation();
+          menu.current.open = false;
+          menu.current.querySelector("summary")?.focus();
+        }
+      }}
+    >
+      <summary
+        data-current={
+          path === aiReadyPath || path.startsWith(bespokeSolutionsPath)
+        }
+      >
+        We Build <span aria-hidden="true">⌄</span>
+      </summary>
+      <div className="header-build-links">
+        {ideasShedLinks.map(({ label, href }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={path === href ? "page" : undefined}
+            onClick={() => {
+              if (menu.current) menu.current.open = false;
+              dismiss();
+            }}
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -301,12 +370,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             >
               Ongoing Support
             </MenuLink>
-            <MenuLink
-              href={bespokeSolutionsPath}
-              aria-current={path === bespokeSolutionsPath ? "page" : undefined}
-            >
-              We Build
-            </MenuLink>
+            <BuildMenu path={path} dismiss={dismiss} />
             <MenuLink
               href="/about"
               aria-current={path === "/about" ? "page" : undefined}

@@ -4,7 +4,11 @@ import { useReadiness } from "./readiness-state";
 import { score } from "./readiness";
 import Image from "next/image";
 import Link from "next/link";
-import { bespokeSolutionsPath } from "@/lib/service-journeys";
+import {
+  aiConsultancyPath,
+  aiReadinessAssessmentPath,
+  bespokeSolutionsPath,
+} from "@/lib/service-journeys";
 
 type Reference = { id: string; expires: number };
 export function RecentProjects({ scope }: { scope: string }) {
@@ -89,7 +93,8 @@ export function RecentProjects({ scope }: { scope: string }) {
                         <td>
                           <Link
                             href={
-                              "/bespoke-solutions/ai-ready?result=" +
+                              aiReadinessAssessmentPath +
+                              "?result=" +
                               encodeURIComponent(result.date)
                             }
                           >
@@ -107,13 +112,16 @@ export function RecentProjects({ scope }: { scope: string }) {
               </details>
             </>
           )}
-          <Link href="/bespoke-solutions/ai-ready">
+          <Link href={aiReadinessAssessmentPath}>
             {data?.draft
               ? "Resume assessment"
               : latest
                 ? "Review results or repeat"
                 : "Start free assessment"}{" "}
             →
+          </Link>
+          <Link href={aiConsultancyPath}>
+            Explore AI strategy and consultancy →
           </Link>
         </li>
         <li>

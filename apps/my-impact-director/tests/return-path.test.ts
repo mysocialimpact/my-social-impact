@@ -43,3 +43,10 @@ test("the funder journey preserves its source through sign-in and framework sele
     "/reviews/claims?results=1",
   );
 });
+
+test("AI readiness sign-in returns to the assessment and preserves the guest result choice", () => {
+  const assessment = "/bespoke-solutions/ai-ready";
+  assert.equal(safeReturnPath(assessment), assessment);
+  const saveGuest = assessment + "?saveGuest=1";
+  assert.equal(safeReturnPath(saveGuest), saveGuest);
+});

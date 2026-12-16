@@ -95,3 +95,14 @@
   outline: 3px solid #a42254;
   outline-offset: 2px;
 }
+
+.guestImport:not(:empty) {
+  border: 1px solid #c8739b;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 18px;
+  margin-block: 20px;
+}
+.guestImport p {
+  margin: 4px 0 10px;
+}

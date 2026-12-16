@@ -1,8 +1,15 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "@/components/session";
-import { useReadiness } from "@/components/workshop/readiness-state";
+import {
+  readGuestReadinessResults,
+  useReadiness,
+} from "@/components/workshop/readiness-state";
+import {
+  mergeReadiness,
+  type RecordBook,
+} from "@/components/workshop/readiness-record";
 import {
   QUESTIONS,
   OPEN_QUESTIONS,
@@ -11,6 +18,12 @@ import {
   SCORE_EXPLANATION,
   validateCompletedAnswers,
 } from "@/components/workshop/readiness";
+import {
+  aiConsultancyPath,
+  aiReadyPath,
+  aiReadinessAssessmentPath,
+  ideasShedIntroPath,
+} from "@/lib/service-journeys";
 import s from "./ready.module.css";
 export default function Page() {
   const { user, loading } = useSession();
@@ -21,10 +34,21 @@ export default function Page() {
     <Check key={scope} scope={scope} />
   );
 }
+const saveGuestPath = aiReadinessAssessmentPath + "?saveGuest=1";
+
 function Check({ scope }: { scope: string }) {
   const [notes, setNotes] = useState<{ date: string; items: string[] }>();
   const { data, save, error, saving, retry } = useReadiness(scope);
-  const [view, show] = useState<number | null>(() => null);
+  const [view, show] = useState<number | null>(null);
+  const [guestResults, setGuestResults] = useState<RecordBook["results"]>();
+  useEffect(() => {
+    if (
+      scope !== "guest" &&
+      new URLSearchParams(location.search).get("saveGuest") === "1"
+    ) {
+      setGuestResults(readGuestReadinessResults());
+    }
+  }, [scope]);
   if (!data)
     return (
       <div className={s.page}>
@@ -39,6 +63,9 @@ function Check({ scope }: { scope: string }) {
       </div>
     );
   const { draft, results } = data;
+  const resultsToAdd = guestResults?.filter(
+    (guestResult) => !results.some((saved) => saved.date === guestResult.date),
+  );
   const linked = results.findIndex(
     (item) => item.date === new URLSearchParams(location.search).get("result"),
   );
@@ -65,7 +92,7 @@ function Check({ scope }: { scope: string }) {
   return (
     <article className={s.page}>
       <div>
-        <Link href="/bespoke-solutions#ai-ready">← We Build</Link>
+        <Link href={aiReadyPath}>← AI Ready</Link>
         <p>The Ideas Shed × My Impact Director</p>
         <h1 id="snapshot" tabIndex={-1}>
           AI Readiness {stats ? "Snapshot" : "Assessment"}
@@ -106,6 +133,36 @@ function Check({ scope }: { scope: string }) {
               ))}
           </p>
         )}
+        {guestResults && (
+          <section className={s.guestImport} aria-label="Save guest results">
+            {resultsToAdd?.length ? (
+              <>
+                <p>
+                  Add the guest results from this browser to your signed-in
+                  account. The existing assessment history and any account draft
+                  will be kept.
+                </p>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    save(mergeReadiness(data, { results: resultsToAdd }));
+                    show(draft ? -1 : 0);
+                  }}
+                >
+                  Add guest results to my account
+                </button>
+              </>
+            ) : guestResults.length && !saving && !error ? (
+              <p role="status">These guest results are in your account.</p>
+            ) : !guestResults.length ? (
+              <p>
+                Open this link in the browser where you completed the guest
+                assessment to add its results.
+              </p>
+            ) : null}
+          </section>
+        )}
         {stats ? (
           <>
             <h2>
@@ -113,6 +170,13 @@ function Check({ scope }: { scope: string }) {
               {new Date(result.date).toLocaleDateString("en-GB")}
             </h2>
             <p>{stats.interpretation}</p>
+            {scope === "guest" && (
+              <p>
+                <Link href={"/login?next=" + encodeURIComponent(saveGuestPath)}>
+                  Sign in to save these results to your account →
+                </Link>
+              </p>
+            )}
             {stats.pillars.map((p) => (
               <div key={p.name} className={s.line}>
                 {p.name}
@@ -133,11 +197,13 @@ function Check({ scope }: { scope: string }) {
               {SCORE_EXPLANATION}
             </details>
             <p>
-              <Link href="/bespoke-solutions?kind=intro#project-booking">
+              <Link href={ideasShedIntroPath}>
                 Discuss my results in a free 10-minute call →
               </Link>
               <br />
-              <Link href="/ai-strategy-starter">Explore AI strategy →</Link>
+              <Link href={aiConsultancyPath}>
+                Explore AI strategy and consultancy →
+              </Link>
             </p>
             {notes?.date === result.date && notes.items.length > 0 && (
               <>

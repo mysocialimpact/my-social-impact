@@ -66,6 +66,7 @@ body:has(
     :global(.intake[data-working]),
     :global([role="dialog"]),
     :global(dialog[open]),
+    :global(.menu-toggle[aria-expanded="true"]),
     :global(nav button[aria-expanded="true"])
   )
   .dock {
