@@ -5,30 +5,17 @@ import { publicPricing } from "@/lib/public-pricing";
 import { paidLevels } from "@/lib/review-proposition";
 import { money } from "@/lib/review-offers";
 import { supportTiers } from "@/lib/services";
+import { ReportProduction } from "@/components/report-production";
+import { bespokeSolutionsPath, ideasShedKickoffUrl, ongoingSupportPath } from "@/lib/service-journeys";
 import "./pricing.css";
 
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Compare free report reviews, deeper AI assessments and professional support from My Social Impact.",
+    "Compare report reviews, report creation and design, ongoing impact support and bespoke builds.",
   alternates: { canonical: "/pricing" },
 };
 export const dynamic = "force-dynamic";
-
-const ongoing = {
-  supported: [
-    "Light-touch Impact Director",
-    "Periodic guidance and a professional point of contact.",
-  ],
-  director: [
-    "Ongoing Impact Director",
-    "A closer working relationship on reporting, evidence and decisions.",
-  ],
-  bespoke: [
-    "Embedded / Bespoke Impact Director",
-    "Tailored involvement in your organisation’s impact work.",
-  ],
-} as const;
 
 export default async function PricingPage() {
   const terms = await publicPricing();
@@ -38,17 +25,25 @@ export default async function PricingPage() {
         <div className="price-wrap">
           <p className="price-label">Pricing</p>
           <h1>
-            <span>One perspective free.</span> Three when you upgrade.
+            <span>Start with what you need.</span> Build from there.
           </h1>
         </div>
       </header>
 
+      <nav className="price-wrap offer-jumps" aria-label="Pricing categories">
+        <a href="#ai">Impact report reviews</a>
+        <a href="#report-services">Report creation and design</a>
+        <a href="#human-support">Ongoing impact support</a>
+        <a href="#bespoke-builds">Bespoke solutions and builds</a>
+      </nav>
+
       <section
         id="ai"
-        data-chapter="Compare levels"
+        data-chapter="Report reviews"
         className="price-wrap price-compare"
-        aria-label="Four intelligence levels"
+        aria-labelledby="review-prices"
       >
+        <h2 id="review-prices" className="price-category-heading">Impact report reviews.</h2>
         <p className="price-intro">
           Choose how much help you need with one report. Each complete review
           includes the Claims Code, Social Impact Excellence and The Impact
@@ -56,7 +51,7 @@ export default async function PricingPage() {
         </p>
         <div className="price-tiers">
           <section className="price-tier everyday">
-            <h2>Free snapshot</h2>
+            <h3>Free snapshot</h3>
             <p className="price-amount">Free</p>
             <p className="price-unit">Your choice of one perspective</p>
             <p>
@@ -64,7 +59,7 @@ export default async function PricingPage() {
               your reporting practice. A starting point for your next edit.
             </p>
             <Link className="price-action" href="/review">
-              Start my free snapshot →
+              Start a free report review →
             </Link>
           </section>
           {paidLevels.map(({ key, name, outcome }) => (
@@ -72,7 +67,7 @@ export default async function PricingPage() {
               key={key}
               className={`price-tier ${key === "human" ? "human-tier" : key}`}
             >
-              <h2>{name}</h2>
+              <h3>{name}</h3>
               <p className="price-amount">
                 {terms ? money(terms.suggested[key]) : "Enquire"}
               </p>
@@ -177,20 +172,10 @@ export default async function PricingPage() {
 
       <section
         id="report-services"
-        data-chapter="Report services"
-        className="price-wrap price-spread price-project"
+        data-chapter="Report creation and design"
+        className="price-wrap price-production"
       >
-        <h2>Need help improving your impact report?</h2>
-        <div>
-          <p className="price-project-fee">From £500</p>
-          <p>
-            Professional help to improve your existing impact report or create
-            your next one.
-          </p>
-          <Link href="/services#services">
-            Explore impact report services →
-          </Link>
-        </div>
+        <ReportProduction />
       </section>
 
       <section
@@ -200,7 +185,7 @@ export default async function PricingPage() {
       >
         <div className="price-wrap">
           <div className="price-spread">
-            <h2>Your own Impact Director. All year round.</h2>
+            <h2>Ongoing impact support.</h2>
             <p>
               Our AI tools make impact reporting more accessible. My Social
               Impact brings the relationships and judgement of an experienced
@@ -208,18 +193,18 @@ export default async function PricingPage() {
             </p>
           </div>
           <div className="price-monthly">
-            {supportTiers.map(({ id, price }) => (
+            {supportTiers.map(({ id, name, price, detail }) => (
               <section key={id} id={id}>
-                <h3>{ongoing[id][0]}</h3>
+                <h3>{name}</h3>
                 <p className="monthly-amount">
-                  From <strong>{price}</strong>/month
+                  <strong>{price}{id === "bespoke" ? "+" : ""}</strong> / month
                 </p>
-                <p>{ongoing[id][1]}</p>
+                <p>{detail}</p>
               </section>
             ))}
           </div>
           <div className="price-support-end">
-            <Link href="/services/human-director">
+            <Link href={ongoingSupportPath}>
               Explore ongoing support →
             </Link>
             <p>
@@ -227,6 +212,24 @@ export default async function PricingPage() {
               applicable VAT in your quote.
             </p>
           </div>
+        </div>
+      </section>
+
+      <section
+        id="bespoke-builds"
+        data-chapter="Bespoke builds"
+        className="price-wrap price-spread price-project"
+      >
+        <h2>Bespoke solutions and builds.</h2>
+        <div>
+          <p className="price-project-fee">Get started for £50</p>
+          <p>
+            Bring a specific challenge to a creative kickoff with The Ideas Shed.
+            The payment counts towards the agreed project total. Further work is
+            scoped and quoted to fit the project.
+          </p>
+          <p><a href={ideasShedKickoffUrl}>Start a project with The Ideas Shed →</a></p>
+          <Link href={bespokeSolutionsPath}>Explore what we can build →</Link>
         </div>
       </section>
 

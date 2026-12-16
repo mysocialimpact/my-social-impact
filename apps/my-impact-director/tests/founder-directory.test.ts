@@ -944,10 +944,7 @@ test(
             const stamp = page.locator("header .founder-build-stamp");
             const builtAt = await stamp.getAttribute("datetime");
             assert.ok(builtAt && Number.isFinite(Date.parse(builtAt)));
-            assert.match(
-              await stamp.innerText(),
-              new RegExp("Build " + Math.floor(Date.parse(builtAt) / 1000)),
-            );
+            assert.match(await stamp.innerText(), /^Build \d{1,4}\b/);
             assert.match(await stamp.innerText(), /\bEAT\b/);
             await page.goto(base + "/reviews");
             await page

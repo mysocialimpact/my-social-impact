@@ -203,9 +203,17 @@ export default function ClaimsCodePage() {
               better evidence. The review analyses the report and cites its
               pages. It cannot authenticate the records behind it.
             </p>
+            <p>
+              Impact teams can use the Code before publishing. Investors,
+              funders and other readers can use the same principles to ask
+              better questions about what the evidence supports.
+            </p>
             <div className={s.actions}>
-              <Link className={s.primary} href="/review">
-                Review my report for free
+              <Link href="/impact-report-reviews#perspectives">
+                Explore the report review service →
+              </Link>
+              <Link href="/for-funders">
+                Using report reviews as a funder or investor
               </Link>
             </div>
           </div>

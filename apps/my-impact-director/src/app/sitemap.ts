@@ -1,9 +1,15 @@
+import { bespokeSolutionsPath, designReviewPath, ongoingSupportPath } from "@/lib/service-journeys";
 import type { MetadataRoute } from "next";
 import { impactFrameworks, starterPath } from "@/lib/impact-frameworks";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     "",
     "/about",
+    "/impact-report-reviews",
+    designReviewPath,
+    ongoingSupportPath,
+    bespokeSolutionsPath,
+    "/beyond-the-report",
     ...impactFrameworks.map(({ path }) => path),
     starterPath,
     "/impact",

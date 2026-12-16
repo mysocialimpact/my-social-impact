@@ -2,7 +2,7 @@ import Link from "next/link";
 import { publicPricing } from "@/lib/public-pricing";
 import { paidLevels } from "@/lib/review-proposition";
 import { money } from "@/lib/review-offers";
-import { Arrow } from "./icons";
+import { StartReportReview } from "./start-report-review";
 
 export async function PricingPreview() {
   const terms = await publicPricing();
@@ -26,19 +26,20 @@ export async function PricingPreview() {
             communication. Choose the depth of analysis and whether to involve a
             professional.
           </p>
-          <Link className="button primary" href="/pricing">
-            Compare complete reviews <Arrow />
-          </Link>
+          <StartReportReview />
+          <p className="preview-compare">
+            <Link href="/pricing">Compare all prices and review options →</Link>
+          </p>
         </div>
         <div>
           <dl className="preview-ledger">
             <div>
-              <dt>One-perspective snapshot</dt>
+              <dt>Free review <small>Choose Claims Code or Social Impact Excellence.</small></dt>
               <dd>Free</dd>
             </div>
             {paidLevels.map((level) => (
               <div key={level.key}>
-                <dt>{level.name}</dt>
+                <dt>{level.name} <small>{level.outcome}</small></dt>
                 <dd>{terms ? money(terms.suggested[level.key]) : "Enquire"}</dd>
               </div>
             ))}

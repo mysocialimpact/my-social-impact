@@ -44,8 +44,8 @@ export function SupportIntroduction() {
                 <summary>
                   <span>{t.name}</span>
                   <strong>
-                    <small>from </small>
-                    {t.price}
+                    {t.id !== "bespoke" && <small>from </small>}
+                    {t.price}{t.id === "bespoke" ? "+" : ""}
                   </strong>
                   <span>/ month</span>
                   <p>{t.summary}</p>

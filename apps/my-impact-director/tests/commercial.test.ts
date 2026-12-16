@@ -29,7 +29,7 @@ test("commercial email subjects and prices stay precise without private document
     supportTiers.map((t) => [t.name, t.price]),
     [
       ["Supported", "£149"],
-      ["Director", "£495"],
+      ["Director", "£500"],
       ["Bespoke", "£1,500"],
     ],
   );

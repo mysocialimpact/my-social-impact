@@ -1,0 +1,137 @@
+.offerIntro {
+  margin-bottom: clamp(1.35rem, 3vw, 3rem);
+}
+
+.offerIntro p {
+  max-width: 60ch;
+}
+
+.offerList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid #c9c3b8;
+}
+
+.offerList > article {
+  padding: clamp(1.3rem, 2.4vw, 2.4rem);
+}
+
+.offerList > article + article {
+  border-left: 1px solid #c9c3b8;
+}
+
+.offerList :is(h3, p) {
+  margin: 0 0 0.75rem;
+}
+
+.offerList h3 {
+  font-size: clamp(1.3rem, 2.25vw, 2.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.offerList a,
+.partner a,
+.textLink {
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.fee {
+  display: block;
+  color: #963415;
+  font-size: clamp(1.2rem, 2.2vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.terms {
+  margin: 1rem 0 0;
+  max-width: 77ch;
+  font-size: 0.91rem;
+}
+
+.partner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 5rem);
+}
+
+.partnerPhoto {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.15;
+  object-fit: cover;
+  object-position: center 27%;
+  border-top: 4px solid #ff592b;
+}
+
+.partnerLogo {
+  display: block;
+  width: min(100%, 230px);
+  height: auto;
+  margin-bottom: 1.1rem;
+}
+
+.partner p {
+  max-width: 57ch;
+}
+
+.designMark {
+  display: block;
+  width: clamp(108px, 14vw, 178px);
+  height: auto;
+}
+
+.designExample {
+  margin-top: 1.4rem;
+}
+
+.deliveryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(1rem, 5vw, 4.5rem);
+}
+
+.deliveryGrid > div {
+  border-top: 1px solid #bcb4a8;
+  padding-block: 1rem;
+}
+
+.deliveryGrid :is(h3, p) {
+  margin: 0;
+}
+
+.deliveryGrid h3 + p {
+  margin-top: 0.45rem;
+}
+
+.logoSmall {
+  display: block;
+  width: clamp(106px, 15vw, 170px);
+  height: auto;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 740px) {
+  .partner,
+  .offerList,
+  .deliveryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .partnerPhoto {
+    max-width: 410px;
+  }
+
+  .offerList > article {
+    padding-inline: 0;
+  }
+
+  .offerList > article + article {
+    border-left: 0;
+    border-top: 1px solid #c9c3b8;
+  }
+}

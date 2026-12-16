@@ -3,12 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import { ImpactMeasurements } from "@/components/impact-measurements";
-import { latestSnapshot } from "@/lib/impact";
+import {
+  publicEvidenceMilestone,
+  publicImpactEvidence,
+} from "@/lib/impact-public";
+import { claimsCode, excellence } from "@/lib/impact-frameworks";
 import { sectors } from "@/lib/impact-definitions";
 import "../homepage.css";
 import "./impact.css";
 export const revalidate = 60;
-const publicEvidenceMilestone = 50;
 const socialTitle = mission;
 const description =
   "Review your impact report for free and, if you choose, help build a better understanding of impact reporting across sectors.";
@@ -36,14 +39,14 @@ const audienceCopy = [
   "Track the change your enterprise creates.",
   "Evidence your public commitments.",
 ];
-const excellenceUrl = "https://www.mysocialimpact.org/social-impact-excellence";
+const excellenceUrl = excellence.path;
 const methods = [
   {
     name: "Social Impact Claims Code",
     logo: "claims-code.png",
     question: "Can your impact claims be trusted?",
     copy: "We examine evidence, proportion, transparency, balance and learning.",
-    href: "https://www.mysocialimpact.org/social-impact-claims-code",
+    href: claimsCode.path,
   },
   {
     name: "Social Impact Excellence",
@@ -54,12 +57,8 @@ const methods = [
   },
 ];
 export default async function ImpactPage() {
-  const snapshot = await latestSnapshot().catch(() => undefined);
-  const verifiedReports = snapshot?.measurements.reports;
-  const showPublicEvidence =
-    typeof verifiedReports === "number" &&
-    Number.isSafeInteger(verifiedReports) &&
-    verifiedReports >= publicEvidenceMilestone;
+  const { snapshot, status } = await publicImpactEvidence();
+  const showPublicEvidence = status === "published";
   return (
     <div className="campaign creative-home impact-public">
       <header
@@ -81,10 +80,10 @@ export default async function ImpactPage() {
               <a href="https://www.mysocialimpact.org">My Social Impact</a>.
             </p>
             <p>
-              A free snapshot puts reporting intelligence within reach of every
-              charity, B Corp and social enterprise. Paid reviews and voluntary
-              contributions help fund that access and our work on meaningful
-              sector benchmarks.
+              Our aim is to make specialist impact expertise accessible to
+              organisations of any size. Free reviews give teams a starting
+              point. Paid reviews and voluntary contributions help sustain
+              access and support the work of building meaningful benchmarks.
             </p>
             <a className="impact-jump" href="#evidence">
               See our evidence ↓
@@ -149,8 +148,10 @@ export default async function ImpactPage() {
               Better evidence. <em>Stronger partnerships.</em>
             </h2>
             <p>
-              We’re exploring how shared evidence can strengthen collaboration
-              and contribute to SDG 17.
+              Our contribution to SDG 17 is through the capabilities we help
+              others build. Better evidence and shared methods can make
+              collaboration easier for organisations working towards sustainable
+              development.
             </p>
             <div className="goal-invite">
               <h3>Your impact report can help us make a difference, too.</h3>
@@ -248,8 +249,12 @@ export default async function ImpactPage() {
           </div>
           <div>
             <p>
-              We’re developing privacy-safe benchmarks so you can compare your
-              reporting with similar organisations across all five sectors.
+              We’re developing anonymised benchmarks for comparable reports.
+              We’ll use eligible records with current research permission and
+              check methodology, reporting period, report type and sector before
+              comparing them. Groups below 20 reports, organisations or distinct
+              files are suppressed. Larger groups still need a disclosure and
+              comparability review.
             </p>
           </div>
         </div>
@@ -275,6 +280,59 @@ export default async function ImpactPage() {
             <a href={excellenceUrl}>
               Explore Social Impact Excellence <Arrow diagonal />
             </a>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="accountability"
+        data-chapter="How we measure"
+        className="impact-section impact-paper"
+      >
+        <div className="campaign-width impact-spread">
+          <div>
+            <p className="impact-kicker">Our accountability</p>
+            <h2>
+              Measure the work. <em>Learn what changes.</em>
+            </h2>
+          </div>
+          <div className="impact-logic">
+            <dl>
+              <div>
+                <dt>Access and reach</dt>
+                <dd>
+                  Track verified organisations supported, reports assessed and
+                  free snapshots delivered.
+                </dd>
+              </div>
+              <div>
+                <dt>Activity and quality</dt>
+                <dd>
+                  Track completed reviews by perspective, research participation
+                  and feedback. Comparable score distributions need sufficient
+                  eligible evidence before we publish them.
+                </dd>
+              </div>
+              <div>
+                <dt>Outcomes and longer-term impact</dt>
+                <dd>
+                  We want teams to use evidence more effectively and improve the
+                  outcomes they seek. We need follow-up and outcome evidence to
+                  say whether those changes occurred.
+                </dd>
+              </div>
+            </dl>
+            <p>
+              Eligible SORP 2026 reviews use the same counting rules as direct
+              MID submissions. An identical report is counted once per verified
+              customer account.
+            </p>
+            <p>
+              We use the{" "}
+              <Link href={claimsCode.path}>Social Impact Claims Code</Link> to
+              explain our sources, the limits of our findings and what we still
+              need to learn.
+            </p>
           </div>
         </div>
       </section>
@@ -313,13 +371,13 @@ export default async function ImpactPage() {
               <div>
                 <p className="impact-kicker">Our first milestone</p>
                 <h3 id="benchmark-milestone">
-                  {publicEvidenceMilestone} verified reports
+                  Founding 50 · {publicEvidenceMilestone} eligible reports
                 </h3>
               </div>
               <div>
                 <p>
-                  We’ll show live figures here once we reach{" "}
-                  {publicEvidenceMilestone} verified reports. We’re building a
+                  We’ll show live figures here once we reach Founding 50 ·{" "}
+                  {publicEvidenceMilestone} eligible reports. We’re building a
                   benchmark so charities, NGOs, B Corps and social enterprises
                   can see how their reporting compares with similar
                   organisations.

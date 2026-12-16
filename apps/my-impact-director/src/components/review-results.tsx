@@ -691,7 +691,8 @@ export function ReviewResults({
         <div className="support-cta">
           <div>
             <h3>Want to go deeper?</h3>
-            <p>Talk through your findings with an impact professional.</p>
+            <p>Talk through your findings with an impact professional or get help making the changes.</p>
+            <p><Link href="/impact-report-reviews#report-production">Explore report creation and digitisation →</Link></p>
           </div>
           <Link
             href={`/services/expert-review?review=${id}`}

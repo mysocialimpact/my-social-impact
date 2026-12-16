@@ -1,4 +1,5 @@
 "use client";
+import { designReviewPath, ongoingSupportPath } from "@/lib/service-journeys";
 import { useSession } from "./session";
 import { ServiceContact } from "./service-contact";
 import {
@@ -44,7 +45,7 @@ export function ContextualOffers({
         >
           Book a report consultation
         </a>
-        <a href="/pricing#report-services">
+        <a href="/impact-report-reviews#report-production">
           Explore professional report services
         </a>
       </section>
@@ -78,7 +79,7 @@ export function ContextualOffers({
             <p>{o.copy}</p>
             {o.service === "improvement" && (
               <>
-                <p>Creative and digital support from The Ideas Shed.</p>
+                <p><a href={designReviewPath + "#purpose-works"}>Purpose Works</a> brings creative judgement. The Ideas Shed helps turn digital ideas into working reports.</p>
                 <DigitalOffer />
               </>
             )}
@@ -98,9 +99,8 @@ export function ContextualOffers({
           Regular conversations, evidence review and strategic advice. Monthly
           support from {supportTiers[0].price}.
         </p>
-        <ServiceContact {...link} service="supported">
-          Talk about ongoing support
-        </ServiceContact>
+        <a href={ongoingSupportPath}>Explore ongoing support →</a>
+        <ServiceContact {...link} service="supported">Talk about ongoing support</ServiceContact>
       </div>
     </section>
   );

@@ -4,11 +4,16 @@ import Image from "next/image";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { impactFrameworks } from "@/lib/impact-frameworks";
+import { designReviewPath } from "@/lib/service-journeys";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
 import { recordVisit } from "./service-contact";
+const assessmentLinks = [
+  ...impactFrameworks,
+  { name: "The Impact Design Review", path: designReviewPath },
+];
 const builtAt = new Date(process.env.MID_BUILD_TIME!);
-const buildNumber = Math.floor(builtAt.getTime() / 1000);
+const buildNumber = Math.floor(builtAt.getTime() / 1000) % 10_000;
 const buildDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Kampala",
   day: "2-digit",
@@ -194,28 +199,30 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             Home
           </MenuLink>
           <MenuLink
+            href="/impact-report-reviews"
+            aria-current={
+              path === "/impact-report-reviews" ? "page" : undefined
+            }
+          >
+            Report Reviews
+          </MenuLink>
+          <MenuLink
             href="/about"
             aria-current={path === "/about" ? "page" : undefined}
           >
-            About
+            About Us
           </MenuLink>
           <MenuLink
             href="/impact"
             aria-current={path === "/impact" ? "page" : undefined}
           >
-            Impact
+            Our Impact
           </MenuLink>
           <MenuLink
             href="/pricing"
             aria-current={path === "/pricing" ? "page" : undefined}
           >
             Pricing
-          </MenuLink>
-          <MenuLink
-            href="/games"
-            aria-current={path === "/games" ? "page" : undefined}
-          >
-            Games
           </MenuLink>
           <MenuLink
             href="/about#contact"
@@ -232,7 +239,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             My Reports
           </MenuLink>
           {/* Document navigation opens these pages at the top in mobile WebKit. */}
-          {impactFrameworks.map(({ name, path: href }) => (
+          {assessmentLinks.map(({ name, path: href }) => (
             <a
               key={href}
               className="header-menu-framework"
@@ -242,6 +249,12 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               {name}
             </a>
           ))}
+          <MenuLink
+            href="/review"
+            className="header-menu-review"
+          >
+            Free report review
+          </MenuLink>
           <MenuLink
             className="header-menu-auth"
             href={accountHref}
@@ -281,8 +294,9 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             )}
         </nav>
         <Link
-          className="header-future"
+          className="header-future header-future-compact"
           href="/beyond-the-report"
+          aria-current={path === "/beyond-the-report" ? "page" : undefined}
           onClick={() => setOpen(false)}
         >
           Future of Impact
@@ -313,7 +327,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               ? "My review workspace"
               : path === "/review"
                 ? "Go to upload"
-                : "Start a free snapshot"}
+                : "Free report review"}
           </Link>
         )}
         <button
@@ -326,16 +340,20 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           {open ? "Close" : "Menu"}
           <span aria-hidden="true">{open ? "×" : "+"}</span>
         </button>
-        <nav className="header-frameworks" aria-label="Impact frameworks">
-          {impactFrameworks.map(({ name, path: href }) => (
-            <a
-              key={href}
-              href={href}
-              aria-current={path === href ? "page" : undefined}
-            >
+        <nav className="header-frameworks" aria-label="Methods and future">
+          {assessmentLinks.map(({ name, path: href }) => (
+            <a key={href} href={href} aria-current={path === href ? "page" : undefined}>
               {name}
             </a>
           ))}
+          <Link
+            className="header-future header-future-secondary"
+            href="/beyond-the-report"
+            aria-current={path === "/beyond-the-report" ? "page" : undefined}
+          >
+            The Future of Impact
+          </Link>
+          <div id="desktop-chapter-menu" />
         </nav>
       </header>
     </>

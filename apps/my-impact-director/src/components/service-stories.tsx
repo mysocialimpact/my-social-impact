@@ -1,5 +1,6 @@
 import { Arrow } from "./icons";
 import Link from "next/link";
+import { bespokeSolutionsPath, ongoingSupportPath } from "@/lib/service-journeys";
 export function ServiceStories() {
   return (
     <div className="service-lines">
@@ -39,18 +40,26 @@ export function ServiceStories() {
           <Arrow diagonal />
         </span>
       </Link>
-      <Link href="/pricing#human-support">
+      <Link href={ongoingSupportPath}>
         <span>05</span>
         <div>
           <h3>Ongoing impact management.</h3>
           <p>
-            Supported from £149, Director from £495 and Bespoke from £1,500 per
+            Supported from £149, Director from £500 and Bespoke from £1,500 per
             month.
           </p>
         </div>
         <span aria-hidden="true">
           <Arrow diagonal />
         </span>
+      </Link>
+      <Link href={bespokeSolutionsPath}>
+        <span>06</span>
+        <div>
+          <h3>Bespoke solutions and builds.</h3>
+          <p>Explore a practical solution with The Ideas Shed. Start with a £50 kickoff.</p>
+        </div>
+        <Arrow diagonal />
       </Link>
     </div>
   );
