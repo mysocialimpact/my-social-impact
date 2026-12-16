@@ -47,9 +47,10 @@ export async function POST(req: Request) {
             credits:
               !config || config.live ? [] : await customerProjectCredits(user),
           };
-    if ("pricePolicy" in data && data.pricePolicy) {
-      const { models, ...pricing } = data.pricePolicy;
-      void models;
+    if ("reports" in data) {
+      const pricing =
+        data.pricePolicy &&
+        (({ models, ...publicPrices }) => publicPrices)(data.pricePolicy);
       const reports = data.reports.map(({ model, ...report }) => {
         void model;
         return report;

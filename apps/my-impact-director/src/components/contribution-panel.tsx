@@ -351,7 +351,9 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
               disabled={busy || (config.founder && amount === undefined)}
             >
               {busy
-                ? "Confirming…"
+                ? config.founder
+                  ? "Confirming…"
+                  : "Opening secure payment…"
                 : config.founder
                   ? "Confirm contribution — £0.00"
                   : "Support our work →"}

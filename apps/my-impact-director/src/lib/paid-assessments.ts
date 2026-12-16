@@ -65,6 +65,8 @@ export type PaidReport = {
   }>;
 };
 export type PurchasedReport = {
+  orderId?: string;
+  founder?: boolean;
   processing?: Processing;
   scores?: PaidPerspectiveScores | null;
   framework?: Framework;
@@ -94,7 +96,7 @@ export async function purchasedReports(
     WHEN j.last_error IS NOT NULL THEN greatest(j.created_at,(SELECT max(c.occurred_at) FROM director.report_ai_costs c
       WHERE c.order_id=o.id AND c.perspective IS NOT DISTINCT FROM ${perspective})) ELSE j.next_attempt_at END AS activity`;
   const reports = await query<JobStatus>(
-    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, j.result, j.model, o.framework, NULL::int AS "completedSections",
+    `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder, j.result, j.model, o.framework, NULL::int AS "completedSections",
     ${checkpoint("NULL::text")},
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id
@@ -107,14 +109,14 @@ export async function purchasedReports(
     )
     AND r.expires_at>now() AND ${earnedAssessmentOrder}
     UNION ALL
-    (SELECT DISTINCT ON (tier,j.framework) CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier,j.result,j.model,j.framework,jsonb_array_length(j.sections) AS "completedSections",
+    (SELECT DISTINCT ON (tier,j.framework,founder) CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder,j.result,j.model,j.framework,jsonb_array_length(j.sections) AS "completedSections",
     ${checkpoint("j.framework")},
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
     JOIN director.reviews v ON v.report_id=o.report_id JOIN director.reports r ON r.id=v.report_id
     WHERE o.owner_id=$1 AND v.id=$2 AND ((o.stripe_account=$3 AND o.livemode=$4) OR ($5 AND ${founderAssessmentOrder}))
     AND r.expires_at>now() AND ${earnedAssessmentOrder}
-    ORDER BY tier,j.framework,(j.result IS NOT NULL) DESC,o.paid_at DESC)
+    ORDER BY tier,j.framework,founder,(j.result IS NOT NULL) DESC,o.paid_at DESC)
     ORDER BY tier DESC, framework`,
     [user.id, review, config?.account, config?.live, user.founder],
   );

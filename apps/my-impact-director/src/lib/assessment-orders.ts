@@ -845,6 +845,7 @@ export function assessmentAccess(
         : null;
     return {
       level,
+      customerLevel,
       founder: user.founder,
       bundle: !!scope.bundle,
       pricePolicy: scope.bundle

@@ -12,6 +12,7 @@ import { createReview } from "../src/lib/reviews";
 import { database, query } from "../src/lib/db";
 import type { Identity } from "../src/lib/auth";
 import {
+  assessmentAccess,
   assessmentLevel,
   assessmentOrderStatus,
   openAssessmentOrder,
@@ -1161,6 +1162,72 @@ test(
         { confirmed, fulfilled, customer, costs },
         { confirmed: 2, fulfilled: 2, customer: 0, costs: 2 },
       );
+      const founderBundle = await reviewer("founder-bundle", "claims", founder);
+      await query(
+        "UPDATE director.reports SET commercial_model='snapshot_v1', free_perspective='claims', file_bytes=$2, pages=$3 WHERE id=$1",
+        [
+          founderBundle.report,
+          upload,
+          JSON.stringify([
+            { page: 1, readable: true, extraction: "text", text: sampleText },
+          ]),
+        ],
+      );
+      const founderBooking = {
+        review: founderBundle.review,
+        tier: "human" as const,
+      };
+      const bookingQuote = (await quoteAssessmentOrder(founder, founderBooking))
+        .quote;
+      assert.equal(
+        bookingQuote?.list,
+        (await assessmentAccess(founder, founderBooking.review)).pricePolicy
+          ?.suggested.human,
+      );
+      assert.equal(bookingQuote?.discount, bookingQuote?.list);
+      assert.equal(bookingQuote?.due, 0);
+      const booked = await openAssessmentOrder(founder, {
+        ...founderBooking,
+        slot: "2027-01-04T12:00:00.000Z",
+        due: 0,
+        founderDiscount: bookingQuote!.discount,
+      });
+      assert.ok("founderConfirmed" in booked && booked.founderConfirmed);
+      assert.equal(
+        await assessmentLevel(founder, founderBooking.review),
+        "human",
+      );
+      for (let i = 0; i < 18; i++) assert.ok(await processPaidAssessment());
+      const reports = await purchasedReports(
+        founder,
+        founderBooking.review,
+        config,
+      );
+      assert.deepEqual(
+        reports.map((report) => report.framework),
+        ["claims", "excellence", "report"],
+      );
+      assert.ok(
+        reports.every(
+          (report) =>
+            report.founder &&
+            report.status === "ready" &&
+            report.result?.sections.length === 5,
+        ),
+      );
+      assert.deepEqual(
+        await purchasedReports(userMode, founderBooking.review, config),
+        [],
+      );
+      const [booking] = await query(
+        "SELECT meeting_at, stripe_session_id, invoice_balance_pence FROM director.assessment_orders WHERE id=$1",
+        [booked.id],
+      );
+      assert.deepEqual(booking, {
+        meeting_at: null,
+        stripe_session_id: null,
+        invoice_balance_pence: 0,
+      });
       assert.equal(stripeCreates, stripeCallsBefore);
       assert.equal(stripeRequests, stripeRequestsBefore);
     } finally {

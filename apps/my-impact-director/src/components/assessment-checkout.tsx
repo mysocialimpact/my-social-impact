@@ -157,6 +157,7 @@ export function AssessmentCheckout({
   const [refresh, setRefresh] = useState(0);
   const [level, setLevel] = useState("");
   const [founder, setFounder] = useState(false);
+  const [customerLevel, setCustomerLevel] = useState("");
   const founderMode = founder && !customerPreview;
   const [access, setAccess] = useState<{
     credit: number;
@@ -206,6 +207,7 @@ export function AssessmentCheckout({
         setReports(customerPreview ? [] : data.reports);
         setLevel(customerPreview ? "everyday" : data.level);
         setFounder(!!data.founder);
+        setCustomerLevel(customerPreview ? "" : data.customerLevel);
         setAccess({
           credit: data.credit ?? 0,
           bundle: data.bundle,
@@ -476,7 +478,12 @@ export function AssessmentCheckout({
       id="commercial-checkout"
       tabIndex={-1}
       hidden={
-        !access.bundle && !selected && !reports.length && !readError && live
+        !access.bundle &&
+        !selected &&
+        !reports.length &&
+        !readError &&
+        !notice &&
+        live
       }
       className="review-followup-checkout"
       aria-labelledby="assessment-checkout-title"
@@ -493,7 +500,7 @@ export function AssessmentCheckout({
       <PaidAssessmentReports
         reports={reports}
         reviewId={review}
-        human={level === "human" && !founderMode}
+        human={customerLevel === "human"}
       />
       {access.bundle && terms && (level !== "human" || founderMode) && (
         <div ref={offerRef} className="bundle-selector">
@@ -711,7 +718,7 @@ export function AssessmentCheckout({
       ) : null}
       {quote && (
         <div className="notice">
-          <h3>{assessmentTierNames[quote.tier]}</h3>
+          {!quote.founder && <h3>{assessmentTierNames[quote.tier]}</h3>}
           {!access.bundle && quote.tier !== "human" && (
             <p>
               Your selected review will revisit this framework and return five
