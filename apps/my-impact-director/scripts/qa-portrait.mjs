@@ -7,7 +7,7 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 const baseURL = process.env.QA_BASE_URL || "http://localhost:3000";
-const route = "/beyond-the-report/marcus";
+const route = "/beyond-the-report";
 const errors = [];
 const timeout = 45000;
 

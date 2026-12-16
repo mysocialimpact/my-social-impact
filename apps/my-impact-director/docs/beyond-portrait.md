@@ -1,8 +1,8 @@
-# Beyond the report portrait review
+# Beyond the report portrait
 
-The default route `/beyond-the-report` still renders the Lee Perry-Smith scan. The unlisted `/beyond-the-report/marcus` route uses the same page, with a registered portrait of Marcus Warry and its own credit. The review route sets `noindex`. Neither route needs a query string or a runtime service to render the hero.
+The default route `/beyond-the-report` shows Marcus Warry. The unlisted `/beyond-the-report/original` route uses the same page with the Lee Perry-Smith scan and its original credit. This comparison route sets `noindex`.
 
-The comparison baseline is commit `1f0e994c01a19bdf3e23abcbd1e20daa80f081c8`. The scan renderer, binary, poster and licence remain unchanged. To use the reviewed portrait as the default in a later release, pass `identity="marcus"` to `Feature` in `src/app/beyond-the-report/page.tsx`. Removing that prop restores the scan.
+The scan renderer, binary, poster and licence remain unchanged. To restore the scan on the main page, remove the `identity="marcus"` prop from `Feature` in `src/app/beyond-the-report/page.tsx` and redeploy.
 
 ## How it works
 
