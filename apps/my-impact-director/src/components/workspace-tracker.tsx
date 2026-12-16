@@ -16,6 +16,12 @@ import {
   type AssessmentState,
 } from "./workspace-types";
 export function WorkspaceTracker() {
+  const path = usePathname();
+  // Unmount on leaving a report so no private titles, polling or sticky offsets persist.
+  return /^\/reviews?(?:\/|$)/.test(path) ? <ReportTracker /> : null;
+}
+
+function ReportTracker() {
   const { user, loading } = useSession();
   const [workspace, setWorkspace] = useState<Workspace | null>(null),
     [workspaceOwner, setWorkspaceOwner] = useState(""),

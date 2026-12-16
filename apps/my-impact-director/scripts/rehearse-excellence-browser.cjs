@@ -36,10 +36,16 @@ async function signIn(page,address,path,count=1){
 async function capture(page,path,filename){
  await page.goto(base+path,{waitUntil:'load'});
  expect((await json(page,'/api/account')).user.emailVerified).toBe(true);
- await page.locator('.header-future').waitFor();
+ await page.locator(path===destination?'#current-assessment-question':'.header-future').first().waitFor();
  await page.evaluate(()=>{window.scrollTo(0,0);return document.fonts.ready});
  await page.addStyleTag({content:'nextjs-portal{display:none!important}'});
  await page.screenshot({path:evidence+'/'+filename,animations:'disabled'});
+}
+async function assertFits(page){
+ await expect(page.locator('.workspace-tracker')).toHaveCount(0);
+ await expect(page.getByRole('navigation',{name:'Assessment navigation'})).toBeInViewport({ratio:1});
+ const card=page.locator('#main section').first();
+ expect(await card.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
 }
 async function start(page){const b=page.getByRole('button',{name:/Start the assessment/});if(await b.isVisible())await b.click();}
 (async()=>{
@@ -60,9 +66,9 @@ async function start(page){const b=page.getByRole('button',{name:/Start the asse
    await m.goto(base+destination);
    await signIn(m,accountA,destination);
    await expect(m.locator('#current-assessment-question')).toBeVisible();
-   const header=m.locator('.snapshot-header');
-   const save=header.getByRole('link',{name:'Save & exit'});
-   const [bar,exit,label]=await Promise.all([header.boundingBox(),save.boundingBox(),header.locator(':scope > span').boundingBox()]);
+   const header=m.locator('#main header').first();
+   const save=header.getByRole('button',{name:'Save & exit'});
+   const [bar,exit,label]=await Promise.all([header.boundingBox(),save.boundingBox(),header.locator('a[aria-current]').boundingBox()]);
    expect(bar).toBeTruthy();
    expect(exit.y+exit.height).toBeLessThanOrEqual(bar.y+bar.height+1);
    expect(label.y+label.height).toBeLessThanOrEqual(bar.y+bar.height+1);
@@ -77,7 +83,7 @@ async function start(page){const b=page.getByRole('button',{name:/Start the asse
  const context=await trackedContext();
  const page=await context.newPage();page.setDefaultTimeout(15000);
  await page.goto(base+'/social-impact-excellence');
- await page.getByRole('link',{name:'Start or resume the Maturity Assessment'}).click();
+ await page.getByRole('link',{name:'Start your Impact Maturity Assessment'}).first().click();
  const firstLink=await signIn(page,accountA,destination);
  const a=await json(page,'/api/account');
  expect(a.user.email).toBe(accountA);
@@ -87,7 +93,7 @@ async function start(page){const b=page.getByRole('button',{name:/Start the asse
  await page.getByRole('button',{name:/Next question/}).click();
  await expect(page.locator('#current-assessment-question')).toContainText('key stakeholders');
  await expect.poll(async()=>(await json(page,'/excellence/api/assessment-draft')).draft?.answers[0]).toBe(2);
- await page.getByRole('link',{name:'Save & exit'}).click();
+ await page.getByRole('button',{name:'Save & exit'}).click();
  await page.waitForURL('**/excellence/dashboard');
  await context.close();
  const newA=await trackedContext();const second=await newA.newPage();second.setDefaultTimeout(15000);
@@ -150,7 +156,8 @@ async function start(page){const b=page.getByRole('button',{name:/Start the asse
  console.log('PASS account entry, second-user isolation, replay and off-origin mutation denial');
 
  for(let question=2;question<=25;question++){
-   await expect(second.locator('.snapshot-progress strong')).toHaveText(String(question).padStart(2,'0'));
+   await expect(second.getByText('Question '+String(question).padStart(2,'0')+' of 25')).toBeVisible();
+   await assertFits(second);
    await second.getByRole('group',{name:'Select a score from 1 to 5'}).getByRole('button',{name:/^3 /}).click();
    await second.getByRole('button',{name:question===25?/Complete assessment/:/Next question/}).click();
  }
@@ -213,15 +220,14 @@ async function start(page){const b=page.getByRole('button',{name:/Start the asse
  expect(wrongWorkspace.status()).toBe(409);
  await second.goto(base+'/excellence/purpose/assessment');
  await second.getByLabel('Role',{exact:true}).fill('Synthetic impact lead');
- await second.getByRole('button',{name:/Save and continue/}).click();
- for(let section=1;section<=4;section++){
-   await expect(second.locator('.purpose-tool-progress span')).toHaveText('Step '+(section+1)+' of 6');
-   for(const group of await second.getByRole('radiogroup').all())await group.getByRole('radio').nth(2).click();
-   await second.getByRole('button',{name:/Save and continue/}).click();
+ await second.getByRole('button',{name:'Begin assessment'}).click();
+ for(let q=1;q<=25;q++){
+   await expect(second.getByText('Question '+q+' of 25',{exact:true})).toBeVisible();
+   await assertFits(second);
+   if(q<=20)await second.getByRole('group',{name:'Select a score from 1 to 5'}).getByRole('button').nth(2).click();
+   else await second.locator('section textarea:visible').fill('Synthetic purpose reflection for isolated browser proof.');
+   await second.getByRole('button',{name:q===25?'Submit Purpose Assessment':'Next question'}).click();
  }
- await expect(second.locator('.purpose-tool-progress span')).toHaveText('Step 6 of 6');
- for(const area of await second.locator('.purpose-open-question textarea').all())await area.fill('Synthetic purpose reflection for isolated browser proof.');
- await second.getByRole('button',{name:'Submit Purpose Assessment'}).click();
  await second.waitForURL('**/excellence/purpose/evidence');
  await second.locator('input[type=file]').setInputFiles({name:'synthetic-purpose.txt',mimeType:'text/plain',buffer:Buffer.alloc(15*1024*1024, 83)});
  await second.getByRole('button',{name:'Upload 1 document'}).click();
@@ -241,12 +247,14 @@ async function start(page){const b=page.getByRole('button',{name:/Start the asse
  await second.goto(base+'/excellence/data/assessment');
  await second.getByRole('button',{name:/Explore the sections/}).click();
  for(let q=1;q<=25;q++){
-   await expect(second.locator('.data-tool-progress span')).toHaveText(String(q).padStart(2,'0')+' / 25');
+   await expect(second.getByRole('navigation',{name:'Assessment navigation'}).getByRole('button').last()).toBeEnabled();
    const begin=second.getByRole('button',{name:/Begin section/});
    if(await begin.isVisible())await begin.click();
-   if(q<=20)await second.getByRole('radio').nth(2).click();
-   else await second.locator('.data-reflection-label textarea').fill('Synthetic data reflection for isolated browser proof.');
-   await second.getByRole('button',{name:q===25?/Complete Data Assessment/:/Next Question/}).click();
+   await expect(second.getByText('Question '+q+' of 25',{exact:true})).toBeVisible();
+   await assertFits(second);
+   if(q<=20)await second.getByRole('group',{name:'Select a score from 1 to 5'}).getByRole('button').nth(2).click();
+   else await second.locator('section textarea:visible').fill('Synthetic data reflection for isolated browser proof.');
+   await second.getByRole('button',{name:q===25?/Complete Data Assessment/:/Next question/}).click();
  }
  await second.waitForURL('**/excellence/dashboard');
  expect((await json(second,'/excellence/api/data')).workspace.status).toBe('complete');

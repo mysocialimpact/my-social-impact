@@ -188,8 +188,10 @@ try {
     );
     await page.goto(base + "/account");
     await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
-    await expect(page.locator(".workspace-tracker")).toBeVisible();
+    await expect(page.locator(".workspace-tracker")).toHaveCount(0);
     await page.locator("#review-upgrades").evaluate((e) => e.scrollIntoView());
+    await page.goto(base + "/reviews");
+    await expect(page.locator(".workspace-tracker")).toBeVisible();
     const headerBox = await header.boundingBox(),
       tracker = await page.locator(".global-workspace").boundingBox();
     assert.ok(
@@ -210,7 +212,6 @@ try {
     }
     if (dir)
       await page.screenshot({ path: dir + "/" + width + "-tracker.png" });
-    await page.goto(base + "/reviews");
     await expect(page.locator("#saved-reports")).toBeVisible();
     for (const framework of ["claims", "excellence", "report"]) {
       const token = "illustrative-" + framework;

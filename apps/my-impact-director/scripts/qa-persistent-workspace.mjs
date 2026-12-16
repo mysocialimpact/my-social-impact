@@ -85,6 +85,7 @@ try {
     const routes = [
       "/reviews/" + fixture.id,
       "/",
+      "/social-impact-excellence",
       "/methodology",
       "/methodology/impact-report-excellence",
       "/contact",
@@ -96,6 +97,11 @@ try {
     for (const path of routes) {
       await p.goto(base + path, { waitUntil: "networkidle" });
       const strip = p.locator(".workspace-tracker");
+      if (!path.startsWith("/reviews")) {
+        assert.equal(await strip.count(), 0, "Report details must stay on report pages");
+        checks++;
+        continue;
+      }
       await strip.waitFor();
       await p.evaluate(() => document.fonts.ready);
       assert.match(
@@ -123,31 +129,13 @@ try {
       });
       checks++;
     }
-    await p.evaluate(() => {
-      window.__trackerMissing = false;
-      window.__trackObserver = new MutationObserver(() => {
-        if (!document.querySelector(".workspace-tracker"))
-          window.__trackerMissing = true;
-      });
-      window.__trackObserver.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
-    });
-    await p
-      .locator(".campaign-header")
-      .getByRole("link", { name: "Contact", exact: true })
-      .click();
-    await p.waitForURL("**/contact");
-    await p.waitForTimeout(400);
-    assert.equal(
-      await p.evaluate(() => window.__trackerMissing),
-      false,
-      "client navigation keeps the known report visible",
-    );
-    await p.evaluate(() => window.__trackObserver.disconnect());
+    await p.locator(".campaign-header").getByRole("link", {name: "About Us", exact:true}).click();
+    await p.waitForURL("**/about");
+    await p.locator(".workspace-tracker").waitFor({state:"detached"});
+    assert.equal(await p.evaluate(()=>document.documentElement.style.getPropertyValue("--workspace-height")), "");
+    await p.goto(base + "/reviews");
+    await p.locator(".workspace-tracker").waitFor();
     checks++;
-    await p.reload({ waitUntil: "networkidle" });
     assert.match(
       await p.locator(".workspace-tracker").innerText(),
       /Selected private impact report.pdf/,

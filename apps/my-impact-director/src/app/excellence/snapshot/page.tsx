@@ -5,6 +5,7 @@ import { JourneyNavigation } from "@/sie/components/JourneyNavigation";
 import { getMaturityScope, getAssessmentDraftForUser, getCompletedSnapshotReportForCurrentRound, getOrganisationJourneyState } from "@/sie/lib/database";
 import { accountIdentityLine } from "@/sie/lib/account-identity";
 
+export const metadata = { title: "Impact Maturity Assessment · Social Impact Excellence" };
 export const dynamic = "force-dynamic";
 
 export default async function SnapshotPage() {

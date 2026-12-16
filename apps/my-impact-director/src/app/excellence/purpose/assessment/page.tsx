@@ -5,6 +5,7 @@ import { requireClient } from "@/sie/lib/auth";
 import { getOrganisationJourneyState, getPurposeWorkspace, userHasActivePillar, userHasCompletedSnapshot } from "@/sie/lib/database";
 import { accountIdentityLine } from "@/sie/lib/account-identity";
 
+export const metadata = { title: "Purpose Assessment · Social Impact Excellence" };
 export const dynamic = "force-dynamic";
 
 export default async function PurposeAssessmentPage() {

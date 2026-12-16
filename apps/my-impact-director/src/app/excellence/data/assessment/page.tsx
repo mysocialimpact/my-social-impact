@@ -5,6 +5,7 @@ import { requireClient } from "@/sie/lib/auth";
 import { getDataWorkspace, getOrganisationJourneyState, userHasActivePillar, userHasCompletedSnapshot } from "@/sie/lib/database";
 import { accountIdentityLine } from "@/sie/lib/account-identity";
 
+export const metadata = { title: "Data Diagnostic · Social Impact Excellence" };
 export const dynamic = "force-dynamic";
 
 export default async function DataAssessmentPage() {

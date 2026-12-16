@@ -547,3 +547,12 @@ body:has(.campaign-header) [data-chapter] {
     display: none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .global-workspace .workspace-tracker {
+    animation: report-arrival 180ms ease-out;
+  }
+  @keyframes report-arrival {
+    from { opacity: 0; transform: translateY(-6px); }
+  }
+}

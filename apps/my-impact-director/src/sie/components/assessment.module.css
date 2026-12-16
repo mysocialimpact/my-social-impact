@@ -1,0 +1,1113 @@
+/* A single in-flow workspace owns the viewport while answering questions. */
+:global(body):has(.frame) {
+  padding: 0;
+}
+:global(body):has(.frame)
+  :global(
+    :is(
+      .campaign-header,
+      .global-workspace,
+      .signature-footer,
+      #public-feedback,
+      .permanent-actions
+    )
+  ) {
+  display: none !important;
+}
+:global(html):has(.frame) {
+  scroll-padding: 0;
+  scroll-behavior: auto;
+}
+.frame {
+  --accent: #ff592b;
+  --ink: #11131b;
+  --muted: #565960;
+  --line: #dfded8;
+  --data-green: #153b34;
+  --width: min(91vw, 1100px);
+  --gutter: clamp(20px, 4vw, 56px);
+  --gap: clamp(14px, 2.5dvh, 30px);
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #f7f6f1;
+  color: var(--ink);
+  font:
+    500 16px/1.45 "DM Sans",
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.frame :is(h1, h2, h3, p) {
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+}
+.frame :is(h1, h2, h3) {
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  font-weight: 700;
+}
+.frame button,
+.frame .exit {
+  border: 0;
+  background: none;
+  color: inherit;
+  font:
+    700 15px/1.2 "DM Sans",
+    sans-serif;
+  letter-spacing: -0.025em;
+  padding: 0;
+}
+.frame button:disabled {
+  cursor: default;
+  opacity: 0.44;
+}
+.frame :is(button, a, input, textarea):focus-visible {
+  outline: 3px solid #116aab;
+  outline-offset: 3px;
+}
+.frame h1:focus {
+  outline: none;
+}
+.head,
+.tools,
+.exit,
+.brand,
+.title,
+.footer > div,
+.help,
+.next,
+.back,
+.dialog header,
+.scaleHead,
+.options b,
+.extra,
+.kicker {
+  display: flex;
+  align-items: center;
+}
+.head {
+  background: white;
+  padding: clamp(11px, 1.8dvh, 20px) 4vw;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.logo img {
+  display: block;
+  width: clamp(110px, 10vw, 148px);
+}
+.brand {
+  white-space: nowrap;
+  gap: 12px;
+  letter-spacing: -0.035em;
+  font-size: clamp(16px, 1.5vw, 22px);
+  font-weight: 800;
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+.brand:before,
+.kicker:before {
+  content: "";
+  background: var(--accent);
+  width: 0.58em;
+  height: 0.58em;
+  flex: none;
+}
+.tools {
+  margin-left: auto;
+  min-width: 0;
+  gap: 24px;
+}
+.account {
+  font-size: 12px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 30vw;
+}
+.frame .exit,
+.frame .back {
+  padding: 12px 20px;
+  white-space: nowrap;
+  border-radius: 40px;
+  border: 1px solid #cccac3;
+  gap: 8px;
+}
+.frame .help {
+  gap: 8px;
+  white-space: nowrap;
+  min-height: 36px;
+  font-size: 14px;
+}
+.help > span {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  font-size: 13px;
+}
+.help:hover,
+.brand:hover {
+  color: #b6320b;
+}
+.body {
+  width: var(--width);
+  margin-inline: auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-block: clamp(16px, 3dvh, 38px);
+  gap: var(--gap);
+}
+.title,
+.scaleHead,
+.dialog header,
+.footer > div {
+  justify-content: space-between;
+  gap: 10px;
+}
+.title h2 {
+  font-size: clamp(22px, 2.15vw, 34px);
+}
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-top: clamp(10px, 1.6dvh, 20px);
+}
+.pillars button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  text-align: left;
+  gap: 9px 10px;
+  padding: 10px 0;
+  color: #686861;
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+.pillars img {
+  width: 28px;
+  mix-blend-mode: multiply;
+  opacity: 0.48;
+}
+.pillars [aria-current],
+.pillars button:hover {
+  color: var(--ink);
+}
+.pillars :is([aria-current], button:hover) img {
+  opacity: 1;
+}
+.segments {
+  display: flex;
+  grid-column: 1/-1;
+  gap: 3px;
+}
+.segments i {
+  height: 5px;
+  border-radius: 3px;
+  flex: 1;
+  background: #deded7;
+}
+.segments [data-done="true"] {
+  background: #14171d;
+}
+.segments [data-here="true"] {
+  background: var(--accent);
+}
+.content {
+  display: grid;
+  min-height: 0;
+}
+.card {
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(22px, 3.8dvh, 54px) var(--gutter);
+  box-shadow: 0 6px 18px #29251805;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.7dvh, 22px);
+}
+.card > * {
+  flex-shrink: 0;
+}
+.card .kicker {
+  gap: 12px;
+  font-size: 13px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--muted);
+}
+.kicker span {
+  color: var(--ink);
+  padding-right: 14px;
+  border-right: 1px solid #ccc;
+}
+.card h1 {
+  font-size: clamp(30px, min(3vw, 5.2dvh), 48px);
+  max-width: 24em;
+  text-wrap: pretty;
+}
+.card > p {
+  font-size: clamp(16px, 1.4vw, 21px);
+  color: var(--muted);
+  max-width: 47em;
+  text-wrap: pretty;
+}
+.rating {
+  margin-top: clamp(0px, 2dvh, 24px);
+}
+.scaleHead {
+  margin-bottom: 10px;
+  font-size: 17px;
+}
+.options,
+.levels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.options button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 6px;
+  min-height: clamp(95px, 14dvh, 142px);
+  border-radius: 13px;
+  border: 1px solid #d5d4ce;
+  background: #faf9f6;
+  font-size: clamp(13px, 1.13vw, 17px);
+}
+.options b {
+  font-size: clamp(26px, 2.5vw, 38px);
+  gap: 6px;
+  line-height: 1;
+}
+.options svg {
+  color: var(--accent);
+}
+.options i {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-style: normal;
+  color: var(--accent);
+}
+.options button[aria-pressed="true"],
+.levels button[aria-pressed="true"],
+.map button[aria-current] {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.frame button:is(.back, .exit):enabled:hover,
+.options button:hover,
+.levels button:hover,
+.map button:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.footer {
+  background: white;
+  border-top: 1px solid var(--line);
+  padding: clamp(14px, 2.2dvh, 26px) 0
+    max(env(safe-area-inset-bottom), clamp(14px, 2.2dvh, 26px));
+}
+.footer > div {
+  width: var(--width);
+  margin: auto;
+}
+.back svg {
+  transform: rotate(180deg);
+}
+.frame .next {
+  padding: 16px 26px;
+  background: var(--accent);
+  color: #110d0b;
+  border-radius: 40px;
+  font-size: 17px;
+  gap: 22px;
+  justify-content: center;
+}
+.frame .next:enabled:hover {
+  background: #151515;
+  color: white;
+}
+.status {
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+.status [role="alert"],
+.frame [role="alert"] {
+  color: #a2250c;
+}
+.dialog {
+  width: min(550px, 94vw);
+  max-height: 94dvh;
+  border: 0;
+  border-radius: 18px;
+  padding: 0;
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 15px 60px #0002;
+}
+.dialog::backdrop {
+  background: #10131ea8;
+}
+.dialog > div {
+  display: grid;
+  gap: 20px;
+  padding: clamp(16px, 3vw, 30px);
+}
+.dialog h2 {
+  font-size: 26px;
+}
+.dialog h3 {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+.dialog p {
+  font-size: 16px;
+  color: #53534d;
+}
+.dialog .close {
+  border-radius: 50%;
+  background: #f1f0eb;
+  width: 36px;
+  height: 36px;
+  font-size: 24px;
+}
+.levels button,
+.map button {
+  height: 44px;
+  background: #f5f4ef;
+  border-radius: 8px;
+}
+.map {
+  display: grid;
+  grid-template-columns: 1.7fr repeat(5, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.map [data-done="true"] {
+  background: #fedacc;
+}
+.dialog :global(.journey-navigation) {
+  display: block;
+  box-shadow: none;
+  border: none;
+}
+.dialog :global(.journey-stage-scroller) {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: visible;
+}
+.dialog :global(.journey-stage-tab) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+  min-width: 0;
+  padding: 8px;
+}
+.dialog :global(.journey-stage-preview) {
+  position: static;
+  width: auto;
+  display: block;
+  padding: 16px;
+  transform: none;
+}
+.dialog :global(.journey-navigation-label) {
+  display: none;
+}
+.extra {
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.card label,
+.dialog label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.frame :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #bcbcb6;
+  border-radius: 8px;
+  padding: 12px;
+  font: 400 16px/1.3 var(--sans);
+  margin: 0;
+}
+.frame .card textarea {
+  min-height: 0;
+  height: clamp(76px, 16dvh, 185px);
+  resize: none;
+}
+.frame .dialog textarea {
+  height: 140px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .options button,
+  .next {
+    transition:
+      background 0.16s,
+      color 0.16s,
+      box-shadow 0.16s;
+  }
+}
+@media (max-width: 1050px) {
+  .account {
+    display: none;
+  }
+  .body,
+  .footer > div {
+    --width: 92vw;
+  }
+}
+@media (max-height: 800px) {
+  .frame {
+    --gap: 14px;
+  }
+  .head {
+    padding-block: 10px;
+  }
+  .logo img {
+    width: 116px;
+  }
+  .body {
+    padding-block: 16px;
+  }
+  .card {
+    padding-block: 24px;
+    gap: 12px;
+  }
+  .card h1 {
+    font-size: clamp(25px, 3.9dvh, 34px);
+  }
+  .card > p {
+    font-size: 17px;
+  }
+  .rating {
+    margin-top: 0;
+  }
+  .options button {
+    min-height: 90px;
+    gap: 6px;
+  }
+  .options b {
+    font-size: 26px;
+  }
+  .pillars {
+    margin-top: 6px;
+  }
+  .pillars button {
+    padding: 6px 0;
+  }
+  .pillars img {
+    width: 24px;
+  }
+  .footer {
+    padding-block: 11px;
+  }
+  .frame .next {
+    padding-block: 14px;
+  }
+}
+@media (max-width: 800px) {
+  .frame {
+    --width: 92vw;
+    --gutter: 22px;
+  }
+  .head,
+  .tools {
+    gap: 12px;
+  }
+  .brand {
+    padding-left: 14px;
+    font-size: 16px;
+  }
+  .logo img {
+    width: 98px;
+  }
+  .pillars button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .pillars img {
+    width: 20px;
+  }
+  .options {
+    gap: 6px;
+  }
+  .card h1 {
+    font-size: clamp(24px, 3.7vw, 30px);
+  }
+  .card > p {
+    font-size: 16px;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .frame {
+    --gap: 12px;
+    --gutter: 18px;
+  }
+  .logo {
+    display: none;
+  }
+  .head {
+    padding: 9px 4vw;
+    gap: 6px;
+  }
+  .brand {
+    padding: 0;
+    border: 0;
+    gap: 7px;
+    font-size: 15px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  .frame .exit {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+  .frame .tools .help {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .tools {
+    gap: 10px;
+  }
+  .tools .help > span {
+    display: none;
+  }
+  .title h2 {
+    font-size: clamp(16px, 4.55vw, 21px);
+    letter-spacing: -0.045em;
+  }
+  .frame .title button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .body {
+    padding-block: 14px;
+  }
+  .pillars {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .pillars button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 0 0;
+    gap: 7px;
+    font-size: 10px;
+  }
+  .pillars button > span:first-of-type {
+    display: none;
+  }
+  .pillars img {
+    width: 25px;
+  }
+  .segments {
+    width: 100%;
+    gap: 2px;
+  }
+  .segments i {
+    height: 4px;
+  }
+  .card {
+    border-radius: 14px;
+    gap: 14px;
+    padding-block: 22px;
+  }
+  .card .kicker {
+    font-size: 11px;
+    gap: 8px;
+    letter-spacing: 0.06em;
+  }
+  .kicker span {
+    padding-right: 8px;
+  }
+  .card h1 {
+    font-size: clamp(22px, 6vw, 30px);
+    line-height: 1.1;
+  }
+  .card > p {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .rating {
+    margin-top: 0;
+  }
+  .scaleHead {
+    font-size: 15px;
+    margin-bottom: 5px;
+  }
+  .frame .help {
+    font-size: 13px;
+  }
+  .options {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .options button {
+    flex-direction: row;
+    justify-content: start;
+    min-height: 0;
+    height: clamp(37px, 5.35dvh, 53px);
+    padding: 0 14px;
+    font-size: 14px;
+    gap: 16px;
+    border-radius: 9px;
+  }
+  .options b {
+    font-size: 18px;
+    min-width: 36px;
+    justify-content: space-between;
+  }
+  .options svg {
+    width: 16px;
+    height: 16px;
+  }
+  .options i {
+    position: static;
+    margin-left: auto;
+  }
+  .footer {
+    padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .footer > div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 10px;
+  }
+  .footer .status {
+    grid-row: 1;
+    grid-column: 1/-1;
+    font-size: 12px;
+  }
+  .footer .status:empty {
+    display: none;
+  }
+  .frame .next,
+  .frame .back {
+    padding: 13px 16px;
+    font-size: 15px;
+    gap: 9px;
+  }
+  .extra {
+    gap: 12px;
+  }
+  .extra button {
+    flex-shrink: 1;
+  }
+  .map {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .map strong {
+    grid-column: 1/-1;
+  }
+  .map button {
+    height: 36px;
+  }
+  .levels {
+    gap: 5px;
+  }
+  .levels button {
+    font-size: 14px;
+  }
+  .dialog > div {
+    gap: 14px;
+  }
+  .dialog h2 {
+    font-size: 22px;
+  }
+  .dialog p {
+    font-size: 14px;
+  }
+  .frame .card textarea {
+    height: 95px;
+  }
+}
+@media (max-height: 836px) and (max-width: 680px), (max-height: 650px) {
+  .body {
+    padding-block: 9px;
+    gap: 9px;
+  }
+  .card {
+    padding-block: 14px;
+    gap: 8px;
+  }
+  .card h1 {
+    font-size: clamp(20px, 3.2dvh, 25px);
+  }
+  .card > p {
+    font-size: 14px;
+  }
+  .card .kicker {
+    font-size: 10px;
+  }
+  .pillars img {
+    width: 20px;
+  }
+  .pillars {
+    margin-top: 5px;
+  }
+  .options button {
+    gap: 6px;
+  }
+  .scaleHead {
+    margin-bottom: 3px;
+  }
+  .frame .help {
+    min-height: 30px;
+  }
+  .extra {
+    gap: 10px;
+  }
+  .frame .extra button {
+    font-size: 12px;
+  }
+  .frame .card textarea {
+    height: 68px;
+  }
+}
+@media (max-height: 715px) and (max-width: 680px) {
+  .options {
+    gap: 4px;
+  }
+  .options button {
+    height: clamp(31px, 5.3dvh, 38px);
+    font-size: 13px;
+  }
+  .options b {
+    font-size: 16px;
+  }
+  .fields {
+    gap: 8px;
+  }
+  .fields label {
+    font-size: 13px;
+  }
+  .frame .fields input {
+    padding: 8px;
+  }
+}
+@media (max-width: 365px) {
+  .tools {
+    gap: 6px;
+  }
+  .frame .exit {
+    padding: 10px 8px;
+  }
+  .title button svg {
+    display: none;
+  }
+  .frame {
+    --gutter: 12px;
+  }
+  .title h2 {
+    font-size: 15px;
+  }
+  .frame .title button {
+    font-size: 11px;
+  }
+  .frame .next {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .frame {
+    --width: 95vw;
+    --gutter: 16px;
+  }
+  .head {
+    padding: 4px 2.5vw;
+  }
+  .logo,
+  .pillars,
+  .account,
+  .status > span[role="status"] {
+    display: none;
+  }
+  .brand {
+    border: none;
+    padding: 0;
+    font-size: 15px;
+  }
+  .frame .exit {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .title h2 {
+    font-size: 16px;
+  }
+  .frame .help {
+    min-height: 26px;
+    font-size: 12px;
+  }
+  .body {
+    padding-block: 4px;
+    gap: 4px;
+  }
+  .footer {
+    padding-block: 5px;
+  }
+  .footer > div {
+    display: flex;
+  }
+  .frame .next,
+  .frame .back {
+    padding: 9px 14px;
+    font-size: 14px;
+  }
+  .footer .status {
+    font-size: 11px;
+  }
+  .card {
+    padding-block: 10px;
+    gap: 5px;
+    border-radius: 10px;
+  }
+  .card h1 {
+    max-width: none;
+    font-size: clamp(17px, 2.5vw, 23px);
+  }
+  .card > p {
+    font-size: 13px;
+    max-width: none;
+  }
+  .options {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .options button {
+    flex-direction: column;
+    justify-content: center;
+    height: 58px;
+    min-height: 0;
+    font-size: 11px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .options i {
+    display: none;
+  }
+  .options b {
+    font-size: 17px;
+  }
+  .options svg {
+    width: 14px;
+    height: 14px;
+  }
+  .scaleHead {
+    font-size: 13px;
+  }
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .frame .card textarea {
+    height: 50px;
+  }
+}
+
+.frame .extra button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.frame .extra button:hover {
+  color: #aa3610;
+}
+.title {
+  font-size: 14px;
+}
+.card:has(.extra) {
+  gap: min(1.4dvh, 14px);
+  padding-block: min(3dvh, 30px);
+}
+.card:has(.extra) h1 {
+  font-size: clamp(22px, min(2.8vw, 4.25dvh), 40px);
+}
+.card:has(.extra) .rating {
+  margin-top: 0;
+}
+@media (max-width: 680px) {
+  .card:has(.extra) {
+    gap: 8px;
+    padding-block: 14px;
+  }
+  .card:has(.extra) h1 {
+    font-size: clamp(19px, 2.65dvh, 23px);
+  }
+  .title {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .head {
+    padding-inline: 3vw;
+  }
+  .brand {
+    font-size: 13px;
+    gap: 5px;
+    min-width: 0;
+  }
+  .tools {
+    flex: none;
+  }
+  .frame .exit {
+    font-size: 12px;
+  }
+  .frame .tools .help {
+    font-size: 11px;
+  }
+  .frame .card p {
+    font-size: 13px;
+  }
+  .card .kicker {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+}
+@media (max-height: 630px) and (max-width: 539px) {
+  .pillars {
+    display: none;
+  }
+  .frame .card {
+    padding-block: 10px;
+    gap: 6px;
+  }
+  .frame .card h1 {
+    font-size: 18px;
+  }
+  .frame .card p {
+    font-size: 13px;
+  }
+  .body {
+    padding-block: 6px;
+    gap: 5px;
+  }
+  .frame .help {
+    min-height: 26px;
+  }
+  .scaleHead {
+    font-size: 13px;
+  }
+  .footer {
+    padding-block: 6px;
+  }
+  .frame .next,
+  .frame .back {
+    padding-block: 10px;
+  }
+  .fields label {
+    gap: 2px;
+  }
+  .frame .fields input {
+    padding: 6px;
+  }
+  .frame .card textarea {
+    height: 58px;
+  }
+  .frame :global(.voice-controls) {
+    gap: 5px;
+    padding-top: 4px;
+  }
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .frame .card:has(.extra) {
+    padding-block: 6px;
+    gap: 3px;
+  }
+  .frame .card:has(.extra) h1 {
+    font-size: 17px;
+  }
+  .card:has(:global(.voice-field)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+  }
+  .card:has(:global(.voice-field)) > label {
+    grid-column: 2;
+    grid-row: 1/5;
+  }
+  .card:has(:global(.voice-field)) > :not(label) {
+    grid-column: 1;
+  }
+  .card:has(:global(.voice-field)) .extra {
+    grid-row: 4;
+  }
+  .frame .card textarea {
+    height: 60px;
+  }
+  .card :global(.voice-controls) {
+    gap: 4px;
+    padding-top: 3px;
+  }
+}
+
+/* Long diagnostic prompts live with the rationale on very short displays. */
+.dialog .prompt {
+  display: none;
+}
+@media (max-height: 630px) and (max-width: 539px), (max-height: 440px) {
+  .card > .prompt {
+    display: none;
+  }
+  .dialog .prompt {
+    display: block;
+  }
+}
+.frame a.next {
+  font-weight: 750;
+  align-self: flex-start;
+}
+@media (max-height: 440px) {
+  .dialog > div {
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .dialog :is(h2, h3) {
+    font-size: 18px;
+  }
+  .dialog p {
+    font-size: 14px;
+  }
+  .dialog .next {
+    padding-block: 10px;
+  }
+  .dialog .levels button {
+    height: 34px;
+  }
+  .dialog .map {
+    grid-template-columns: 2.6fr repeat(5, 1fr);
+  }
+  .dialog .map strong {
+    grid-column: auto;
+  }
+  .dialog .map button {
+    height: 30px;
+  }
+}

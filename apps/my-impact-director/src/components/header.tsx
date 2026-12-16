@@ -109,6 +109,13 @@ function HeaderContents({ audience }: { audience?: string | null }) {
       );
     }
   }
+  const inExcellence = path.startsWith("/excellence/");
+  const topicCurrent = (href: string) =>
+    path === href
+      ? "page"
+      : inExcellence && href === excellence.path
+        ? "location"
+        : undefined;
   const onFuture =
     path === "/beyond-the-report" || path.startsWith("/beyond-the-report/");
   const [atContact, setAtContact] = useState(false);
@@ -350,7 +357,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
                 key={href}
                 className="header-menu-framework"
                 href={href}
-                aria-current={path === href ? "page" : undefined}
+                aria-current={topicCurrent(href)}
               >
                 {name}
               </a>
@@ -421,7 +428,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             </svg>
             {accountLabel}
           </Link>
-          {path === excellence.path ? (
+          {path === excellence.path || inExcellence ? (
             <Link
               className="header-review"
               href="/excellence/snapshot"
@@ -478,7 +485,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               <a
                 key={href}
                 href={href}
-                aria-current={path === href ? "page" : undefined}
+                aria-current={topicCurrent(href)}
               >
                 {name}
               </a>
