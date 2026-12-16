@@ -112,7 +112,7 @@ export function AccountSettings() {
           : "Confirm your email ownership once to receive detailed reports."}
       </p>
       <p>
-        <Link href="/reviews">Open My Reports →</Link>
+        <Link href="/reviews">Open My Progress →</Link>
         {user.founder && (
           <>
             {" "}

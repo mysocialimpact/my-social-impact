@@ -56,7 +56,7 @@ export function CharityReportNavigation({
         </a>
         <nav aria-label="Charity Impact Reports">
           <a href={charityPage}>Charity Impact Reports</a>
-          <Link href="/reviews">My reports</Link>
+          <Link className="progress-link" href="/reviews">My Progress</Link>
           <Link href="/account">My account</Link>
         </nav>
         <small>Powered by My Impact Director</small>

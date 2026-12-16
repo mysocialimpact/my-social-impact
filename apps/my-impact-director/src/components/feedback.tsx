@@ -17,6 +17,7 @@ export function PublicFeedback() {
   if (
     !mounted ||
     !path ||
+    path === "/reviews" ||
     /^\/(admin|founder|feedback|access|open|account)(\/|$)/.test(path) ||
     path.endsWith("/source")
   )

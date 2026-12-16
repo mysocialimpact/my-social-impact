@@ -98,7 +98,7 @@ try {
     await publicShell();
     assert.deepEqual(await p.locator("#main-nav a").allTextContents(), [
       "Contact",
-      "My Reports",
+      "My Progress",
       "Log in",
     ]);
     await p.evaluate(() => {

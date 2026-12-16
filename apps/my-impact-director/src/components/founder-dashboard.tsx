@@ -185,7 +185,7 @@ export function FounderDashboard({
       <section className="section">
         <h1>Your reports are ready for you.</h1>
         <p>This dashboard is restricted to the Founder account.</p>
-        <Link href="/reviews">Go to My Reports →</Link>
+        <Link href="/reviews">Go to My Progress →</Link>
       </section>
     );
   const rows = Array.isArray(data) ? data : [];

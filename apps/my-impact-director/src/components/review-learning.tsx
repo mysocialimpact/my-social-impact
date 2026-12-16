@@ -139,7 +139,7 @@ export function ReviewLearning({
       <header className="learning-toolbar">
         <div className="learning-identity">
           <Link href="/reviews" className="learning-back">
-            ← My Reports
+            ← My Progress
           </Link>
           <div className="learning-product">
             <Image

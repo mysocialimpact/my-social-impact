@@ -112,8 +112,14 @@ export async function workspaces(
  EXISTS(SELECT 1 FROM director.users u WHERE u.id=r.owner_id AND coalesce(u.canonical_owner_id,u.id)=${library ? "$5" : "$3"}) AS can_share_source,true AS can_delete,
  EXISTS(SELECT 1 FROM director.review_grants g JOIN director.reviews v ON v.id=g.review_id WHERE v.report_id=r.id AND g.owner_id=ANY($1::text[])) AS full,
  COALESCE((SELECT jsonb_agg(jsonb_build_object('id',v.id,'framework',v.framework,'version',v.version,'completedAt',CASE WHEN v.status='complete' THEN v.updated_at END,'status',v.status,'has_result',COALESCE(jsonb_typeof(v.result->'scores'->v.framework)='object',false), 'viewed',v.first_viewed_at IS NOT NULL${highlights},
- 'publication',${reportScoreProjection},'score' ,v.result->'scores'->v.framework->'overall','delivery',(SELECT CASE WHEN d.delivered_at IS NOT NULL THEN 'accepted' WHEN d.attempts>=8 THEN 'failed' ELSE 'pending' END FROM director.report_deliveries d WHERE d.review_id=v.id AND d.owner_id=ANY($1::text[]) LIMIT 1)) ORDER BY v.created_at DESC,v.id DESC) FROM director.reviews v WHERE v.report_id=r.id AND v.framework IN ('claims','excellence','report')),'[]') AS assessments
- ,COALESCE((SELECT jsonb_agg(to_jsonb(p)-'report_id'-'rank'-'paid_at' ORDER BY p.rank DESC,p.paid_at DESC,p."orderId") FROM paid_progress p WHERE p.report_id=r.id),'[]') AS paid_assessments
+ 'publication',${reportScoreProjection},'score' ,CASE WHEN v.result#>>ARRAY['scores',v.framework,'provisional']='true' THEN NULL ELSE v.result->'scores'->v.framework->'overall' END,'delivery',(SELECT CASE WHEN d.delivered_at IS NOT NULL THEN 'accepted' WHEN d.attempts>=8 THEN 'failed' ELSE 'pending' END FROM director.report_deliveries d WHERE d.review_id=v.id AND d.owner_id=ANY($1::text[]) LIMIT 1)) ORDER BY v.created_at DESC,v.id DESC) FROM director.reviews v WHERE v.report_id=r.id AND v.framework IN ('claims','excellence','report')),'[]') AS assessments
+ ,COALESCE((SELECT jsonb_agg((to_jsonb(p)-'report_id'-'rank'-'paid_at') ${
+   library
+     ? `|| jsonb_build_object('result',CASE WHEN p.generation='completed' THEN
+   CASE WHEN p.bundle THEN (SELECT j.result FROM director.paid_perspectives j WHERE j.order_id=p."orderId" AND j.framework=p.framework)
+   ELSE (SELECT j.result FROM director.paid_assessments j WHERE j.order_id=p."orderId") END END)`
+     : ""
+ } ORDER BY p.rank DESC,p.paid_at DESC,p."orderId") FROM paid_progress p WHERE p.report_id=r.id),'[]') AS paid_assessments
  FROM page r ORDER BY r.updated_at DESC,r.id DESC`,
     [
       user.accessIds || [user.id],
@@ -133,7 +139,7 @@ export async function workspaces(
     );
   for (const row of rows) {
     for (const job of row.paid_assessments) {
-      if (detail && job.result)
+      if ((detail || library) && job.result)
         job.score =
           paidPerspectiveScores(job.framework, job.result)?.overall ?? null;
       delete job.result;

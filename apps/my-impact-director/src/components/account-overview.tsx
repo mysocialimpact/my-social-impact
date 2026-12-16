@@ -88,7 +88,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
           </p>
           <div className="plan-actions">
             <Link className="button primary" href="/reviews">
-              Open My Reports
+              Open My Progress
             </Link>
             <a className="account-text-link" href="#review-upgrades">
               Explore upgrades

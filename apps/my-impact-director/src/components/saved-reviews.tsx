@@ -3,7 +3,8 @@ import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { useSession } from "./session";
 import { ReportLibrary } from "./report-library";
-import { ContextualOffers } from "./contextual-offers";
+import { ExcellenceProgress } from "./excellence-progress";
+import "./progress.css";
 export function SavedReviews() {
   const { user, loading, error: sessionError } = useSession();
   if (loading)
@@ -44,7 +45,7 @@ export function SavedReviews() {
         <div>
           <p className="eyebrow">YOUR PRIVATE WORKSPACE</p>
           <h1>
-            My reports.
+            My progress.
             <br />
             <em>Your next step.</em>
           </h1>
@@ -61,7 +62,7 @@ export function SavedReviews() {
               Start your first free review →
             </Link>
             <Link href="/login?next=%2Freviews" className="welcome-login">
-              Log in to My Reports →
+              Log in to My Progress →
             </Link>
           </div>
           <p className="fine-print">
@@ -71,11 +72,46 @@ export function SavedReviews() {
       </PageHero>
     );
   return (
-    <>
-      <ReportLibrary key={user.id} founder={user.founder} />
-      <div className="workspace-professional campaign-width">
-        <ContextualOffers framework="report" />
-      </div>
-    </>
+    <div className="my-progress" key={user.id}>
+      <header className="progress-intro">
+        <div className="progress-wrap">
+          <div>
+            <small>Private workspace{user.name && "  /  " + user.name}</small>
+            <h1>
+              My progress<span>.</span>
+            </h1>
+            <p>
+              Track your progress, explore your results and take the next steps
+              towards social impact excellence.
+            </p>
+          </div>
+          <svg viewBox="0 0 360 140" aria-hidden="true">
+            {Array.from({ length: 10 }, (_, i) => (
+              <path
+                key={i}
+                d={`M0 ${120 + i * 7} C110 ${120 + i * 7} 100 ${25 + i * 12} 194 ${56 + i * 8} S300 ${10 + i * 11} 360 ${10 + i * 11}`}
+                fill="none"
+                stroke={i === 0 ? "#ff602d" : "#506282"}
+                strokeWidth={i === 0 ? 5 : 1.4}
+              />
+            ))}
+            <circle
+              cx="194"
+              cy="56"
+              r="9"
+              fill="#ff602d"
+              stroke="#10192d"
+              strokeWidth="4"
+            />
+          </svg>
+        </div>
+      </header>
+      <ReportLibrary founder={user.founder} />
+      <ExcellenceProgress />
+      <aside id="professional-support" className="progress-wrap">
+        Need a second opinion?{" "}
+        <Link href="/about#contact">Talk to an impact specialist →</Link>
+      </aside>
+    </div>
   );
 }

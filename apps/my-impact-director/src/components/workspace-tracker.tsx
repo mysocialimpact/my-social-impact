@@ -18,7 +18,7 @@ import {
 export function WorkspaceTracker() {
   const path = usePathname();
   // Unmount on leaving a report so no private titles, polling or sticky offsets persist.
-  return /^\/reviews?(?:\/|$)/.test(path) ? <ReportTracker /> : null;
+  return path !== "/reviews" && /^\/reviews?(?:\/|$)/.test(path) ? <ReportTracker /> : null;
 }
 
 function ReportTracker() {

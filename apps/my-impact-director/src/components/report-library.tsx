@@ -44,9 +44,9 @@ type Item = Omit<Workspace, "assessments"> & {
   })[];
 };
 const names = {
-  claims: "Claims Code",
-  excellence: "Excellence",
-  report: "Design Review",
+  claims: "Social Impact Claims Code",
+  excellence: "Social Impact Excellence",
+  report: "Impact Design Review",
 };
 const date = (v: string) =>
   new Date(v).toLocaleDateString("en-GB", {
@@ -57,39 +57,40 @@ const date = (v: string) =>
   });
 function Score({
   a,
-  fallback,
+  paid,
   snapshot,
 }: {
   a?: AssessmentState;
-  fallback?: string;
+  paid?: ReturnType<typeof paidAssessmentAccess>;
   snapshot?: boolean;
 }) {
-  const label = fallback ?? stateLabel(a);
+  const label = paid?.label ?? stateLabel(a);
   const score =
-    !fallback && label === "Completed" && a?.score != null
-      ? displayScore(a.score)
+    label === "Completed"
+      ? displayScore((paid ? paid.score : a?.score) ?? null)
       : null;
+  const level = paid?.tier ?? a?.level;
   return (
-    <span
-      className="lib-score"
-      style={score ? { borderColor: score.colour } : undefined}
-    >
-      {!fallback && label === "Completed" && a?.level && (
-        <small>
-          {a.level === "everyday"
-            ? snapshot
-              ? "Free snapshot"
-              : "Everyday AI"
-            : assessmentTierNames[a.level]}{" "}
-        </small>
+    <span className="lib-score" style={{ borderColor: score?.colour }}>
+      {score && (
+        <span>
+          <strong>{score.percent}</strong>/100 · {score.label}
+        </span>
       )}
-      {score ? (
-        <>
-          <strong>{score.percent}</strong>/100
-        </>
-      ) : (
-        label
-      )}
+      <small>
+        {label}
+        {level && (
+          <>
+            {" "}
+            ·{" "}
+            {level === "everyday"
+              ? snapshot
+                ? "Free snapshot"
+                : "Everyday AI"
+              : assessmentTierNames[level]}
+          </>
+        )}
+      </small>
     </span>
   );
 }
@@ -145,6 +146,8 @@ const pollList = (page: { rows: Item[]; hasNext: boolean }) =>
   page.rows.some(pending);
 const pollDetail = (d: { workspace: Item }) => pending(d.workspace);
 export function ReportLibrary({ founder }: { founder: boolean }) {
+  const [expanded, expand] = useState(false);
+
   const [input, setInput] = useState(""),
     [q, setQ] = useState(""),
     [filter, setFilter] = useState("all"),
@@ -161,6 +164,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
     }, 220);
     return () => clearTimeout(timer);
   }, [input, q]);
+  const compact = !expanded && !q && filter === "all" && page === 1;
   const state = useResource(
     "/api/library?" + new URLSearchParams({ q, filter, page: String(page) }),
     revision,
@@ -202,54 +206,56 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
     >
       <header className="lib-head">
         <div>
-          <p>Private workspace</p>
-          <h1>
-            My reports<span>.</span>
-          </h1>
+          <h2>
+            My Reports<span>.</span>
+          </h2>
+          <div>Review, strengthen and communicate your social impact.</div>
         </div>
         <div>
           {founder && <Link href="/founder">Founder dashboard</Link>}
           <Link className="button primary" href="/review">
-            Review a draft or finished report →
+            Upload a draft or finished report →
           </Link>
         </div>
       </header>
       <div className="lib-layout">
         <section className="lib-list" aria-label="Your report library">
-          <label htmlFor="library-search">Search your library</label>
-          <input
-            id="library-search"
-            type="search"
-            placeholder="Report, organisation or date"
-            value={input}
-            maxLength={160}
-            onChange={(e) => setInput(e.target.value)}
-          />
-          <div className="lib-filters" aria-label="Filter reports">
-            {[
-              ["all", "All"],
-              ["progress", "In progress"],
-              ["completed", "Completed"],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                aria-pressed={filter === key}
-                onClick={() => {
-                  setFilter(key);
-                  setPage(1);
-                  select("");
-                }}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="lib-tools">
+            <label htmlFor="library-search">Search your library</label>
+            <input
+              id="library-search"
+              type="search"
+              placeholder="Report, organisation or date"
+              value={input}
+              maxLength={160}
+              onChange={(e) => setInput(e.target.value)}
+            />
+            <div className="lib-filters" aria-label="Filter reports">
+              {[
+                ["all", "All"],
+                ["progress", "In progress"],
+                ["completed", "Completed"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  aria-pressed={filter === key}
+                  onClick={() => {
+                    setFilter(key);
+                    setPage(1);
+                    select("");
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           <p className="lib-caption">
             {filter === "completed"
               ? "Reports with completed assessments"
               : filter === "progress"
                 ? "Assessments or document processing in progress"
-                : "Most recently updated first"}
+                : "All organisations · Most recently updated first"}
           </p>
           {state?.error ? (
             <p role="alert">
@@ -267,7 +273,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
                     : "Your library is empty. Upload a report to get started."}
                 </p>
               )}
-              {state.value.rows.map((w) => (
+              {state.value.rows.slice(0, compact ? 3 : undefined).map((w) => (
                 <button
                   id={"row-" + w.root_id}
                   className="lib-row"
@@ -284,6 +290,10 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
                       {w.reporting_period || "Period unavailable"} · Uploaded{" "}
                       {date(w.created_at)}
                     </small>
+                    <b>
+                      {pending(w) ? "Check progress" : "Open report & reviews"}{" "}
+                      →
+                    </b>
                   </span>
                   <span className="lib-indicators">
                     {FRAMEWORKS.map((f) => (
@@ -292,19 +302,30 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
                         <Score
                           a={w.assessments.find((a) => a.framework === f)}
                           snapshot={w.commercial_model === "snapshot_v1"}
-                          fallback={
-                            paidAssessmentAccess(w, f)?.label ??
-                            (w.assessments.some((a) => a.framework === f)
-                              ? undefined
-                              : snapshotAccess(w, f)?.label)
-                          }
+                          paid={paidAssessmentAccess(w, f)}
                         />
                       </span>
                     ))}
                   </span>
                 </button>
               ))}
-              {(page > 1 || state.value.hasNext) && (
+              {page === 1 &&
+                !q &&
+                filter === "all" &&
+                state.value.rows.length > 3 && (
+                  <button
+                    className="lib-expand"
+                    aria-expanded={expanded}
+                    onClick={() => {
+                      select("");
+                      expand(!expanded);
+                    }}
+                  >
+                    {expanded ? "Show recent reports" : "View full library"}{" "}
+                    {expanded ? "↑" : "↓"}
+                  </button>
+                )}
+              {!compact && (page > 1 || state.value.hasNext) && (
                 <nav className="lib-paging" aria-label="Report pages">
                   <button
                     disabled={page === 1}
@@ -476,6 +497,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
                   >
                     {stateAction(a)} →
                   </Link>
+                  {done && a.summary && <p>{a.summary}</p>}
                   {a.completedAt && (
                     <small>
                       Completed {date(a.completedAt)}

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { AccountContext } from "@/sie/lib/models";
 
-export function AccountContextSwitcher({ contexts, currentId }: { contexts: AccountContext[]; currentId: string }) {
+export function AccountContextSwitcher({ contexts, currentId, stayOnProgress }: { contexts: AccountContext[]; currentId: string; stayOnProgress?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -21,6 +21,7 @@ export function AccountContextSwitcher({ contexts, currentId }: { contexts: Acco
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to switch account.");
+      if (stayOnProgress) return window.location.reload();
       router.push(result.destination || "/excellence/dashboard");
       router.refresh();
     } catch (reason) {

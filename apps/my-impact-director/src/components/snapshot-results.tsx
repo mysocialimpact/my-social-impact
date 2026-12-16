@@ -165,7 +165,7 @@ export function SnapshotResults({
             title={review.title}
           />
         </details>
-        <Link href="/reviews">Return to My Reports →</Link>
+        <Link href="/reviews">Return to My Progress →</Link>
       </article>
     );
   return (
@@ -342,7 +342,7 @@ export function SnapshotResults({
             </p>
           </div>
           <Link className="button secondary" href="/reviews">
-            Open My Reports →
+            Open My Progress →
           </Link>
         </div>
         {save}

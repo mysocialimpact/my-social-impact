@@ -346,10 +346,17 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               Contact
             </MenuLink>
             <MenuLink
+              className="progress-link"
               href="/reviews"
               aria-current={path.startsWith("/reviews") ? "page" : undefined}
             >
-              My Reports
+              My Progress
+            </MenuLink>
+            <MenuLink
+              className="header-menu-framework"
+              href="/beyond-the-report"
+            >
+              The Future of Impact
             </MenuLink>
             {/* Document navigation opens these pages at the top in mobile WebKit. */}
             {topicLinks.map(({ name, path: href }) => (
@@ -407,7 +414,13 @@ function HeaderContents({ audience }: { audience?: string | null }) {
                 </div>
               )}
           </nav>
-          <FutureLink active={onFuture} compact dismiss={dismiss} />
+          <Link
+            className="progress-link progress-mobile"
+            href="/reviews"
+            onClick={dismiss}
+          >
+            My Progress
+          </Link>
           <Link
             href={accountHref}
             className="header-auth"
@@ -437,26 +450,28 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               Assess maturity
               <Arrow />
             </Link>
-          ) : (!inReview || signedIn) && (
-            <Link
-              href={
-                inReview
-                  ? "/reviews"
+          ) : (
+            (!inReview || signedIn) && (
+              <Link
+                href={
+                  inReview
+                    ? "/reviews"
+                    : path === "/review"
+                      ? "/review#upload"
+                      : "/review"
+                }
+                className="header-review"
+                onClick={dismiss}
+                aria-current={path === "/review" ? "page" : undefined}
+              >
+                {inReview
+                  ? "My review workspace"
                   : path === "/review"
-                    ? "/review#upload"
-                    : "/review"
-              }
-              className="header-review"
-              onClick={dismiss}
-              aria-current={path === "/review" ? "page" : undefined}
-            >
-              {inReview
-                ? "My review workspace"
-                : path === "/review"
-                  ? "Go to upload"
-                  : "Free report review"}
-              <Arrow />
-            </Link>
+                    ? "Go to upload"
+                    : "Free report review"}
+                <Arrow />
+              </Link>
+            )
           )}
           <button
             ref={toggle}
@@ -482,11 +497,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
           </button>
           <nav className="header-frameworks" aria-label="Methods and future">
             {topicLinks.map(({ name, path: href }) => (
-              <a
-                key={href}
-                href={href}
-                aria-current={topicCurrent(href)}
-              >
+              <a key={href} href={href} aria-current={topicCurrent(href)}>
                 {name}
               </a>
             ))}

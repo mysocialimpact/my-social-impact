@@ -211,7 +211,7 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
         </p>
         <a href="#review-results">Return to your assessment ↑</a>
         <span> · </span>
-        <a href="/reviews">My Reports</a>
+        <a href="/reviews">My Progress</a>
       </section>
     );
   if (!expanded)

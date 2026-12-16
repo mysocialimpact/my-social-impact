@@ -40,11 +40,13 @@ async function memberOrganisation(db: Queryable, userId: string, organisationId?
 
 type AssessmentRoundType = "maturity" | "data";
 
+export class NoOpenRoundError extends Error {}
+
 async function activeAssessmentRound(db: Queryable, organisationId: string, assessmentType: AssessmentRoundType) {
   const round = (await db.query<{ round_key: string }>(`SELECT round_key FROM assessment_rounds
     WHERE organisation_id=$1 AND assessment_type=$2 AND status='open'
     ORDER BY authorised_at DESC,id DESC LIMIT 1`, [organisationId, assessmentType])).rows[0];
-  if (!round) throw new Error(`No authorised ${assessmentType} assessment round is currently open.`);
+  if (!round) throw new NoOpenRoundError(`No authorised ${assessmentType} assessment round is currently open.`);
   return round.round_key;
 }
 

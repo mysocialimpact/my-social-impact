@@ -553,6 +553,60 @@ body:has(.campaign-header) [data-chapter] {
     animation: report-arrival 180ms ease-out;
   }
   @keyframes report-arrival {
-    from { opacity: 0; transform: translateY(-6px); }
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+}
+
+.campaign-header #main-nav a.progress-link,
+.charity-report-header a.progress-link,
+.campaign-header .header-inner a.progress-mobile {
+  background: #121d34;
+  color: white;
+  border-radius: 2rem;
+  padding: 0 1em;
+  border: 1px solid #60708b;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.campaign-header .header-inner a.progress-link::before {
+  content: "";
+  width: 14px;
+  height: 15px;
+  background:
+    linear-gradient(#ff642e 0 0) left bottom/3px 40%,
+    linear-gradient(#ff642e 0 0) center bottom/3px 70%,
+    linear-gradient(#ff642e 0 0) right bottom/3px 100%;
+  background-repeat: no-repeat;
+}
+.campaign-header #main-nav a.progress-link::after {
+  display: none;
+}
+.campaign-header .header-inner a.progress-link:hover {
+  background: #283d5b;
+}
+.campaign-header .header-inner a.progress-mobile {
+  grid-area: 1/2;
+  font-size: 13px;
+}
+@media (min-width: 1200px) {
+  .campaign-header .header-inner a.progress-mobile {
+    display: none;
+  }
+}
+@media (max-width: 1199px) {
+  .campaign-header #main-nav.is-open a.progress-link {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  .campaign-header .header-inner a.progress-mobile {
+    font-size: 12px;
+    padding-inline: 8px;
   }
 }

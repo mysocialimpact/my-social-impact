@@ -108,6 +108,9 @@ try {
       if (r.url().endsWith("/source")) sources++;
     });
     await page.goto(base + "/reviews");
+    await expect(page.locator(".lib-row")).toHaveCount(3);
+    await expect(page.locator(".progress-link:visible").first()).toHaveText("My Progress");
+    await page.locator(".lib-expand").click();
     await expect(page.locator(".lib-row")).toHaveCount(10);
     await page.screenshot({ path: folder + "/list-" + width + ".png" });
     await page.locator(".lib-paging button").last().click();
