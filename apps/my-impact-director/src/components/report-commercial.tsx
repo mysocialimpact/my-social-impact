@@ -30,13 +30,16 @@ const levelName = (level: string) =>
 function eligible(c: Commerce, t: AssessmentTier) {
   return (
     c.selling &&
-    ["everyday", "advanced", "ultimate", "human"].indexOf(c.level) >= 0 &&
-    ["everyday", "advanced", "ultimate", "human"].indexOf(c.level) <
-      ["everyday", "advanced", "ultimate", "human"].indexOf(t) &&
+    (c.founderPreview ||
+      (["everyday", "advanced", "ultimate", "human"].indexOf(c.level) >= 0 &&
+        ["everyday", "advanced", "ultimate", "human"].indexOf(c.level) <
+          ["everyday", "advanced", "ultimate", "human"].indexOf(t))) &&
     (t !== "human" || c.booking)
   );
 }
 function price(c: Commerce, t: AssessmentTier) {
+  if (c.founderPreview)
+    return money(c.pricePolicy?.suggested[t] ?? assessmentPrices[t]);
   return money(
     Math.max(
       0,
@@ -137,7 +140,7 @@ export function CommercialTop({
             {c.level === "everyday"
               ? "Your free assessment"
               : "Your purchased assessment"}
-            {c.founderPreview && " · Founder preview"}
+            {c.founderPreview && " · Founder mode"}
           </p>
           <h2 id="commercial-heading">
             {levels.length ? (

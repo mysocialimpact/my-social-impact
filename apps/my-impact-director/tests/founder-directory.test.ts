@@ -941,7 +941,6 @@ test(
               .getByText("I need help with the rating", { exact: true })
               .last()
               .waitFor();
-            // The User workspace still has the Founder's server-side payment exemption.
             const stamp = page.locator("header .founder-build-stamp");
             const builtAt = await stamp.getAttribute("datetime");
             assert.ok(builtAt && Number.isFinite(Date.parse(builtAt)));
@@ -963,7 +962,7 @@ test(
               "**/reviews/" + preview.id + "?results=1&from=library",
             );
             const top = page.locator("#commercial-top");
-            await top.getByText("Founder preview", { exact: false }).waitFor();
+            await top.getByText("Founder mode", { exact: false }).waitFor();
             assert.ok(
               await top.evaluate(
                 (el) =>
@@ -995,18 +994,22 @@ test(
             for (const [tier, price] of [
               ["ultimate", "£29.00"],
               ["advanced", "£19.00"],
-              ["human", "£50.00"],
             ]) {
               await top.locator('[data-tier="' + tier + '"]').click();
               const panel = page.locator("#commercial-checkout");
-              await panel.getByText("Customer payment today").waitFor();
-              assert.equal(await panel.locator("dd strong").innerText(), price);
-              assert.equal(
-                await panel.getByRole("button", { name: /payment$/ }).count(),
-                0,
+              await panel.getByText("Founder discount (100%)").waitFor();
+              assert.deepEqual(await panel.locator("dl dd").allTextContents(), [
+                price,
+                "−" + price,
+                "£0.00",
+              ]);
+              assert.ok(
+                await panel
+                  .getByRole("button", { name: "Confirm upgrade — £0.00" })
+                  .isEnabled(),
               );
             }
-            assert.deepEqual(requests, []);
+            assert.equal(requests.length, 2);
             assert.deepEqual(errors, []);
             await context.close();
           }

@@ -11,11 +11,13 @@ import { money } from "@/lib/review-offers";
 export function ReviewUpgradeBar({
   terms,
   booking,
+  founder = false,
   onSelect,
   onSeen,
 }: {
   terms: BundlePriceTerms;
   booking: boolean;
+  founder?: boolean;
   onSelect: (t: AssessmentTier) => void;
   onSeen: () => void;
 }) {
@@ -76,7 +78,7 @@ export function ReviewUpgradeBar({
       </button>
       <nav id="dock-options" aria-label="Paid review options">
         {assessmentTiers.map((t) =>
-          !terms.available[t] || (t === "human" && !booking) ? (
+          !founder && (!terms.available[t] || (t === "human" && !booking)) ? (
             <a href="/contact" key={t}>
               {assessmentTierNames[t]} <small>Enquire</small>
             </a>

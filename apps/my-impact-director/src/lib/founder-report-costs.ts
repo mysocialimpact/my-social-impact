@@ -1,3 +1,4 @@
+import { founderAssessmentOrder } from "./assessment-entitlement-sql";
 import type { CostScope } from "./founder-filters";
 import { accountScope } from "./founder-scopes";
 import { query } from "./db";
@@ -56,13 +57,13 @@ export async function founderReportCosts(
       UNION ALL
       SELECT j.order_id::text,o.report_id,o.framework,v.version,j.created_at,
              CASE WHEN j.result IS NOT NULL THEN 'complete' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs help' ELSE 'preparing' END,
-             o.owner_id,CASE WHEN NOT o.livemode THEN 'test' END,o.tier,j.model,o.processing_cost_usd,j.attempts>1
+             o.owner_id,CASE WHEN ${founderAssessmentOrder} THEN 'founder' WHEN NOT o.livemode THEN 'test' END,o.tier,j.model,o.processing_cost_usd,j.attempts>1
       FROM director.paid_assessments j JOIN director.assessment_orders o ON o.id=j.order_id
       JOIN director.reviews v ON v.id=j.review_id
       UNION ALL
       SELECT j.order_id::text||':'||j.framework,j.report_id,j.framework,'Paid bundle',j.created_at,
              CASE WHEN j.result IS NOT NULL THEN 'complete' WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs help' ELSE 'preparing' END,
-             o.owner_id,CASE WHEN NOT o.livemode THEN 'test' END,o.tier,j.model,
+             o.owner_id,CASE WHEN ${founderAssessmentOrder} THEN 'founder' WHEN NOT o.livemode THEN 'test' END,o.tier,j.model,
              (SELECT sum(c.cost_usd) FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework),
              EXISTS(SELECT 1 FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework AND (c.incomplete OR c.cost_usd IS NULL))
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id

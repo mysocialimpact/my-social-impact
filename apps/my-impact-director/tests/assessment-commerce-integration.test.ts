@@ -96,6 +96,7 @@ test(
       ["promo_last", { code: "QALAST", max: 1 }],
     ]);
     let stripeCreates = 0;
+    let stripeRequests = 0;
     let live = false;
     const models: string[] = [];
     let bundleModelCalls = 0;
@@ -195,6 +196,7 @@ test(
         });
       }
       assert.equal(endpoint.origin, "https://api.stripe.com");
+      stripeRequests++;
       assert.equal(
         new Headers(options?.headers).get("authorization"),
         "Bearer " + process.env.ASSESSMENT_STRIPE_SECRET_KEY,
@@ -489,14 +491,6 @@ test(
       );
       const otherOwner = await reviewer("foreign");
       const internal = { ...fixture.user, founder: true };
-      assert.deepEqual(
-        await openAssessmentOrder(internal, {
-          review: fixture.review,
-          tier: "human",
-          due: 0,
-        }),
-        { internal: true, tier: "human" },
-      );
       await assert.rejects(
         quoteAssessmentOrder(otherOwner.user, {
           review: fixture.review,
@@ -1082,6 +1076,93 @@ test(
         await purchasedReports(bundle.user, secondReview, config),
         [],
       );
+      const founderFixture = await reviewer("founder");
+      const founder = { ...founderFixture.user, founder: true };
+      const userMode = {
+        ...founderFixture.user,
+        founderInUserMode: true as const,
+      };
+      await query("UPDATE director.reports SET pages=$2 WHERE id=$1", [
+        founderFixture.report,
+        JSON.stringify([
+          { page: 1, readable: true, extraction: "text", text: sampleText },
+        ]),
+      ]);
+      const stripeCallsBefore = stripeCreates;
+      const stripeRequestsBefore = stripeRequests;
+      for (const tier of ["advanced", "ultimate"] as const) {
+        const input = { review: founderFixture.review, tier };
+        const price = assessmentPrices[tier];
+        const response = await quoteAssessmentOrder(founder, input);
+        assert.deepEqual(response.quote, {
+          tier,
+          list: price,
+          discount: price,
+          credit: 0,
+          packageTotal: 0,
+          due: 0,
+          founder: true,
+        });
+        const confirmation = { ...input, due: 0, founderDiscount: price };
+        await assert.rejects(openAssessmentOrder(userMode, confirmation), {
+          status: 403,
+        });
+        await assert.rejects(
+          openAssessmentOrder(founder, { ...confirmation, founderDiscount: 1 }),
+          { status: 409 },
+        );
+        const [first, second] = await Promise.all([
+          openAssessmentOrder(founder, confirmation),
+          openAssessmentOrder(founder, confirmation),
+        ]);
+        assert.ok("founderConfirmed" in first && first.founderConfirmed);
+        assert.deepEqual(first, second);
+        assert.equal(await assessmentLevel(founder, input.review), tier);
+        assert.equal(await assessmentLevel(userMode, input.review), "everyday");
+        assert.deepEqual(
+          await purchasedReports(userMode, input.review, config),
+          [],
+        );
+        assert.ok(await processPaidAssessment());
+        const report = (
+          await purchasedReports(founder, input.review, config)
+        ).find((report) => report.tier === tier);
+        assert.equal(report?.status, "ready");
+        assert.equal(report.result?.sections.length, 5);
+        assert.equal(report.result?.sections[0].evidence[0].quote, sampleText);
+      }
+      const testOrders = await query<{
+        state: string;
+        livemode: boolean;
+        paid_pence: number;
+        stripe_session_id: string | null;
+      }>(
+        "SELECT state,livemode,paid_pence,stripe_session_id FROM director.assessment_orders WHERE owner_id=$1",
+        [founder.id],
+      );
+      assert.deepEqual(
+        testOrders,
+        Array.from({ length: 2 }, () => ({
+          state: "paid",
+          livemode: false,
+          paid_pence: 0,
+          stripe_session_id: null,
+        })),
+      );
+      const [{ confirmed, fulfilled, customer, costs }] = await query(
+        `SELECT
+          (SELECT count(*)::int FROM director.audit WHERE actor_id=$1 AND action='founder-assessment-confirmed') AS confirmed,
+          (SELECT count(*)::int FROM director.audit WHERE actor_id=$1 AND action='founder-assessment-fulfilled') AS fulfilled,
+          (SELECT count(*)::int FROM director.audit WHERE actor_id=$1 AND action='commercial-fulfilled') AS customer,
+          (SELECT count(*)::int FROM director.report_ai_costs WHERE owner_id=$1) AS costs`,
+        [founder.id],
+      );
+      assert.deepEqual(
+        { confirmed, fulfilled, customer, costs },
+        { confirmed: 2, fulfilled: 2, customer: 0, costs: 2 },
+      );
+      assert.equal(stripeCreates, stripeCallsBefore);
+      assert.equal(stripeRequests, stripeRequestsBefore);
     } finally {
       globalThis.fetch = originalFetch;
       await query(

@@ -192,14 +192,15 @@ export async function supportSummary(user: Identity, reviewId: string) {
   if (!config.available || (config.live && isOnboardingTest(user.email)))
     return { available: false };
   const review = await contributionReview(user, reviewId);
-  const merchant = await verifiedMerchant();
+  const merchant = user.founder ? null : await verifiedMerchant();
   const [support] = await query<{ supported: boolean }>(
     "SELECT EXISTS(SELECT 1 FROM director.contributions WHERE owner_id=ANY($1::text[]) AND livemode=$2 AND amount_pence>refunded_pence AND status IN ('succeeded','partially_refunded') AND report_id=$3) AS supported",
     [user.accessIds || [user.id], config.live, review.report_id],
   );
   return {
     available: true,
-    supported: support.supported,
+    supported: !user.founder && support.supported,
+    founder: user.founder,
     options: (await readCommercialPolicy()).contributionOptions.filter(
       (amount) => amount <= config.maximum,
     ),
@@ -207,7 +208,7 @@ export async function supportSummary(user: Identity, reviewId: string) {
     scope: createHash("sha256").update(user.id).digest("hex").slice(0, 16),
     maximum: config.maximum,
     merchant: config.merchant,
-    legalName: merchant.legalName,
+    legalName: merchant?.legalName ?? config.merchant,
   };
 }
 export async function ownedContribution(user: Identity, id: string) {
@@ -241,10 +242,62 @@ async function readSupportSession(row: Contribution) {
     `checkout/sessions/${row.checkout_id}?expand[]=payment_intent.latest_charge`,
   );
 }
+export async function confirmFounderContribution(
+  user: Identity,
+  input: {
+    review: string;
+    amount: string;
+    attempt: string;
+    founderDiscount: number;
+  },
+) {
+  if (!user.founder)
+    throw new AppError(
+      403,
+      "Founder mode is required to confirm this discount.",
+    );
+  const config = requireConfig();
+  await contributionReview(user, input.review);
+  let amount: number;
+  try {
+    amount = contributionPence(input.amount, config.maximum);
+  } catch (e) {
+    throw new AppError(400, (e as Error).message);
+  }
+  if (amount !== input.founderDiscount)
+    throw new AppError(409, "Review your founder discount before confirming.");
+  const eventKey = `founder-contribution:${user.id}:${input.attempt}`;
+  await transaction(async (client) => {
+    await client.query(
+      `INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata)
+       VALUES ($1,'founder-contribution-confirmed',$2,$3,jsonb_build_object('amountPence',$4::int,'discountPence',$4::int,'duePence',0))
+       ON CONFLICT(event_key) DO NOTHING`,
+      [user.id, input.review, eventKey, amount],
+    );
+    const { rowCount } = await client.query(
+      "SELECT 1 FROM director.audit WHERE event_key=$1 AND resource_id=$2 AND metadata->'amountPence'=to_jsonb($3::int)",
+      [eventKey, input.review, amount],
+    );
+    if (!rowCount)
+      throw new AppError(
+        409,
+        "This contribution attempt has changed. Choose the amount again.",
+      );
+  });
+  return { founderConfirmed: true as const };
+}
+
 export async function openContribution(
   user: Identity,
-  input: { review: string; amount: string; attempt: string },
+  input: {
+    review: string;
+    amount: string;
+    attempt: string;
+    founderDiscount?: number;
+  },
 ) {
+  if (user.founder || input.founderDiscount !== undefined)
+    throw new AppError(403, "Use the founder contribution confirmation.");
   if (contributionConfig().live && isOnboardingTest(user.email))
     throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
   const config = await verifiedMerchant(),

@@ -6,7 +6,10 @@ import {
   assessmentOrderStatus,
 } from "@/lib/assessment-orders";
 import { customerProjectCredits } from "@/lib/assessment-commerce-admin";
-import { requireAssessmentStripe } from "@/lib/assessment-stripe";
+import {
+  assessmentStripeConfig,
+  requireAssessmentStripe,
+} from "@/lib/assessment-stripe";
 import {
   AppError,
   failure,
@@ -17,7 +20,6 @@ import {
 
 export async function POST(req: Request) {
   try {
-    const config = requireAssessmentStripe(true);
     sameOrigin(req);
     const user = await identity(req);
     if (!user.emailVerified || user.anonymous)
@@ -30,6 +32,10 @@ export async function POST(req: Request) {
       .strict()
       .parse(await readJson(req));
     await rateLimit("assessment-status:" + user.id, 90, 900);
+    const config =
+      user.founder && !id
+        ? assessmentStripeConfig(true)
+        : requireAssessmentStripe(true);
     const data = id
       ? await assessmentOrderStatus(user, id)
       : review
@@ -37,7 +43,10 @@ export async function POST(req: Request) {
             ...(await assessmentAccess(user, review, true)),
             reports: await purchasedReports(user, review, config),
           }
-        : { credits: config.live ? [] : await customerProjectCredits(user) };
+        : {
+            credits:
+              !config || config.live ? [] : await customerProjectCredits(user),
+          };
     if ("pricePolicy" in data && data.pricePolicy) {
       const { models, ...pricing } = data.pricePolicy;
       void models;

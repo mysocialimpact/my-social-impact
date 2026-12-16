@@ -130,11 +130,7 @@ export async function createReview(
         "I’m sorry — your saved report storage is full. You can keep 20 reports; please delete an old report from My Reports to make space.",
         "REPORT_STORAGE_LIMIT",
       );
-    if (
-      !snapshot &&
-      !(sandbox && user.founder) &&
-      Number(limits.completed) >= 3
-    )
+    if (!snapshot && !user.founder && Number(limits.completed) >= 3)
       throw new AppError(
         429,
         "I’m sorry — you’ve completed three free report reviews in the last 24 hours. Your existing reports are still available. Please return tomorrow, or use “Help make this better” if you need support.",

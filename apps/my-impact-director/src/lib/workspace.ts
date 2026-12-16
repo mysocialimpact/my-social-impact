@@ -1,4 +1,7 @@
-import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
+import {
+  earnedAssessmentOrder,
+  founderAssessmentOrder,
+} from "./assessment-entitlement-sql";
 import { assessmentStripeConfig } from "./assessment-stripe";
 import { reportScoreProjection } from "./report-total";
 import { reportTotal } from "./report-total";
@@ -81,7 +84,7 @@ export async function workspaces(
     );
   const config = assessmentStripeConfig(true);
   const payments =
-    config && user.emailVerified && rows.length
+    (config || user.founder) && user.emailVerified && rows.length
       ? await query<{
           report_id: string;
           framework: string;
@@ -90,9 +93,15 @@ export async function workspaces(
           review_id: string;
         }>(
           `SELECT o.report_id,o.framework,o.tier,o.bundle,o.review_id FROM director.assessment_orders o
-       WHERE o.report_id=ANY($1::uuid[]) AND o.owner_id=$2 AND o.stripe_account=$3 AND o.livemode=$4 AND ${earnedAssessmentOrder}
+       WHERE o.report_id=ANY($1::uuid[]) AND o.owner_id=$2 AND ((o.stripe_account=$3 AND o.livemode=$4) OR ($5 AND ${founderAssessmentOrder})) AND ${earnedAssessmentOrder}
        ORDER BY CASE o.tier WHEN 'human' THEN 3 WHEN 'ultimate' THEN 2 ELSE 1 END DESC, o.paid_at DESC`,
-          [rows.map((r) => r.id), user.id, config.account, config.live],
+          [
+            rows.map((r) => r.id),
+            user.id,
+            config?.account,
+            config?.live,
+            user.founder,
+          ],
         )
       : [];
   for (const row of rows) {
