@@ -161,6 +161,7 @@ try {
     await page.setViewportSize({ width, height: 850 });
     const { violations } = await new AxeBuilder({ page })
       .include("#opening")
+      .include("header.campaign-header")
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     assert.deepEqual(
@@ -171,7 +172,7 @@ try {
       [],
     );
     if (mobile) {
-      await hit(btn("Open menu"));
+      await expect(page.locator("#vision-nav")).toBeVisible();
       await hit(page.locator("#vision-nav").getByText("Dashboard"));
       await page.waitForURL("**/beyond-the-report#dashboard");
       await page.goBack();

@@ -12,6 +12,7 @@ try {
     [1920, 1080],
     [1440, 900],
     [1366, 768],
+    [1200, 800],
     [768, 1024],
     [390, 844],
     [320, 640],
@@ -27,12 +28,11 @@ try {
     const sectionJump = page.getByRole("combobox", {
       name: "Jump to a section",
     });
-    await expect(sectionJump).toBeVisible();
+    await expect(sectionJump).toHaveCount(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
-    await sectionJump.selectOption("reporting-journey");
-    await expect(page).toHaveURL(/#reporting-journey$/);
+    await expect(page.locator("#reporting-journey")).toBeVisible();
     await expect(page.locator(".meet-proposition a.button")).toHaveAttribute(
       "href",
       "/review",
@@ -42,7 +42,7 @@ try {
     ).toHaveAttribute("href", "/pricing");
     await expect(page.locator('header a[href="/games"]')).toHaveCount(0);
     await expect(page.locator('footer a[href="/games"]')).toHaveCount(1);
-    if (width >= 1281) {
+    if (width >= 1200) {
       await expect(page.locator(".header-frameworks")).toBeVisible();
       await expect(
         page.locator('.header-frameworks a[href="/impact-design-review"]'),

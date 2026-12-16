@@ -7,8 +7,11 @@ import { impactFrameworks } from "@/lib/impact-frameworks";
 import { designReviewPath } from "@/lib/service-journeys";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
+import { SectionNavigation } from "./section-navigation";
+import { Arrow } from "./icons";
 import { recordVisit } from "./service-contact";
-const assessmentLinks = [
+const topicLinks = [
+  { name: "Our Impact", path: "/impact" },
   ...impactFrameworks,
   { name: "The Impact Design Review", path: designReviewPath },
 ];
@@ -26,6 +29,29 @@ const buildTime = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   hourCycle: "h23",
 }).format(builtAt);
+function FutureLink({
+  active,
+  compact,
+  dismiss,
+}: {
+  active: boolean;
+  compact?: boolean;
+  dismiss: () => void;
+}) {
+  return (
+    <Link
+      className={`header-future header-future-${compact ? "compact" : "secondary"}`}
+      href="/beyond-the-report"
+      aria-current={active ? "page" : undefined}
+      onClick={dismiss}
+    >
+      <span className="future-spark" aria-hidden="true" />
+      {compact ? "Future of Impact" : "The Future of Impact"}
+      <Arrow diagonal />
+    </Link>
+  );
+}
+
 export function Header() {
   const path = usePathname();
   return /^\/reviews\/[a-f0-9-]{36}$/.test(path) ? (
@@ -81,6 +107,40 @@ function HeaderContents({ audience }: { audience?: string | null }) {
       );
     }
   }
+  const onFuture =
+    path === "/beyond-the-report" || path.startsWith("/beyond-the-report/");
+  const [atContact, setAtContact] = useState(false);
+  const contactCurrent = path === "/about" && atContact;
+  const dismiss = () => setOpen(false);
+
+  useEffect(() => {
+    if (path !== "/about") return;
+    const update = () => {
+      const contact = document
+        .getElementById("contact")
+        ?.getBoundingClientRect();
+      const edge =
+        (header.current?.getBoundingClientRect().bottom ?? 0) +
+        (document.querySelector(".global-workspace")?.getBoundingClientRect()
+          .height ?? 0);
+      setAtContact(
+        !!contact && contact.top <= edge + 48 && contact.bottom > edge,
+      );
+    };
+    const observer = new ResizeObserver(update);
+    if (header.current) observer.observe(header.current);
+    const workspace = document.querySelector(".global-workspace");
+    if (workspace) observer.observe(workspace);
+    const main = document.getElementById("main");
+    if (main) observer.observe(main);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+    };
+  }, [path]);
+
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
   const accountHref = signedIn
     ? "/account"
@@ -88,8 +148,13 @@ function HeaderContents({ audience }: { audience?: string | null }) {
       ? "/login?next=" + encodeURIComponent(path)
       : "/login";
   const accountLabel = signedIn ? "My account" : "Log in / Sign up";
-  const accountCurrent =
-    path === (signedIn ? "/account" : "/login") ? "page" : undefined;
+  const accountCurrent = (
+    signedIn
+      ? path.startsWith("/account")
+      : ["/login", "/register", "/signup"].includes(path)
+  )
+    ? "page"
+    : undefined;
   useEffect(() => {
     recordVisit();
   }, []);
@@ -104,8 +169,44 @@ function HeaderContents({ audience }: { audience?: string | null }) {
     measure();
     const o = new ResizeObserver(measure);
     o.observe(el);
-    return () => o.disconnect();
-  }, []);
+    return () => {
+      o.disconnect();
+      document.documentElement.style.removeProperty("--header-height");
+    };
+  }, [onFuture]);
+  // Initial fragments can be positioned with the previous route's header or
+  // fallback font. Correct once the new page has settled, unless the reader moves on.
+  useEffect(() => {
+    const hash = location.hash;
+    if (!hash || path === "/shared") return;
+    const target = document.getElementById(hash.slice(1));
+    if (!target || (!onFuture && !target.hasAttribute("data-chapter"))) return;
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    for (const type of [
+      "keydown",
+      "pointerdown",
+      "wheel",
+      "touchstart",
+      "popstate",
+    ])
+      window.addEventListener(type, cancel, {
+        passive: true,
+        signal: controller.signal,
+      });
+    void document.fonts.ready.then(() => {
+      requestAnimationFrame(() => {
+        if (
+          !controller.signal.aborted &&
+          location.hash === hash &&
+          target.isConnected
+        )
+          target.scrollIntoView({ block: "start", behavior: "instant" });
+        cancel();
+      });
+    });
+    return cancel;
+  }, [path, onFuture]);
   useEffect(() => {
     setOpen(false);
     if (path === "/" && location.hash === "#upload")
@@ -162,202 +263,219 @@ function HeaderContents({ audience }: { audience?: string | null }) {
       </a>
       <header
         ref={header}
-        className={`site-header campaign-header simple-header ${["/login", "/register", "/signup"].includes(path) ? "is-auth-page" : ""}`}
+        className="site-header campaign-header simple-header"
+        data-theme={onFuture ? "dark" : "light"}
       >
-        <div
-          className={showBuild ? "header-founder-brand" : "header-brand-slot"}
-        >
-          <Link className="brand" href="/" onClick={() => setOpen(false)}>
-            <Image
-              src="/brand/my-impact-director-horizontal.svg"
-              alt="My Impact Director — Home"
-              width={580}
-              height={190}
-              sizes="(max-width:700px) 130px, 194px"
-              priority
-            />
-          </Link>
-          {showBuild && (
-            <time
-              className="founder-build-stamp"
-              dateTime={builtAt.toISOString()}
-              aria-label={`${buildLabel}, ${buildDate} at ${buildTime} Kampala time`}
-            >
-              <strong>{buildLabel}</strong>
-              <span>{buildDate}</span>
-              <span>{buildTime} EAT</span>
-            </time>
-          )}
-        </div>
-        <nav
-          ref={nav}
-          id="main-nav"
-          aria-label="Main navigation"
-          className={open ? "is-open" : ""}
-        >
-          <MenuLink
-            href="/"
-            aria-current={path === "/" ? "page" : undefined}
+        <div className="header-inner">
+          <div
+            className={showBuild ? "header-founder-brand" : "header-brand-slot"}
           >
-            Home
-          </MenuLink>
-          <MenuLink
-            href="/impact-report-reviews"
-            aria-current={
-              path === "/impact-report-reviews" ? "page" : undefined
-            }
-          >
-            Report Reviews
-          </MenuLink>
-          <MenuLink
-            href="/about"
-            aria-current={path === "/about" ? "page" : undefined}
-          >
-            About Us
-          </MenuLink>
-          <MenuLink
-            href="/impact"
-            aria-current={path === "/impact" ? "page" : undefined}
-          >
-            Our Impact
-          </MenuLink>
-          <MenuLink
-            href="/pricing"
-            aria-current={path === "/pricing" ? "page" : undefined}
-          >
-            Pricing
-          </MenuLink>
-          <MenuLink
-            href="/about#contact"
-            onClick={() => {
-              if (open) requestAnimationFrame(() => setOpen(false));
-            }}
-          >
-            Contact
-          </MenuLink>
-          <MenuLink
-            href="/reviews"
-            aria-current={path.startsWith("/reviews") ? "page" : undefined}
-          >
-            My Reports
-          </MenuLink>
-          {/* Document navigation opens these pages at the top in mobile WebKit. */}
-          {assessmentLinks.map(({ name, path: href }) => (
-            <a
-              key={href}
-              className="header-menu-framework"
-              href={href}
-              aria-current={path === href ? "page" : undefined}
-            >
-              {name}
-            </a>
-          ))}
-          <MenuLink
-            href="/review"
-            className="header-menu-review"
-          >
-            Free report review
-          </MenuLink>
-          <MenuLink
-            className="header-menu-auth"
-            href={accountHref}
-            aria-current={accountCurrent}
-          >
-            {accountLabel}
-          </MenuLink>
-          {!preview &&
-            signedIn &&
-            user.emailVerified &&
-            (user.founder || user.founderInUserMode) && (
-              <div
-                role="group"
-                aria-label="Workspace view"
-                className="workspace-switch"
+            <Link className="brand" href="/" onClick={() => setOpen(false)}>
+              <Image
+                src={
+                  onFuture
+                    ? "/brand/my-impact-director-dark.svg"
+                    : "/brand/my-impact-director-horizontal.svg"
+                }
+                alt="My Impact Director — Home"
+                width={580}
+                height={190}
+                sizes="(max-width:700px) 130px, 194px"
+                priority
+              />
+            </Link>
+            {showBuild && (
+              <time
+                className="founder-build-stamp"
+                dateTime={builtAt.toISOString()}
+                aria-label={`${buildLabel}, ${buildDate} at ${buildTime} Kampala time`}
               >
-                <button
-                  type="button"
-                  aria-label="User workspace"
-                  aria-pressed={!!user.founderInUserMode}
-                  disabled={switching}
-                  onClick={() => void changeWorkspace("user")}
-                >
-                  User
-                </button>
-                <button
-                  type="button"
-                  aria-label="Founder workspace"
-                  aria-pressed={user.founder}
-                  disabled={switching}
-                  onClick={() => void changeWorkspace("founder")}
-                >
-                  Founder
-                </button>
-                {switchError && <span role="alert">{switchError}</span>}
-              </div>
+                <strong>{buildLabel}</strong>
+                <span>{buildDate}</span>
+                <span>{buildTime} EAT</span>
+              </time>
             )}
-        </nav>
-        <Link
-          className="header-future header-future-compact"
-          href="/beyond-the-report"
-          aria-current={path === "/beyond-the-report" ? "page" : undefined}
-          onClick={() => setOpen(false)}
-        >
-          Future of Impact
-        </Link>
-        <Link
-          href={accountHref}
-          className="header-auth"
-          aria-current={accountCurrent}
-          onClick={() => setOpen(false)}
-        >
-          {accountLabel}
-        </Link>
-        {(!inReview || signedIn) && (
+          </div>
+          <nav
+            ref={nav}
+            id="main-nav"
+            aria-label="Main navigation"
+            className={open ? "is-open" : ""}
+          >
+            <MenuLink href="/" aria-current={path === "/" ? "page" : undefined}>
+              Home
+            </MenuLink>
+            <MenuLink
+              href="/impact-report-reviews"
+              aria-current={
+                path === "/impact-report-reviews" ? "page" : undefined
+              }
+            >
+              Report Reviews
+            </MenuLink>
+            <MenuLink
+              href="/about"
+              aria-current={
+                path === "/about" && !contactCurrent ? "page" : undefined
+              }
+            >
+              About Us
+            </MenuLink>
+            <MenuLink
+              href="/pricing"
+              aria-current={path === "/pricing" ? "page" : undefined}
+            >
+              Pricing
+            </MenuLink>
+            <MenuLink
+              href="/about#contact"
+              aria-current={contactCurrent ? "location" : undefined}
+              onClick={() => {
+                if (open) requestAnimationFrame(() => setOpen(false));
+              }}
+            >
+              Contact
+            </MenuLink>
+            <MenuLink
+              href="/reviews"
+              aria-current={path.startsWith("/reviews") ? "page" : undefined}
+            >
+              My Reports
+            </MenuLink>
+            {/* Document navigation opens these pages at the top in mobile WebKit. */}
+            {topicLinks.map(({ name, path: href }) => (
+              <a
+                key={href}
+                className="header-menu-framework"
+                href={href}
+                aria-current={path === href ? "page" : undefined}
+              >
+                {name}
+              </a>
+            ))}
+            <MenuLink
+              href="/review"
+              className="header-menu-review"
+              aria-current={path === "/review" ? "page" : undefined}
+            >
+              Free report review
+            </MenuLink>
+            <MenuLink
+              className="header-menu-auth"
+              href={accountHref}
+              aria-current={accountCurrent}
+            >
+              {accountLabel}
+            </MenuLink>
+            {!preview &&
+              signedIn &&
+              user.emailVerified &&
+              (user.founder || user.founderInUserMode) && (
+                <div
+                  role="group"
+                  aria-label="Workspace view"
+                  className="workspace-switch"
+                >
+                  <button
+                    type="button"
+                    aria-label="User workspace"
+                    aria-pressed={!!user.founderInUserMode}
+                    disabled={switching}
+                    onClick={() => void changeWorkspace("user")}
+                  >
+                    User
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Founder workspace"
+                    aria-pressed={user.founder}
+                    disabled={switching}
+                    onClick={() => void changeWorkspace("founder")}
+                  >
+                    Founder
+                  </button>
+                  {switchError && <span role="alert">{switchError}</span>}
+                </div>
+              )}
+          </nav>
+          <FutureLink active={onFuture} compact dismiss={dismiss} />
           <Link
-            href={
-              inReview
-                ? "/reviews"
+            href={accountHref}
+            className="header-auth"
+            aria-current={accountCurrent}
+            onClick={() => setOpen(false)}
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <circle cx="12" cy="7" r="4" />
+              <path d="M4 21v-1a8 6 0 0 1 16 0v1" />
+            </svg>
+            {accountLabel}
+          </Link>
+          {(!inReview || signedIn) && (
+            <Link
+              href={
+                inReview
+                  ? "/reviews"
+                  : path === "/review"
+                    ? "/review#upload"
+                    : "/review"
+              }
+              className="header-review"
+              onClick={dismiss}
+              aria-current={path === "/review" ? "page" : undefined}
+            >
+              {inReview
+                ? "My review workspace"
                 : path === "/review"
-                  ? "/review#upload"
-                  : "/review"
-            }
-            className="header-review"
-            onClick={(e) => {
-              setOpen(false);
-            }}
+                  ? "Go to upload"
+                  : "Free report review"}
+              <Arrow />
+            </Link>
+          )}
+          <button
+            ref={toggle}
+            className="menu-toggle"
+            aria-expanded={open}
+            aria-controls="main-nav"
+            onClick={() => setOpen(!open)}
           >
-            {inReview
-              ? "My review workspace"
-              : path === "/review"
-                ? "Go to upload"
-                : "Free report review"}
-          </Link>
-        )}
-        <button
-          ref={toggle}
-          className="menu-toggle"
-          aria-expanded={open}
-          aria-controls="main-nav"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Close" : "Menu"}
-          <span aria-hidden="true">{open ? "×" : "+"}</span>
-        </button>
-        <nav className="header-frameworks" aria-label="Methods and future">
-          {assessmentLinks.map(({ name, path: href }) => (
-            <a key={href} href={href} aria-current={path === href ? "page" : undefined}>
-              {name}
-            </a>
-          ))}
-          <Link
-            className="header-future header-future-secondary"
-            href="/beyond-the-report"
-            aria-current={path === "/beyond-the-report" ? "page" : undefined}
-          >
-            The Future of Impact
-          </Link>
-          <div id="desktop-chapter-menu" />
-        </nav>
+            <span>{open ? "Close" : "Menu"}</span>
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 22 22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                d={open ? "M4 4L18 18M4 18L18 4" : "M1 5H21M1 11H21M1 17H21"}
+              />
+            </svg>
+          </button>
+          <nav className="header-frameworks" aria-label="Methods and future">
+            {topicLinks.map(({ name, path: href }) => (
+              <a
+                key={href}
+                href={href}
+                aria-current={path === href ? "page" : undefined}
+              >
+                {name}
+              </a>
+            ))}
+            <FutureLink active={onFuture} dismiss={dismiss} />
+          </nav>
+        </div>
+        {onFuture && <SectionNavigation dismiss={dismiss} />}
       </header>
     </>
   );

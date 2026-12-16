@@ -1,17 +1,6 @@
-/* Only this feature uses the compact editorial masthead. */
-:global(html):has(.feature) {
-  scroll-padding-top: 24px;
-}
+/* Keep the shared navigation, without the floating review controls. */
 :global(body):has(.feature)
-  :global(
-    :is(
-      .site-header,
-      .global-workspace,
-      .chapter-index,
-      #public-feedback,
-      .permanent-actions
-    )
-  ) {
+  :global(:is(.global-workspace, #public-feedback, .permanent-actions)) {
   display: none !important;
 }
 :global(body):has(.feature) {
@@ -56,61 +45,12 @@
   max-width: 1512px;
   margin: auto;
 }
-.mast {
-  position: relative;
-  z-index: 3;
-  border-bottom: 1px solid #353535;
-}
-.mast .wrap,
-.mast nav,
-.talk,
 .cta,
 .label,
 .motion,
 .motion button {
   display: flex;
   align-items: center;
-}
-.mast .wrap {
-  justify-content: space-between;
-  min-height: 94px;
-  font-weight: 600;
-  font-size: 15px;
-}
-.mast img {
-  width: clamp(140px, 11.8vw, 190px);
-  height: auto;
-  display: block;
-}
-.mast nav {
-  gap: clamp(22px, 2.9vw, 54px);
-}
-.mast nav a {
-  position: relative;
-  padding-block: 10px;
-}
-.mast nav a:first-child:after {
-  content: "";
-  position: absolute;
-  inset: auto 0 1px;
-  height: 2px;
-  background: var(--orange);
-}
-.mast nav a:hover {
-  color: var(--orange);
-}
-.talk {
-  border: 1px solid #878787;
-  gap: 22px;
-  padding: 12px 19px;
-}
-.talk:hover {
-  border-color: white;
-  color: black;
-  background: white;
-}
-.menu {
-  display: none;
 }
 .hero {
   position: relative;
@@ -229,10 +169,6 @@
   }
 }
 @media (max-width: 1150px) {
-  .mast .wrap {
-    font-size: 14px;
-    min-height: 82px;
-  }
   .portrait {
     inset: 0 -6% 0 44%;
   }
@@ -249,53 +185,6 @@
 @media (max-width: 950px) {
   .feature {
     font-size: 17px;
-  }
-  .mast .wrap {
-    justify-content: flex-start;
-  }
-  .mast nav {
-    display: none;
-  }
-  .mast nav[data-open="true"] {
-    position: absolute;
-    top: 100%;
-    inset-inline: 0;
-    display: grid;
-    gap: 0;
-    background: var(--black);
-    padding: 6px 5% 24px;
-    font-size: 21px;
-    border-bottom: 1px solid #555;
-  }
-  .mast nav a {
-    border-top: 1px solid #444;
-    padding: 13px 0;
-  }
-  .mast nav a:first-child:after {
-    display: none;
-  }
-  .mast .talk {
-    margin-left: auto;
-  }
-  .menu {
-    display: grid;
-    align-content: center;
-    justify-content: end;
-    gap: 6px;
-    width: 44px;
-    height: 44px;
-    margin-left: 10px;
-  }
-  .menu span {
-    width: 25px;
-    height: 2px;
-    background: white;
-  }
-  .menu[aria-expanded="true"] span:first-child {
-    transform: translateY(4px) rotate(45deg);
-  }
-  .menu[aria-expanded="true"] span:last-child {
-    transform: translateY(-4px) rotate(-45deg);
   }
   .intro p {
     font-size: 17px;
@@ -319,24 +208,6 @@
 @media (max-width: 740px) {
   .wrap {
     width: 89%;
-  }
-  .mast .wrap {
-    min-height: 72px;
-  }
-  .mast img {
-    width: 126px;
-  }
-  .mast .talk {
-    border: 0;
-    gap: 5px;
-    font-size: 13px;
-    padding: 10px 0;
-  }
-  .talk svg {
-    width: 17px;
-  }
-  .menu {
-    margin-left: 1px;
   }
   .hero {
     display: block;
@@ -377,17 +248,6 @@
   }
   .motion button:last-child {
     margin-left: 9px;
-  }
-}
-@media (max-width: 365px) {
-  .mast img {
-    width: 106px;
-  }
-  .mast .talk {
-    font-size: 12px;
-  }
-  .menu {
-    width: 38px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -441,9 +301,6 @@
     left: 45%;
   }
 }
-.mast nav {
-  gap: clamp(16px, 1.75vw, 36px);
-}
 .audiences {
   display: flex;
   flex-wrap: wrap;
@@ -471,18 +328,6 @@
   height: 6px;
   border-radius: 50%;
 }
-@media (min-width: 951px) and (max-width: 1150px) {
-  .mast nav {
-    gap: 12px;
-  }
-  .mast .wrap {
-    font-size: 13px;
-  }
-  .talk {
-    padding: 10px;
-    gap: 10px;
-  }
-}
 @media (max-width: 940px) {
   .audiences {
     justify-content: center;
@@ -492,9 +337,6 @@
 @media (max-width: 740px) {
   .portrait {
     margin-top: 0;
-  }
-  .mast nav[data-open="true"] {
-    gap: 0;
   }
   .audiences {
     display: none;

@@ -600,7 +600,7 @@
       calc(
         (
             100svh - var(--header-height, 88px) -
-              var(--section-nav-height, 40px) - var(--workspace-height, 0px) -
+              var(--workspace-height, 0px) -
               9rem
           ) *
           1.25

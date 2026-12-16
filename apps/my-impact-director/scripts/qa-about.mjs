@@ -35,24 +35,20 @@ try {
       );
     await page.goto(base + "/about");
     await page.evaluate(() => document.fonts.ready);
-    const article = page.locator(".about-story"),
-      index = page.getByRole("navigation", { name: "On this page" });
+    const article = page.locator(".about-story");
     await article
       .getByRole("heading", { name: /Make the most of AI/ })
       .waitFor();
-    const sectionIds = await article
-      .locator("[data-chapter]")
-      .evaluateAll((elements) => elements.map((e) => e.id));
-    for (const id of sectionIds)
-      assert.equal(await index.locator('a[href="#' + id + '"]').count(), 1);
+    assert.equal(await page.locator(".chapter-index, .site-header select").count(), 0);
     const snapshot = async (name) =>
       page.screenshot({ path: path.join(dir, name + "-" + width + ".png") });
     await snapshot("about");
     async function jump(id) {
-      const select = index.getByRole("combobox");
-      if (await select.isVisible()) await select.selectOption(id);
-      else await index.locator('a[href="#' + id + '"]').click();
-      await page.waitForFunction((id) => document.activeElement?.id === id, id);
+      await page.evaluate((id) => { location.hash = id; }, id);
+      await page.waitForFunction((id) => {
+        const target = document.getElementById(id).getBoundingClientRect();
+        return target.top >= document.querySelector(".site-header").getBoundingClientRect().bottom - 1 && target.top < innerHeight;
+      }, id);
     }
     await jump("our-people");
     const photos = article.locator("#our-people img");
@@ -113,7 +109,6 @@ try {
       const axe = await new AxeBuilder({ page })
         .include(".about-story")
         .include(".site-header")
-        .include(".chapter-index")
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
       assert.deepEqual(

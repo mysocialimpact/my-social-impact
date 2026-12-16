@@ -6,14 +6,6 @@ body:has(.home-mast) {
   --home-space: clamp(3rem, 5.3vw, 6rem);
   --home-font: "DM Sans", Arial, sans-serif;
 }
-body:has(.home-mast) .chapter-index {
-  background: #fff;
-  border-color: #d7d7d4;
-}
-body:has(.home-mast) .chapter-links [aria-current]::after {
-  height: 2px;
-  background: var(--home-orange);
-}
 body:has(.home-mast) .creative-home em {
   font-family: var(--home-font);
   font-style: normal;
@@ -363,9 +355,6 @@ body:has(.home-mast) .creative-home em {
 }
 
 /* The cover and its reading grid carry through to the colophon. */
-body:has(.home-mast) .chapter-links a {
-  font-size: 0.95rem;
-}
 #main .home-mast .meet-proposition {
   border-top: 2px solid var(--home-orange);
 }
@@ -595,13 +584,5 @@ body:has(.home-mast) .chapter-links a {
 @media (max-width: 800px) {
   .creative-home .companion-spread {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 700px) {
-  body:has(.creative-home) .campaign-header.simple-header .header-review {
-    display: none;
-  }
-  body:has(.creative-home) .campaign-header.simple-header {
-    grid-template-rows: auto;
   }
 }

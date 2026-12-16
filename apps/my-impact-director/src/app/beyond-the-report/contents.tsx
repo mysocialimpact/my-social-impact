@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { makeScan } from "./scan";
 import { profiles, type PortraitKey } from "./portrait/profiles";
@@ -22,68 +21,6 @@ export function Arrow({ angle = 0 }: { angle?: number }) {
     </svg>
   );
 }
-const links = [
-  ["opening", "Vision"],
-  ["purpose", "Purpose"],
-  ["brief", "Intelligence"],
-  ["context", "Your role"],
-  ["dashboard", "Dashboard"],
-  ["methods", "Expertise"],
-  ["report", "Start today"],
-];
-export function Contents() {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (open)
-      document.querySelector<HTMLAnchorElement>("#vision-nav a")?.focus();
-  }, [open]);
-  return (
-    <header
-      className={s.mast}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          setOpen(false);
-          trigger.current?.focus();
-        }
-      }}
-    >
-      <div className={s.wrap}>
-        <a href="/" aria-label="My Impact Director home">
-          <Image
-            src="/brand/my-impact-director-dark.svg"
-            alt="My Impact Director"
-            width={168}
-            height={55}
-            priority
-          />
-        </a>
-        <nav id="vision-nav" aria-label="Explore the vision" data-open={open}>
-          {links.map(([id, title]) => (
-            <a key={id} href={"#" + id} onClick={() => setOpen(false)}>
-              {title}
-            </a>
-          ))}
-        </nav>
-        <a className={s.talk} href="/about#contact">
-          Talk to Marcus <Arrow angle={-45} />
-        </a>
-        <button
-          className={s.menu}
-          ref={trigger}
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-controls="vision-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-        >
-          <span />
-          <span />
-        </button>
-      </div>
-    </header>
-  );
-}
-
 const original = { yaw: -1.19, pitch: -0.09 };
 const frontal = { yaw: 0, pitch: 0 };
 

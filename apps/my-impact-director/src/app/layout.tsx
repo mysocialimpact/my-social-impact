@@ -21,7 +21,7 @@ import "./page-hero.css";
 import "./signin-founder.css";
 import "./art-direction.css";
 import "./public-signoff.css";
-import { SectionNavigation } from "@/components/section-navigation";
+import "./navigation.css";
 import { PublicFeedback } from "@/components/feedback";
 import { SessionProvider } from "@/components/session";
 import { ActionShell } from "@/components/action-bar";
@@ -47,7 +47,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="global-workspace report-workspace">
               <WorkspaceTracker />
             </div>
-            <SectionNavigation />
             <main id="main">{children}</main>
             <PublicFeedback />
             <CharityReportNavigation footer={<Footer />} />

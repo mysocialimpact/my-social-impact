@@ -7,7 +7,7 @@ const dir = process.env.QA_SCREENSHOTS;
 if (dir) await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.QA_BROWSER,
-  args: ["--no-sandbox"],
+  args: ["--no-sandbox", "--disable-webgl"],
   ...(base.startsWith("https") && process.env.HTTPS_PROXY
     ? { proxy: { server: process.env.HTTPS_PROXY } }
     : {}),
@@ -41,36 +41,96 @@ function sampleReport(framework) {
   };
 }
 try {
-  for (const width of [1366, 390, 320]) {
+  for (const width of [390, 320, 1366]) {
     const page = await browser.newPage({
       viewport: { width, height: width === 320 ? 640 : 844 },
       reducedMotion: "reduce",
     });
-    const nav = page.getByRole("navigation", { name: "On this page" });
-    await page.goto(base + "/#our-intelligence");
-    const activeLink = nav.locator('[aria-current="location"]');
-    await expect(activeLink).toHaveText("Intelligence");
-    const jump = async (label, id) => {
-      if (width > 860)
-        await nav.getByRole("link", { name: label, exact: true }).click();
-      else await nav.getByRole("combobox").selectOption(id);
-      await expect(activeLink).toHaveText(label);
+    page.setDefaultTimeout(45000);
+    const header = page.locator("header.campaign-header");
+    const menu = header.locator(".menu-toggle");
+    const sections = header.locator("#vision-nav");
+    const activeLink = sections.locator('[aria-current="location"]');
+    const belowHeader = async (id) => {
       await expect
-        .poll(async () => {
-          const a = await nav.boundingBox(),
-            b = await page.locator("#" + id).boundingBox();
-          return b.y >= a.y + a.height - 2 && b.y < a.y + a.height + 45;
-        })
+        .poll(() =>
+          page.evaluate((id) => {
+            const bar = document
+              .querySelector(".campaign-header")
+              .getBoundingClientRect();
+            const gap =
+              document.getElementById(id).getBoundingClientRect().top -
+              bar.bottom;
+            return Math.abs(bar.top) < 1 && gap >= -1 && gap < 30;
+          }, id),
+        )
         .toBe(true);
     };
-    await jump("Pricing", "intelligence");
-    await page.locator("#first-job").evaluate((e) => e.scrollIntoView());
-    await expect(activeLink).toHaveText("Free review");
-    await page.goto(base + "/about#contact");
-    await expect(activeLink).toHaveText("Contact");
-    assert.equal(
-      await nav.getByText("Free review", { exact: true }).count(),
-      0,
+    await page.route("**/api/service-intents", (route) =>
+      route.fulfill({ json: { recorded: "test" } }),
+    );
+    const ready = async () => {
+      await page.waitForFunction(() =>
+        document.documentElement.style.getPropertyValue("--header-height"),
+      );
+      await page.evaluate(() => document.fonts.ready);
+    };
+    await page.goto(base + "/");
+    await ready();
+    await expect(
+      page.locator(".chapter-index, #desktop-chapter-menu, header select"),
+    ).toHaveCount(0);
+    const future = header.locator(".header-future:visible");
+    if (width < 1200) {
+      await menu.click();
+      await expect(header.locator("#main-nav")).toBeVisible();
+      await expect(header.locator('a[href="/impact"]:visible')).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeFocused();
+    } else {
+      await expect(
+        header.locator('.header-frameworks a[href="/impact"]'),
+      ).toBeVisible();
+      await expect(header.locator('#main-nav a[href="/impact"]')).toBeHidden();
+    }
+    await future.click();
+    await expect(future).toHaveAttribute("aria-current", "page");
+    await expect(activeLink).toHaveAttribute("href", "#opening");
+    if (width < 600) {
+      await sections
+        .getByRole("button", { name: "Show later sections" })
+        .click();
+      await expect(
+        sections.getByRole("button", { name: "Show earlier sections" }),
+      ).toBeVisible();
+    }
+    for (const id of ["dashboard", "methods", "report"]) {
+      await sections.locator('a[href="#' + id + '"]').click();
+      await expect(activeLink).toHaveAttribute("href", "#" + id);
+      await belowHeader(id);
+    }
+    await page.goBack();
+    await expect(activeLink).toHaveAttribute("href", "#methods");
+    for (const id of ["brief", "context", "purpose", "opening"]) {
+      await page.locator("#" + id).evaluate((e) => e.scrollIntoView());
+      await expect(activeLink).toHaveAttribute("href", "#" + id);
+      await belowHeader(id);
+      await expect(activeLink).toBeInViewport({ ratio: 0.98 });
+    }
+    await page.goto(base + "/beyond-the-report#dashboard");
+    await belowHeader("dashboard");
+    await expect(activeLink).toHaveAttribute("href", "#dashboard");
+    if (width < 1200) await menu.click();
+    await header.locator('#main-nav a[href="/about#contact"]').click();
+    await page.waitForURL("**/about#contact");
+    await ready();
+    await belowHeader("contact");
+    await expect(header.locator("#main-nav a[aria-current]")).toHaveText(
+      "Contact",
+    );
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(header.locator("#main-nav a[aria-current]")).toHaveText(
+      "About Us",
     );
     for (const url of [
       "/pricing",
@@ -125,18 +185,18 @@ try {
     await page.goto(base + "/account");
     await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
     await expect(page.locator(".workspace-tracker")).toBeVisible();
-    await jump("Review upgrades", "review-upgrades");
-    const indexBox = await nav.boundingBox(),
+    await page.locator("#review-upgrades").evaluate((e) => e.scrollIntoView());
+    const headerBox = await header.boundingBox(),
       tracker = await page.locator(".global-workspace").boundingBox();
     assert.ok(
-      indexBox.y >= tracker.y + tracker.height - 1,
+      tracker.y >= headerBox.y + headerBox.height - 1,
       "sticky layers overlap",
     );
     if (width < 700) {
       const disclosure = page.getByRole("button", { name: "Review status" });
       await expect(disclosure).toHaveAttribute("aria-expanded", "false");
       assert.ok(
-        indexBox.y + indexBox.height < 185,
+        tracker.y + tracker.height < 185,
         "mobile sticky chrome is too tall",
       );
       await disclosure.click();
@@ -165,12 +225,11 @@ try {
           path: dir + "/" + framework + "-report.png",
           fullPage: true,
         });
-      if (width > 860)
-        await nav
-          .getByRole("button", { name: "Priorities", exact: true })
-          .click();
-      else await nav.getByRole("combobox").selectOption("priorities");
-      await expect(activeLink).toHaveText("Priorities");
+      await page
+        .getByRole("navigation", { name: "Report contents" })
+        .getByRole("link", { name: "Priorities" })
+        .click();
+      await expect(page.locator("#priorities")).toBeInViewport();
       assert.equal(new URL(page.url()).hash, "#" + token);
       await page.reload();
       await expect(page.locator(".publication")).toBeVisible();

@@ -1,224 +1,121 @@
 "use client";
 
-import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Arrow } from "./icons";
 
-type Chapter = { id: string; label: string };
+const sections = [
+  ["opening", "Vision"],
+  ["purpose", "Purpose"],
+  ["brief", "Intelligence"],
+  ["context", "Your role"],
+  ["dashboard", "Dashboard"],
+  ["methods", "Expertise"],
+  ["report", "Start today"],
+];
 
-function openChapter(id: string, smooth: boolean) {
-  const target = document.getElementById(id);
-  if (!target) return;
-  for (let node: HTMLElement | null = target; node; node = node.parentElement) {
-    if (node instanceof HTMLDetailsElement) node.open = true;
-  }
-  if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-  target.focus({ preventScroll: true });
-  target.scrollIntoView({
-    behavior:
-      smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "smooth"
-        : "instant",
-    block: "start",
-  });
-}
-
-export function SectionNavigation() {
-  const path = usePathname();
-  const [chapters, setChapters] = useState<Chapter[] | null>(null);
-  const [active, setActive] = useState("");
-  const [desktopSlot, setDesktopSlot] = useState<HTMLElement | null>(null);
-  const bar = useRef<HTMLElement>(null);
-
+// Use the rendered positions. Several of the interactive sections change height
+// when a reader changes their brief, and a reset remounts parts of the article.
+export function SectionNavigation({ dismiss }: { dismiss: () => void }) {
+  const [active, setActive] = useState("opening");
+  const [earlier, showEarlier] = useState(false);
+  const [later, showLater] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const bar = strip.current;
+    const main = document.getElementById("main");
+    if (!bar || !main) return;
     let frame = 0;
-    let scanFrame = 0;
-    let targets: HTMLElement[] = [];
-    let initialHash = path === "/shared" ? "" : location.hash.slice(1);
-    const headerSlot = document.getElementById("desktop-chapter-menu");
-    setDesktopSlot(headerSlot);
-    const locate = () => {
-      const sticky =
-        bar.current?.offsetHeight &&
-        getComputedStyle(bar.current).position === "sticky";
-      const edge =
-        (sticky
-          ? bar.current!.getBoundingClientRect().bottom
-          : (document
-              .querySelector(".global-workspace")
-              ?.getBoundingClientRect().bottom ??
-            document.querySelector(".site-header")?.getBoundingClientRect()
-              .bottom ??
-            0)) + 18;
-      const current = targets
-        .filter((el) => el.getBoundingClientRect().top <= edge)
-        .at(-1);
-      setActive(current?.id ?? "");
+    const update = () => {
+      frame = 0;
+      const edge = bar.getBoundingClientRect().bottom + 26;
+      const section = sections.findLast(([id]) => {
+        const target = document.getElementById(id);
+        return target && target.getBoundingClientRect().top <= edge;
+      });
+      setActive(section?.[0] ?? "opening");
     };
-    const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(locate);
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    const checkEdges = () => {
+      showEarlier(bar.scrollLeft > 1);
+      showLater(bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1);
     };
-    const collect = () => {
-      const opening = document.querySelector<HTMLElement>("#main .page-hero");
-      if (opening && !opening.id) opening.id = "page-opening";
-      const entries = Array.from(
-        document.querySelectorAll<HTMLElement>("[data-chapter][id]"),
-      ).filter((el) => el.getClientRects().length && !el.closest("[hidden]"));
-      // A single destination (or just an introduction and global feedback) needs no index.
-      targets = entries.some(
-        (el) => !el.matches(".page-hero, #public-feedback"),
-      )
-        ? entries
-        : [];
-      const next = targets.map((el) => ({
-        id: el.id,
-        label: el.dataset.chapter!,
-      }));
-      setChapters((old) =>
-        old?.length === next.length &&
-        old.every(
-          (item, i) => item.id === next[i].id && item.label === next[i].label,
-        )
-          ? old
-          : next,
-      );
-      schedule();
-    };
-    const rescan = () => {
-      cancelAnimationFrame(scanFrame);
-      scanFrame = requestAnimationFrame(collect);
-    };
-    const resize = new ResizeObserver(() => {
-      const height = bar.current?.offsetHeight ?? 0;
-      document.documentElement.style.setProperty(
-        "--section-nav-height",
-        height + "px",
-      );
-      if (
-        initialHash &&
-        (height || headerSlot?.getClientRects().length) &&
-        document.getElementById(initialHash)
-      ) {
-        document
-          .getElementById(initialHash)
-          ?.scrollIntoView({ behavior: "instant" });
-        initialHash = "";
-      }
+    const observer = new ResizeObserver(() => {
+      checkEdges();
       schedule();
     });
-    if (bar.current) resize.observe(bar.current);
-    const main = document.getElementById("main");
-    if (main) resize.observe(main);
-    const observer = new MutationObserver(rescan);
-    if (main)
-      observer.observe(main, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["open", "hidden", "data-chapter"],
-      });
-    const feedback = new MutationObserver(rescan);
-    feedback.observe(document.body, { childList: true });
-    collect();
+    bar.addEventListener("scroll", checkEdges, { passive: true });
+    observer.observe(main);
+    observer.observe(bar);
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", rescan);
-    window.addEventListener("hashchange", schedule);
+    window.addEventListener("pageshow", schedule);
+    schedule();
     return () => {
       observer.disconnect();
-      feedback.disconnect();
-      resize.disconnect();
+      bar.removeEventListener("scroll", checkEdges);
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(scanFrame);
-      document.documentElement.style.removeProperty("--section-nav-height");
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", rescan);
-      window.removeEventListener("hashchange", schedule);
+      window.removeEventListener("pageshow", schedule);
     };
-  }, [path]);
-
-  const jump = (id: string) => {
-    if (path !== "/shared" && location.hash !== "#" + id)
-      history.pushState(null, "", "#" + id);
-    setActive(id);
-    openChapter(id, true);
-  };
-  const picker = (
-    <select
-      aria-label="Jump to a section"
-      value={active}
-      onChange={(e) => jump(e.target.value)}
-    >
-      <option value="" disabled>
-        Choose a section
-      </option>
-      {chapters?.map(({ id, label }) => (
-        <option key={id} value={id}>
-          {label}
-        </option>
-      ))}
-    </select>
-  );
+  }, []);
+  useEffect(() => {
+    const bar = strip.current;
+    const link = bar?.querySelector<HTMLElement>("[aria-current]");
+    if (!bar || !link) return;
+    const reveal = () => {
+      const rect = link.getBoundingClientRect();
+      const bounds = bar.getBoundingClientRect();
+      if (rect.left < bounds.left + 48 || rect.right > bounds.right - 48)
+        bar.scrollBy({
+          left: rect.left - bounds.left + (rect.width - bounds.width) / 2,
+        });
+    };
+    reveal();
+    window.addEventListener("resize", reveal);
+    return () => window.removeEventListener("resize", reveal);
+  }, [active]);
+  function page(direction: number) {
+    const bar = strip.current;
+    if (bar) bar.scrollBy({ left: direction * (bar.clientWidth - 142) });
+  }
   return (
-    <>
-      <nav
-        className="chapter-index"
-        ref={bar}
-        data-discovering={chapters === null ? "" : undefined}
-        hidden={!chapters || chapters.length < 2}
-        aria-label="On this page"
-      >
-        <div className="chapter-index-inner">
-          <span className="chapter-index-label" aria-hidden="true">
-            On this page
-          </span>
-          <div className="chapter-links">
-            {chapters?.map(({ id, label }) =>
-              path === "/shared" ? (
-                <button
-                  type="button"
-                  key={id}
-                  aria-current={active === id ? "location" : undefined}
-                  onClick={() => jump(id)}
-                >
-                  {label}
-                </button>
-              ) : (
-                <a
-                  href={"#" + id}
-                  key={id}
-                  aria-current={active === id ? "location" : undefined}
-                  onClick={(e) => {
-                    if (
-                      e.metaKey ||
-                      e.ctrlKey ||
-                      e.shiftKey ||
-                      e.altKey ||
-                      e.button !== 0
-                    )
-                      return;
-                    e.preventDefault();
-                    jump(id);
-                  }}
-                >
-                  {label}
-                </a>
-              ),
-            )}
-          </div>
-          {picker}
+    <nav id="vision-nav" aria-label="Explore the vision" onClick={dismiss}>
+      <div className="vision-nav-row">
+        <button
+          className="vision-pager"
+          type="button"
+          hidden={!earlier}
+          aria-label="Show earlier sections"
+          onClick={() => page(-1)}
+        >
+          <Arrow />
+        </button>
+        <div ref={strip} className="vision-sections">
+          {sections.map(([id, label], i) => (
+            <a
+              key={id}
+              href={"#" + id}
+              aria-current={active === id ? "location" : undefined}
+            >
+              <span aria-hidden="true">0{i + 1}</span>
+              {label}
+            </a>
+          ))}
+          <a className="vision-contact" href="/about#contact">
+            Talk to Marcus <Arrow diagonal />
+          </a>
         </div>
-      </nav>
-      {desktopSlot &&
-        chapters &&
-        chapters.length > 1 &&
-        createPortal(
-          <label className="desktop-chapter-picker">
-            <span>On this page</span>
-            {picker}
-          </label>,
-          desktopSlot,
-        )}
-    </>
+        <button
+          className="vision-pager"
+          type="button"
+          hidden={!later}
+          aria-label="Show later sections"
+          onClick={() => page(1)}
+        >
+          <Arrow />
+        </button>
+      </div>
+    </nav>
   );
 }

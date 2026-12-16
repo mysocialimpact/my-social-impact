@@ -1,12 +1,11 @@
 import { profiles, type PortraitKey } from "./portrait/profiles";
 import { Demo } from "./examples";
-import { Contents, Arrow, Portrait } from "./contents";
+import { Arrow, Portrait } from "./contents";
 import s from "./feature.module.css";
 
 export function Feature({ identity }: { identity?: PortraitKey }) {
   return (
     <article className={s.feature} id="opening">
-      <Contents />
       <div className={s.wrap}>
         <div className={s.hero}>
           <div className={s.intro}>
