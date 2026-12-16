@@ -11,7 +11,7 @@ import s from "../impact-frameworks.module.css";
 import offer from "@/components/offering.module.css";
 
 export const metadata: Metadata = {
-  title: "Bespoke Solutions and Builds",
+  title: "We Build",
   description:
     "Work with My Impact Director and The Ideas Shed to explore and build practical impact tools. Start with a £50 creative kickoff.",
   alternates: { canonical: bespokeSolutionsPath },
@@ -42,7 +42,7 @@ export default function BespokeSolutionsPage() {
       <header className={s.hero}>
         <div className={s.frame}>
           <div>
-            <p className={s.kicker}>Bespoke Solutions and Builds</p>
+            <p className={s.kicker}>We Build</p>
             <h1>
               Better impact.<span>Built together.</span>
             </h1>
@@ -140,6 +140,9 @@ export default function BespokeSolutionsPage() {
             <div className={s.actions}>
               <a href="https://sorp2026.org/">Explore Are You SORP Ready? →</a>
               <a href={ideasShedUrl}>Visit The Ideas Shed →</a>
+              <Link href="/ai-strategy-starter">
+                Explore the AI strategy starter →
+              </Link>
             </div>
           </div>
         </div>

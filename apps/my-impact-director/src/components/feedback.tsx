@@ -163,7 +163,8 @@ export function Feedback({
     }
   }
   const Heading = dedicated ? "h1" : "h2";
-  const compact = !dedicated && Boolean(reviewId || from === "/");
+  const compact =
+    !dedicated && Boolean(reviewId || from === "/" || from === "/get-started");
   const form = (
     <section
       className="listening"

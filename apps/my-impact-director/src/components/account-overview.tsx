@@ -79,33 +79,30 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
       >
         <div className="plan-title">
           <h1>
-            Your report <em>account.</em>
+            My Impact Director <em>account.</em>
           </h1>
           <p>
-            Open your saved snapshots and purchased reviews. Each new snapshot
-            looks at one question about your report. A complete review also
-            examines how its pages communicate.
+            Manage your account and open My Progress to find your reports,
+            organisational assessment and next steps.
           </p>
           <div className="plan-actions">
             <Link className="button primary" href="/reviews">
               Open My Progress
             </Link>
             <a className="account-text-link" href="#review-upgrades">
-              Explore upgrades
+              Explore report upgrades
             </a>
             <Link href="/account/research">Research permissions</Link>
           </div>
         </div>
         <aside className="plan-includes" aria-labelledby="account-includes">
-          <h2 id="account-includes">Choose one free perspective</h2>
+          <h2 id="account-includes">Your workspace</h2>
           <ul>
             <li>
-              <Link href="/methodology#claims">Social Impact Claims Code</Link>
+              <Link href="/reviews#saved-reports">My Reports</Link>
             </li>
             <li>
-              <Link href="/methodology#excellence">
-                Social Impact Excellence
-              </Link>
+              <Link href="/reviews#my-excellence">My Impact Maturity</Link>
             </li>
           </ul>
         </aside>

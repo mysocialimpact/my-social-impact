@@ -610,3 +610,87 @@ body:has(.campaign-header) [data-chapter] {
     padding-inline: 8px;
   }
 }
+
+.site-header.campaign-header {
+  --nav-action: clamp(158px, 14vw, 210px);
+  --nav-gap: clamp(9px, 1.1vw, 22px);
+  --nav-width: min(96%, 1512px);
+}
+.campaign-header .header-inner .header-auth {
+  padding-left: 8px;
+}
+.campaign-header .header-inner .header-auth::before {
+  display: none;
+}
+.campaign-header .header-inner .header-review {
+  white-space: nowrap;
+}
+@media (min-width: 1200px) {
+  .campaign-header .header-inner {
+    grid-template-columns: minmax(120px, 12%) minmax(0, 1fr) auto var(
+        --nav-action
+      );
+  }
+  .campaign-header #main-nav {
+    gap: 0.5rem;
+    font-size: clamp(12px, 1vw, 15px);
+  }
+  .campaign-header #main-nav .workspace-switch {
+    position: absolute;
+    inset: 100% 2% auto auto;
+    background: var(--nav-paper);
+  }
+}
+@media (max-width: 1199px) {
+  .campaign-header .header-frameworks {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: clamp(0.85rem, 2.4vw, 2rem);
+    min-height: 42px;
+    overflow-x: auto;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    overscroll-behavior-inline: contain;
+  }
+  .campaign-header .header-frameworks a:not(.brand) {
+    min-height: 40px;
+    flex-shrink: 0;
+  }
+  .campaign-header .header-frameworks a.header-future {
+    width: auto;
+  }
+}
+@media (max-width: 730px) {
+  .campaign-header .header-inner {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+  .campaign-header .header-inner .header-review {
+    display: inline-flex;
+    grid-column: 3;
+    gap: 0.35rem;
+    padding-inline: 0.55rem;
+    min-height: 40px;
+    font-size: 0.81rem;
+  }
+  .campaign-header .header-inner .header-review svg {
+    display: none;
+  }
+  .campaign-header .menu-toggle {
+    grid-column: 4;
+    min-width: 32px;
+  }
+  .campaign-header .header-frameworks .header-future {
+    order: -1;
+  }
+  .campaign-header .header-frameworks a.header-future svg {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .campaign-header .header-inner a.progress-mobile {
+    padding-inline: 0.45rem;
+  }
+  .campaign-header .header-inner a.progress-mobile::before {
+    display: none;
+  }
+}

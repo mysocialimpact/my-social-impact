@@ -3,6 +3,10 @@ import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { useSession } from "./session";
 import { ReportLibrary } from "./report-library";
+import {
+  bespokeSolutionsPath,
+  ongoingSupportPath,
+} from "@/lib/service-journeys";
 import { ExcellenceProgress } from "./excellence-progress";
 import "./progress.css";
 export function SavedReviews() {
@@ -44,29 +48,24 @@ export function SavedReviews() {
       <PageHero className="workspace-welcome">
         <div>
           <p className="eyebrow">YOUR PRIVATE WORKSPACE</p>
-          <h1>
-            My progress.
-            <br />
-            <em>Your next step.</em>
-          </h1>
+          <h1>My Impact Director</h1>
         </div>
         <div>
           <p className="welcome-lead">You’re not logged in yet.</p>
           <p>
-            New here? Bring a draft or a finished report for your first free
-            review. Already registered? Log in to find your reports, check
-            progress and pick up where you left off.
+            Log in to see your saved reports, maturity assessment and next
+            steps.
           </p>
           <div className="welcome-actions">
-            <Link href="/review" className="button primary">
-              Start your first free review →
+            <Link href="/get-started" className="button primary">
+              Get Started →
             </Link>
             <Link href="/login?next=%2Freviews" className="welcome-login">
               Log in to My Progress →
             </Link>
           </div>
           <p className="fine-print">
-            One account. All your reviews. Ready when you are.
+            Your impact. Your progress. Your next steps.
           </p>
         </div>
       </PageHero>
@@ -78,12 +77,9 @@ export function SavedReviews() {
           <div>
             <small>Private workspace{user.name && "  /  " + user.name}</small>
             <h1>
-              My progress<span>.</span>
+              My Impact Director<span>.</span>
             </h1>
-            <p>
-              Track your progress, explore your results and take the next steps
-              towards social impact excellence.
-            </p>
+            <p>Your impact. Your progress. Your next steps.</p>
           </div>
           <svg viewBox="0 0 360 140" aria-hidden="true">
             {Array.from({ length: 10 }, (_, i) => (
@@ -108,9 +104,27 @@ export function SavedReviews() {
       </header>
       <ReportLibrary founder={user.founder} />
       <ExcellenceProgress />
-      <aside id="professional-support" className="progress-wrap">
-        Need a second opinion?{" "}
-        <Link href="/about#contact">Talk to an impact specialist →</Link>
+      <aside
+        id="professional-support"
+        className="progress-wrap progress-services"
+      >
+        <h2>What’s next?</h2>
+        <ul>
+          <li>
+            <strong>Get regular impact support</strong>
+            <Link href={ongoingSupportPath}>Explore Ongoing Support →</Link>
+          </li>
+          <li>
+            <strong>Scope a tool or project</strong>
+            <Link href={bespokeSolutionsPath + "#kickoff"}>
+              Explore the £50 kickoff →
+            </Link>
+          </li>
+          <li>
+            <strong>Manage your account</strong>
+            <Link href="/account">Profile, permissions and payments →</Link>
+          </li>
+        </ul>
       </aside>
     </div>
   );

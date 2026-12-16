@@ -35,11 +35,10 @@ export function ExcellenceProgress() {
     <section className="progress-path" id="my-excellence">
       <div className="progress-wrap">
         <h2>
-          My Social Impact Excellence<span>.</span>
+          My Impact Maturity<span>.</span>
         </h2>
         <p>
-          Embed social impact as a management discipline and build your pathway
-          towards excellence.
+          Track your organisation’s progress through Social Impact Excellence.
         </p>
         {!state ? (
           <p role="status">Loading your pathway…</p>
@@ -188,6 +187,9 @@ function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
           })}
         </div>
       )}
+      <Link href="/excellence/account">
+        Manage your organisation and team →
+      </Link>
       {d.open && d.dataOpen && (
         <Link href="/excellence/dashboard">
           Open your Excellence dashboard →

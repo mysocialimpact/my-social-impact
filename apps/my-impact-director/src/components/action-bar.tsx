@@ -80,7 +80,7 @@ export function ActionShell({ children }: { children: React.ReactNode }) {
           : "/reviews"
       : support
         ? "#enquire"
-        : "/#upload");
+        : "/impact-report-reviews#upload");
   const label =
     active?.primaryLabel ||
     (review

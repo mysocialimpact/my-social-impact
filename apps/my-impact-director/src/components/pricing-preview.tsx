@@ -26,7 +26,7 @@ export async function PricingPreview() {
             communication. Choose the depth of analysis and whether to involve a
             professional.
           </p>
-          <StartReportReview />
+          <StartReportReview href="#upload" />
           <p className="preview-compare">
             <Link href="/pricing">Compare all prices and review options →</Link>
           </p>
@@ -34,12 +34,17 @@ export async function PricingPreview() {
         <div>
           <dl className="preview-ledger">
             <div>
-              <dt>Free review <small>Choose Claims Code or Social Impact Excellence.</small></dt>
+              <dt>
+                Free review{" "}
+                <small>Choose Claims Code or Social Impact Excellence.</small>
+              </dt>
               <dd>Free</dd>
             </div>
             {paidLevels.map((level) => (
               <div key={level.key}>
-                <dt>{level.name} <small>{level.outcome}</small></dt>
+                <dt>
+                  {level.name} <small>{level.outcome}</small>
+                </dt>
                 <dd>{terms ? money(terms.suggested[level.key]) : "Enquire"}</dd>
               </div>
             ))}

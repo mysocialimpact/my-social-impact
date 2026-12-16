@@ -8,7 +8,9 @@ import { ReportScoreExample } from "@/components/report-score-example";
 import { ReviewUpgradeExample } from "@/components/review-upgrade-example";
 import { ReportProduction } from "@/components/report-production";
 import { ReportPerspectives } from "@/components/report-perspectives";
-import { StartReportReview } from "@/components/start-report-review";
+import { Intake } from "@/components/intake";
+import { ready } from "@/lib/reviews";
+import "../review/first-review.css";
 import { claimsCode, excellence } from "@/lib/impact-frameworks";
 import "../homepage.css";
 import "../positioning.css";
@@ -32,26 +34,19 @@ export default function ImpactReportReviews() {
       >
         <div className="mast-spread">
           <div className="positioning-vision">
-            <p className="chapter-label">
-              My Impact Director · Available today
-            </p>
+            <p className="chapter-label">Report Reviews</p>
             <h1 id="director-title">
-              Impact report <span>reviews.</span>
+              Your Impact Director’s first job?{" "}
+              <span>A better impact report.</span>
             </h1>
-            <p className="vision-purpose">
-              See your evidence, reporting and design through a reader’s eyes.
-            </p>
           </div>
-          <div className="meet-proposition">
-            <h2>
-              Start with one <em>free review.</em>
-            </h2>
+          <div className="meet-proposition report-hero-intake">
+            <h2>Start with a free review.</h2>
             <p>
-              Bring a draft you’re still editing or a finished report you want
-              to assess afresh. Choose a Claims Code or Excellence review and
-              see your first feedback before you sign in.
+              Upload a PDF to get your first Claims Code or Excellence feedback
+              before you sign in.
             </p>
-            <StartReportReview />
+            <Intake enabled={ready()} hero />
             <Link className="positioning-text-link" href="#perspectives">
               Compare the three perspectives ↓
             </Link>
@@ -96,8 +91,8 @@ export default function ImpactReportReviews() {
               </h2>
             </div>
             <p>
-              See how a reviewer traces a finding back to the evidence and
-              turns it into a practical edit.
+              See how a reviewer traces a finding back to the evidence and turns
+              it into a practical edit.
             </p>
           </div>
           <ReportExample />
@@ -122,9 +117,9 @@ export default function ImpactReportReviews() {
               </h2>
             </div>
             <p>
-              Compare drafts using the same perspective and method. Your
-              review keeps its methodology version. Where there’s too little
-              evidence, the assessment may leave an area unscored.
+              Compare drafts using the same perspective and method. Your review
+              keeps its methodology version. Where there’s too little evidence,
+              the assessment may leave an area unscored.
             </p>
           </div>
           <ReportScoreExample />
@@ -159,27 +154,25 @@ export default function ImpactReportReviews() {
       </section>
 
       <PricingPreview />
-      <section id="report-production" data-chapter="Create or digitise" className="review-studio positioning-paper">
-        <div className="campaign-width"><ReportProduction /></div>
+      <section
+        id="report-production"
+        data-chapter="Create or digitise"
+        className="review-studio positioning-paper"
+      >
+        <div className="campaign-width">
+          <ReportProduction />
+        </div>
       </section>
 
-      <section id="upload" data-chapter="Get started" className="review-studio">
-        <div className="campaign-width positioning-split">
-          <div className="studio-heading" data-reveal>
-            <h2>
-              Bring your <em>report.</em>
-            </h2>
-          </div>
-          <div className="positioning-editorial">
-            <p>Start straight away with a PDF up to 50 MB and 100 pages.</p>
-            <StartReportReview />
-            <div className="positioning-links">
-              <Link href="/reviews">Open your saved reports →</Link>
-              <Link href="/services/expert-review">
-                Discuss a professional human review →
-              </Link>
-            </div>
-          </div>
+      <section className="review-studio">
+        <div className="campaign-width director-report-links">
+          <a className="button primary" href="#upload">
+            Review your report for free ↑
+          </a>
+          <Link href="/reviews">Open My Progress →</Link>
+          <Link href="/services/expert-review">
+            Discuss a professional human review →
+          </Link>
         </div>
       </section>
     </div>

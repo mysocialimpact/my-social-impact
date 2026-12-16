@@ -541,7 +541,12 @@
   position: relative;
   margin: 0.75rem 0;
   height: 8px;
-  background: linear-gradient(to right, #cec6bd 60%, #c64824 60% 75%, #cec6bd 75%);
+  background: linear-gradient(
+    to right,
+    #cec6bd 60%,
+    #c64824 60% 75%,
+    #cec6bd 75%
+  );
 }
 
 .score-peer-track i {
@@ -664,4 +669,28 @@
   #main .report-focused-home .vision-purpose {
     line-height: 1.42;
   }
+}
+
+.report-reviews-page .report-hero-intake .intake {
+  color: #121212;
+  background: #f7f3ea;
+  padding: clamp(0.8rem, 1.7vw, 1.5rem);
+  border-radius: 8px;
+  margin-block: 0.8rem;
+}
+.director-report-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.positioning-home.report-reviews-page .mast-spread {
+  align-items: center;
+}
+#main .positioning-home.report-reviews-page .home-mast h1 span {
+  white-space: normal;
+}
+.report-reviews-page .report-hero-intake #upload {
+  scroll-margin-top: 0;
 }

@@ -329,3 +329,22 @@
     margin: 0;
   }
 }
+
+.progress-path a[href="/excellence/account"] {
+  display: inline-block;
+  margin-right: 1.4rem;
+}
+.progress-services ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.2rem 2rem;
+  list-style: none;
+  padding: 0;
+}
+.progress-services li {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  border-top: 1px solid #c6c8cd;
+  padding-top: 0.7rem;
+}

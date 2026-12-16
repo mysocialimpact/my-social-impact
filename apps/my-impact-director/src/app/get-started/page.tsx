@@ -1,57 +1,168 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { starterEnquiry, starterPath } from "@/lib/impact-frameworks";
-import { bespokeSolutionsPath } from "@/lib/service-journeys";
-import s from "../impact-frameworks.module.css";
+import {
+  bespokeSolutionsPath,
+  ongoingSupportPath,
+} from "@/lib/service-journeys";
+import { PILLARS } from "@/sie/lib/questions";
+import "../director-home.css";
 
 export const metadata: Metadata = {
-  title: "Get started with AI strategy",
+  title: "Get Started",
   description:
-    "Explore a £50 starter to test what AI could do for one real impact workflow. Agree the scope and deliverable upfront.",
-  alternates: { canonical: starterPath },
+    "Review an impact report, assess your organisation’s maturity or scope a project with My Impact Director.",
+  alternates: { canonical: "/get-started" },
 };
 
 export default function GetStartedPage() {
   return (
-    <article className={s.page}>
-      <header className={s.hero}>
-        <div className={s.frame}>
-          <div>
-            <p className={s.kicker}>AI strategy starter · £50</p>
-            <h1>
-              Get <span>started.</span>
-            </h1>
-          </div>
-          <p className={s.lead}>
-            Bring one real impact workflow. See how we think and what we can
-            build through a small, practical first step.
+    <article className="director-start">
+      <header className="director-start-hero">
+        <div className="director-wrap">
+          <h1>
+            Where shall we <em>start?</em>
+          </h1>
+          <p>
+            Every organisation is different. Choose what matters most to yours
+            right now.
           </p>
+          <nav
+            className="director-start-jumps"
+            aria-label="Ways to get started"
+          >
+            <a href="#review-a-report">Review a report ↓</a>
+            <a href="#assess-maturity">Assess impact maturity ↓</a>
+            <a href="#solve-a-problem">Solve a problem ↓</a>
+          </nav>
         </div>
       </header>
-      <section
-        className={`${s.frame} ${s.spread}`}
-        aria-labelledby="starter-scope"
-      >
-        <h2 id="starter-scope">One workflow. One agreed output.</h2>
-        <div>
-          <p>
-            Tell us where the work gets stuck and who needs to use the result.
-            It might be turning feedback into questions for a team meeting or
-            making an evidence check easier to repeat.
-          </p>
-          <p>
-            We’ll agree what’s feasible for £50 before you decide to proceed.
-            The first step could be a practical outline, a small prototype or an
-            improvement to one part of the workflow.
-          </p>
-          <div className={s.actions}>
-            <Link className={s.primary} href={starterEnquiry}>
-              Enquire about the £50 starter
-            </Link>
+      <div className="director-start-options">
+        <section className="director-start-report" id="review-a-report">
+          <div className="director-wrap director-split">
+            <div>
+              <p className="director-kicker">Free report review</p>
+              <h2>Let’s improve your impact report.</h2>
+              <p>
+                Bring a draft or finished PDF to see where your report works
+                well and what you could improve.
+              </p>
+              <Link
+                className="button primary"
+                href="/impact-report-reviews#upload"
+              >
+                Review my report →
+              </Link>
+            </div>
+            <div>
+              <ul className="director-start-perspectives">
+                <li>
+                  <Image
+                    src="/brand/claims-code.png"
+                    width={48}
+                    height={48}
+                    alt=""
+                  />{" "}
+                  Social Impact Claims Code
+                </li>
+                <li>
+                  <Image
+                    src="/brand/excellence.png"
+                    width={48}
+                    height={48}
+                    alt=""
+                  />{" "}
+                  Social Impact Excellence
+                </li>
+                <li>
+                  <Image
+                    src="/brand/impact-design-review-transparent.png"
+                    width={48}
+                    height={48}
+                    alt=""
+                  />{" "}
+                  The Impact Design Review
+                </li>
+              </ul>
+              <p>
+                Start free with Claims Code or Excellence. Paid reviews cover
+                all three perspectives.
+              </p>
+            </div>
           </div>
-          <p>The enquiry is free. For a specific build, explore <Link href={bespokeSolutionsPath}>starting a project with The Ideas Shed</Link>.</p>
-        </div>
-      </section>
+        </section>
+        <section className="director-start-maturity" id="assess-maturity">
+          <div className="director-wrap director-split">
+            <div>
+              <p className="director-kicker">Impact Maturity Assessment</p>
+              <h2>Let’s understand your impact maturity.</h2>
+              <p>
+                See how impact is embedded across your organisation. The five
+                pillars give you a starting point for continuous improvement.
+              </p>
+              <Link className="button primary" href="/excellence/snapshot">
+                Assess my organisation →
+              </Link>
+            </div>
+            <div>
+              <ul className="director-pillars">
+                {PILLARS.map(({ key, label }) => (
+                  <li key={key}>
+                    <Image
+                      width={52}
+                      height={52}
+                      src={`/brand/excellence/${key === "communication" ? "communications" : key}-icon.png`}
+                      alt=""
+                    />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+              <p>
+                Sign in or create a free account to take the 25-question
+                assessment and save your results. Allow 10–15 minutes.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section className="director-start-build" id="solve-a-problem">
+          <div className="director-wrap director-split">
+            <div>
+              <p className="director-kicker">Get started for £50</p>
+              <h2>Let’s solve a problem.</h2>
+              <p>
+                Bring a challenge. With The Ideas Shed, we combine impact
+                expertise, AI and software development to explore practical
+                solutions.
+              </p>
+              <Link
+                className="button primary"
+                href={bespokeSolutionsPath + "#kickoff"}
+              >
+                Let’s build something →
+              </Link>
+            </div>
+            <div className="director-start-kickoff">
+              <Image
+                src="/brand/the-ideas-shed.png"
+                width={64}
+                height={64}
+                alt="The Ideas Shed"
+              />
+              <p>
+                <strong>£50 secures a 30-minute creative kickoff.</strong>{" "}
+                Explore a dashboard, feedback system or AI tool, and agree what
+                to build. The payment counts towards any agreed project. Larger
+                builds are quoted separately.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <aside className="director-wrap director-start-support">
+        <h2>Looking for ongoing guidance?</h2>
+        <Link href={ongoingSupportPath}>Explore Ongoing Support →</Link>
+      </aside>
     </article>
   );
 }

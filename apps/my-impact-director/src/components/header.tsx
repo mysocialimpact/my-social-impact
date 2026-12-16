@@ -4,14 +4,17 @@ import Image from "next/image";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { excellence, impactFrameworks } from "@/lib/impact-frameworks";
-import { designReviewPath } from "@/lib/service-journeys";
+import {
+  bespokeSolutionsPath,
+  designReviewPath,
+  ongoingSupportPath,
+} from "@/lib/service-journeys";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
 import { SectionNavigation } from "./section-navigation";
 import { Arrow } from "./icons";
 import { recordVisit } from "./service-contact";
 const topicLinks = [
-  { name: "Our Impact", path: "/impact" },
   ...impactFrameworks,
   { name: "The Impact Design Review", path: designReviewPath },
 ];
@@ -118,37 +121,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
         : undefined;
   const onFuture =
     path === "/beyond-the-report" || path.startsWith("/beyond-the-report/");
-  const [atContact, setAtContact] = useState(false);
-  const contactCurrent = path === "/about" && atContact;
   const dismiss = () => setOpen(false);
-
-  useEffect(() => {
-    if (path !== "/about") return;
-    const update = () => {
-      const contact = document
-        .getElementById("contact")
-        ?.getBoundingClientRect();
-      const edge =
-        (header.current?.getBoundingClientRect().bottom ?? 0) +
-        (document.querySelector(".global-workspace")?.getBoundingClientRect()
-          .height ?? 0);
-      setAtContact(
-        !!contact && contact.top <= edge + 48 && contact.bottom > edge,
-      );
-    };
-    const observer = new ResizeObserver(update);
-    if (header.current) observer.observe(header.current);
-    const workspace = document.querySelector(".global-workspace");
-    if (workspace) observer.observe(workspace);
-    const main = document.getElementById("main");
-    if (main) observer.observe(main);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", update);
-    };
-  }, [path]);
 
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
   const accountHref = signedIn
@@ -218,7 +191,7 @@ function HeaderContents({ audience }: { audience?: string | null }) {
   }, [path, onFuture]);
   useEffect(() => {
     setOpen(false);
-    if (path === "/" && location.hash === "#upload")
+    if (path === "/impact-report-reviews" && location.hash === "#upload")
       requestAnimationFrame(() =>
         document
           .querySelector<HTMLElement>(
@@ -323,10 +296,20 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               Report Reviews
             </MenuLink>
             <MenuLink
+              href={ongoingSupportPath}
+              aria-current={path === ongoingSupportPath ? "page" : undefined}
+            >
+              Ongoing Support
+            </MenuLink>
+            <MenuLink
+              href={bespokeSolutionsPath}
+              aria-current={path === bespokeSolutionsPath ? "page" : undefined}
+            >
+              We Build
+            </MenuLink>
+            <MenuLink
               href="/about"
-              aria-current={
-                path === "/about" && !contactCurrent ? "page" : undefined
-              }
+              aria-current={path === "/about" ? "page" : undefined}
             >
               About Us
             </MenuLink>
@@ -337,13 +320,10 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               Pricing
             </MenuLink>
             <MenuLink
-              href="/about#contact"
-              aria-current={contactCurrent ? "location" : undefined}
-              onClick={() => {
-                if (open) requestAnimationFrame(() => setOpen(false));
-              }}
+              href="/impact"
+              aria-current={path === "/impact" ? "page" : undefined}
             >
-              Contact
+              Our Impact
             </MenuLink>
             <MenuLink
               className="progress-link"
@@ -351,30 +331,6 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               aria-current={path.startsWith("/reviews") ? "page" : undefined}
             >
               My Progress
-            </MenuLink>
-            <MenuLink
-              className="header-menu-framework"
-              href="/beyond-the-report"
-            >
-              The Future of Impact
-            </MenuLink>
-            {/* Document navigation opens these pages at the top in mobile WebKit. */}
-            {topicLinks.map(({ name, path: href }) => (
-              <a
-                key={href}
-                className="header-menu-framework"
-                href={href}
-                aria-current={topicCurrent(href)}
-              >
-                {name}
-              </a>
-            ))}
-            <MenuLink
-              href="/review"
-              className="header-menu-review"
-              aria-current={path === "/review" ? "page" : undefined}
-            >
-              Free report review
             </MenuLink>
             <MenuLink
               className="header-menu-auth"
@@ -441,38 +397,14 @@ function HeaderContents({ audience }: { audience?: string | null }) {
             </svg>
             {accountLabel}
           </Link>
-          {path === excellence.path || inExcellence ? (
-            <Link
-              className="header-review"
-              href="/excellence/snapshot"
-              onClick={dismiss}
-            >
-              Assess maturity
-              <Arrow />
-            </Link>
-          ) : (
-            (!inReview || signedIn) && (
-              <Link
-                href={
-                  inReview
-                    ? "/reviews"
-                    : path === "/review"
-                      ? "/review#upload"
-                      : "/review"
-                }
-                className="header-review"
-                onClick={dismiss}
-                aria-current={path === "/review" ? "page" : undefined}
-              >
-                {inReview
-                  ? "My review workspace"
-                  : path === "/review"
-                    ? "Go to upload"
-                    : "Free report review"}
-                <Arrow />
-              </Link>
-            )
-          )}
+          <Link
+            href="/get-started"
+            className="header-review"
+            onClick={dismiss}
+            aria-current={path === "/get-started" ? "page" : undefined}
+          >
+            Get Started <Arrow />
+          </Link>
           <button
             ref={toggle}
             className="menu-toggle"
