@@ -81,6 +81,15 @@ const config: NextConfig = {
         ],
       },
       {
+        source: "/bespoke-solutions",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(self), geolocation=()",
+          },
+        ],
+      },
+      {
         source:
           "/games/:slug(ripple-run|sparkline|afterglow|afterglow-relay|fun-police|fun-police-v1)/:file*",
         headers: [

@@ -228,7 +228,7 @@ export default async function PricingPage() {
             The payment counts towards the agreed project total. Further work is
             scoped and quoted to fit the project.
           </p>
-          <p><a href={ideasShedKickoffUrl}>Start a project with The Ideas Shed →</a></p>
+          <p><a href={ideasShedKickoffUrl}>Book a £50 kickoff →</a></p>
           <Link href={bespokeSolutionsPath}>Explore what we can build →</Link>
         </div>
       </section>

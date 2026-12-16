@@ -18,6 +18,7 @@ export function PublicFeedback() {
     !mounted ||
     !path ||
     path === "/reviews" ||
+    path === "/bespoke-solutions/brief" ||
     /^\/(admin|founder|feedback|access|open|account)(\/|$)/.test(path) ||
     path.endsWith("/source")
   )
@@ -164,7 +165,7 @@ export function Feedback({
   }
   const Heading = dedicated ? "h1" : "h2";
   const compact =
-    !dedicated && Boolean(reviewId || from === "/" || from === "/get-started");
+    !dedicated && Boolean(reviewId || from === "/" || from === "/get-started" || from === "/bespoke-solutions");
   const form = (
     <section
       className="listening"

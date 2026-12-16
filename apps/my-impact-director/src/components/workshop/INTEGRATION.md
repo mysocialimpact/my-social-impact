@@ -1,0 +1,18 @@
+# We Build
+
+The customer interface here adapts The Ideas Shed’s [Pinky and ProjectBooking clients](https://github.com/mysocialimpact/the-ideas-shed-website/tree/7bbecef701da58c8b3a073b6aadbc6f270d68950/components). Keep the UK terms, display constants, slot formatting, microphone recorder, voice worklet and embedded payment client aligned with their source. This is a first-party UI because the original websites deploy separately, their components depend on different navigation and region providers, and the private session cookies require same-site use.
+
+The allowlist in `src/app/api/we-build/[service]/[action]/route.ts` is the entire server boundary. The partner code at [a4a2bb3](https://github.com/mysocialimpact/the-ideas-shed-website/commit/a4a2bb38ee685ffa8e8ed6abdab3137c258bd2e6) recognises a public partner label for impact context, the location of emailed copies and a fixed bank return URL. The label conveys no permission. The original service validates each turn, derives the brief and enforces the quoted price, payment, consent and calendar rules. Review evidence is never sent automatically. UK project deposits are distinct from MID’s assessment and consultation products.
+
+## Privacy and recovery
+
+* Only two opaque, HTTP-only partner cookies are reissued for the workshop path. They are scoped to the current MID account or to a guest browser. Conversations last up to 24 hours. Deleting one has no effect on copies already shared.
+* A customer copy requires consent and expires in seven days. A human review request records the brief and conversation for the team in the existing private desk for 30 days. Booking attaches the brief only if selected.
+* Pending reservations use the original tab recovery mechanism. Confirmed booking references appear in My Progress for up to 30 days on the same browser. The service checks ownership before returning meeting details. No database of duplicated conversations is maintained here.
+* The service's original network and spend limits still apply. Traffic from a shared deployment egress can share an allowance. Never forward unverified network headers or use the public partner label to raise limits.
+
+## Acceptance
+
+Under the [website development standard](https://www.theideasshed.com/how-to-build-an-app#website-development-standard), the opening idea and three accepted follow-ups must produce one reviewable brief with all four exchanges after reload. A separate affirmative action must be required before human review or attaching that conversation to a booking. The same booking must reopen after a reload and after an issuer return, with one deposit, the original quote and a confirmed meeting only after payment and calendar verification.
+
+Run `npx tsx --test tests/workshop.test.ts` from the MID app and the partner's `node --test tests/pinky-*.test.mjs tests/project-*.test.mjs tests/booking-concierge.test.mjs` from the Shed checkout. Use an isolated database and offline AI, mail, Stripe and calendar transports for any end-to-end reservation. No test credentials, booking bypass or live fixture routes are shipped.

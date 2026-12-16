@@ -294,6 +294,7 @@ export function SnapshotResults({
             ? "Your free review is the starting point. Every paid level looks more closely at this perspective and reviews the other two, with evidence and practical edits for this report."
             : "Your original findings are saved. Choose a deeper reading of this assessment."}
         </p>
+        <p><Link href="/bespoke-solutions?from=report#conversation">Missing evidence? Explore a collection tool with Pinky · £50 kickoff →</Link></p>
       </section>
       <div id="snapshot-upgrades" data-chapter="Intelligence">
         {checkout || (

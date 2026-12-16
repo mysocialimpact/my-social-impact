@@ -954,6 +954,7 @@ export function ReviewExperience({
                   Purpose Works can help with writing, storytelling and design.
                   Plan a new report from £1,000 or a focused digital edition from £500.
                 </p>
+                <p><Link href="/bespoke-solutions?from=report#conversation">Need a better way to collect evidence? Explore a tool with Pinky · £50 kickoff →</Link></p>
               </div>
               <Link href={designReviewPath + "#report-production"}>See report production options →</Link>
             </section>

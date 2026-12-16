@@ -1,0 +1,148 @@
+.handoff {
+  border-top: 2px solid #101010;
+  margin-block: 1.75rem;
+  padding-top: 1.3rem;
+  color: #101010;
+}
+.handoff h3 {
+  font: 750 clamp(1.4rem, 3vw, 2rem)/1.15 var(--font-display);
+  margin: 0 0 0.8rem;
+}
+.handoff p {
+  color: inherit;
+  margin: 0.65rem 0;
+}
+.actions,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+.handoff button {
+  padding: 0.65rem 0.9rem;
+  min-height: 44px;
+  border: 1px solid #101010;
+  background: #ffffff;
+  color: #101010;
+  cursor: pointer;
+  font-weight: 700;
+}
+.handoff button[aria-pressed="true"],
+.form button {
+  background: #101010;
+  color: white;
+}
+.handoff button:disabled {
+  opacity: 0.65;
+  cursor: auto;
+}
+.form {
+  background: #fff0f6;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.form label {
+  display: block;
+  margin: 0.75rem 0;
+}
+.form input[type="email"] {
+  display: block;
+  width: min(100%, 32rem);
+  margin-top: 0.3rem;
+  padding: 0.65rem;
+  font: inherit;
+  border: 1px solid #101010;
+}
+.form .consent {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.links a,
+.handoff p a {
+  color: #832448;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.handoff {
+  border: 0;
+  padding: 0;
+}
+.invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  background: #ffb9d6;
+  padding: clamp(22px, 4vw, 58px);
+  gap: 1rem clamp(24px, 5vw, 75px);
+}
+.invite h3 {
+  font: 900 clamp(26px, 3vw, 46px)/0.96 var(--font-display);
+  letter-spacing: -0.05em;
+}
+.invite .deposit {
+  font: italic 500 clamp(22px, 2.4vw, 32px)/1 var(--font-serif);
+}
+.deposit strong {
+  font: 900 clamp(64px, 8vw, 112px)/1 var(--font-display);
+  letter-spacing: -0.08em;
+}
+.invite p {
+  max-width: 65ch;
+  line-height: 1.45;
+}
+.decision {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 0.65rem;
+}
+.decision a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: #101010;
+}
+.decision a.book {
+  padding: 14px 20px;
+  color: #ffffff;
+  background: #101010;
+  box-shadow: 4px 4px #ee8fa9;
+  text-decoration: none;
+}
+.invite details {
+  grid-column: 1/-1;
+  border-top: 1px solid #10101050;
+  padding-top: 0.6rem;
+}
+.invite summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.4rem 0;
+}
+.actions {
+  margin-top: 1rem;
+}
+.actions button {
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+@media (max-width: 700px) {
+  .invite {
+    grid-template-columns: 1fr;
+  }
+}
+
+.invite .revisions {
+  grid-column: 1/-1;
+  margin: 0;
+  max-width: 75ch;
+  font-weight: 650;
+}

@@ -1,4 +1,5 @@
 "use client";
+import { RecentProjects } from "./workshop/RecentProjects";
 import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { useSession } from "./session";
@@ -119,6 +120,7 @@ export function SavedReviews() {
             <Link href={bespokeSolutionsPath + "#kickoff"}>
               Explore the £50 kickoff →
             </Link>
+            <RecentProjects scope={user.id} />
           </li>
           <li>
             <strong>Manage your account</strong>

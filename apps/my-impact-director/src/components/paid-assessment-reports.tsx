@@ -304,6 +304,7 @@ function PaidPerspective({
               </details>
             );
           })}
+          <p><a href="/bespoke-solutions?from=report#conversation">Need a tool to act on these findings? Talk to Pinky · £50 kickoff →</a></p>
         </div>
       ) : report.status === "needs_help" ? (
         <div>
