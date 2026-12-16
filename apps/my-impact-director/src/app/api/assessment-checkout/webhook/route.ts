@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { processAssessmentQueue } from "@/lib/paid-assessments";
 import { z } from "zod";
 import { settleAssessmentEvent } from "@/lib/assessment-orders";
 import { requireAssessmentStripe } from "@/lib/assessment-stripe";
@@ -11,6 +13,8 @@ const eventSchema = z.object({
   account: z.string().optional(),
   data: z.object({ object: z.record(z.string(), z.unknown()) }),
 });
+
+export const maxDuration = 240;
 
 export async function POST(req: Request) {
   try {
@@ -52,7 +56,24 @@ export async function POST(req: Request) {
     } catch {
       throw new AppError(400, "The Stripe event body is invalid.");
     }
-    await settleAssessmentEvent(config, eventSchema.parse(input));
+    const event = eventSchema.parse(input);
+    await settleAssessmentEvent(config, event);
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
+      const metadata = event.data.object.metadata as
+        Record<string, unknown> | undefined;
+      const id = z.uuid().safeParse(metadata?.assessment_order);
+      if (metadata?.payment_type === "mid_assessment" && id.success) {
+        try {
+          after(() => processAssessmentQueue(id.data));
+        } catch {
+          // Settlement is already committed. The cron worker will pick it up
+          // when this handler is invoked without Next's background context.
+        }
+      }
+    }
     return Response.json({ received: true });
   } catch (e) {
     return failure(e);

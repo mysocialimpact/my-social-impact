@@ -177,6 +177,11 @@ test(
       });
       assert.equal(prompt.passages[0].id, "P1.1");
       requests++;
+      const fixture = answer(prompt.framework);
+      const keyed = Object.fromEntries(
+        fixture.criteria.map(({ id, ...criterion }) => [id, criterion]),
+      );
+      keyed[fixture.criteria[0].id].evidenceIds = ["P999.1"];
       return Response.json({
         id: "fixture",
         model: "gpt-fixture-recorded",
@@ -184,7 +189,9 @@ test(
         choices: [
           {
             finish_reason: "stop",
-            message: { content: JSON.stringify(answer(prompt.framework)) },
+            message: {
+              content: JSON.stringify({ ...fixture, criteria: keyed }),
+            },
           },
         ],
       });
@@ -225,6 +232,7 @@ test(
       assert.equal(result.status, "complete");
       const saved = result.result as ReviewResult;
       assert.equal(saved.scores[selected]?.overall, 50);
+      assert.equal(saved.scores[selected]?.coverage, 19);
       assert.equal(saved.scores[other], undefined);
       assert.equal(saved.actions.actions.length, 0);
       assert.equal(requests, 1);

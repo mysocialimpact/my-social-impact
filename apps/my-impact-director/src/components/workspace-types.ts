@@ -13,6 +13,8 @@ export type AssessmentState = {
   has_result: boolean;
   viewed: boolean;
   score: number | null;
+  version?: string;
+  completedAt?: string;
   delivery: "pending" | "accepted" | "failed" | null;
 };
 export type Workspace = {
@@ -96,7 +98,11 @@ export function paidAssessmentAccess(
   return {
     ...paid,
     label: assessmentProgressLabel(paid.generation),
-    detail: assessmentProgressDetail(paid.generation, paid.completedSections),
+    detail: assessmentProgressDetail(
+      paid.generation,
+      paid.completedSections,
+      paid.framework,
+    ),
     action:
       paid.generation === "completed"
         ? "View results"

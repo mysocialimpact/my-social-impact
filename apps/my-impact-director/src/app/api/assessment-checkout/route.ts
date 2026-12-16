@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { processAssessmentQueue } from "@/lib/paid-assessments";
 import { randomUUID } from "node:crypto";
 import { accountEvent } from "@/lib/account-events";
 import { z } from "zod";
@@ -29,6 +31,8 @@ const inputSchema = z.discriminatedUnion("action", [
     founderDiscount: z.number().int().positive().max(1000000).optional(),
   }),
 ]);
+
+export const maxDuration = 240;
 
 export async function POST(req: Request) {
   try {
@@ -75,6 +79,15 @@ export async function POST(req: Request) {
           due: input.due,
         },
       ).catch(() => console.error("Could not record checkout attribution."));
+    }
+    if (
+      "id" in result &&
+      typeof result.id === "string" &&
+      (("founderConfirmed" in result && result.founderConfirmed) ||
+        ("state" in result && result.state === "paid"))
+    ) {
+      const id = result.id;
+      after(() => processAssessmentQueue(id));
     }
     return Response.json(result, { headers: { "cache-control": "no-store" } });
   } catch (e) {

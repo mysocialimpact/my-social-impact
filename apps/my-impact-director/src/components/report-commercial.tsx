@@ -17,6 +17,7 @@ type Commerce = {
   pricePolicy?: import("@/lib/commercial-policy-types").BundlePriceTerms;
   level: string;
   founderPreview: boolean;
+  ownedTiers?: AssessmentTier[];
   credit: number;
   booking: boolean;
   founding: { code: string; discount: number } | null;
@@ -31,6 +32,7 @@ const levelName = (level: string) =>
 function eligible(c: Commerce, t: AssessmentTier) {
   return (
     c.selling &&
+    !c.ownedTiers?.includes(t) &&
     (c.founderPreview ||
       (["everyday", "advanced", "ultimate", "human"].indexOf(c.level) >= 0 &&
         ["everyday", "advanced", "ultimate", "human"].indexOf(c.level) <

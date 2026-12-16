@@ -221,6 +221,18 @@ export function WorkspaceTracker() {
             {paid.detail ? ` · ${paid.detail}` : ""}
           </small>
         )}
+        {paid &&
+          a &&
+          stateLabel(a) === "Completed" &&
+          workspace?.commercial_model === "snapshot_v1" && (
+            <Link
+              className="workspace-assessment-detail"
+              href={`/reviews/${a.id}?results=1&from=library#original-free-snapshot`}
+            >
+              Free Snapshot
+              {a.score == null ? "" : ` · ${Math.round(a.score)}/100`}
+            </Link>
+          )}
         {olderResult && (
           <Link className="workspace-assessment-detail" href={olderResult.href}>
             View earlier results

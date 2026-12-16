@@ -36,6 +36,7 @@ type Costs = {
   frameworks: Row[];
   documents: Row;
   reports: AssessmentCost[];
+  performance?: Row[];
   hasMore: boolean;
   matched: number;
   matchedCost: string | null;
@@ -1156,6 +1157,13 @@ function OverviewPanel({ data, scope }: { data: Overview; scope: Scope }) {
   );
 }
 function ReportCosts({ job }: { job: AssessmentCost }) {
+  const [fx, setFx] = useState("");
+  const exchange = Number(fx);
+  const price = (job.packagePrice ?? 0) / 100;
+  const margin =
+    job.packageAiUsd != null && price > 0 && exchange > 0
+      ? price - job.packageAiUsd * exchange
+      : null;
   const models = [
     ...new Set(job.calls.map((call) => call.model || "Model not recorded")),
   ];
@@ -1193,6 +1201,42 @@ function ReportCosts({ job }: { job: AssessmentCost }) {
           {job.status} · {job.version} · {costScopeLabels[job.work]}
           {job.owner_fallback && " (by report owner; initiator unrecorded)"}
         </p>
+        <p>
+          {job.reportId && <>Report {job.reportId} · </>}
+          {job.pages != null && <>{job.pages} pages · </>}
+          {job.elapsedSeconds != null && <>{job.elapsedSeconds}s elapsed · </>}
+          {job.calls.length} recorded attempts
+        </p>
+        {job.packagePrice != null && (
+          <details>
+            <summary>Package price and AI-only margin estimate</summary>
+            <p>
+              Listed price £{price.toFixed(2)} · Package AI cost{" "}
+              {job.packageAiUsd == null
+                ? "incomplete or unavailable"
+                : usd(job.packageAiUsd)}
+            </p>
+            {job.packageAiUsd != null && (
+              <label>
+                Planning GBP per USD{" "}
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={fx}
+                  onChange={(event) => setFx(event.target.value)}
+                />
+              </label>
+            )}
+            {margin !== null && (
+              <p>
+                Estimated contribution after AI £{margin.toFixed(2)} (
+                {((100 * margin) / price).toFixed(1)}%). Excludes delivery
+                labour, taxes, payment fees and overhead.
+              </p>
+            )}
+          </details>
+        )}
         {job.calls.length ? (
           <Table
             columns={[
@@ -1200,20 +1244,32 @@ function ReportCosts({ job }: { job: AssessmentCost }) {
               "Model used",
               "Stage / attempt",
               "Status",
-              "Tokens in / out",
+              "Tokens in / out / cached",
+              "Queue / preparation / AI",
               "Estimated USD",
             ]}
           >
             {job.calls.map((call) => (
               <tr key={call.id}>
                 <td>{date(call.at)}</td>
-                <td>{call.model || "Model not recorded"}</td>
+                <td>
+                  {call.model || "Model not recorded"}
+                  {call.reasoning ? ` · ${call.reasoning}` : ""}
+                </td>
                 <td>
                   {call.stage ?? "—"} / {call.attempt}
                 </td>
                 <td>{call.status}</td>
                 <td>
-                  {call.input ?? "—"} / {call.output ?? "—"}
+                  {call.input ?? "—"} / {call.output ?? "—"} /{" "}
+                  {call.cached ?? "—"}
+                </td>
+                <td>
+                  {[call.queueMs, call.preparationMs, call.durationMs]
+                    .map((ms) =>
+                      ms == null ? "—" : `${(ms / 1000).toFixed(1)}s`,
+                    )
+                    .join(" / ")}
                 </td>
                 <td>{call.cost === null ? "Not recorded" : usd(call.cost)}</td>
               </tr>
@@ -1286,6 +1342,50 @@ function CostsPanel({
       </section>
       {showOverview && (
         <>
+          <h3>Paid assessment performance</h3>
+          <p className="fine-print">
+            Elapsed time includes queueing and retries. Cost is estimated from
+            recorded token usage and provider rates. Historical failures without
+            a recorded error code are excluded from the call-error count.
+          </p>
+          <Table
+            columns={[
+              "Intelligence / perspective",
+              "Origin / length",
+              "Completed / started",
+              "Interrupted",
+              "Median / p90",
+              "Calls / recorded errors",
+              "AI cost",
+            ]}
+          >
+            {data.performance?.map((row) => (
+              <tr
+                key={[row.tier, row.framework, row.segment, row.length].join(
+                  "-",
+                )}
+              >
+                <td>
+                  {assessmentTierNames[row.tier as AssessmentTier]} ·{" "}
+                  {framework(row.framework)}
+                </td>
+                <td>
+                  {String(row.segment)} · {String(row.length)}
+                </td>
+                <td>
+                  {count(row.completed)} / {count(row.runs)}
+                </td>
+                <td>{count(row.interrupted)}</td>
+                <td>
+                  {row.median == null ? "—" : `${row.median}s / ${row.p90}s`}
+                </td>
+                <td>
+                  {count(row.calls)} / {count(row.errors)}
+                </td>
+                <td>{row.cost == null ? "Not recorded" : usd(row.cost)}</td>
+              </tr>
+            ))}
+          </Table>
           <h3>Assessment processing by origin and model</h3>
           <p className="fine-print">
             Period-wide model totals cover standard assessment calls, including

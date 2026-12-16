@@ -1,6 +1,11 @@
 "use client";
-import { assessmentTierNames } from "@/lib/assessment-pricing";
-import { assessmentProgressActive } from "@/lib/paid-assessment-progress";
+import { assessmentTierNames, assessmentTiers } from "@/lib/assessment-pricing";
+import {
+  assessmentProgressActive,
+  assessmentProgressLabel,
+  assessmentProgressDetail,
+  paidAssessmentAnchor,
+} from "@/lib/paid-assessment-progress";
 import Link from "next/link";
 import { PerspectiveOptions } from "./perspective-options";
 import dynamic from "next/dynamic";
@@ -436,53 +441,151 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
         </label>
       )}
       {view && <Viewer url={source} />}
-      {FRAMEWORKS.map((f) => {
-        const a = w.assessments.find((a) => a.framework === f),
-          done = stateLabel(a) === "Completed";
-        const entry =
-          typeof window !== "undefined" &&
-          new URLSearchParams(location.search).get("from") === "pricing"
-            ? "pricing"
-            : "library";
-        const href = a
-          ? "/reviews/" + a.id + (done ? "?results=1&from=" + entry : "")
-          : "";
-        const paid = paidAssessmentAccess(w, f);
-        const access = a || paid ? null : snapshotAccess(w, f);
-        return (
-          <article key={f}>
-            <h3>{frameworkNames[f]}</h3>
-            <Score
-              a={a}
-              snapshot={w.commercial_model === "snapshot_v1"}
-              fallback={paid?.label ?? access?.label}
-            />{" "}
-            {paid ? (
-              <>
-                <Link href={paid.href}>{paid.action} →</Link>
-                <p>
-                  {assessmentTierNames[paid.tier]}
-                  {paid.detail ? ` · ${paid.detail}` : ""}
-                </p>
-                {done && (
+      <section aria-labelledby="assessment-history">
+        <h3 id="assessment-history">Assessment history</h3>
+        {!!w.assessments.length && (
+          <details className="library-history" open>
+            <summary>
+              {w.commercial_model === "snapshot_v1"
+                ? "Free Snapshot"
+                : "Everyday AI and earlier assessments"}
+            </summary>
+            {w.assessments.map((a) => {
+              const done = stateLabel(a) === "Completed";
+              const href =
+                "/reviews/" + a.id + (done ? "?results=1&from=library" : "");
+              const latest = w.assessments.find(
+                (entry) => entry.framework === a.framework,
+              );
+              return (
+                <article key={a.id + a.framework}>
+                  <h4>
+                    {frameworkNames[a.framework]}
+                    {latest?.id !== a.id ? " · Earlier version" : ""}
+                  </h4>
+                  <Score a={a} />{" "}
                   <Link
                     href={
                       href +
-                      (w.commercial_model === "snapshot_v1"
+                      (done &&
+                      w.commercial_model === "snapshot_v1" &&
+                      w.paid_assessments?.length
                         ? "#original-free-snapshot"
                         : "")
                     }
                   >
-                    {w.commercial_model === "snapshot_v1"
-                      ? "View free snapshot"
-                      : "View original assessment"}{" "}
-                    →
+                    {stateAction(a)} →
                   </Link>
-                )}
-              </>
-            ) : a ? (
-              <Link href={href}>{stateAction(a)} →</Link>
-            ) : access?.explore ? (
+                  {a.completedAt && (
+                    <small>
+                      Completed {date(a.completedAt)}
+                      {a.version ? ` · Methodology ${a.version}` : ""}
+                    </small>
+                  )}
+                </article>
+              );
+            })}
+          </details>
+        )}
+        {assessmentTiers.map((tier) => {
+          const jobs =
+            w.paid_assessments?.filter((job) => job.tier === tier) ?? [];
+          if (!jobs.length) return null;
+          return (
+            <details
+              className="library-history"
+              key={tier}
+              open={jobs.some((job) => job.generation !== "completed")}
+            >
+              <summary>
+                {assessmentTierNames[tier]} ·{" "}
+                {jobs.filter((job) => job.generation === "completed").length} of{" "}
+                {jobs.length} completed
+              </summary>
+              {jobs.map((job) => {
+                const open = `/reviews/${job.reviewId}?results=1&from=library`;
+                return (
+                  <article key={job.orderId + job.framework}>
+                    <h4>{frameworkNames[job.framework]}</h4>
+                    <p>
+                      {assessmentProgressLabel(job.generation)}
+                      {job.score != null
+                        ? ` · ${Math.round(job.score)}/100`
+                        : ""}
+                    </p>
+                    {job.completedAt && (
+                      <small>
+                        Completed {date(job.completedAt)}
+                        {job.methodologyVersion
+                          ? ` · Methodology ${job.methodologyVersion}`
+                          : ""}
+                      </small>
+                    )}
+                    {assessmentProgressDetail(
+                      job.generation,
+                      job.completedSections,
+                      job.framework,
+                    ) && (
+                      <small>
+                        {assessmentProgressDetail(
+                          job.generation,
+                          job.completedSections,
+                          job.framework,
+                        )}
+                      </small>
+                    )}
+                    <Link
+                      href={
+                        open +
+                        "#" +
+                        paidAssessmentAnchor(job.orderId, job.framework)
+                      }
+                    >
+                      {job.generation === "completed"
+                        ? "View results"
+                        : job.generation === "interrupted"
+                          ? "Resume or retry"
+                          : "View progress"}{" "}
+                      →
+                    </Link>
+                    {tier === "human" && (
+                      <Link href={open + "#private-paid-reports"}>
+                        Consultation and findings →
+                      </Link>
+                    )}
+                  </article>
+                );
+              })}
+            </details>
+          );
+        })}
+        {!!w.paid_assessments?.some(
+          (a) =>
+            a.generation === "completed" &&
+            w.paid_assessments?.some(
+              (b) =>
+                b.framework === a.framework &&
+                b.generation === "completed" &&
+                a.tier !== b.tier,
+            ),
+        ) && (
+          <Link
+            href={`/reviews/${w.paid_assessments[0].reviewId}?results=1&from=library#assessment-comparison`}
+          >
+            Compare intelligence levels →
+          </Link>
+        )}
+      </section>
+      {FRAMEWORKS.filter(
+        (f) =>
+          !w.assessments.some((a) => a.framework === f) &&
+          !w.paid_assessments?.some((a) => a.framework === f),
+      ).map((f) => {
+        const access = snapshotAccess(w, f);
+        return (
+          <article key={f}>
+            <h3>{frameworkNames[f]}</h3>
+            {access?.explore ? (
               <PerspectiveOptions
                 reviewId={access.reviewId}
                 framework={f}
@@ -496,30 +599,6 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
                 Start review →
               </button>
             )}
-            {!paid && done && a?.level && (
-              <p>
-                <Link href={href + "#snapshot-upgrades"}>
-                  {a.level === "human"
-                    ? "Review next steps"
-                    : "Explore upgrades"}{" "}
-                  →
-                </Link>
-              </p>
-            )}
-            {done && a?.summary && <p>{a.summary}</p>}
-            {done && !!a?.recommendations?.length && (
-              <details>
-                <summary>Priority recommendations</summary>
-                <ol>
-                  {a.recommendations.slice(0, 3).map((r, i) => (
-                    <li key={i}>
-                      <strong>{r.title}</strong> {r.detail}
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            )}
-            {a?.delivery && <small>Report email · {a.delivery}</small>}
           </article>
         );
       })}

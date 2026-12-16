@@ -166,6 +166,7 @@ export function AssessmentCheckout({
   const founderMode = founder && !customerPreview;
   const [access, setAccess] = useState<{
     credit: number;
+    ownedTiers?: AssessmentTier[];
     bundle?: boolean;
     pricePolicy?: BundlePriceTerms;
     booking: boolean;
@@ -249,6 +250,7 @@ export function AssessmentCheckout({
         setCustomerLevel(customerPreview ? "" : data.customerLevel);
         setAccess({
           credit: data.credit ?? 0,
+          ownedTiers: customerPreview ? [] : data.ownedTiers,
           bundle: data.bundle,
           pricePolicy: data.pricePolicy,
           booking: !!data.booking,
@@ -459,7 +461,7 @@ export function AssessmentCheckout({
   }
 
   function select(choice: AssessmentTier, at: Placement) {
-    if (busy || session || completion) {
+    if (busy || session || completion || access.ownedTiers?.includes(choice)) {
       document.getElementById("commercial-checkout")?.scrollIntoView();
       return;
     }
@@ -587,7 +589,8 @@ export function AssessmentCheckout({
               const owned =
                 ["everyday", "advanced", "ultimate", "human"].indexOf(level) >=
                 i + 1;
-              if (owned && !founderMode) return null;
+              if (founderMode ? access.ownedTiers?.includes(t) : owned)
+                return null;
               const bookable =
                 founderMode ||
                 (terms.available[t] && (t !== "human" || access.booking));

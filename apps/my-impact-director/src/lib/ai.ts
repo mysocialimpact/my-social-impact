@@ -27,6 +27,7 @@ export type Usage = {
   responseId: string;
   inputTokens: number;
   outputTokens: number;
+  cachedInputTokens?: number;
   cost: number;
   duration: number;
 };
@@ -157,6 +158,9 @@ export async function structured<T extends z.ZodType>(
     responseId: r.id || "",
     inputTokens: it,
     outputTokens: ot,
+    cachedInputTokens: Number(
+      r.usage?.prompt_tokens_details?.cached_tokens ?? 0,
+    ),
     cost:
       it *
         rates.input *

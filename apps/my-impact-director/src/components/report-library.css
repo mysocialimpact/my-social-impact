@@ -253,3 +253,22 @@
   height: 0.55rem;
   accent-color: #21594d;
 }
+
+.library-history {
+  padding: 0.75rem 0;
+  border-block-end: 1px solid #d5d9e2;
+}
+.library-history summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.library-history article {
+  margin: 0.85rem 0;
+}
+.library-history h4,
+.library-history p {
+  margin: 0.2rem 0;
+}
+.library-history small {
+  display: block;
+}

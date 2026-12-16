@@ -114,43 +114,58 @@ test(
         if (!response_format.json_schema.schema.properties.sections) {
           bundleModelCalls++;
           const input = JSON.parse(messages[1].content[0].text);
-          const result = input.principle
+          const section = (
+            tests: { id: string }[],
+            inspectedPages: number[],
+          ) => ({
+            finding: "The report states what the programme recorded.",
+            uncertainty: "The outcomes cannot be independently checked.",
+            action: "Support the next report with comparative outcome data.",
+            ...(model === "gpt-6-astra"
+              ? {
+                  challenge:
+                    "Attendance alone does not demonstrate programme effectiveness.",
+                  example:
+                    "Show before and after outcomes alongside the attendance measure.",
+                }
+              : {}),
+            criteria: Object.fromEntries(
+              tests.map((c) => [
+                c.id,
+                {
+                  score: 2,
+                  rationale:
+                    "Attendance is documented with its measurement limitations.",
+                  evidenceIds: ["P1.1"],
+                  visualPages: inspectedPages,
+                },
+              ]),
+            ),
+          });
+          const result = input.principles
             ? {
-                finding: "The report states what the programme recorded.",
-                uncertainty: "The outcomes cannot be independently checked.",
-                action:
-                  "Support the next report with comparative outcome data.",
-                ...(model === "gpt-6-astra"
-                  ? {
-                      challenge:
-                        "Attendance alone does not demonstrate programme effectiveness.",
-                      example:
-                        "Show before and after outcomes alongside the attendance measure.",
-                    }
-                  : {}),
-                criteria: Object.fromEntries(
-                  input.tests.map((c: { id: string }) => [
-                    c.id,
-                    {
-                      score: 2,
-                      rationale:
-                        "Attendance is documented with its measurement limitations.",
-                      evidenceIds: ["P1.1"],
-                      visualPages: input.inspectedPages,
-                    },
-                  ]),
+                byPrinciple: Object.fromEntries(
+                  input.principles.map(
+                    (p: {
+                      name: string;
+                      tests: { id: string }[];
+                      inspectedPages: number[];
+                    }) => [p.name, section(p.tests, p.inspectedPages)],
+                  ),
                 ),
               }
-            : {
-                summary:
-                  "Begin with the clearest opportunities in the supported source.",
-                priorities: input.sections.map(
-                  (s: { principle: string }) => s.principle,
-                ),
-              };
+            : input.principle
+              ? section(input.tests, input.inspectedPages)
+              : {
+                  summary:
+                    "Begin with the clearest opportunities in the supported source.",
+                  priorities: input.sections.map(
+                    (s: { principle: string }) => s.principle,
+                  ),
+                };
           if (
             input.framework === "The Impact Design Review" &&
-            input.principle
+            (input.principle || input.principles)
           ) {
             assert.ok(
               messages[1].content.some(
@@ -966,12 +981,12 @@ test(
       assert.ok(await processPaidAssessment());
       const checkpoint = (
         await purchasedReports(bundle.user, secondReview, config)
-      ).find((p) => p.completedSections === 1)!;
+      ).find((p) => p.completedSections === 2)!;
       assert.ok(checkpoint);
       assert.equal(checkpoint.generation, "reviewing");
       assert.equal(
         checkpoint.processing?.message,
-        "1 of 5 principles reviewed",
+        "2 of 5 principles reviewed",
       );
       await query(
         "UPDATE director.paid_perspectives SET attempts=5,last_error='TEST_INTERRUPTED',next_attempt_at=now() WHERE order_id=$1 AND framework=$2",
@@ -1000,10 +1015,10 @@ test(
       const resumed = (
         await purchasedReports(bundle.user, secondReview, config)
       ).find((p) => p.framework === checkpoint.framework);
-      assert.equal(resumed?.completedSections, 1);
+      assert.equal(resumed?.completedSections, 2);
       assert.equal(resumed?.generation, "reviewing");
-      // Five independent per-principle calls and a final synthesis per perspective.
-      for (let i = 0; i < 17; i++)
+      // Two principles per request with unchanged evidence coverage, plus synthesis.
+      for (let i = 0; i < 11; i++)
         assert.equal(await processPaidAssessment(), true);
       const ready = await purchasedReports(bundle.user, secondReview, config);
       assert.deepEqual(
@@ -1026,7 +1041,7 @@ test(
           [null, 5],
         ],
       );
-      assert.equal(bundleModelCalls, 18);
+      assert.equal(bundleModelCalls, 12);
       assert.equal(await processPaidAssessment(), false);
       assert.deepEqual(
         await purchasedReports(displayOnly.user, bundle.review, config),
@@ -1048,7 +1063,7 @@ test(
         due: 900,
       });
       const paidUltimate = await capture(chosenUltimate);
-      for (let i = 0; i < 18; i++)
+      for (let i = 0; i < 12; i++)
         assert.equal(await processPaidAssessment(), true);
       const ultimateRows = (
         await purchasedReports(bundle.user, bundle.review, config)
@@ -1249,7 +1264,7 @@ test(
         await assessmentLevel(founder, founderBooking.review),
         "human",
       );
-      for (let i = 0; i < 18; i++) assert.ok(await processPaidAssessment());
+      for (let i = 0; i < 12; i++) assert.ok(await processPaidAssessment());
       const reports = await purchasedReports(
         founder,
         founderBooking.review,

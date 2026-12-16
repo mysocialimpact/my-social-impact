@@ -11,6 +11,9 @@ export type PaidAssessmentProgress = {
   tier: AssessmentTier;
   generation: AssessmentGeneration;
   completedSections: number | null;
+  completedAt?: string | null;
+  methodologyVersion?: string | null;
+  score?: number | null;
 };
 
 export const assessmentProgressActive = (generation: AssessmentGeneration) =>
@@ -25,7 +28,7 @@ export function assessmentProgressLabel(generation: AssessmentGeneration) {
     case "reviewing":
       return "Reviewing";
     case "retrying":
-      return "Reviewing";
+      return "Retrying";
     case "completed":
       return "Completed";
     case "interrupted":
@@ -36,13 +39,14 @@ export function assessmentProgressLabel(generation: AssessmentGeneration) {
 export function assessmentProgressDetail(
   generation: AssessmentGeneration,
   sections: number | null,
+  framework?: Framework,
 ) {
   if (generation === "retrying") return "Waiting for an automatic retry";
   if (generation === "queued") return "Waiting for the assessment to start";
   if (generation !== "reviewing") return null;
   if (sections === 5) return "Preparing the summary and recommendations";
   return sections
-    ? `${sections} of 5 principles reviewed`
+    ? `${sections} of 5 ${framework === "excellence" ? "pillars" : "principles"} reviewed`
     : "Reviewing the report evidence";
 }
 

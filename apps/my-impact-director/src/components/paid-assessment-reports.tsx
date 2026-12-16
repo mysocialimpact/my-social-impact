@@ -29,7 +29,11 @@ export function PaidAssessmentReports({
   useEffect(() => {
     if (founderRecord) return;
     const hash = location.hash;
-    if (!hash.startsWith("#paid-assessment-") || restored.current === hash)
+    if (
+      (!hash.startsWith("#paid-assessment-") &&
+        hash !== "#assessment-comparison") ||
+      restored.current === hash
+    )
       return;
     const target = document.getElementById(hash.slice(1));
     if (target) {
@@ -49,6 +53,7 @@ export function PaidAssessmentReports({
         </p>
       )}
       {human && <HumanReviewDelivery reviewId={reviewId} />}
+      <AssessmentComparison reports={reports} reviewId={reviewId} />
       {reports.map((report) => {
         const key = [report.orderId, report.tier, report.framework].join("-");
         return (
@@ -100,7 +105,8 @@ function PaidPerspective({
       tabIndex={-1}
     >
       <p className="snapshot-label">
-        {assessmentTierNames[report.tier]} · Private assessment
+        {assessmentTierNames[report.sourceTier ?? report.tier]} · Private
+        assessment
         {report.founder && " · Founder mode"}
       </p>
       <h3>
@@ -108,6 +114,17 @@ function PaidPerspective({
           ? frameworkNames[report.framework]
           : "Your assessment"}
       </h3>
+      {report.status === "ready" && report.completedAt && (
+        <p>
+          Completed{" "}
+          {new Date(report.completedAt).toLocaleDateString("en-GB", {
+            timeZone: "Africa/Kampala",
+          })}
+          {report.methodologyVersion
+            ? ` · Methodology ${report.methodologyVersion}`
+            : ""}
+        </p>
+      )}
       {report.generation && report.generation !== "completed" && (
         <strong className="paid-generation-label">
           {assessmentProgressLabel(report.generation)}
@@ -277,5 +294,109 @@ function PaidPerspective({
         </p>
       ) : null}
     </article>
+  );
+}
+
+function AssessmentComparison({
+  reports,
+  reviewId,
+}: {
+  reports: PurchasedReport[];
+  reviewId: string;
+}) {
+  const comparisons = (["claims", "excellence", "report"] as const)
+    .map((framework) => {
+      const candidates = reports.filter(
+        (r) => r.framework === framework && r.result,
+      );
+      const levels = new Set<string>();
+      const versions = candidates.filter((r) => {
+        const level = r.sourceTier ?? r.tier;
+        if (levels.has(level)) return false;
+        levels.add(level);
+        return true;
+      });
+      return { framework, versions };
+    })
+    .filter(({ versions }) => versions.length > 1);
+  if (!comparisons.length) return null;
+  return (
+    <section
+      tabIndex={-1}
+      id="assessment-comparison"
+      className="assessment-comparison"
+      aria-labelledby="assessment-comparison-title"
+    >
+      <h3 id="assessment-comparison-title">Compare intelligence levels</h3>
+      {comparisons.map(({ framework, versions }) => (
+        <details key={framework}>
+          <summary>{frameworkNames[framework]}</summary>
+          {versions.some(
+            (r) =>
+              !r.methodologyVersion ||
+              r.methodologyVersion !== versions[0].methodologyVersion,
+          ) && (
+            <p>
+              Methodology versions differ or were not recorded. Review the
+              evidence and criteria before comparing scores.
+            </p>
+          )}
+          <div className="assessment-comparison-grid">
+            {versions.map((report) => (
+              <section key={report.orderId ?? report.tier}>
+                <h4>{assessmentTierNames[report.sourceTier ?? report.tier]}</h4>
+                <p>
+                  {report.scores?.overall == null
+                    ? "Overall score withheld"
+                    : `${report.scores.overall}/100`}
+                  {report.methodologyVersion
+                    ? ` · Methodology ${report.methodologyVersion}`
+                    : ""}
+                </p>
+                <p>{report.result?.summary}</p>
+                {report.result?.sections.map((section) => (
+                  <details key={section.principle}>
+                    <summary>{section.principle}</summary>
+                    <p>{section.finding}</p>
+                    <p>{section.uncertainty}</p>
+                    <p>{section.action}</p>
+                    {section.challenge && <p>{section.challenge}</p>}
+                    {section.example && <p>{section.example}</p>}
+                    <ul>
+                      {section.criteria?.map((criterion) => (
+                        <li key={criterion.id}>
+                          <strong>{criterion.question}</strong> ·{" "}
+                          {criterion.score == null
+                            ? "Unscored"
+                            : `${criterion.score}/4`}
+                          <p>{criterion.rationale}</p>
+                          {criterion.evidence.map((evidence) => (
+                            <blockquote key={evidence.page + evidence.quote}>
+                              {evidence.quote}{" "}
+                              <a
+                                href={`/reviews/${reviewId}/source?page=${evidence.page}`}
+                              >
+                                PDF page {evidence.page}
+                              </a>
+                            </blockquote>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+                {report.orderId && (
+                  <a
+                    href={"#" + paidAssessmentAnchor(report.orderId, framework)}
+                  >
+                    Open full assessment
+                  </a>
+                )}
+              </section>
+            ))}
+          </div>
+        </details>
+      ))}
+    </section>
   );
 }
