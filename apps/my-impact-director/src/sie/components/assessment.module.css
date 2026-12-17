@@ -1111,3 +1111,23 @@
     height: 30px;
   }
 }
+
+.frame .exit[data-website="true"] {
+  background: #ff602d;
+  border-color: transparent;
+  color: #101010;
+  min-height: 44px;
+  justify-content: center;
+}
+.frame .exit[data-website="true"]:enabled:hover {
+  background: #121212;
+  color: white;
+}
+@media (max-width: 800px) {
+  .frame .exit[data-website="true"] {
+    white-space: normal;
+    text-wrap: balance;
+    width: 9em;
+    padding: 5px 7px;
+  }
+}

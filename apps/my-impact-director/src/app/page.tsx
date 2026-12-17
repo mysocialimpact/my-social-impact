@@ -20,8 +20,7 @@ export const metadata = {
   description:
     "Your digital platform for understanding, managing and improving social impact. Free tools, specialist intelligence and experienced human support.",
 };
-const review = "/review",
-  maturity = "/excellence/snapshot";
+const review = "/review";
 const audiences = [
   [
     "Charities and NGOs",
@@ -239,11 +238,8 @@ export default async function Home() {
             ))}
           </div>
           <div className={s.actions}>
-            <Link className={s.cta} href={maturity}>
+            <Link className={s.cta} href={excellence.path}>
               Assess your impact maturity <Arrow />
-            </Link>
-            <Link href={excellence.path}>
-              Explore Social Impact Excellence →
             </Link>
           </div>
         </div>
@@ -344,7 +340,7 @@ export default async function Home() {
           <nav aria-label="Ways to get started">
             {[
               ["Free impact report review", review],
-              ["Impact Maturity Assessment", maturity],
+              ["Impact Maturity Assessment", excellence.path],
               ["£50 project kickoff", bespokeSolutionsPath + "#kickoff"],
             ].map(([label, url]) => (
               <Link key={url} href={url}>

@@ -139,7 +139,7 @@ export function SnapshotAssessment({
       );
       return;
     }
-    router.push("/reviews#my-excellence");
+    router.push("/social-impact-excellence");
     router.refresh();
   }
 
@@ -220,6 +220,7 @@ export function SnapshotAssessment({
       account={accountLabel || organisationName}
       journey={journeyNavigation}
       exit={exit}
+      returnToWebsite
       busy={!loaded || exiting}
       progress={progress}
       subtitle={

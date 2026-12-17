@@ -67,6 +67,7 @@ type FrameProps = {
   account?: string;
   journey?: ReactNode;
   exit?: () => void;
+  returnToWebsite?: boolean;
   busy?: boolean;
   children: ReactNode;
   progress?: ReactNode;
@@ -78,6 +79,7 @@ export function AssessmentFrame({
   account,
   journey,
   exit,
+  returnToWebsite,
   busy,
   children,
   progress,
@@ -125,10 +127,11 @@ export function AssessmentFrame({
             <button
               type="button"
               className={s.exit}
+              data-website={returnToWebsite}
               disabled={busy}
               onClick={exit}
             >
-              Save &amp; exit
+              {returnToWebsite ? "Save & return to website" : "Save & exit"}
             </button>
           ) : (
             <Link className={s.exit} href="/excellence/dashboard">

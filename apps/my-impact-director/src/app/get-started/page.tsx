@@ -113,7 +113,7 @@ export default function GetStartedPage() {
                 of Social Impact Excellence.
               </p>
               <p className={s.label}>25 questions · 10–15 minutes</p>
-              <Link className={s.secondary} href="/excellence/snapshot">
+              <Link className={s.secondary} href="/social-impact-excellence">
                 Assess my organisation <Arrow diagonal />
               </Link>
             </div>

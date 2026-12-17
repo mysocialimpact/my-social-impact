@@ -255,17 +255,6 @@ function Studio({ scope }: { scope: string }) {
         <div className={s.wrap}>
           <div className={s.title}>
             <p className={s.tag}>
-              <span aria-hidden="true">
-                <svg
-                  width="1em"
-                  height="1em"
-                  viewBox="0 0 30 30"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                >
-                  <path d="M15 0v30M0 15h30M4 4l22 22M4 26 26 4" />
-                </svg>
-              </span>{" "}
               We Build <i /> with The Ideas Shed
             </p>
             <h1>
@@ -372,17 +361,6 @@ function Studio({ scope }: { scope: string }) {
           <div className={s.offer}>
             <div>
               <p className={s.tag}>
-                <span aria-hidden="true">
-                  <svg
-                    width="1em"
-                    height="1em"
-                    viewBox="0 0 30 30"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  >
-                    <path d="M15 0v30M0 15h30M4 4l22 22M4 26 26 4" />
-                  </svg>
-                </span>{" "}
                 The creative kickoff
               </p>
               <h2>

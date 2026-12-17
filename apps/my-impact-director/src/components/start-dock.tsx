@@ -29,7 +29,7 @@ export function StartDock() {
     <nav aria-label="Get started" className={s.dock}>
       {[
         [
-          "/excellence/snapshot",
+          "/social-impact-excellence",
           "excellence.png",
           "Assess your impact maturity",
           "Impact maturity",
@@ -43,14 +43,21 @@ export function StartDock() {
           "Start for free",
         ],
         [
-          "/bespoke-solutions#kickoff",
+          "/bespoke-solutions",
           "the-ideas-shed.png",
           "Let’s build something",
           "Let’s build",
           "Get started for £50",
         ],
       ].map(([href, img, title, short, label]) => (
-        <Link key={href} href={href} aria-label={title + " · " + label}>
+        <Link
+          key={href}
+          href={href}
+          aria-label={title + " · " + label}
+          onNavigate={() => {
+            if (path === href) window.scrollTo({ top: 0, behavior: "instant" });
+          }}
+        >
           <Image src={"/brand/" + img} alt="" width={44} height={44} />
           <span>
             <strong>{title}</strong>

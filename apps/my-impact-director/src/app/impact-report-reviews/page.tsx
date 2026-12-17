@@ -43,7 +43,7 @@ const audienceExamples = {
     example:
       "A review finds that outcome figures lack a respondent base. Use the Data pillar to check whether your team has a repeatable way to capture and report that information.",
     action: "Assess your impact maturity",
-    href: "/excellence/snapshot",
+    href: "/social-impact-excellence",
   },
 };
 export default async function ImpactReportReviews({
@@ -157,7 +157,7 @@ export default async function ImpactReportReviews({
               cohort, respondent count and date beside each headline result.
               Check one result against its source before publication.
             </p>
-            <Link href="/excellence/snapshot">
+            <Link href="/social-impact-excellence">
               Explore the five pillars in the Impact Maturity Assessment →
             </Link>
           </aside>
