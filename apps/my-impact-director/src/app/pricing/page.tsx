@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  founding50Offer,
-  founding50Path,
-  marcusReviewEmail,
-} from "@/lib/founding-50-copy";
+import { founding50Path, marcusReviewEmail } from "@/lib/founding-50-copy";
 import { supportTiers } from "@/lib/services";
 import { ReportProduction } from "@/components/report-production";
 import {
@@ -22,26 +18,54 @@ export const metadata: Metadata = {
     "Compare report reviews, report creation and design, ongoing impact support and bespoke builds.",
   alternates: { canonical: "/pricing" },
 };
-export const dynamic = "force-dynamic";
+const methods = [
+  [
+    "claims-code.png",
+    "Social Impact Claims Code",
+    "/social-impact-claims-code",
+  ],
+  ["excellence.png", "Social Impact Excellence", "/social-impact-excellence"],
+  [
+    "impact-design-review-transparent.png",
+    "The Impact Design Review",
+    "/impact-design-review",
+  ],
+];
+
+function MethodLogos({ design = false }: { design?: boolean }) {
+  return (
+    <div className="price-methods">
+      {methods.slice(0, design ? 3 : 2).map(([file, name, path]) => (
+        <Link key={file} href={path}>
+          <Image
+            src={"/brand/" + file}
+            alt={name}
+            width={160}
+            height={160}
+            sizes="(max-width: 700px) 27vw, 132px"
+          />
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 export default async function PricingPage() {
   return (
     <article className="pricing-page">
       <header className="price-mast">
         <div className="price-wrap">
-          <p className="price-label">Pricing</p>
           <h1>
-            <span>Start with what you need.</span> Build from there.
+            Pricing<span>.</span>
           </h1>
+          <nav className="offer-jumps" aria-label="Pricing categories">
+            <a href="#ai">Impact report reviews</a>
+            <a href="#report-services">Report creation and design</a>
+            <a href="#human-support">Ongoing impact support</a>
+            <a href="#bespoke-builds">Bespoke solutions and builds</a>
+          </nav>
         </div>
       </header>
-
-      <nav className="price-wrap offer-jumps" aria-label="Pricing categories">
-        <a href="#ai">Impact report reviews</a>
-        <a href="#report-services">Report creation and design</a>
-        <a href="#human-support">Ongoing impact support</a>
-        <a href="#bespoke-builds">Bespoke solutions and builds</a>
-      </nav>
 
       <section
         id="ai"
@@ -49,22 +73,24 @@ export default async function PricingPage() {
         className="price-wrap price-compare"
         aria-labelledby="review-prices"
       >
-        <h2 id="review-prices" className="price-category-heading">
-          Impact report reviews.
-        </h2>
-        <p className="price-intro">
-          Choose how much help you need with one report. Each complete review
-          includes the Claims Code, Social Impact Excellence and The Impact
-          Design Review.
-        </p>
+        <div className="price-heading">
+          <div>
+            <h2 id="review-prices">Impact report reviews.</h2>
+            <p>
+              Start with a draft or a published PDF. See what stands up to
+              scrutiny and what to improve.
+            </p>
+          </div>
+          <MethodLogos design />
+        </div>
         <div className="price-tiers">
           <section className="price-tier everyday">
-            <h3>Free snapshot</h3>
+            <h3>Free Snapshot</h3>
             <p className="price-amount">Free</p>
-            <p className="price-unit">Your choice of one perspective</p>
+            <p className="price-unit">Choose one perspective</p>
             <p>
-              A headline score and concise findings on either your claims or
-              your reporting practice. A starting point for your next edit.
+              Get a headline score and first findings from the Social Impact
+              Claims Code or Social Impact Excellence.
             </p>
             <Link className="price-action" href="/review">
               Start a free report review →
@@ -75,60 +101,54 @@ export default async function PricingPage() {
             <p className="price-amount">£29</p>
             <p className="price-unit">Per report · all three perspectives</p>
             <p>
-              Get a full digital review with scores, source-linked evidence and
-              practical edits.
+              Get both assessments plus The Impact Design Review, with scores,
+              source-linked evidence and practical edits.
             </p>
             <Link className="price-action" href="/reviews?from=pricing">
               Choose a saved report →
             </Link>
           </section>
-        </div>
-      </section>
-      <section id="credits" data-chapter="Founding 50" className="price-wrap">
-        <div className="price-credit">
-          <h2>Founding 50</h2>
-          <p>{founding50Offer}</p>
-          <Link href={founding50Path}>Explore the Founding 50 offer →</Link>
-        </div>
-      </section>
-      <section
-        id="human"
-        data-chapter="Report session"
-        className="price-person"
-      >
-        <div className="price-wrap price-portrait">
-          <figure>
+          <section
+            id="credits"
+            className="price-session"
+            data-chapter="Founding 50"
+          >
             <Image
               src="/brand/marcus-warry.jpg"
               alt="Marcus Warry ACA"
               width={1122}
               height={1402}
-              sizes="(max-width: 700px) 90vw, 34vw"
+              sizes="(max-width: 700px) 90vw, 22vw"
             />
-            <figcaption>
-              Marcus Warry ACA · Co-founder, My Social Impact
-            </figcaption>
-          </figure>
-          <div>
-            <p className="price-label">30-minute report session</p>
-            <h2>Discuss your report with Marcus.</h2>
-            <p>
-              Bring a draft to prioritise changes before publication, or a
-              finished report to plan your next edition.
-            </p>
-            <p>{founding50Offer}</p>
-            <p id="meeting-calendar">
-              Eligible organisations can request a time from their completed
-              review.
-            </p>
-            <a
-              className="price-book"
-              href={`mailto:${marcusReviewEmail}?subject=Standalone%20report%20session`}
-            >
-              Ask about a standalone session →
-            </a>
-          </div>
+            <div id="human">
+              <p className="price-label">Founding 50</p>
+              <h3>
+                30 minutes with Marcus, <em>free.</em>
+              </h3>
+              <p>
+                The first 50 organisations to buy Ultimate AI for £29 get one
+                report session with Marcus Warry ACA at no extra cost.
+              </p>
+              <p>
+                Standalone sessions will be <strong>£150</strong> after launch.
+              </p>
+              <Link href={founding50Path}>Explore Founding 50 →</Link>
+            </div>
+          </section>
         </div>
+        <details id="meeting-calendar">
+          <summary>What can I discuss with Marcus and how do I book?</summary>
+          <p>
+            Bring a draft to prioritise edits before publication, or a finished
+            report to plan your next edition. Eligible organisations can request
+            a time from their completed review in My Progress.
+          </p>
+          <a
+            href={`mailto:${marcusReviewEmail}?subject=Standalone%20report%20session`}
+          >
+            Ask about a standalone session →
+          </a>
+        </details>
       </section>
 
       <section
@@ -136,7 +156,7 @@ export default async function PricingPage() {
         data-chapter="Report creation and design"
         className="price-wrap price-production"
       >
-        <ReportProduction />
+        <ReportProduction branding={<MethodLogos design />} />
       </section>
 
       <section
@@ -145,13 +165,15 @@ export default async function PricingPage() {
         className="price-support"
       >
         <div className="price-wrap">
-          <div className="price-spread">
-            <h2>Ongoing impact support.</h2>
-            <p>
-              Our AI tools make impact reporting more accessible. My Social
-              Impact brings the relationships and judgement of an experienced
-              professional to your work throughout the year.
-            </p>
+          <div className="price-heading">
+            <div>
+              <h2>Ongoing impact support.</h2>
+              <p>
+                Work with an impact professional throughout the year to set
+                priorities, improve your evidence and make credible claims.
+              </p>
+            </div>
+            <MethodLogos />
           </div>
           <div className="price-monthly">
             {supportTiers.map(({ id, name, price, detail }) => (
@@ -181,9 +203,18 @@ export default async function PricingPage() {
       <section
         id="bespoke-builds"
         data-chapter="Bespoke builds"
-        className="price-wrap price-spread price-project"
+        className="price-project"
       >
-        <h2>Bespoke solutions and builds.</h2>
+        <div className="price-build-title">
+          <Image
+            src="/brand/the-ideas-shed.png"
+            alt="The Ideas Shed"
+            width={240}
+            height={240}
+            sizes="(max-width: 700px) 32vw, 190px"
+          />
+          <h2>Bespoke solutions and builds.</h2>
+        </div>
         <div>
           <p className="price-project-fee">Get started for £50</p>
           <p>
@@ -192,7 +223,9 @@ export default async function PricingPage() {
             work is scoped and quoted to fit the project.
           </p>
           <p>
-            <a href={ideasShedKickoffUrl}>Book a £50 kickoff →</a>
+            <a className="price-action" href={ideasShedKickoffUrl}>
+              Book a £50 kickoff →
+            </a>
           </p>
           <Link href={bespokeSolutionsPath}>Explore what we can build →</Link>
           <p>
@@ -203,18 +236,9 @@ export default async function PricingPage() {
         </div>
       </section>
 
-      <section id="purpose" data-chapter="Purpose" className="price-purpose">
-        <div className="price-wrap price-spread">
-          <h2>Good intelligence informs. Human intelligence transforms.</h2>
-          <div>
-            <p>
-              Useful impact intelligence for everyone, with deeper analysis and
-              professional support when you need them.
-            </p>
-            <Link href="/impact">Discover our purpose →</Link>
-          </div>
-        </div>
-      </section>
+      <div id="purpose" className="price-purpose">
+        <Link href="/impact">Our social mission and impact →</Link>
+      </div>
     </article>
   );
 }

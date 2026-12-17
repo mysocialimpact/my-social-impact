@@ -6,7 +6,6 @@ import s from "./start-dock.module.css";
 const pages = new Set([
   "/",
   "/about",
-  "/pricing",
   "/contact",
   "/bespoke-solutions",
   "/ai-ready",

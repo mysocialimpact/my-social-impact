@@ -2,16 +2,19 @@ import Link from "next/link";
 import { designReviewPath } from "@/lib/service-journeys";
 import s from "./offering.module.css";
 
-export function ReportProduction() {
+export function ReportProduction({ branding }: { branding?: React.ReactNode }) {
   return (
     <>
       <div className={s.offerIntro}>
-        <h2>Better impact reports. In less time.</h2>
-        <p>
-          Our impact, marketing and design professionals use AI to speed up
-          research, writing, editing and design exploration. People lead the
-          creative direction and check the final work.
-        </p>
+        <div>
+          <h2>Better impact reports. In less time.</h2>
+          <p>
+            Our impact, marketing and design professionals use AI to speed up
+            research, writing, editing and design exploration. People lead the
+            creative direction and check the final work.
+          </p>
+        </div>
+        {branding}
       </div>
       <div className={s.offerList}>
         <article>
