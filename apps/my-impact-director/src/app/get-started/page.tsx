@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import { Arrow } from "@/components/icons";
 import {
   aiReadinessAssessmentPath,
   ideasShedKickoffUrl,
@@ -14,67 +16,139 @@ export const metadata: Metadata = {
   alternates: { canonical: "/get-started" },
 };
 
+const excellence = {
+  file: "excellence.png",
+  name: "Social Impact Excellence",
+  width: 1200,
+  height: 1200,
+};
+
+const reviewMethods = [
+  {
+    file: "claims-code.png",
+    name: "Social Impact Claims Code",
+    width: 1078,
+    height: 1090,
+  },
+  excellence,
+  {
+    file: "impact-design-review-transparent.png",
+    name: "The Impact Design Review",
+    width: 1536,
+    height: 1024,
+  },
+];
+
+function BrandLogo({
+  file,
+  name,
+  width,
+  height,
+}: (typeof reviewMethods)[number]) {
+  return (
+    <Image
+      className={s.logo}
+      src={"/brand/" + file}
+      alt={name}
+      width={width}
+      height={height}
+      sizes="(max-width: 680px) 28vw, 146px"
+    />
+  );
+}
+
 export default function GetStartedPage() {
   return (
     <article className={s.page}>
-      <header className={s.intro}>
-        <p>My Impact Director</p>
-        <h1>
-          Where shall we <em>start?</em>
-        </h1>
+      <header className={s.masthead}>
+        <div className={s.wrap}>
+          <h1>
+            <span className={s.count}>3</span>{" "}
+            <span className={s.title}>
+              ways to <em>get started.</em>
+            </span>
+          </h1>
+        </div>
       </header>
-      <div className={s.routes}>
-        <section id="review-a-report" className={s.report}>
-          <div className={s.paper} aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
-          <div className={s.reportContent}>
-            <span>Free Snapshot</span>
-            <h2>Review an impact report.</h2>
-            <p>
-              Bring a draft or published PDF. Get practical feedback on one
-              perspective for free.
-            </p>
-            <Link className={s.action} href="/review">
-              Upload my report <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-        </section>
-        <section id="assess-maturity" className={s.maturity}>
-          <h2>Assess impact maturity.</h2>
-          <p>
-            See how your organisation manages impact across the five pillars of
-            Social Impact Excellence.
-          </p>
-          <p className={s.meta}>25 questions · 10–15 minutes</p>
-          <Link href="/excellence/snapshot">
-            Assess my organisation <span aria-hidden="true">↗</span>
+
+      <div className={s.wrap}>
+        <ol className={s.routes} role="list">
+          <li id="review-a-report" className={s.report}>
+            <span className={s.index}>1</span>
+            <div className={s.copy}>
+              <p className={s.label}>Free Snapshot</p>
+              <h2>Review an impact report</h2>
+              <p>
+                Bring a draft or published PDF. Get practical feedback on one
+                perspective for free, or explore all three with Ultimate AI.
+              </p>
+              <Link className={s.primary} href="/review">
+                Upload my report <Arrow diagonal />
+              </Link>
+            </div>
+            <div
+              className={s.methods}
+              role="group"
+              aria-label="Report review methodologies"
+            >
+              {reviewMethods.map((method) => (
+                <BrandLogo key={method.file} {...method} />
+              ))}
+            </div>
+          </li>
+
+          <li id="assess-maturity">
+            <span className={s.index}>2</span>
+            <div className={s.copy}>
+              <h2>Assess impact maturity</h2>
+              <p>
+                See how your organisation manages impact across all five pillars
+                of Social Impact Excellence.
+              </p>
+              <p className={s.label}>25 questions · 10–15 minutes</p>
+              <Link href="/excellence/snapshot">
+                Assess my organisation <Arrow diagonal />
+              </Link>
+            </div>
+            <div className={s.partner}>
+              <BrandLogo {...excellence} />
+            </div>
+          </li>
+
+          <li id="solve-a-problem">
+            <span className={s.index}>3</span>
+            <div className={s.copy}>
+              <h2>Solve a problem</h2>
+              <p>
+                Explore where AI could help, or bring The Ideas Shed a specific
+                problem to solve.
+              </p>
+              <div className={s.actions}>
+                <Link href={aiReadinessAssessmentPath}>
+                  Take the free AI Readiness Assessment <Arrow diagonal />
+                </Link>
+                <Link href={ideasShedKickoffUrl}>
+                  Start a £50 project kickoff <Arrow diagonal />
+                </Link>
+              </div>
+            </div>
+            <div className={s.partner}>
+              <BrandLogo
+                file="the-ideas-shed.png"
+                name="The Ideas Shed"
+                width={1254}
+                height={1254}
+              />
+            </div>
+          </li>
+        </ol>
+
+        <p className={s.support}>
+          <Link href={ongoingSupportPath}>
+            Explore ongoing support <Arrow diagonal />
           </Link>
-        </section>
-        <section id="solve-a-problem" className={s.solve}>
-          <h2>Solve a problem.</h2>
-          <div>
-            <p>Exploring where AI could help?</p>
-            <Link href={aiReadinessAssessmentPath}>
-              Take the free AI Readiness Assessment{" "}
-              <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-          <div>
-            <p>Have a specific problem in mind?</p>
-            <Link href={ideasShedKickoffUrl}>
-              Start a £50 project kickoff <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-        </section>
+        </p>
       </div>
-      <p className={s.support}>
-        <Link href={ongoingSupportPath}>Explore ongoing support ↗</Link>
-      </p>
     </article>
   );
 }

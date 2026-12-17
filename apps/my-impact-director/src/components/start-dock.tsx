@@ -20,7 +20,6 @@ const pages = new Set([
   "/services",
   "/methodology",
   "/ai-strategy-starter",
-  "/get-started",
   "/privacy",
   "/terms",
 ]);
