@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CopyMarcusEmail } from "@/components/service-contact";
 import { AboutIntroCalendar } from "@/components/about-intro-calendar";
+import { TeamPortraits } from "@/components/team-portraits";
 import { designReviewPath, ongoingSupportPath, purposeWorksUrl } from "@/lib/service-journeys";
 import { excellence } from "@/lib/impact-frameworks";
 import { contactService, MARCUS_EMAIL, serviceMailto } from "@/lib/services";
@@ -52,17 +53,20 @@ export default async function AboutPage({
           <h1>
             Make the most of AI.<span>Never lose the human.</span>
           </h1>
-          <div className="about-cover-copy">
-            <p>
-              We believe artificial intelligence should do as much of the heavy
-              lifting as possible — making expert analysis faster, more
-              affordable and accessible to everyone.
-            </p>
-            <p>
-              But real progress happens between people. Through conversations,
-              relationships, judgement, creativity and the ability to turn
-              intelligence into meaningful action.
-            </p>
+          <div className="about-cover-detail">
+            <TeamPortraits aboveFold />
+            <div className="about-cover-copy">
+              <p>
+                We believe artificial intelligence should do as much of the
+                heavy lifting as possible — making expert analysis faster, more
+                affordable and accessible to everyone.
+              </p>
+              <p>
+                But real progress happens between people. Through conversations,
+                relationships, judgement, creativity and the ability to turn
+                intelligence into meaningful action.
+              </p>
+            </div>
           </div>
         </div>
       </header>

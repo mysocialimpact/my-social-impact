@@ -4,6 +4,7 @@ import { HumanIntention } from "./games/artworks/archive/human-intention/artwork
 import { Chorus } from "@/components/chorus";
 import { Mind } from "@/components/director-art";
 import { ReportWindow } from "@/components/report-window";
+import { TeamPortraits } from "@/components/team-portraits";
 import {
   publicImpactEvidence,
   publicEvidenceMilestone,
@@ -125,6 +126,23 @@ export default async function Home() {
           </div>
         </div>
       </header>
+      <section id="team" className={s.team} aria-labelledby="team-heading">
+        <div className={s.wrap}>
+          <h2 id="team-heading">
+            Human-led. <em>AI-powered.</em>
+          </h2>
+          <TeamPortraits />
+          <div className={s.teamCopy}>
+            <p>
+              We bring together accountancy, social impact consultancy, creative
+              and marketing strategy, and data and technology.
+            </p>
+            <Link href="/about">
+              Meet the team <Arrow diagonal />
+            </Link>
+          </div>
+        </div>
+      </section>
       <section id="platform" className={s.platform}>
         <div className={s.wrap}>
           <h2>
