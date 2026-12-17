@@ -1,4 +1,6 @@
 "use client";
+import { LiteOperations } from "./lite-operations";
+import "./lite-operations.css";
 import { CommercialIntelligence } from "./commercial-intelligence";
 import { outreachStatuses, funderDirectoryUrl } from "@/lib/founder-outreach";
 import Link from "next/link";
@@ -45,6 +47,7 @@ type Costs = {
 };
 const tabs = [
   ["overview", "Overview"],
+  ["lite", "Diagnostic Lite"],
   ["commercial", "Commercial Sustainability"],
   ["accounts", "Accounts"],
   ["activity", "Activity"],
@@ -99,7 +102,12 @@ export function FounderDashboard({
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0);
   useEffect(() => {
-    if (!user?.founder || section === "payments" || section === "commercial")
+    if (
+      !user?.founder ||
+      section === "lite" ||
+      section === "payments" ||
+      section === "commercial"
+    )
       return;
     let active = true;
     setData(null);
@@ -259,9 +267,13 @@ export function FounderDashboard({
         <div className="founder-toolbar">
           <h2>{tabs.find((t) => t[0] === section)?.[1]}</h2>
           <div>
-            {!["overview", "payments", "accounts", "commercial"].includes(
-              section,
-            ) && (
+            {![
+              "overview",
+              "payments",
+              "accounts",
+              "commercial",
+              "lite",
+            ].includes(section) && (
               <label>
                 Period{" "}
                 <select
@@ -399,9 +411,8 @@ export function FounderDashboard({
         {!data &&
           !error &&
           section !== "payments" &&
-          section !== "commercial" && (
-            <p role="status">Loading the live figures…</p>
-          )}
+          section !== "commercial" &&
+          section !== "lite" && <p role="status">Loading the live figures…</p>}
         {section === "overview" &&
           data &&
           !Array.isArray(data) &&
@@ -411,6 +422,7 @@ export function FounderDashboard({
               <OverviewPanel data={data} scope={scope} />
             </>
           )}
+        {section === "lite" && <LiteOperations refresh={refresh} />}
         {section === "commercial" && (
           <CommercialIntelligence refresh={refresh} />
         )}

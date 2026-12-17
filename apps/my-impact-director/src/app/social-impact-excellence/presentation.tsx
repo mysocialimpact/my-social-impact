@@ -12,7 +12,7 @@ import { PILLARS } from "@/sie/lib/questions";
 import { PillarIcon } from "@/sie/components/PillarIcon";
 import Image from "next/image";
 import "./presentation.css";
-// Eight original slides from social-impact-excellence-platform at 9c1be0e.
+// Eight original slides from social-impact-excellence-platform at 9c1be0e. Journey slide updated for the two diagnostic stages.
 const chapters = [
   "The big idea",
   "A management discipline",
@@ -51,22 +51,27 @@ const journeyStages = [
   {
     title: "Maturity Assessment",
     description:
-      "A subjective snapshot of where your organisation stands today, based on what you and your team believe. Receive an initial maturity score for each of the five pillars.",
+      "Start with a Snapshot of how you and your team see current practice across all five pillars.",
   },
   {
-    title: "Diagnostic",
+    title: "Diagnostic Lite",
     description:
-      "Go beyond perception with a light or deep diagnostic. We examine your evidence and practices to make an objective, evidence-informed assessment of your organisation’s maturity in each pillar.",
+      "Explore a pillar in detail. Explain your answers to Pinky and review your notes.",
+  },
+  {
+    title: "Diagnostic Deep Dive",
+    description:
+      "Our team explores evidence, assumptions and different experiences with you. This does not provide independent assurance.",
   },
   {
     title: "Blueprint",
     description:
-      "Turn the diagnostic findings into a tailored blueprint for excellence: identifying strengths, gaps, opportunities and the practical improvements your organisation needs to make.",
+      "Agree what to improve and why, with recommendations tailored to your organisation.",
   },
   {
     title: "Roadmap",
     description:
-      "Translate the blueprint into action. Establish clear priorities, responsibilities, milestones and realistic timescales to make meaningful progress.",
+      "Set priorities, assign responsibilities and agree resources, milestones and measures of progress.",
   },
   {
     title: "Continuous Improvement",

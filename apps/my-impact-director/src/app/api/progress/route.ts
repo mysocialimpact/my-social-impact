@@ -1,3 +1,4 @@
+import { overview } from "@/sie/lite/store";
 import { currentUser, excellenceEnabled } from "@/sie/lib/auth";
 import {
   NoOpenRoundError,
@@ -29,7 +30,7 @@ async function progress() {
     user.id,
     org,
   ).catch(unavailableRound);
-  const [draft, purpose, data] = await Promise.all([
+  const [draft, purpose, data, lite] = await Promise.all([
     personal === null
       ? getAssessmentDraftForUser(user.id, org).catch(unavailableRound)
       : null,
@@ -39,11 +40,14 @@ async function progress() {
     personal && d.activePillars.includes("data")
       ? getDataWorkspace(user.id, org).catch(unavailableRound)
       : null,
+    overview(org, user.id).catch(() => null),
   ]);
   const { score, maturity, count, pillarScores } = d.results;
   return {
     kind: "account" as const,
     contexts,
+    lite,
+    member: user.id,
     org,
     name: d.organisation.name,
     individual: d.organisation.organisation_type === "individual",

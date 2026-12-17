@@ -78,33 +78,38 @@ export function SavedReviews() {
           <div>
             <small>Private workspace{user.name && "  /  " + user.name}</small>
             <h1>
-              My Impact Director<span>.</span>
+              My Progress<span>.</span>
             </h1>
-            <p>Your impact. Your progress. Your next steps.</p>
           </div>
-          <svg viewBox="0 0 360 140" aria-hidden="true">
-            {Array.from({ length: 10 }, (_, i) => (
-              <path
-                key={i}
-                d={`M0 ${120 + i * 7} C110 ${120 + i * 7} 100 ${25 + i * 12} 194 ${56 + i * 8} S300 ${10 + i * 11} 360 ${10 + i * 11}`}
-                fill="none"
-                stroke={i === 0 ? "#ff602d" : "#506282"}
-                strokeWidth={i === 0 ? 5 : 1.4}
-              />
-            ))}
-            <circle
-              cx="194"
-              cy="56"
-              r="9"
-              fill="#ff602d"
-              stroke="#10192d"
-              strokeWidth="4"
-            />
-          </svg>
+          <div className="marcus-intro">
+            <div>
+              <strong>We’re here to help.</strong>
+              <br />
+              Talk through a score or bring us a practical challenge.
+              <br />
+              Marcus Warry · Chartered Accountant
+            </div>
+          </div>
         </div>
       </header>
-      <ReportLibrary founder={user.founder} />
+      <nav className="progress-links" aria-label="My Progress">
+        <div className="progress-wrap">
+          <a href="#my-excellence">Snapshot</a>
+          <a href="#diagnostic">Diagnostic Lite</a>
+          <a href="#saved-reports">My Reports</a>
+          <a
+            className="marcus-contact"
+            href="mailto:marcus@mysocialimpact.org"
+            aria-label="Contact Marcus Warry"
+          >
+            <img src="/brand/marcus-warry.jpg" alt="Marcus Warry" />
+            <span>Ask Marcus</span>
+            <small>marcus@mysocialimpact.org</small>
+          </a>
+        </div>
+      </nav>
       <ExcellenceProgress />
+      <ReportLibrary founder={user.founder} />
       <RecentProjects key={user.id} scope={user.id} />
       <aside
         id="professional-support"

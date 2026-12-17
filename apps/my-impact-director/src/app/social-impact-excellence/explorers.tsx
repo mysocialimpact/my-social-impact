@@ -100,26 +100,32 @@ export function Pillars() {
 const stages = [
   [
     "Impact Maturity Assessment",
-    "Where are you now?",
+    "Where do you think you are today?",
     "Compare how established practices are across all five pillars. My Impact Director brings team responses together in a maturity profile, so you can spot strengths and differences worth exploring.",
     "A team rates Delivery highly. Advisers disagree about whether they can track sustained employment.",
   ],
   [
-    "Diagnostic",
-    "Why are you there?",
-    "Test the baseline against evidence. In a light or in-depth Diagnostic, our specialists examine behaviours, systems and records with your team to find the causes behind strengths and gaps.",
+    "Diagnostic Lite",
+    "How does it work in practice?",
+    "Choose any pillar. Reflect on 20 ratings and five written answers. Pinky can ask follow-up questions and organise your words into editable notes. One interview is free per account. You can also request a light-touch professional review.",
+    "An adviser explains how staff record job starts. Pinky asks who follows up and how the team knows someone is still in work.",
+  ],
+  [
+    "Diagnostic Deep Dive",
+    "Where do perspectives differ?",
+    "Marcus Warry, a chartered accountant, and our team explore evidence, culture and constraints with people across your organisation. We challenge assumptions and look for underlying causes. You can come straight to us or share earlier notes to save consultancy time.",
     "Advisers use different definitions of employment. The database records starts, but has no prompt for follow-up.",
   ],
   [
     "Blueprint",
-    "What should excellence look like for you?",
-    "Use the findings to define the future you want across the five pillars. We help you write a Social Impact Excellence Blueprint that fits your purpose, ambitions, circumstances and resources.",
+    "What should change and why?",
+    "Our specialists turn the findings into practical recommendations. We help you write a Social Impact Excellence Blueprint that fits your purpose, ambitions, circumstances and resources.",
     "The team agrees to track sustained employment at six months, hear from people who left work and review the findings before each funding decision.",
   ],
   [
     "Roadmap",
     "How do you get there?",
-    "Turn the Blueprint into a practical sequence of actions. We help set priorities, agree owners and resources, and put dates against milestones.",
+    "Turn the Blueprint into a practical sequence of actions. We help set priorities, agree owners, resources and dependencies, and set dates and measures of success.",
     "The service lead agrees a definition this month. We build a follow-up prompt. Two advisers pilot it before a wider rollout.",
   ],
   [
@@ -154,6 +160,18 @@ export function Journey() {
           </small>
           <h3>{question}</h3>
           <p>{copy}</p>
+          {index === 1 ? (
+            <a href="/reviews#diagnostic">Choose a free questionnaire →</a>
+          ) : (
+            <a
+              href={
+                "mailto:marcus@mysocialimpact.org?subject=" +
+                encodeURIComponent(name)
+              }
+            >
+              Ask Marcus about this stage →
+            </a>
+          )}
           <aside>
             <strong>Employment support in practice</strong>
             {example}
@@ -163,7 +181,9 @@ export function Journey() {
           className={s.next}
           onClick={() => setIndex((index + 1) % stages.length)}
         >
-          {index === 4 ? "Reassess maturity →" : stages[index + 1][0] + " →"}
+          {index === stages.length - 1
+            ? "Reassess maturity →"
+            : stages[index + 1][0] + " →"}
         </button>
       </div>
     </div>

@@ -3,7 +3,7 @@ export default function Privacy() {
   return (
     <>
       <PageIntro
-        label="Privacy notice · Version 3.2 · 16 November 2026"
+        label="Privacy notice · Version 3.3 · 17 December 2026"
         title="Your report stays yours."
       />
       <section className="section">
@@ -15,6 +15,23 @@ export default function Privacy() {
               marcus@mysocialimpact.org
             </a>{" "}
             for privacy questions, access requests or deletion support.
+          </p>
+          <h2>Diagnostic Lite</h2>
+          <p>
+            We save your questionnaires and, with your agreement, your interview
+            drafts, the answers used, transcript and editable notes in your
+            account. OpenAI processes the selected pillar and conversation to
+            choose questions and organise your words. We request no stored
+            completions. Browser voice services may process audio under their
+            own terms. We do not save recordings. Typing works throughout.
+          </p>
+          <p>
+            We record usage, costs, failures and contact link activity. Your
+            saved work remains accessible after a support agreement ends. You
+            can share a completed interview and its answers with Marcus for
+            professional review and revoke future access in My Progress. Contact
+            us above for deletion or to withdraw consent. Please leave out
+            sensitive or identifiable client information.
           </p>
           <h2 id="processing" data-chapter="Processing">
             What we process and why

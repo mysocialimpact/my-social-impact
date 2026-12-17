@@ -114,6 +114,11 @@ export function AssessmentFrame({
             >
               <p>{account}</p>
               {journey}
+              <p>
+                <a href="mailto:marcus@mysocialimpact.org">
+                  Need a hand? Contact Marcus Warry →
+                </a>
+              </p>
             </Panel>
           )}
           {exit ? (

@@ -20,24 +20,30 @@ const STAGES: Stage[] = [
   },
   {
     number: "02",
-    shortLabel: "Diagnostic",
-    title: "Diagnostic",
-    description: "A light or deep, evidence-informed review of actual practice, providing a more objective assessment of maturity across the five pillars."
+    shortLabel: "Lite",
+    title: "Diagnostic Lite",
+    description: "Choose one of five free questionnaires. Explore your answers with Pinky and save editable notes. The first interview is free per account."
   },
   {
     number: "03",
+    shortLabel: "Deep Dive",
+    title: "Diagnostic Deep Dive",
+    description: "A human-led investigation of perspectives, evidence and organisational context. You can also ask Marcus for a light-touch review."
+  },
+  {
+    number: "04",
     shortLabel: "Blueprint",
     title: "Blueprint",
     description: "A tailored plan identifying strengths, gaps and the improvements required to achieve excellence."
   },
   {
-    number: "04",
+    number: "05",
     shortLabel: "Roadmap",
     title: "Roadmap",
     description: "The blueprint translated into practical priorities, responsibilities, milestones and realistic timescales."
   },
   {
-    number: "05",
+    number: "06",
     shortLabel: "Improve",
     title: "Continuous Improvement",
     description: "Measuring progress, learning, strengthening evidence and continually improving social impact over time."
@@ -54,8 +60,8 @@ export function JourneyNavigation({ journey }: { journey: OrganisationJourneySta
   const [openStage, setOpenStage] = useState<number | null>(null);
   const incomplete = journey.completedResponses < journey.expectedResponses;
   const diagnosticAvailable = journey.activePillars.length > 0;
-  const currentStage = incomplete || !diagnosticAvailable ? 0 : 1;
-  const dataAvailable = journey.activePillars.includes("data");
+  const currentStage = incomplete ? 0 : 1;
+
   const outstandingNames = journey.outstandingParticipants.map((participant) => participant.name);
 
   useEffect(() => {
@@ -68,8 +74,8 @@ export function JourneyNavigation({ journey }: { journey: OrganisationJourneySta
 
   function stageStatus(index: number) {
     if (index === 0) return `${journey.completedResponses}/${journey.expectedResponses || 0} · ${journey.completionPercent}%`;
-    if (index === 1) return dataAvailable ? "Data open" : diagnosticAvailable ? "In programme" : "Not open";
-    return "Not open";
+    if (index === 1) return "Free questionnaires";
+    return index===5?"Ongoing":"Human-led";
   }
 
   function previewStatus(index: number) {
@@ -78,12 +84,8 @@ export function JourneyNavigation({ journey }: { journey: OrganisationJourneySta
       if (!incomplete) return `All ${journey.expectedResponses} confirmed responses are complete.`;
       return `${journey.completedResponses} of ${journey.expectedResponses} confirmed responses are complete. ${joiningNames(outstandingNames)} ${outstandingNames.length === 1 ? "is" : "are"} still expected, so the snapshot remains provisional.`;
     }
-    if (index === 1) return dataAvailable
-      ? "The Data Diagnostic is open. Each authorised member completes and resumes their own private response; the organisation view remains collective."
-      : diagnosticAvailable
-        ? `${journey.activePillars.length} diagnostic ${journey.activePillars.length === 1 ? "area is" : "areas are"} currently in the organisation’s programme.`
-        : "No diagnostic pillar is currently open for this organisation.";
-    return "This stage is not open yet. Its purpose is shown here so the organisation can see the full journey without being sent to an unfinished tool.";
+    if(index===1)return "Your answers are saved in My Progress. Interviews provide context without rescoring.";
+    return "Discuss this stage directly with our team at any time.";
   }
 
   return <nav className="journey-navigation" aria-label="Social Impact Excellence journey">
@@ -102,7 +104,8 @@ export function JourneyNavigation({ journey }: { journey: OrganisationJourneySta
       <div><p className="eyebrow">{STAGES[openStage].number} · The journey to excellence</p><h2>{STAGES[openStage].title}</h2><p>{STAGES[openStage].description}</p></div>
       <div className="journey-preview-status"><strong>{openStage === currentStage ? "Current position" : openStage > 1 ? "Future stage" : "Stage status"}</strong><p>{previewStatus(openStage)}</p><div className="journey-preview-actions">
         {openStage === 0 && <><Link href="/excellence/dashboard#collective-maturity">View collective results</Link><Link href="/excellence/assessments">Assessment history</Link></>}
-        {openStage === 1 && dataAvailable && <Link className="journey-data-link" href="/excellence/data/assessment">Explore your Data Diagnostic →</Link>}
+        {openStage === 1 && <Link href="/reviews#diagnostic">Choose a pillar →</Link>}
+        <a href="mailto:marcus@mysocialimpact.org">Ask Marcus ↗</a>
         <button type="button" onClick={() => setOpenStage(null)}>Close</button>
       </div></div>
     </section>}

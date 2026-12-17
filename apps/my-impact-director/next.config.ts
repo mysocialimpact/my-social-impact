@@ -85,6 +85,15 @@ const config: NextConfig = {
         ],
       },
       {
+        source: "/excellence/lite/:pillar",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(self), geolocation=()",
+          },
+        ],
+      },
+      {
         source: "/bespoke-solutions",
         headers: [
           {

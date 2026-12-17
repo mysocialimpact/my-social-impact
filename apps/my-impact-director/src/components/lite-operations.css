@@ -1,0 +1,38 @@
+.lite-ops > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+.lite-ops > div > div {
+  background: #f5f4ef;
+  padding: 16px;
+}
+.lite-ops > div b {
+  display: block;
+  font-size: 1.7rem;
+}
+.lite-ops h3 {
+  margin-top: 28px;
+}
+.lite-ops p {
+  max-width: 90ch;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.lite-ops form {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px 0;
+}
+.lite-ops :is(input, button, select) {
+  padding: 10px;
+  border: 1px solid #aaa;
+  max-width: 100%;
+}
+.lite-ops button {
+  color: white;
+  background: #121b31;
+  cursor: pointer;
+}

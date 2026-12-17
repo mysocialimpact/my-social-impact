@@ -121,7 +121,10 @@ export default function GetStartedPage() {
               </ul>
               <p>
                 Sign in or create a free account to take the 25-question
-                assessment and save your results. Allow 10–15 minutes.
+                Snapshot and save your results. Allow 10–15 minutes. Then{" "}
+                <Link href="/reviews#diagnostic">
+                  explore any pillar in Diagnostic Lite →
+                </Link>
               </p>
             </div>
           </div>
@@ -142,7 +145,11 @@ export default function GetStartedPage() {
               >
                 Let’s build something →
               </Link>
-              <p><Link href={aiReadyPath}>Explore AI Ready and the free assessment →</Link></p>
+              <p>
+                <Link href={aiReadyPath}>
+                  Explore AI Ready and the free assessment →
+                </Link>
+              </p>
             </div>
             <div className="director-start-kickoff">
               <Image

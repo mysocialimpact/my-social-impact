@@ -11,9 +11,9 @@ type Recognition = {
 };
 declare global { interface Window { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition; } }
 type State = "ready" | "starting" | "listening" | "transcribing" | "complete" | "error";
-export function VoiceTextarea({ value, onChange, onBusyChange, rows = 5, placeholder, label }: {
+export function VoiceTextarea({ value, onChange, onBusyChange, onVoiceError, rows = 5, placeholder, label }: {
   value: string; onChange: (value: string) => void; onBusyChange?: (busy: boolean) => void;
-  rows?: number; placeholder?: string; label: string;
+  onVoiceError?: () => void; rows?: number; placeholder?: string; label: string;
 }) {
   const [supported, setSupported] = useState<boolean | null>(null);
   const [state, setState] = useState<State>("ready");
@@ -67,6 +67,7 @@ export function VoiceTextarea({ value, onChange, onBusyChange, rows = 5, placeho
       setInterim(pending);
     };
     instance.onerror = (event) => {
+      onVoiceError?.();
       failed = true; setState("error"); setInterim("");
       const errors: Record<string, string> = {
         "not-allowed": "Microphone access was denied. Allow microphone access in browser settings, then retry, or type your response.",

@@ -47,13 +47,13 @@ export function ExcellenceMap({ snapshotComplete, userId, initialProgress = 0, a
   const progress = useAssessmentProgress(snapshotComplete, userId, initialProgress);
   const purposeComplete = purposeStatus === "complete";
   const purposeStarted = purposeStatus !== "not_started";
-  return <section className="excellence-map" aria-label="Social Impact Excellence journey"><div className={`map-node ${snapshotComplete ? "complete" : "current"}`}><span>{snapshotComplete ? "✓" : "01"}</span><strong>Assessment</strong><small>{snapshotComplete ? "Complete" : progress ? "In progress" : "Start here"}</small></div>{PILLARS.map((pillar, index) => {
+  return <section className="excellence-map" aria-label="Facilitated programme"><div className={`map-node ${snapshotComplete ? "complete" : "current"}`}><span>{snapshotComplete ? "✓" : "01"}</span><strong>Assessment</strong><small>{snapshotComplete ? "Complete" : progress ? "In progress" : "Start here"}</small></div>{PILLARS.map((pillar, index) => {
     const purpose = pillar.key === "purpose";
     const data = pillar.key === "data";
     const active = activePillars.includes(pillar.key);
     const complete = purpose ? purposeComplete : data ? dataStatus === "complete" : false;
     const started = purpose ? purposeStarted : data ? dataStatus !== "not_started" : false;
-    const label = !active ? "Not currently in your programme" : !snapshotComplete ? "Complete assessment first" : started ? `${purpose ? purposeProgress : dataProgress}% complete` : complete ? "Complete" : "Active";
+    const label = !active ? "Outside facilitated programme" : !snapshotComplete ? "Complete assessment first" : started ? `${purpose ? purposeProgress : dataProgress}% complete` : complete ? "Complete" : "Active";
     const className = `map-node ${complete ? "complete" : active && snapshotComplete ? "current" : "future"}`;
     const content = <><span>{complete ? "✓" : String(index + 2).padStart(2,"0")}</span><strong>{pillar.label}</strong><small>{label}</small></>;
     return data && active && snapshotComplete ? <Link className={`${className} map-node-link data-map-link`} href="/excellence/data/assessment" key={pillar.key} aria-label={`${dataStatus === "draft" ? "Continue" : dataStatus === "complete" ? "Review" : "Begin"} your individual Data assessment`}>{content}</Link> : <div className={className} key={pillar.key}>{content}</div>;

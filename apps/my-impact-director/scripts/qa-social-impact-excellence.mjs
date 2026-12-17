@@ -80,7 +80,7 @@ try {
     } else await deck.press("ArrowRight");
     await expect(slide).toHaveAttribute("aria-labelledby", "sie-title-1");
     const stages = page.locator("#journey button[aria-pressed]");
-    await expect(stages).toHaveCount(5);
+    await expect(stages).toHaveCount(6);
     for (const stage of await stages.all()) {
       await stage.click();
       await expect(stage).toHaveAttribute("aria-pressed", "true");

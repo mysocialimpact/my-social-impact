@@ -130,10 +130,10 @@ export default function ExcellencePage() {
                 Start with <em>where you are.</em>
               </h2>
               <p>
-                Rate 25 practices, five per pillar, from 1 to 5. Your
-                self-assessment report shows how established those practices are
-                and where you could improve. Compare colleagues’ answers to see
-                where perceptions differ.
+                For a quick, subjective Snapshot, rate 25 practices, five per
+                pillar, from 1 to 5. Your self-assessment report shows how
+                established those practices are and where you could improve.
+                Compare colleagues’ answers to see where perceptions differ.
               </p>
               <Assessment />
             </div>
@@ -161,7 +161,7 @@ export default function ExcellencePage() {
                 <p>
                   Each pillar score is the mean of its five answers. The overall
                   score averages all 25. The scale describes your current
-                  practice and gives you a starting point for the Diagnostic.
+                  practice and gives you a starting point for Diagnostic Lite.
                 </p>
                 {levels.map((range, i) => (
                   <div key={range}>
@@ -201,9 +201,9 @@ export default function ExcellencePage() {
             </div>
             <div>
               <h3>Built with you.</h3>Today you can assess maturity, compare
-              team responses and access reports. Where enabled, Purpose and Data
-              diagnostics go deeper. Our consultants can guide the Blueprint,
-              Roadmap and implementation.
+              team responses and access reports. Explore any pillar in
+              Diagnostic Lite. People lead the Deep Dive, Blueprint, Roadmap and
+              implementation, with AI assisting preparation and analysis.
             </div>
           </div>
           <details>
