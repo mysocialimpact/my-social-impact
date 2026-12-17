@@ -139,7 +139,7 @@ export function SnapshotAssessment({
       );
       return;
     }
-    router.push("/excellence/dashboard");
+    router.push("/reviews#my-excellence");
     router.refresh();
   }
 

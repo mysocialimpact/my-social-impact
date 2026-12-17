@@ -70,11 +70,22 @@ function Score({
       ? displayScore((paid ? paid.score : a?.score) ?? null)
       : null;
   const level = paid?.tier ?? a?.level;
+  const completedAt = paid ? paid.completedAt : a?.completedAt;
   return (
     <span className="lib-score" style={{ borderColor: score?.colour }}>
       {score && (
         <span>
           <strong>{score.percent}</strong>/100 · {score.label}
+        </span>
+      )}
+      {score && (
+        <span aria-hidden="true" className="report-score-track">
+          <i
+            style={{
+              width: score.percent + "%",
+              backgroundColor: score.colour,
+            }}
+          />
         </span>
       )}
       <small>
@@ -91,6 +102,9 @@ function Score({
           </>
         )}
       </small>
+      {label === "Completed" && completedAt && (
+        <small>{date(completedAt)}</small>
+      )}
     </span>
   );
 }
@@ -209,12 +223,17 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
           <h2>
             My Reports<span>.</span>
           </h2>
-          <div>Review, strengthen and communicate your social impact.</div>
+          <p>Review, strengthen and communicate your social impact.</p>
+          <p>
+            Scores here describe the report and its evidence. Your
+            organisation’s maturity scores sit under Social Impact Excellence
+            above.
+          </p>
         </div>
         <div>
           {founder && <Link href="/founder">Founder dashboard</Link>}
           <Link className="button primary" href="/review">
-            Upload a draft or finished report →
+            Upload a report →
           </Link>
         </div>
       </header>

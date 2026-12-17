@@ -92,7 +92,9 @@ function Check({ scope }: { scope: string }) {
   return (
     <article className={s.page}>
       <div>
-        <Link href={aiReadyPath}>← AI Ready</Link>
+        <Link href={scope === "guest" ? aiReadyPath : "/reviews#ai-journey"}>
+          {scope === "guest" ? "← AI Ready" : "← My Progress"}
+        </Link>
         <p>The Ideas Shed × My Impact Director</p>
         <h1 id="snapshot" tabIndex={-1}>
           AI Readiness {stats ? "Snapshot" : "Assessment"}
@@ -383,7 +385,9 @@ function Check({ scope }: { scope: string }) {
           </>
         )}
         <hr />
-        {scope !== "guest" && <Link href="/reviews">My Progress →</Link>}{" "}
+        {scope !== "guest" && (
+          <Link href="/reviews#ai-journey">My Progress →</Link>
+        )}{" "}
         {(draft || results.length > 0) && (
           <button
             onClick={() => {

@@ -31,7 +31,7 @@ export function ExcellenceProgress() {
       window.removeEventListener("focus", load);
     };
   }, [retry]);
-  if (state && state !== "error" && state.kind === "disabled") return null;
+
   return (
     <section className="progress-path" id="my-excellence">
       <div className="progress-wrap">
@@ -39,8 +39,10 @@ export function ExcellenceProgress() {
           Social Impact Excellence<span>.</span>
         </h2>
         <p>
-          Explore how you manage impact. For feedback on what a report
-          communicates, <a href="#saved-reports">open My Reports</a>.
+          Our flagship methodology, developed by My Social Impact, helps you
+          embed social impact as a management discipline. Define, make, measure
+          and communicate impact with a clear route from your first assessment
+          to continuous improvement.
         </p>
         {!state ? (
           <p role="status">Loading your pathway…</p>
@@ -49,6 +51,8 @@ export function ExcellenceProgress() {
             We couldn’t load your pathway.{" "}
             <button onClick={() => refresh(retry + 1)}>Try again</button>
           </p>
+        ) : state.kind === "disabled" ? (
+          <p>Your assessment workspace is currently unavailable.</p>
         ) : state.kind === "login" ? (
           <Link href="/excellence/snapshot">
             Access your Impact Maturity Assessment →
@@ -67,7 +71,7 @@ export function ExcellenceProgress() {
                 stayOnProgress
               />
             </div>
-            {state.kind === "account" && <Pathway d={state} />}
+            {state.kind === "account" && <Pathway d={state} key={state.org} />}
           </>
         )}
       </div>
@@ -78,10 +82,134 @@ export function ExcellenceProgress() {
 function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
   const started = d.answered !== null;
   useEffect(() => {
-    if (["#diagnostic", "#saved-reports"].includes(location.hash))
+    if (
+      [
+        "#diagnostic",
+        "#saved-reports",
+        "#ai-journey",
+        "#my-excellence",
+      ].includes(location.hash)
+    )
       document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, []);
   const lite = d.lite;
+  const pillarsComplete =
+    lite?.work.filter((pillar) => pillar.answered === 25).length ?? 0;
+  const liteStarted = Boolean(lite?.work.some((pillar) => pillar.answered > 0));
+  const interviewComplete = Boolean(
+    lite?.history.some((interview) => interview.completed_at),
+  );
+  const liteComplete = pillarsComplete === PILLARS.length && interviewComplete;
+  const snapshotComplete = Boolean(d.personal);
+  const currentStage = liteComplete
+    ? 2
+    : snapshotComplete || liteStarted
+      ? 1
+      : 0;
+  const [selectedStage, selectStage] = useState<number>();
+  const stageIndex = selectedStage ?? currentStage;
+  const snapshotPath = d.personal
+    ? "/excellence/reports/" + d.personal
+    : d.open
+      ? "/excellence/snapshot"
+      : "/excellence/reports";
+  const snapshotAction = d.personal
+    ? "View your Snapshot"
+    : !d.open
+      ? "View assessment history"
+      : started
+        ? "Resume assessment"
+        : "Start assessment";
+  const resume = lite?.history.find((interview) => !interview.completed_at);
+  const ready = PILLARS.find((pillar) =>
+    lite?.work.some(
+      (work) => work.pillar === pillar.key && work.answered === 25,
+    ),
+  );
+  const working = PILLARS.find((pillar) =>
+    lite?.work.some(
+      (work) =>
+        work.pillar === pillar.key && work.answered > 0 && work.answered < 25,
+    ),
+  );
+  const interviewPath = resume
+    ? "/excellence/lite/" + resume.pillar + "?id=" + resume.id
+    : ready && lite?.configured && (lite.free || lite.paid)
+      ? "/excellence/lite/" + ready.key + "?view=talk"
+      : null;
+  const litePath = !lite?.available
+    ? "#diagnostic"
+    : (interviewPath ??
+      (working
+        ? "/excellence/lite/" + working.key
+        : liteStarted
+          ? "#diagnostic"
+          : "/excellence/lite/purpose"));
+  const stages = [
+    {
+      title: "Social Impact Maturity Assessment",
+      status: snapshotComplete
+        ? "Complete"
+        : started
+          ? (d.answered ?? 0) + " of 25 answered"
+          : d.open
+            ? "Ready to start"
+            : "Assessment history",
+      text: "Take a Snapshot of how your organisation sees its current practice across the five pillars. Use it as a starting point for deeper reflection.",
+      href: snapshotPath,
+      action: snapshotAction,
+      done: snapshotComplete,
+    },
+    {
+      title: "Diagnostic Lite",
+      status: liteComplete
+        ? "Complete"
+        : liteStarted
+          ? pillarsComplete + " of 5 pillars complete"
+          : "Free questionnaires",
+      text:
+        (snapshotComplete ? "Your Snapshot is complete. " : "") +
+        "Explore how your organisation works in practice. Start with Purpose or choose another pillar, then talk through your answers with Pinky.",
+      href: litePath,
+      action: resume
+        ? "Resume interview"
+        : interviewPath
+          ? "Interview with Pinky"
+          : working
+            ? "Resume " + working.label
+            : liteStarted || !lite?.available
+              ? "Choose a pillar"
+              : "Start with Purpose",
+      done: liteComplete,
+    },
+    ...[
+      [
+        "Diagnostic Deep Dive",
+        "Work with our team to explore evidence, different perspectives and what sits behind your organisation’s current practice.",
+      ],
+      [
+        "Blueprint",
+        "Work with us to agree what to improve and why, with recommendations tailored to your organisation.",
+      ],
+      [
+        "Roadmap",
+        "Turn your Blueprint into practical steps with owners, priorities, resources and milestones.",
+      ],
+      [
+        "Continuous Improvement",
+        "Review what changed, learn with the people affected and adapt your approach with ongoing support.",
+      ],
+    ].map(([title, text]) => ({
+      title,
+      text,
+      status: "Human-led",
+      href:
+        "mailto:marcus@mysocialimpact.org?subject=" + encodeURIComponent(title),
+      action: "Discuss with Marcus",
+      done: false,
+    })),
+  ];
+  const stage = stages[stageIndex];
   function contact() {
     api("/api/lite", {
       method: "POST",
@@ -98,44 +226,66 @@ function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
   }
   return (
     <>
-      <div className="lite-heading">
+      <ol
+        className="excellence-route"
+        aria-label="Stages of Social Impact Excellence"
+      >
+        {stages.map((item, index) => (
+          <li
+            key={item.title}
+            data-done={item.done}
+            data-current={index === currentStage}
+          >
+            <button
+              type="button"
+              aria-controls="progress-stage"
+              aria-pressed={index === stageIndex}
+              onClick={() => selectStage(index)}
+            >
+              <span className="route-marker" aria-hidden="true">
+                {item.done ? "✓" : index + 1}
+              </span>
+              <strong>{item.title}</strong>
+              <small>
+                {index === currentStage && index < 2 ? "Current · " : ""}
+                {item.status}
+              </small>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="progress-stage" id="progress-stage">
         <div>
-          <small>01 / Snapshot</small>
-          <h3>Impact Maturity Assessment</h3>
-          <p>
-            25 quick ratings across five pillars. A starting point based on
-            perception.
-          </p>
-        </div>
-        <div>
-          {!d.individual && d.expected > 0 && (
+          <small>
+            {stage.done
+              ? "Completed"
+              : stageIndex > 1
+                ? "Work with our team"
+                : stageIndex === currentStage
+                  ? "Your next step"
+                  : stage.status}
+          </small>
+          <h3 aria-live="polite">{stage.title}</h3>
+          <p>{stage.text}</p>
+          {stageIndex === 0 && !d.individual && d.expected > 0 && (
             <p>
-              {d.received} of {d.expected} team responses received
+              {d.received} of {d.expected} team responses received.
             </p>
           )}
-          <a
-            className="lite-cta"
-            href={
-              !d.open
-                ? "/excellence/reports"
-                : d.personal
-                  ? "/excellence/reports/" + d.personal
-                  : "/excellence/snapshot"
-            }
-          >
-            {!d.open
-              ? "Assessment history"
-              : d.personal
-                ? "View Snapshot"
-                : started
-                  ? "Resume · " + d.answered + " of " + QUESTIONS.length
-                  : "Start Snapshot"}{" "}
-            →
-          </a>
         </div>
+        <a
+          className="progress-button"
+          href={stage.href}
+          onClick={stageIndex > 1 ? contact : undefined}
+        >
+          {stage.action} →
+        </a>
       </div>
       {d.score !== null && (
-        <div className="progress-baseline">
+        <div
+          className="progress-baseline"
+          aria-label="Organisational Snapshot scores out of five"
+        >
           <div>
             <small>
               {d.individual
@@ -176,9 +326,9 @@ function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
           </a>
         </div>
         <p>
-          Start with Purpose or choose any pillar. Give 20 ratings and five
-          written reflections to uncover how your organisation works in
-          practice. The bars track completion only.
+          Start with Purpose or choose any pillar. Each questionnaire includes
+          20 ratings and five written reflections. Complete a pillar to unlock
+          your account’s free interview with Pinky.
         </p>
         {!lite?.available ? (
           <p>
@@ -191,6 +341,9 @@ function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
                 const n =
                   lite.work.find((x) => x.pillar === p.key)?.answered || 0;
                 const history = lite.history.filter((x) => x.pillar === p.key);
+                const completed = history.filter(
+                  (interview) => interview.completed_at,
+                );
                 const open = history.find((x) => !x.completed_at);
                 const path = "/excellence/lite/" + p.key;
                 return (
@@ -199,7 +352,11 @@ function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
                       <PillarIcon pillar={p.key} />
                       <div>
                         <b>{p.label}</b>
-                        <small>{p.strapline}</small>
+                        <small>
+                          {p.key === "purpose" && n === 0
+                            ? "Suggested starting point"
+                            : p.strapline}
+                        </small>
                       </div>
                     </div>
                     <div>
@@ -208,11 +365,20 @@ function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
                         value={n}
                         aria-label={p.label + " answers"}
                       />
-                      <small>{n} / 25</small>
+                      <small>{n} of 25</small>
                     </div>
-                    <a href={path}>
-                      {n === 25 ? "Result & answers" : n ? "Continue" : "Start"}{" "}
-                      →
+                    <a
+                      href={path}
+                      className="pillar-action"
+                      aria-label={
+                        (n === 25
+                          ? "View result for "
+                          : n
+                            ? "Continue "
+                            : "Start ") + p.label
+                      }
+                    >
+                      {n === 25 ? "View result" : n ? "Continue" : "Start"} →
                     </a>
                     <div className="lite-history">
                       {open ? (
@@ -229,15 +395,19 @@ function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
                       ) : history.length ? null : (
                         <small>Questionnaire complete</small>
                       )}
-                      {history
-                        .filter((x) => x.completed_at)
-                        .map((x) => (
-                          <a key={x.id} href={path + "?id=" + x.id}>
-                            Notes ·{" "}
-                            {new Date(x.started_at).toLocaleDateString("en-GB")}{" "}
-                            →
-                          </a>
-                        ))}
+                      {completed.length > 0 && (
+                        <small>
+                          {completed.length === 1
+                            ? "Interview complete"
+                            : completed.length + " interviews complete"}
+                        </small>
+                      )}
+                      {completed.map((x) => (
+                        <a key={x.id} href={path + "?id=" + x.id}>
+                          Notes ·{" "}
+                          {new Date(x.started_at).toLocaleDateString("en-GB")} →
+                        </a>
+                      ))}
                     </div>
                   </article>
                 );
@@ -287,40 +457,22 @@ function Pathway({ d }: { d: Extract<Progress, { kind: "account" }> }) {
           ))}
         </div>
       )}
-      <div className="lite-later">
-        <strong>Work with our team at any stage</strong>
-        <p>You can start a conversation today. No assessment is required.</p>
-        {[
-          "Diagnostic Deep Dive",
-          "Blueprint",
-          "Roadmap",
-          "Continuous Improvement",
-        ].map((stage, i) => (
-          <details key={stage}>
-            <summary>
-              0{i + 3}　{stage}
-            </summary>
-            <p>
-              {
-                [
-                  "Marcus and the team explore different perspectives, culture, constraints and evidence. We challenge assumptions with the people doing the work.",
-                  "Agree what to improve and why, with recommendations tailored to your resources and ambitions.",
-                  "Set priorities, owners, dependencies, budgets, dates and measures of success.",
-                  "Review what changed with the people affected. Use the evidence to adjust delivery, systems and decisions. Ongoing support is human-led.",
-                ][i]
-              }{" "}
-              <a
-                onClick={contact}
-                href={
-                  "mailto:marcus@mysocialimpact.org?subject=" +
-                  encodeURIComponent(stage)
-                }
-              >
-                Talk to Marcus →
-              </a>
-            </p>
-          </details>
-        ))}
+      <div className="progress-human" id="professional-support">
+        <div>
+          <h3>Work with us at any stage.</h3>
+          <p>
+            Start with a conversation, ask Marcus to review your Diagnostic Lite
+            findings, or commission a Deep Dive. We can develop your Blueprint
+            and Roadmap with you and help put them into practice.
+          </p>
+        </div>
+        <a
+          className="progress-button secondary"
+          onClick={contact}
+          href="mailto:marcus@mysocialimpact.org"
+        >
+          Talk to Marcus →
+        </a>
       </div>
       <Link href="/excellence/account">
         Manage your organisation and team →

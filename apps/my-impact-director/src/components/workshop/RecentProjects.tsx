@@ -33,6 +33,7 @@ export function RecentProjects({ scope }: { scope: string }) {
     }
   }, [scope]);
   const { data, error } = useReadiness(scope);
+  const answered = data?.draft?.ratings.filter(Boolean).length ?? 0;
   const latest = data?.results[0];
   const previous = data?.results[1];
   const change =
@@ -40,114 +41,147 @@ export function RecentProjects({ scope }: { scope: string }) {
       ? score(latest.ratings).overall - score(previous.ratings).overall
       : undefined;
   return (
-    <section className="progress-wrap progress-services" id="ai-journey">
-      <Image
-        src="/brand/the-ideas-shed.png"
-        width={98}
-        height={82}
-        alt="The Ideas Shed"
-      />
-      <h2>Your AI journey.</h2>
-      <p>Follow your AI readiness over time and revisit your project work.</p>
-      <ul>
-        <li>
-          <strong>AI Readiness Assessment</strong>
-          {error
-            ? "AI readiness is temporarily unavailable."
-            : !data
-              ? "Checking…"
-              : data.draft
-                ? "In progress · " +
-                  data.draft.ratings.filter(Boolean).length +
-                  "/21"
-                : latest
-                  ? "Completed"
-                  : "Not started"}
-          {latest && data && (
-            <>
-              <p>
-                Latest AI readiness score · {score(latest.ratings).overall}%
-              </p>
-              {change !== undefined && (
+    <section className="progress-ai" id="ai-journey">
+      <div className="progress-wrap">
+        <header className="ai-feature">
+          <div>
+            <p className="progress-kicker">With The Ideas Shed</p>
+            <h2>
+              Your AI Journey<span>.</span>
+            </h2>
+            <p className="ai-lead">Make more impact with AI.</p>
+            <p>
+              Find where AI can help you define, make, measure and communicate
+              impact. The Ideas Shed helps you explore opportunities and build
+              tools that support your work.
+            </p>
+          </div>
+          <Image
+            src="/pinky/tea.png"
+            width={800}
+            height={1000}
+            sizes="(max-width: 600px) 50vw, 300px"
+            alt="Pinky from The Ideas Shed"
+          />
+        </header>
+        <ol className="ai-steps">
+          <li>
+            <h3>AI Readiness Assessment</h3>
+            <p>Understand where your organisation stands today.</p>
+            <p className="ai-status">
+              {error
+                ? "AI readiness is temporarily unavailable."
+                : !data
+                  ? "Checking…"
+                  : data.draft
+                    ? "In progress · " + answered + "/21"
+                    : latest
+                      ? "Completed"
+                      : "Not started"}
+            </p>
+            {data?.draft && (
+              <progress
+                value={answered}
+                max={21}
+                aria-label="AI Readiness questions answered"
+              />
+            )}
+            {latest && data && (
+              <>
                 <p>
-                  {change === 0
-                    ? "Same score as your previous assessment"
-                    : `${Math.abs(change)} percentage points ${change > 0 ? "higher" : "lower"} than your previous assessment`}
+                  Latest AI readiness score · {score(latest.ratings).overall}%
                 </p>
-              )}
-              <details open>
-                <summary>Score history</summary>
-                <table>
-                  <caption className="sr-only">
-                    AI readiness results by date
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Assessment</th>
-                      <th scope="col">Score</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.results.map((result) => (
-                      <tr key={result.date}>
-                        <td>
-                          <Link
-                            href={
-                              aiReadinessAssessmentPath +
-                              "?result=" +
-                              encodeURIComponent(result.date)
-                            }
-                          >
-                            {new Date(result.date).toLocaleString("en-GB", {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            })}
-                          </Link>
-                        </td>
-                        <td>{score(result.ratings).overall}%</td>
+                {change !== undefined && (
+                  <p>
+                    {change === 0
+                      ? "Same score as your previous assessment"
+                      : `${Math.abs(change)} percentage points ${change > 0 ? "higher" : "lower"} than your previous assessment`}
+                  </p>
+                )}
+                <details>
+                  <summary>Score history</summary>
+                  <table>
+                    <caption className="sr-only">
+                      AI readiness results by date
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Assessment</th>
+                        <th scope="col">Score</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            </>
-          )}
-          <Link href={aiReadinessAssessmentPath}>
-            {data?.draft
-              ? "Resume assessment"
-              : latest
-                ? "Review results or repeat"
-                : "Start free assessment"}{" "}
-            →
-          </Link>
-          <Link href={aiConsultancyPath}>
-            Explore AI strategy and consultancy →
-          </Link>
-        </li>
-        <li>
-          <strong>My project briefs</strong>Continue with Pinky or revisit a
-          brief for up to 24 hours.
-          <Link href={bespokeSolutionsPath + "#conversation"}>
-            Open Pinky →
-          </Link>
-        </li>
-        <li>
-          <strong>My builds</strong>
-          {recent.map(({ id }) => (
-            <Link
-              key={id}
-              href={
-                bespokeSolutionsPath + "?project_session=" + id + "#kickoff"
-              }
-            >
-              View booking {id.slice(0, 8)} →
+                    </thead>
+                    <tbody>
+                      {data.results.map((result) => (
+                        <tr key={result.date}>
+                          <td>
+                            <Link
+                              href={
+                                aiReadinessAssessmentPath +
+                                "?result=" +
+                                encodeURIComponent(result.date)
+                              }
+                            >
+                              {new Date(result.date).toLocaleString("en-GB", {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              })}
+                            </Link>
+                          </td>
+                          <td>{score(result.ratings).overall}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
+              </>
+            )}
+            <Link className="progress-button" href={aiReadinessAssessmentPath}>
+              {data?.draft
+                ? "Resume assessment"
+                : latest
+                  ? "Review results or repeat"
+                  : "Start free assessment"}{" "}
+              →
             </Link>
-          ))}
-          <Link href={bespokeSolutionsPath + "#kickoff"}>
-            Plan a £50 kickoff →
-          </Link>
-        </li>
-      </ul>
+          </li>
+          <li>
+            <h3>AI Strategy and Exploration</h3>
+            <p>
+              Explore ideas with Pinky and revisit recent briefs for up to 24
+              hours.
+            </p>
+            <Link
+              className="progress-button"
+              href={bespokeSolutionsPath + "#conversation"}
+            >
+              Open Pinky →
+            </Link>
+            <Link href={aiConsultancyPath}>Explore AI consultancy →</Link>
+          </li>
+          <li>
+            <h3>We Build</h3>
+            <p>
+              Turn an idea into a practical tool or system with The Ideas Shed.
+            </p>
+            {recent.map(({ id }) => (
+              <Link
+                key={id}
+                href={
+                  bespokeSolutionsPath + "?project_session=" + id + "#kickoff"
+                }
+              >
+                Open project booking →
+              </Link>
+            ))}
+            <Link
+              className="progress-button"
+              href={bespokeSolutionsPath + "#kickoff"}
+            >
+              Plan a £50 kickoff →
+            </Link>
+          </li>
+        </ol>
+      </div>
     </section>
   );
 }

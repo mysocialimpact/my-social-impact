@@ -1,6 +1,8 @@
 "use client";
 import { RecentProjects } from "./workshop/RecentProjects";
 import { PageHero } from "@/components/page-hero";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "./session";
 import { ReportLibrary } from "./report-library";
@@ -10,6 +12,59 @@ import {
 } from "@/lib/service-journeys";
 import { ExcellenceProgress } from "./excellence-progress";
 import "./progress.css";
+const destinations = [
+  ["my-excellence", "Social Impact Excellence"],
+  ["ai-journey", "Your AI Journey"],
+  ["saved-reports", "My Reports"],
+] as const;
+const marcus = "mailto:marcus@mysocialimpact.org";
+function ProgressNavigation() {
+  const [active, setActive] = useState<string>(destinations[0][0]);
+  useEffect(() => {
+    function update() {
+      const boundary =
+        (document.querySelector(".progress-links")?.getBoundingClientRect()
+          .bottom ?? 0) + 40;
+      const section = [...destinations].reverse().find(([id]) => {
+        const target = document.getElementById(id);
+        return target && target.getBoundingClientRect().top <= boundary;
+      });
+      setActive(section?.[0] || destinations[0][0]);
+    }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  return (
+    <nav className="progress-links" aria-label="My Progress sections">
+      <div className="progress-wrap">
+        {destinations.map(([id, label]) => (
+          <a
+            key={id}
+            href={"#" + id}
+            aria-current={active === id ? "location" : undefined}
+          >
+            {label}
+          </a>
+        ))}
+        <a
+          className="marcus-contact"
+          href={marcus}
+          aria-label="Email Marcus Warry"
+          title="Email Marcus Warry"
+        >
+          <Image src="/brand/marcus-warry.jpg" width={42} height={42} alt="" />
+          <span>Ask Marcus</span>
+          <small>marcus@mysocialimpact.org</small>
+        </a>
+      </div>
+    </nav>
+  );
+}
 export function SavedReviews() {
   const { user, loading, error: sessionError } = useSession();
   if (loading)
@@ -75,44 +130,45 @@ export function SavedReviews() {
     <div className="my-progress" key={user.id}>
       <header className="progress-intro">
         <div className="progress-wrap">
-          <div>
-            <small>Private workspace{user.name && "  /  " + user.name}</small>
+          <div className="progress-welcome">
+            <small>
+              {user.name?.trim()
+                ? "Welcome, " + user.name.trim().split(/\s+/)[0]
+                : "Your private workspace"}
+            </small>
             <h1>
               My Progress<span>.</span>
             </h1>
+            <p>Your personal workspace for making greater social impact.</p>
+            <p>
+              See where you stand, pick up where you left off and get help with
+              your next step.
+            </p>
           </div>
-          <div className="marcus-intro">
-            <div>
-              <strong>We’re here to help.</strong>
-              <br />
-              Talk through a score or bring us a practical challenge.
-              <br />
-              Marcus Warry · Chartered Accountant
-            </div>
-          </div>
+          <figure className="progress-portrait">
+            <Image
+              src="/brand/marcus-warry.jpg"
+              width={1122}
+              height={1402}
+              sizes="(max-width: 650px) 45vw, 240px"
+              alt="Marcus Warry"
+              priority
+            />
+            <figcaption>
+              <h2>We’re here to help.</h2>
+              <strong>Marcus Warry</strong>
+              <span>Chartered Accountant</span>
+              <a href={marcus}>Email Marcus →</a>
+            </figcaption>
+          </figure>
         </div>
       </header>
-      <nav className="progress-links" aria-label="My Progress">
-        <div className="progress-wrap">
-          <a href="#my-excellence">Snapshot</a>
-          <a href="#diagnostic">Diagnostic Lite</a>
-          <a href="#saved-reports">My Reports</a>
-          <a
-            className="marcus-contact"
-            href="mailto:marcus@mysocialimpact.org"
-            aria-label="Contact Marcus Warry"
-          >
-            <img src="/brand/marcus-warry.jpg" alt="Marcus Warry" />
-            <span>Ask Marcus</span>
-            <small>marcus@mysocialimpact.org</small>
-          </a>
-        </div>
-      </nav>
+      <ProgressNavigation />
       <ExcellenceProgress />
-      <ReportLibrary founder={user.founder} />
       <RecentProjects key={user.id} scope={user.id} />
+      <ReportLibrary founder={user.founder} />
       <aside
-        id="professional-support"
+        id="workspace-services"
         className="progress-wrap progress-services"
       >
         <h2>What’s next?</h2>

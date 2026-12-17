@@ -346,6 +346,9 @@ function Studio({ scope }: { scope: string }) {
       </section>
       <section id="conversation" hidden={!started}>
         <div className={s.wrap}>
+          {user && !user.anonymous && (
+            <Link href="/reviews#ai-journey">← My Progress</Link>
+          )}
           {started && (
             <PinkyAdviser
               book={reserve}
@@ -363,6 +366,9 @@ function Studio({ scope }: { scope: string }) {
       </section>
       <section id="kickoff" className={s.booking}>
         <div className={s.wrap}>
+          {user && !user.anonymous && (
+            <Link href="/reviews#ai-journey">← My Progress</Link>
+          )}
           <div className={s.offer}>
             <div>
               <p className={s.tag}>
