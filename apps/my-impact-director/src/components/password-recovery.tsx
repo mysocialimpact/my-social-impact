@@ -54,7 +54,7 @@ export function PasswordRecovery({ reset = false }: { reset?: boolean }) {
   return (
     <PageHero>
       <div>
-        <p className="eyebrow">My Reports</p>
+        <p className="eyebrow">My Progress</p>
         <h1>{reset ? "Choose a new password." : "Reset your password."}</h1>
       </div>
       <div className="hero-form simple-account">

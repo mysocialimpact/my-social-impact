@@ -99,7 +99,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
           <h2 id="account-includes">Your workspace</h2>
           <ul>
             <li>
-              <Link href="/reviews#saved-reports">My Reports</Link>
+              <Link href="/reviews#saved-reports">Saved reports</Link>
             </li>
             <li>
               <Link href="/reviews#my-excellence">My Impact Maturity</Link>
@@ -121,8 +121,8 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
               </h2>
             </div>
             <p>
-              Choose a complete review for one report. Advanced AI, Ultimate AI
-              and Human Intelligence each include all three perspectives.
+              Ultimate AI covers all three perspectives for £29 per report. Open
+              earlier purchases in your saved reports.
             </p>
           </div>
           {upgrades}

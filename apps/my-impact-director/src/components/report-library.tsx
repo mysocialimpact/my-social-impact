@@ -221,7 +221,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
       <header className="lib-head">
         <div>
           <h2>
-            My Reports<span>.</span>
+            My Progress<span>.</span>
           </h2>
           <p>Review, strengthen and communicate your social impact.</p>
           <p>

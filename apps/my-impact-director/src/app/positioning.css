@@ -694,3 +694,11 @@
 .report-reviews-page .report-hero-intake #upload {
   scroll-margin-top: 0;
 }
+
+.review-journey-example {
+  padding-block: clamp(1.5rem, 4vw, 3rem);
+  scroll-margin-top: calc(var(--header-height, 110px) + 1rem);
+}
+.review-journey-example > p {
+  max-width: 65ch;
+}

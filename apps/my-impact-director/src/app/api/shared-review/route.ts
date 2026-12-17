@@ -1,3 +1,4 @@
+import { identity } from "@/lib/auth";
 import { readInvitation } from "@/lib/review-invitations";
 import { readPublication } from "@/lib/publication-sharing";
 import { sameOrigin, readJson, failure } from "@/lib/security";
@@ -15,7 +16,13 @@ export async function POST(req: Request) {
     return Response.json(
       token.startsWith("invite.")
         ? await readInvitation(token.slice(7), !!statusOnly)
-        : await readPublication(token, !!statusOnly),
+        : await readPublication(
+            token,
+            !!statusOnly,
+            token.startsWith("named.")
+              ? await identity(req).catch(() => null)
+              : null,
+          ),
       {
         headers: {
           "cache-control": "private,no-store",

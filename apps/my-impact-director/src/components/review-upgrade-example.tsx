@@ -29,7 +29,7 @@ export function ReviewUpgradeExample({ framework }: { framework: Framework }) {
           </a>
         </div>
         <div>
-          <h4>Advanced AI</h4>
+          <h4>Earlier Advanced AI review</h4>
           <blockquote>{pair.advanced}</blockquote>
           <a
             href={samples.source + "#page=" + pair.advancedPage}

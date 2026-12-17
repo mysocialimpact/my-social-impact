@@ -20,13 +20,13 @@ export const metadata = {
   description:
     "Your digital platform for understanding, managing and improving social impact. Free tools, specialist intelligence and experienced human support.",
 };
-const review = "/impact-report-reviews#upload",
+const review = "/review",
   maturity = "/excellence/snapshot";
 const audiences = [
   [
     "Charities and NGOs",
     "Show how your work changes lives and strengthens communities.",
-    review,
+    "/impact-report-reviews?audience=charities#audience-example",
   ],
   [
     "Social enterprises and B Corps",
@@ -36,12 +36,12 @@ const audiences = [
   [
     "Corporates and brands",
     "Understand your social impact and act on the evidence.",
-    "/social-impact-claims-code",
+    "/impact-report-reviews?audience=corporates#audience-example",
   ],
   [
     "People and impact professionals",
     "Develop your skills and help others make better decisions.",
-    ongoingSupportPath,
+    "/impact-report-reviews?audience=practitioners#audience-example",
   ],
 ];
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
@@ -59,10 +59,10 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
     </svg>
   );
 }
-function Start() {
+function Start({ primary = false }: { primary?: boolean }) {
   return (
     <Link className={s.cta} href="/get-started">
-      Get Started <Arrow />
+      {primary ? "Start a free review" : "Get Started"} <Arrow />
     </Link>
   );
 }
@@ -117,7 +117,7 @@ export default async function Home() {
               don’t have one.
             </p>
             <div className={s.actions}>
-              <Start />
+              <Start primary />
               <a href="#platform">Discover what we do ↓</a>
             </div>
           </div>
@@ -165,7 +165,7 @@ export default async function Home() {
           </h2>
           <Chorus />
           <div className={s.people}>
-            <Link href="/for-funders">
+            <Link href="/for-funders#portfolio-pilot">
               <h3>
                 Investors and <em>funders</em>
               </h3>
@@ -194,6 +194,11 @@ export default async function Home() {
             <p>
               Bring a draft or finished report. Get scores, insights and
               practical edits. Compare with peers as our benchmark grows.
+            </p>
+            <p>
+              Start with one Free Snapshot. Ultimate AI covers all three
+              perspectives for £29.{" "}
+              <Link href="/founding-50">Explore Founding 50 →</Link>
             </p>
             <div className={s.actions} id="upload">
               <Link href={review} className={s.cta}>

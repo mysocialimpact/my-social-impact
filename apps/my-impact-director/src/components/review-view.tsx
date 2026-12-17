@@ -259,6 +259,14 @@ export function ReviewView({
             perspectives.find((p) => p.id === review.framework)?.name ||
             "Selected review"
           }
+          upgradeHref={
+            visitorPreview
+              ? undefined
+              : "/login?next=" +
+                encodeURIComponent(
+                  "/reviews/" + id + "?upgrade=ultimate#commercial-checkout",
+                )
+          }
           href={
             visitorPreview
               ? "/reviews/" + id + "?audience=customer"

@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { publicPricing } from "@/lib/public-pricing";
-import { paidLevels } from "@/lib/review-proposition";
-import { money } from "@/lib/review-offers";
+import { founding50Offer, founding50Path } from "@/lib/founding-50-copy";
 import { StartReportReview } from "./start-report-review";
 
 export async function PricingPreview() {
-  const terms = await publicPricing();
   return (
     <section
       className="pricing-preview"
@@ -22,9 +19,7 @@ export async function PricingPreview() {
             <em>Go deeper.</em>
           </h2>
           <p>
-            Every complete review covers claims, reporting practice and
-            communication. Choose the depth of analysis and whether to involve a
-            professional.
+            Ultimate AI covers all three perspectives in one digital review.
           </p>
           <StartReportReview href="#upload" />
           <p className="preview-compare">
@@ -40,18 +35,20 @@ export async function PricingPreview() {
               </dt>
               <dd>Free</dd>
             </div>
-            {paidLevels.map((level) => (
-              <div key={level.key}>
-                <dt>
-                  {level.name} <small>{level.outcome}</small>
-                </dt>
-                <dd>{terms ? money(terms.suggested[level.key]) : "Enquire"}</dd>
-              </div>
-            ))}
+            <div>
+              <dt>
+                Ultimate AI{" "}
+                <small>
+                  All three perspectives, with detailed findings and practical
+                  edits.
+                </small>
+              </dt>
+              <dd>£29</dd>
+            </div>
           </dl>
           <p className="preview-caption">
-            Suggested prices per report.{" "}
-            <Link href="/pricing#credits">How accessible pricing works →</Link>
+            {founding50Offer}{" "}
+            <Link href={founding50Path}>Meet the Founding 50 offer →</Link>
           </p>
         </div>
       </div>

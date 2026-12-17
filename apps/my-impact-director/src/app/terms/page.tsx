@@ -33,7 +33,7 @@ export default function Terms() {
             Each distinct report is eligible for one free perspective.
             Re-uploading the same PDF keeps the original choice. We apply
             account and service limits to new snapshots. If you already hold a
-            review, you can reopen it in My Reports while it is retained.
+            review, you can reopen it in My Progress while it is retained.
             Existing paid entitlements follow their original purchase terms.
             PDFs may be up to 50 MB and 100 pages; unusually complex or lengthy
             content may exceed processing limits. Searches and retries also have

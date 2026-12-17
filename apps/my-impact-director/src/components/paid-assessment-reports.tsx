@@ -52,7 +52,7 @@ export function PaidAssessmentReports({
         reports.some((report) => report.status === "preparing") && (
           <p>
             You can leave this page. Your assessment will keep running and you
-            can return through My Reports.
+            can return through My Progress.
           </p>
         )}
       {human && <HumanReviewDelivery reviewId={reviewId} />}
@@ -129,6 +129,12 @@ function PaidPerspective({
           {report.methodologyVersion
             ? ` · Methodology ${report.methodologyVersion}`
             : ""}
+        </p>
+      )}
+      {report.historical && (
+        <p>
+          Archived Advanced AI assessment. Its original findings and score
+          limitations are shown below.
         </p>
       )}
       {report.generation && report.generation !== "completed" && (
@@ -304,7 +310,12 @@ function PaidPerspective({
               </details>
             );
           })}
-          <p><a href="/bespoke-solutions?from=report#conversation">Need a tool to act on these findings? Talk to Pinky · £50 kickoff →</a></p>
+          <p>
+            <a href="/bespoke-solutions?from=report#conversation">
+              Need a tool to act on these findings? Talk to Pinky · £50 kickoff
+              →
+            </a>
+          </p>
         </div>
       ) : report.status === "needs_help" ? (
         <div>
@@ -344,7 +355,7 @@ function PaidPerspective({
         </div>
       ) : !report.processing ? (
         <p role="status">
-          Preparing this assessment. You can return to it in My Reports.
+          Preparing this assessment. You can return to it in My Progress.
         </p>
       ) : null}
     </article>

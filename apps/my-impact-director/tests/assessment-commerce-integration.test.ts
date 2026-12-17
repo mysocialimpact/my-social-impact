@@ -8,6 +8,7 @@ import {
   type PaidReport,
   retryPaidAssessment,
 } from "../src/lib/paid-assessments";
+import { includedFounding50Session } from "../src/lib/founding-50";
 import { requireAssessmentStripe } from "../src/lib/assessment-stripe";
 import { criteria } from "../src/lib/rubric";
 import { processOne } from "../src/lib/pipeline";
@@ -15,6 +16,10 @@ import { createReview, getReview, startFramework } from "../src/lib/reviews";
 import { workspaces } from "../src/lib/workspace";
 import { database, query } from "../src/lib/db";
 import type { Identity } from "../src/lib/auth";
+import {
+  managePublication,
+  readPublication,
+} from "../src/lib/publication-sharing";
 import {
   assessmentAccess,
   assessmentLevel,
@@ -1288,18 +1293,47 @@ test(
         await assessmentLevel(displayOnly.user, bundle.review),
         "everyday",
       );
-      const next = await quoteAssessmentOrder(bundle.user, {
-        review: secondReview,
-        tier: "ultimate",
-      });
+      const next = await quoteAssessmentOrder(
+        bundle.user,
+        {
+          review: secondReview,
+          tier: "ultimate",
+        },
+        true,
+      );
+      assert.equal(next.quote?.list, 2900);
       assert.equal(next.quote?.credit, 2000);
       assert.equal(next.quote?.due, 900);
-      const chosenUltimate = await openAssessmentOrder(bundle.user, {
-        review: secondReview,
-        tier: "ultimate",
-        due: 900,
+      const chosenUltimate = await openAssessmentOrder(
+        bundle.user,
+        {
+          review: secondReview,
+          tier: "ultimate",
+          due: 900,
+        },
+        true,
+      );
+      const [linkedOrder] = await query(
+        "SELECT report_id,list_pence FROM director.assessment_orders WHERE id=$1",
+        [chosenUltimate.id],
+      );
+      assert.deepEqual(linkedOrder, {
+        report_id: bundle.report,
+        list_pence: 2900,
       });
+      await query("UPDATE director.reports SET organisation=$2 WHERE id=$1", [
+        bundle.report,
+        tag + " founding",
+      ]);
       const paidUltimate = await capture(chosenUltimate);
+      assert.deepEqual(
+        await includedFounding50Session(bundle.user.id, bundle.review),
+        { ready: false },
+      );
+      assert.equal(
+        await includedFounding50Session(displayOnly.user.id, bundle.review),
+        null,
+      );
       for (let i = 0; i < 13; i++)
         assert.equal(await processPaidAssessment(), true);
       const ultimateRows = (
@@ -1314,6 +1348,36 @@ test(
         );
         assert.equal(row.model, "gpt-6-astra");
       }
+      assert.deepEqual(
+        await includedFounding50Session(bundle.user.id, bundle.review),
+        { ready: true },
+      );
+      const author = { ...bundle.user, emailVerified: true };
+      const invited = { ...candidates[0].user, emailVerified: true };
+      const link = await managePublication(author, bundle.review, "POST", {
+        email: invited.email,
+        ultimate: true,
+      });
+      const invitation = link.recipients.find(
+        (r) => r.email === invited.email,
+      )!;
+      const token = invitation.path.slice("/shared#".length);
+      assert.deepEqual(await readPublication(token, false), {
+        signInRequired: true,
+      });
+      await assert.rejects(readPublication(token, false, author), {
+        status: 404,
+      });
+      const shared = await readPublication(token, false, invited);
+      assert.ok("ultimate" in shared && shared.ultimate?.length === 3);
+      assert.equal("ownerId" in shared, false);
+      assert.equal("sourceUrl" in shared, false);
+      await managePublication(author, bundle.review, "DELETE", {
+        email: invited.email,
+      });
+      await assert.rejects(readPublication(token, false, invited), {
+        status: 404,
+      });
       paidUltimate.latest_charge.amount_refunded = 900;
       assert.equal(
         (
@@ -1546,6 +1610,10 @@ test(
       );
       await query(
         `DELETE FROM director.assessment_payment_events e USING director.assessment_orders o WHERE e.order_id=o.id AND o.owner_id LIKE $1`,
+        [tag + "%"],
+      );
+      await query(
+        "DELETE FROM director.founding_50_places p USING director.assessment_orders o WHERE p.order_id=o.id AND o.owner_id LIKE $1",
         [tag + "%"],
       );
       await query(

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  assessmentTiers,
   assessmentTierNames,
   type AssessmentTier,
 } from "@/lib/assessment-pricing";
@@ -10,13 +9,11 @@ import { bundleProposition } from "@/lib/review-proposition";
 import { money } from "@/lib/review-offers";
 export function ReviewUpgradeBar({
   terms,
-  booking,
   founder = false,
   onSelect,
   onSeen,
 }: {
   terms: BundlePriceTerms;
-  booking: boolean;
   founder?: boolean;
   onSelect: (t: AssessmentTier) => void;
   onSeen: () => void;
@@ -56,8 +53,8 @@ export function ReviewUpgradeBar({
         {open ? "Close options" : "Explore upgrades"}
       </button>
       <nav id="dock-options" aria-label="Paid review options">
-        {assessmentTiers.map((t) =>
-          !founder && (!terms.available[t] || (t === "human" && !booking)) ? (
+        {(["ultimate"] as const).map((t) =>
+          !founder && !terms.available[t] ? (
             <a href="/contact" key={t}>
               {assessmentTierNames[t]} <small>Enquire</small>
             </a>
@@ -70,11 +67,7 @@ export function ReviewUpgradeBar({
                 onSelect(t);
               }}
             >
-              {assessmentTierNames[t]}{" "}
-              <small>
-                {t === "ultimate" ? "Recommended · " : ""}Suggested{" "}
-                {money(terms.suggested[t])}
-              </small>
+              {assessmentTierNames[t]} <small>{money(2900)} per report</small>
             </button>
           ),
         )}

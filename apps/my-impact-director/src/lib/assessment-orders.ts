@@ -1,3 +1,5 @@
+import { awardFounding50 } from "./founding-50";
+import { ultimatePricePence } from "./founding-50-copy";
 import { releasedBundleSQL } from "./paid-release";
 import {
   bundlePriceTerms,
@@ -343,21 +345,30 @@ async function newQuote(
   const promo = scope.bundle
     ? undefined
     : await availablePromotion(client, input, scope);
-  const quote = scope.bundle
-    ? bundleQuote(
-        await bundlePriceTerms(client, {
-          ownerId: owner,
-          reportId: scope.report_id,
-        }),
-        input.tier,
-        eligibleAssessmentPayments(payments),
-        input.chosenPence,
-      )
-    : assessmentQuote(
-        input.tier,
-        eligibleAssessmentPayments(payments),
-        promo?.discount_pence,
-      );
+  const quote =
+    scope.bundle && input.tier === "ultimate"
+      ? await fixedUltimateQuote(
+          client,
+          scope,
+          owner,
+          eligibleAssessmentPayments(payments),
+          input.chosenPence,
+        )
+      : scope.bundle
+        ? bundleQuote(
+            await bundlePriceTerms(client, {
+              ownerId: owner,
+              reportId: scope.report_id,
+            }),
+            input.tier,
+            eligibleAssessmentPayments(payments),
+            input.chosenPence,
+          )
+        : assessmentQuote(
+            input.tier,
+            eligibleAssessmentPayments(payments),
+            promo?.discount_pence,
+          );
   if (
     scope.livemode &&
     input.tier === "human" &&
@@ -376,6 +387,31 @@ async function newQuote(
       "Please contact us to settle the remaining balance.",
     );
   return { quote, promo, current };
+}
+
+async function fixedUltimateQuote(
+  client: PoolClient,
+  scope: OrderScope,
+  owner: string,
+  credit: number,
+  chosen?: number,
+) {
+  if (chosen !== undefined && chosen !== ultimatePricePence)
+    throw new AppError(400, "Ultimate AI costs £29 per report.");
+  const terms = await bundlePriceTerms(client, {
+    ownerId: owner,
+    reportId: scope.report_id,
+  });
+  return bundleQuote(
+    {
+      ...terms,
+      minimum: { ...terms.minimum, ultimate: ultimatePricePence },
+      suggested: { ...terms.suggested, ultimate: ultimatePricePence },
+    },
+    "ultimate",
+    credit,
+    ultimatePricePence,
+  );
 }
 
 const founderScope = { account: founderAssessmentAccount, live: false };
@@ -467,7 +503,11 @@ async function founderOrder(
   });
 }
 
-export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
+export async function quoteAssessmentOrder(
+  user: Identity,
+  input: OrderInput,
+  fullReviewOnly = false,
+) {
   if (user.founder) return founderOrder(user, input);
   const config = requireAssessmentStripe();
   if (config.live && isOnboardingTest(user.email))
@@ -476,10 +516,25 @@ export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
     if (config.live && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human Intelligence booking is coming soon.");
     const scope = await purchaseScope(client, user, input.review, config);
+    if (fullReviewOnly && !scope.bundle)
+      throw new AppError(
+        409,
+        "Start a Free Snapshot to buy an Ultimate review. Earlier assessments stay in My Progress.",
+      );
+
     if (scope.bundle && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human review booking is unavailable.");
     await lockAssessmentScope(client, scope);
     const pending = await pendingOrder(client, scope);
+    if (
+      pending &&
+      fullReviewOnly &&
+      (pending.tier !== "ultimate" || pending.list_pence !== ultimatePricePence)
+    )
+      throw new AppError(
+        409,
+        "An earlier checkout is still open for this report. Close it or contact support before starting an Ultimate review.",
+      );
     if (pending)
       return {
         pending: {
@@ -500,6 +555,7 @@ export async function quoteAssessmentOrder(user: Identity, input: OrderInput) {
 export async function openAssessmentOrder(
   user: Identity,
   input: OrderInput & { due: number; founderDiscount?: number },
+  fullReviewOnly = false,
 ) {
   if (user.founder) return founderOrder(user, input);
   if (input.founderDiscount !== undefined)
@@ -518,6 +574,12 @@ export async function openAssessmentOrder(
     if (meeting && !input.slot)
       throw new AppError(400, "Choose a meeting time.");
     const scope = await purchaseScope(client, user, input.review, config);
+    if (fullReviewOnly && !scope.bundle)
+      throw new AppError(
+        409,
+        "Start a Free Snapshot to buy an Ultimate review. Earlier assessments stay in My Progress.",
+      );
+
     if (scope.bundle && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human review booking is unavailable.");
     await lockAssessmentScope(client, scope);
@@ -1164,6 +1226,7 @@ export async function settleAssessmentEvent(
       order.owner_id
     ) {
       if (order.bundle) {
+        if (order.tier === "ultimate") await awardFounding50(client, order.id);
         await enqueuePaidPerspectives(client, order);
         if (
           order.tier === "human" &&

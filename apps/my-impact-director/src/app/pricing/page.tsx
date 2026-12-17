@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { publicPricing } from "@/lib/public-pricing";
-import { paidLevels } from "@/lib/review-proposition";
-import { money } from "@/lib/review-offers";
+import {
+  founding50Offer,
+  founding50Path,
+  marcusReviewEmail,
+} from "@/lib/founding-50-copy";
 import { supportTiers } from "@/lib/services";
 import { ReportProduction } from "@/components/report-production";
-import { aiConsultancyPath, bespokeSolutionsPath, ideasShedKickoffUrl, ongoingSupportPath } from "@/lib/service-journeys";
+import {
+  aiConsultancyPath,
+  bespokeSolutionsPath,
+  ideasShedKickoffUrl,
+  ongoingSupportPath,
+} from "@/lib/service-journeys";
 import "./pricing.css";
 
 export const metadata: Metadata = {
@@ -18,7 +25,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {
-  const terms = await publicPricing();
   return (
     <article className="pricing-page">
       <header className="price-mast">
@@ -43,7 +49,9 @@ export default async function PricingPage() {
         className="price-wrap price-compare"
         aria-labelledby="review-prices"
       >
-        <h2 id="review-prices" className="price-category-heading">Impact report reviews.</h2>
+        <h2 id="review-prices" className="price-category-heading">
+          Impact report reviews.
+        </h2>
         <p className="price-intro">
           Choose how much help you need with one report. Each complete review
           includes the Claims Code, Social Impact Excellence and The Impact
@@ -62,53 +70,30 @@ export default async function PricingPage() {
               Start a free report review →
             </Link>
           </section>
-          {paidLevels.map(({ key, name, outcome }) => (
-            <section
-              key={key}
-              className={`price-tier ${key === "human" ? "human-tier" : key}`}
-            >
-              <h3>{name}</h3>
-              <p className="price-amount">
-                {terms ? money(terms.suggested[key]) : "Enquire"}
-              </p>
-              <p className="price-unit">Suggested · all three perspectives</p>
-              <p>{outcome}</p>
-              {key === "human" ? (
-                <a className="price-action" href="#human">
-                  Meet your reviewer ↓
-                </a>
-              ) : terms?.available[key] ? (
-                <Link className="price-action" href="/reviews?from=pricing">
-                  Choose a report →
-                </Link>
-              ) : (
-                <Link className="price-action" href="/about#contact">
-                  Enquire about availability →
-                </Link>
-              )}
-            </section>
-          ))}
+          <section className="price-tier ultimate">
+            <h3>Ultimate AI</h3>
+            <p className="price-amount">£29</p>
+            <p className="price-unit">Per report · all three perspectives</p>
+            <p>
+              Get a full digital review with scores, source-linked evidence and
+              practical edits.
+            </p>
+            <Link className="price-action" href="/reviews?from=pricing">
+              Choose a saved report →
+            </Link>
+          </section>
         </div>
       </section>
-      <section
-        id="credits"
-        data-chapter="Accessible pricing"
-        className="price-wrap"
-      >
+      <section id="credits" data-chapter="Founding 50" className="price-wrap">
         <div className="price-credit">
-          <h2>Good intelligence should be accessible to everyone.</h2>
-          <p>
-            Our suggested prices help pay for free snapshots and better
-            reporting intelligence. When checkout is available, you can choose a
-            different amount within the sustainable range shown for your report.
-            Eligible payments already made for that report are reflected in your
-            quote.
-          </p>
+          <h2>Founding 50</h2>
+          <p>{founding50Offer}</p>
+          <Link href={founding50Path}>Explore the Founding 50 offer →</Link>
         </div>
       </section>
       <section
         id="human"
-        data-chapter="Human Intelligence"
+        data-chapter="Report session"
         className="price-person"
       >
         <div className="price-wrap price-portrait">
@@ -125,47 +110,23 @@ export default async function PricingPage() {
             </figcaption>
           </figure>
           <div>
-            <p className="price-label">Human Intelligence, powered by AI</p>
-            <h2>Sometimes you need a conversation.</h2>
+            <p className="price-label">30-minute report session</p>
+            <h2>Discuss your report with Marcus.</h2>
             <p>
-              Your team knows the context behind a difficult claim. Bring that
-              context to a professional who can challenge the AI’s findings and
-              help you decide which changes matter.
+              Bring a draft to prioritise changes before publication, or a
+              finished report to plan your next edition.
             </p>
-            <p>
-              The package combines all three Ultimate AI perspectives,
-              professional preparation, a 30-minute consultation and a written
-              summary of agreed next steps in My Reports within two days after
-              the booked session. Appointment times depend on reviewer
-              availability. Report rewriting and formal assurance are separate
-              services.
+            <p>{founding50Offer}</p>
+            <p id="meeting-calendar">
+              Eligible organisations can request a time from their completed
+              review.
             </p>
-            <p className="price-human-fee">
-              <strong>
-                {terms ? money(terms.suggested.human) : "Enquire"}
-              </strong>{" "}
-              {terms
-                ? "suggested for the complete review"
-                : "for the current price"}
-            </p>
-            <p className="price-terms" id="meeting-calendar">
-              {terms?.available.human
-                ? "The booking shows your deposit, balance and available times before you commit."
-                : "Contact us to confirm reviewer availability and timing before booking."}
-            </p>
-            <Link
+            <a
               className="price-book"
-              href={
-                terms?.available.human
-                  ? "/reviews?from=pricing"
-                  : "/about#contact"
-              }
+              href={`mailto:${marcusReviewEmail}?subject=Standalone%20report%20session`}
             >
-              {terms?.available.human
-                ? "Choose your report"
-                : "Ask about a human review"}{" "}
-              →
-            </Link>
+              Ask about a standalone session →
+            </a>
           </div>
         </div>
       </section>
@@ -197,16 +158,18 @@ export default async function PricingPage() {
               <section key={id} id={id}>
                 <h3>{name}</h3>
                 <p className="monthly-amount">
-                  <strong>{price}{id === "bespoke" ? "+" : ""}</strong> / month
+                  <strong>
+                    {price}
+                    {id === "bespoke" ? "+" : ""}
+                  </strong>{" "}
+                  / month
                 </p>
                 <p>{detail}</p>
               </section>
             ))}
           </div>
           <div className="price-support-end">
-            <Link href={ongoingSupportPath}>
-              Explore ongoing support →
-            </Link>
+            <Link href={ongoingSupportPath}>Explore ongoing support →</Link>
             <p>
               Indicative monthly fees in GBP. We confirm scope and any
               applicable VAT in your quote.
@@ -224,13 +187,19 @@ export default async function PricingPage() {
         <div>
           <p className="price-project-fee">Get started for £50</p>
           <p>
-            Bring a specific challenge to a creative kickoff with The Ideas Shed.
-            The payment counts towards the agreed project total. Further work is
-            scoped and quoted to fit the project.
+            Bring a specific challenge to a creative kickoff with The Ideas
+            Shed. The payment counts towards the agreed project total. Further
+            work is scoped and quoted to fit the project.
           </p>
-          <p><a href={ideasShedKickoffUrl}>Book a £50 kickoff →</a></p>
+          <p>
+            <a href={ideasShedKickoffUrl}>Book a £50 kickoff →</a>
+          </p>
           <Link href={bespokeSolutionsPath}>Explore what we can build →</Link>
-          <p><Link href={aiConsultancyPath}>Explore AI strategy and consultancy →</Link></p>
+          <p>
+            <Link href={aiConsultancyPath}>
+              Explore AI strategy and consultancy →
+            </Link>
+          </p>
         </div>
       </section>
 

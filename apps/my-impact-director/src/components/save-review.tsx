@@ -156,7 +156,7 @@ export function SaveReview({
               ? "Checking email availability…"
               : "Email saving isn’t available yet."}{" "}
             {id &&
-              "Open your digital report in My Reports. Your browser access continues until the deletion date below."}
+              "Open your digital report in My Progress. Your browser access continues until the deletion date below."}
           </p>
         )}
         {error && (

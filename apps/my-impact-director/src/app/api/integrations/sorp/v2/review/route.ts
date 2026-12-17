@@ -272,8 +272,13 @@ export async function POST(request: Request) {
         if (account.founder) return answer({ internal: true });
         await rateLimit("assessment-checkout:" + user.id, 30, 900);
         const p = assessmentOrderInput.parse(input);
-        const result = await quoteAssessmentOrder(user, p);
-        if (assessmentStripeConfig()?.live && p.tier !== "human")
+        if (p.tier !== "ultimate")
+          throw new AppError(
+            410,
+            "New report reviews are available through Ultimate AI.",
+          );
+        const result = await quoteAssessmentOrder(user, p, true);
+        if (assessmentStripeConfig()?.live)
           await accountEvent(
             user.id,
             "upgrade-price-requested",
@@ -298,7 +303,12 @@ export async function POST(request: Request) {
           .strict()
           .parse(input);
         await rateLimit("assessment-checkout:" + user.id, 30, 900);
-        const result = await openAssessmentOrder(user, p);
+        if (p.tier !== "ultimate")
+          throw new AppError(
+            410,
+            "New report reviews are available through Ultimate AI.",
+          );
+        const result = await openAssessmentOrder(user, p, true);
         if (
           assessmentStripeConfig()?.live &&
           "id" in result &&

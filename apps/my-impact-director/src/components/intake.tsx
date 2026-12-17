@@ -328,6 +328,10 @@ export function Intake({
             We use this context to focus your feedback. Reopening the same PDF
             keeps its original review and context.
           </p>
+          <p className="intake-privacy">
+            Your PDF and review are private by default. Sharing your digital
+            review leaves the PDF private.
+          </p>
           <label className="checkbox">
             <input
               type="checkbox"
@@ -340,7 +344,7 @@ export function Intake({
             </span>
           </label>
           <details className="optional-consent">
-            <summary>Optional quality-improvement permission</summary>
+            <summary>Optional research participation</summary>
             <label className="checkbox">
               <input
                 type="checkbox"
@@ -349,7 +353,7 @@ export function Intake({
               />
               <span>
                 Allow My Social Impact to inspect my detailed review to improve
-                the service.
+                the service. You can decline and still get the same review.
               </span>
             </label>
           </details>

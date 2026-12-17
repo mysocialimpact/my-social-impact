@@ -62,11 +62,14 @@ export const exhaustedPaidAssessmentSQL = (bundle: boolean) =>
 export const completedBundleSectionsSQL = `(SELECT count(*)::int FROM jsonb_array_elements(j.sections) s
   WHERE coalesce(s->'repairReasons','{}'::jsonb)='{}'::jsonb)`;
 
+export const historicalAdvancedSQL = `(j.archived_advanced AND j.result IS NOT NULL)`;
+
 export function paidAssessmentGenerationSQL(bundle: boolean) {
   return `CASE
     ${
       bundle
-        ? `WHEN j.result IS NOT NULL AND NOT ${verifiedPerspectiveSQL("j")} THEN 'interrupted'
+        ? `WHEN ${historicalAdvancedSQL} THEN 'completed'
+    WHEN j.result IS NOT NULL AND NOT ${verifiedPerspectiveSQL("j")} THEN 'interrupted'
     WHEN j.result IS NOT NULL AND NOT ${releasedBundleSQL("j.order_id")} THEN 'reviewing'`
         : ""
     }

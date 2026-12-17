@@ -15,7 +15,7 @@ import "./progress.css";
 const destinations = [
   ["my-excellence", "Social Impact Excellence"],
   ["ai-journey", "Your AI Journey"],
-  ["saved-reports", "My Reports"],
+  ["saved-reports", "Saved reports"],
 ] as const;
 const marcus = "mailto:marcus@mysocialimpact.org";
 function ProgressNavigation() {
@@ -167,6 +167,14 @@ export function SavedReviews() {
       <ExcellenceProgress />
       <RecentProjects key={user.id} scope={user.id} />
       <ReportLibrary founder={user.founder} />
+      <aside className="progress-wrap progress-services">
+        <h2>Ultimate AI · £29 per report</h2>
+        <p>
+          Read all three perspectives. The first 50 purchasing organisations can
+          request an included 30-minute session from their completed review.
+        </p>
+        <Link href="/founding-50">Read and share the Founding 50 offer →</Link>
+      </aside>
       <aside
         id="workspace-services"
         className="progress-wrap progress-services"

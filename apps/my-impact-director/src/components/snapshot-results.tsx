@@ -1,3 +1,4 @@
+import { SharePublication } from "./share-publication";
 import { PerspectiveOptions } from "./perspective-options";
 import { editorialNotes } from "@/lib/review-editorial";
 import { ScoreAreas } from "./review-preview";
@@ -156,6 +157,18 @@ export function SnapshotResults({
         <div id="snapshot-upgrades" data-chapter="Assessments">
           {checkout}
         </div>
+        {review.full && user?.emailVerified && !commerce.founderPreview && (
+          <details className="snapshot-share">
+            <summary>Share this review</summary>
+            <SharePublication
+              id={review.id}
+              snapshot
+              canShareUltimate={
+                commerce.level === "ultimate" || commerce.level === "human"
+              }
+            />
+          </details>
+        )}
         <details className="snapshot-legacy" id="original-free-snapshot">
           <summary>Open your original free snapshot</summary>
           <SnapshotScores
@@ -294,7 +307,12 @@ export function SnapshotResults({
             ? "Your free review is the starting point. Every paid level looks more closely at this perspective and reviews the other two, with evidence and practical edits for this report."
             : "Your original findings are saved. Choose a deeper reading of this assessment."}
         </p>
-        <p><Link href="/bespoke-solutions?from=report#conversation">Missing evidence? Explore a collection tool with Pinky · £50 kickoff →</Link></p>
+        <p>
+          <Link href="/bespoke-solutions?from=report#conversation">
+            Missing evidence? Explore a collection tool with Pinky · £50 kickoff
+            →
+          </Link>
+        </p>
       </section>
       <div id="snapshot-upgrades" data-chapter="Intelligence">
         {checkout || (
@@ -307,15 +325,17 @@ export function SnapshotResults({
               </p>
             )}
             <div className="snapshot-options-preview">
-              {paidLevels.map((p) => (
-                <section key={p.key}>
-                  <h3>{p.name}</h3>
-                  {pricing && (
-                    <strong>{money(pricing[p.key])} suggested</strong>
-                  )}
-                  <p>{p.outcome}</p>
-                </section>
-              ))}
+              {paidLevels
+                .filter((p) => p.key === "ultimate")
+                .map((p) => (
+                  <section key={p.key}>
+                    <h3>{p.name}</h3>
+                    {pricing && (
+                      <strong>{money(pricing[p.key])} suggested</strong>
+                    )}
+                    <p>{p.outcome}</p>
+                  </section>
+                ))}
             </div>
             <p>Your purchase helps keep free snapshots accessible.</p>
             {!user?.emailVerified && (

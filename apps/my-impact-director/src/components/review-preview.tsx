@@ -30,10 +30,12 @@ export function ReviewPreview({
   data,
   perspective,
   href,
+  upgradeHref,
 }: {
   data: ReviewPreviewData;
   perspective: string;
   href: string;
+  upgradeHref?: string;
 }) {
   return (
     <article className="snapshot-reader companion-preview">
@@ -77,6 +79,9 @@ export function ReviewPreview({
         See my full review
       </Link>
       <p className="fine-print">Free account. Your PDF is already here.</p>
+      {upgradeHref && (
+        <Link href={upgradeHref}>Sign in and explore Ultimate AI · £29 →</Link>
+      )}
     </article>
   );
 }

@@ -1,3 +1,4 @@
+import { safeReturnPath } from "@/lib/return-path";
 import { onboardingTestAddress } from "@/lib/onboarding-test";
 import { Account } from "@/components/account";
 export const metadata = {
@@ -15,15 +16,40 @@ export default async function Login({
   }>;
 }) {
   const q = await searchParams;
+  const next = safeReturnPath(q.next);
+  const maturity = /^(\/excellence\/(snapshot|dashboard))/.test(next);
+  const review = /^\/reviews\/[a-f0-9-]{36}(?:[?#]|$)/i.test(next);
+  const named = next.startsWith("/shared#named.");
   return (
     <section className="signin-page">
       <div className="signin-story">
         <h1>
-          Your report <em>workspace.</em>
+          {maturity ? (
+            <>
+              Your Impact <em>Maturity Assessment.</em>
+            </>
+          ) : named ? (
+            <>
+              Open your <em>shared review.</em>
+            </>
+          ) : review ? (
+            <>
+              Save your <em>report review.</em>
+            </>
+          ) : (
+            <>
+              Open <em>My Progress.</em>
+            </>
+          )}
         </h1>
         <p>
-          Save the feedback on your report and return to it as you write. If you
-          came from a review, we’ll take you straight back to it.
+          {maturity
+            ? "Sign in to save your answers and return to your 25-question assessment."
+            : named
+              ? "Sign in with the email address used for your invitation to open the view-only review."
+              : review
+                ? "Sign in to save this report and return to the same review."
+                : "Find your saved reviews, assessments and next steps in one place."}
         </p>
       </div>
       <div className="signin-panel">

@@ -10,8 +10,12 @@ export function safeReturnPath(value?: string, fallback = "/reviews") {
   const url = new URL(value, "https://www.myimpactdirector.com");
   return url.origin === "https://www.myimpactdirector.com" &&
     (/^\/reviews(?:\/|$)/.test(url.pathname) ||
+      (url.pathname === "/shared" &&
+        /^#named\.[a-f0-9-]{36}\.[\w-]{43}$/i.test(url.hash)) ||
       url.pathname === "/account" ||
-      /^\/excellence\/(?:snapshot(?:\/results)?|dashboard|account|staff(?:\/[a-z0-9-]{1,100})?|purpose(?:\/assessment|\/evidence)?|data(?:\/assessment)?|assessments|reports(?:\/[a-z0-9-]{1,64})?|join\/[a-f0-9]{64})$/.test(url.pathname) ||
+      /^\/excellence\/(?:snapshot(?:\/results)?|dashboard|account|staff(?:\/[a-z0-9-]{1,100})?|purpose(?:\/assessment|\/evidence)?|data(?:\/assessment)?|assessments|reports(?:\/[a-z0-9-]{1,64})?|join\/[a-f0-9]{64})$/.test(
+        url.pathname,
+      ) ||
       [
         "/about",
         "/bespoke-solutions/ai-ready",

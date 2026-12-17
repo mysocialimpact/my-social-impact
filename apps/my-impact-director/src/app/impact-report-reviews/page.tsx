@@ -23,7 +23,39 @@ export const metadata: Metadata = {
   alternates: { canonical: "/impact-report-reviews" },
 };
 
-export default function ImpactReportReviews() {
+const audienceExamples = {
+  charities: {
+    title: "Charities and NGOs",
+    example:
+      "Your report says a youth programme improved confidence. Show how many young people answered the survey, when they responded and what their answers can support.",
+    action: "Start with the free Claims Code snapshot",
+    href: "/review",
+  },
+  corporates: {
+    title: "Corporates and brands",
+    example:
+      "Your volunteering report counts hours donated. A review helps you distinguish that delivery figure from evidence about what changed for the community partner.",
+    action: "Review your impact claims for free",
+    href: "/review",
+  },
+  practitioners: {
+    title: "Impact professionals",
+    example:
+      "A review finds that outcome figures lack a respondent base. Use the Data pillar to check whether your team has a repeatable way to capture and report that information.",
+    action: "Assess your impact maturity",
+    href: "/excellence/snapshot",
+  },
+};
+export default async function ImpactReportReviews({
+  searchParams,
+}: {
+  searchParams: Promise<{ audience?: string }>;
+}) {
+  const { audience } = await searchParams;
+  const example =
+    audience && Object.hasOwn(audienceExamples, audience)
+      ? audienceExamples[audience as keyof typeof audienceExamples]
+      : null;
   return (
     <div className="campaign creative-home positioning-home report-reviews-page">
       <ChapterMotion />
@@ -54,6 +86,19 @@ export default function ImpactReportReviews() {
         </div>
       </header>
 
+      {example && (
+        <section
+          id="audience-example"
+          className="campaign-width review-journey-example"
+        >
+          <p className="chapter-label">{example.title}</p>
+          <h2>A first step for your team.</h2>
+          <p>{example.example}</p>
+          <Link className="button primary" href={example.href}>
+            {example.action} →
+          </Link>
+        </section>
+      )}
       <section
         id="perspectives"
         data-chapter="Three assessments"
@@ -70,7 +115,7 @@ export default function ImpactReportReviews() {
             <p>
               Choose Claims Code or Social Impact Excellence for your free
               snapshot. A free account opens and saves the full findings for
-              that choice. Every paid review assesses all three.
+              that choice. Ultimate AI assesses all three for £29 per report.
             </p>
           </div>
           <ReportPerspectives />
@@ -96,6 +141,26 @@ export default function ImpactReportReviews() {
             </p>
           </div>
           <ReportExample />
+          <aside className="review-journey-example">
+            <p className="chapter-label">From a report to better practice</p>
+            <h3>Could your team explain the figure next time?</h3>
+            <p>
+              <strong>Finding.</strong> A survey result gives a percentage
+              without saying how many people responded.
+            </p>
+            <p>
+              <strong>Data pillar question.</strong> How consistently does your
+              organisation check the quality of the data it relies on?
+            </p>
+            <p>
+              <strong>Next step.</strong> Ask your evaluation lead to record the
+              cohort, respondent count and date beside each headline result.
+              Check one result against its source before publication.
+            </p>
+            <Link href="/excellence/snapshot">
+              Explore the five pillars in the Impact Maturity Assessment →
+            </Link>
+          </aside>
           <details className="deeper-finding">
             <summary>What does a deeper AI review add?</summary>
             <ReviewUpgradeExample framework="claims" />

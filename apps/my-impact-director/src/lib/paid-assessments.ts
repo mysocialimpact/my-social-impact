@@ -29,6 +29,7 @@ import {
   assessmentProgressDetail,
   exhaustedPaidAssessmentSQL,
   paidAssessmentGenerationSQL,
+  historicalAdvancedSQL,
   completedBundleSectionsSQL,
   type AssessmentGeneration,
 } from "./paid-assessment-progress";
@@ -102,6 +103,7 @@ export type PurchasedReport = {
   generation?: AssessmentGeneration;
   completedSections?: number | null;
   founder?: boolean;
+  historical?: boolean;
   qualityHold?: boolean;
   processing?: Processing;
   scores?: PaidPerspectiveScores | null;
@@ -132,7 +134,7 @@ export async function purchasedReports(
   const reports = await query<JobStatus>(
     `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder, j.result, j.model, o.framework, o.tier AS "sourceTier",v.version AS "methodologyVersion",
     (CASE WHEN j.result IS NOT NULL THEN (SELECT max(c.occurred_at) FROM director.report_ai_costs c WHERE c.order_id=o.id) END) AS "completedAt",NULL::int AS "completedSections",
-    ${checkpoint("NULL::text")},
+    ${checkpoint("NULL::text")},false AS historical,
     ${paidAssessmentGenerationSQL(false)} AS generation,
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN ${exhaustedPaidAssessmentSQL(false)} THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_assessments j JOIN director.assessment_orders o ON j.order_id=o.id JOIN director.reviews v ON v.id=j.review_id
@@ -148,6 +150,7 @@ export async function purchasedReports(
     SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder,j.result,j.model,j.framework,o.tier AS "sourceTier", j.methodology_version AS "methodologyVersion",
     (CASE WHEN j.result IS NOT NULL THEN j.next_attempt_at END) AS "completedAt",${completedBundleSectionsSQL} AS "completedSections",
     ${checkpoint("j.framework")},
+    ${historicalAdvancedSQL} AS historical,
     ${paidAssessmentGenerationSQL(true)} AS generation,
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN ${exhaustedPaidAssessmentSQL(true)} THEN 'needs_help' ELSE 'preparing' END AS status
     FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
@@ -159,6 +162,7 @@ export async function purchasedReports(
   );
   return reports.map(({ started, activity, ...report }): PurchasedReport => {
     if (
+      !report.historical &&
       report.completedSections !== null &&
       report.generation !== "completed"
     ) {

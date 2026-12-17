@@ -142,7 +142,7 @@ export default function ForFunders() {
             </a>
           </div>
         </div>
-        <div>
+        <div id="portfolio-pilot">
           <h3>Explore an opt-in portfolio pilot</h3>
           <p>
             If the first review helps, invite three to five willing

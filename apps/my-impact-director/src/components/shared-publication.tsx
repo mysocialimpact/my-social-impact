@@ -1,4 +1,5 @@
 "use client";
+import type { SharedUltimate } from "@/lib/publication-sharing";
 import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
 import type { ReviewResult } from "@/lib/pipeline";
@@ -13,6 +14,8 @@ import { ReviewPreview } from "./review-preview";
 import type { ReviewPreviewData } from "@/lib/review-editorial";
 import { frameworkNames, type Framework } from "@/lib/rubric";
 export function SharedPublication() {
+  const [signIn, setSignIn] = useState("");
+  const [ultimate, setUltimate] = useState<SharedUltimate[]>([]);
   const [report, setReport] = useState<ReviewResult | null>(null),
     [invitation, setInvitation] = useState<{
       id: string;
@@ -33,12 +36,20 @@ export function SharedPublication() {
         const response = await fetch("/api/shared-review", {
           method: "POST",
           cache: "no-store",
-          credentials: "omit",
+          credentials: token.startsWith("named.") ? "same-origin" : "omit",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ token, statusOnly: loaded }),
         });
         if (!response.ok) throw Error();
         const data = await response.json();
+        if (active && seq === sequence && data.signInRequired) {
+          loaded = false;
+          setReport(null);
+          setUltimate([]);
+          setSignIn("/login?next=" + encodeURIComponent("/shared#" + token));
+          return;
+        }
+        if (active && seq === sequence) setSignIn("");
         if (active && seq === sequence && data.invitation) {
           loaded = true;
           setInvitation(data.invitation);
@@ -47,11 +58,14 @@ export function SharedPublication() {
           loaded = true;
           setModels(data.assessmentModels || []);
           setReport(data.report);
+          setUltimate(data.ultimate ?? []);
         }
       } catch {
         if (active && seq === sequence) {
           loaded = false;
           setReport(null);
+          setUltimate([]);
+          setSignIn("");
           setInvitation(null);
           setMessage(
             "This report could not be opened. Check the link with its owner and try again.",
@@ -62,6 +76,8 @@ export function SharedPublication() {
     function changed() {
       loaded = false;
       setReport(null);
+      setUltimate([]);
+      setSignIn("");
       setInvitation(null);
       void check();
     }
@@ -83,6 +99,16 @@ export function SharedPublication() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, []);
+  if (signIn)
+    return (
+      <PageHero>
+        <h1>Open your shared review.</h1>
+        <p>Sign in with the email address used for this invitation.</p>
+        <a className="button primary" href={signIn}>
+          Sign in to view
+        </a>
+      </PageHero>
+    );
   if (invitation)
     return (
       <ReviewPreview
@@ -97,6 +123,61 @@ export function SharedPublication() {
         <h1>Shared report</h1>
         <p role="status">{message}</p>
       </PageHero>
+    );
+  if (ultimate.length)
+    return (
+      <article className="snapshot-reader shared-publication">
+        <PageHero>
+          <h1>{report.context.title}</h1>
+          <p>Ultimate AI · View-only review</p>
+        </PageHero>
+        {ultimate.map(
+          ({ framework, result, scores }) =>
+            framework &&
+            result && (
+              <section key={framework}>
+                <h2>{frameworkNames[framework]}</h2>
+                <p>
+                  <strong>
+                    {scores?.overall ?? "Score withheld"}
+                    {scores?.overall != null ? "/100" : ""}
+                  </strong>{" "}
+                  · {scores?.coverage} of {scores?.total} criteria scored
+                </p>
+                <p>{result.headline}</p>
+                <p>{result.summary}</p>
+                {result.sections.map((section) => (
+                  <details key={section.principle}>
+                    <summary>{section.principle}</summary>
+                    <p>{section.finding}</p>
+                    <p>{section.uncertainty}</p>
+                    <p>
+                      <strong>Next step</strong> {section.action}
+                    </p>
+                    {section.criteria?.map((c) => (
+                      <details key={c.id}>
+                        <summary>
+                          {c.question} ·{" "}
+                          {c.score == null ? "Unscored" : c.score + "/4"}
+                        </summary>
+                        <p>{c.rationale}</p>
+                        {c.limitation && <p>{c.limitation}</p>}
+                        {c.visualPages.length > 0 && (
+                          <p>Inspected PDF pages {c.visualPages.join(", ")}</p>
+                        )}
+                        {c.evidence.map((e) => (
+                          <blockquote key={e.page + e.quote}>
+                            {e.quote} · PDF page {e.page}
+                          </blockquote>
+                        ))}
+                      </details>
+                    ))}
+                  </details>
+                ))}
+              </section>
+            ),
+        )}
+      </article>
     );
   if (report.version.includes("-snapshot-v1-"))
     return (

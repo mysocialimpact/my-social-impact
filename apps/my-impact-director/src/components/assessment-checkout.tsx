@@ -10,11 +10,14 @@ import {
 } from "@/lib/assessment-pricing";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { PaidAssessmentReports } from "./paid-assessment-reports";
-import { BundlePriceChoice, packagePence } from "./bundle-price-choice";
+import {
+  founding50Offer,
+  founding50Path,
+  marcusReviewEmail,
+} from "@/lib/founding-50-copy";
 import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
 import { money as displayMoney } from "@/lib/review-offers";
 import "./bundle-checkout.css";
-import { bundleProposition } from "@/lib/review-proposition";
 import { ReviewDock, ReviewUpgradeBar } from "./review-upgrade-bar";
 import { ReportCommerce } from "./report-commercial";
 import { placement, type Placement } from "@/lib/commercial-placements";
@@ -159,6 +162,9 @@ export function AssessmentCheckout({
   children: (panel: React.ReactNode) => React.ReactNode;
 }) {
   const [reports, setReports] = useState<PurchasedReport[]>([]);
+  const [foundingSession, setFoundingSession] = useState<{
+    ready: boolean;
+  } | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [level, setLevel] = useState("");
   const [founder, setFounder] = useState(false);
@@ -232,6 +238,9 @@ export function AssessmentCheckout({
         const data = await post("/status", { review });
         if (!active) return;
         setReports(customerPreview ? [] : data.reports);
+        setFoundingSession(
+          customerPreview ? null : (data.foundingSession ?? null),
+        );
         setConfirmed(false);
         const generation = JSON.stringify(
           data.reports.map((report: PurchasedReport) => [
@@ -299,8 +308,7 @@ export function AssessmentCheckout({
     },
     [live, selling, level, founder, review, visit],
   );
-  const [tier, setTier] = useState<AssessmentTier>("advanced");
-  const [priceText, setPriceText] = useState("");
+  const [tier, setTier] = useState<AssessmentTier>("ultimate");
   const [promotion, setPromotion] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -465,7 +473,6 @@ export function AssessmentCheckout({
       document.getElementById("commercial-checkout")?.scrollIntoView();
       return;
     }
-    setPriceText("");
     setOfferViewed(true);
     track("offer", at);
     signal("select", at, choice);
@@ -495,14 +502,6 @@ export function AssessmentCheckout({
     );
   }
   const terms = access.pricePolicy;
-  const price = terms
-    ? packagePence(
-        priceText,
-        terms.suggested[tier],
-        terms.minimum[tier],
-        tier === "human" ? 14900 : undefined,
-      )
-    : undefined;
   const offerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const target = offerRef.current;
@@ -517,6 +516,19 @@ export function AssessmentCheckout({
     observer.observe(target);
     return () => observer.disconnect();
   }, [level, terms, track]);
+  const upgradeFocus = useRef(false);
+  useEffect(() => {
+    if (
+      level &&
+      !upgradeFocus.current &&
+      new URLSearchParams(location.search).get("upgrade") === "ultimate"
+    ) {
+      upgradeFocus.current = true;
+      const panel = document.getElementById("commercial-checkout");
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView({ block: "start" });
+    }
+  }, [level]);
   const ownedBundle = Boolean(
     access.bundle && assessmentTiers.some((t) => t === level),
   );
@@ -571,117 +583,62 @@ export function AssessmentCheckout({
         human={customerLevel === "human"}
         onRetry={retry}
       />
+      {foundingSession && (
+        <section className="bundle-selector" aria-label="Founding 50 session">
+          <h3>Your included 30-minute session</h3>
+          <p>
+            Bring a draft to discuss what to improve before publication, or a
+            finished report to plan your next edition.
+          </p>
+          {foundingSession.ready ? (
+            <a
+              className="button primary"
+              href={`mailto:${marcusReviewEmail}?subject=Founding%2050%20report%20session&body=${encodeURIComponent("I’d like to arrange my included session. My review: https://www.myimpactdirector.com/reviews/" + review)}`}
+            >
+              Request a time with Marcus
+            </a>
+          ) : (
+            <p>Booking opens when all three perspectives are ready.</p>
+          )}
+          <p>
+            <a
+              href={`mailto:${marcusReviewEmail}?subject=Ultimate%20review%20help`}
+            >
+              Contact Marcus about this review
+            </a>{" "}
+            · <a href={founding50Path}>Share the Founding 50 offer</a>
+          </p>
+        </section>
+      )}
       {!held &&
+        !!level &&
         access.bundle &&
-        terms &&
-        level &&
-        (level !== "human" || founderMode) && (
+        !ownedTiers.includes("ultimate") &&
+        !["ultimate", "human"].includes(level) && (
           <div ref={offerRef} className="bundle-selector">
-            {ownedBundle && <h3>Explore a further review</h3>}
-            {ownedBundle && access.credit > 0 && (
-              <p>
-                Eligible previous payments of {displayMoney(access.credit)}{" "}
-                count towards a further review. Your exact balance appears
-                before checkout.
-              </p>
-            )}
-            {ownedBundle ? (
-              <p>Each level covers all three perspectives on this report.</p>
-            ) : (
-              <>
-                <h3>{bundleProposition}</h3>
-                <p>
-                  Every level includes a more detailed assessment of your free
-                  perspective, plus the other two. Choose the depth of analysis
-                  and support that suits your team.
-                </p>
-              </>
-            )}
-            <div className="bundle-menu">
-              {assessmentTiers.map((t, i) => {
-                const owned =
-                  ["everyday", "advanced", "ultimate", "human"].indexOf(
-                    level,
-                  ) >=
-                  i + 1;
-                if (ownedTiers.includes(t) || (!founderMode && owned))
-                  return null;
-                const bookable =
-                  founderMode ||
-                  (terms.available[t] && (t !== "human" || access.booking));
-                return (
-                  <article
-                    key={t}
-                    className={t === "ultimate" ? "recommended" : ""}
-                  >
-                    <div className="bundle-title">
-                      <h3>{assessmentTierNames[t]}</h3>
-                      <strong className="bundle-price">
-                        {displayMoney(terms.suggested[t])}
-                      </strong>
-                    </div>
-                    <p className="bundle-benefit">
-                      {
-                        [
-                          "Get findings linked to your report and practical edits across all three perspectives.",
-                          "Recommended. Examine conflicting evidence and alternative explanations, with priorities and examples for your report.",
-                          "Build on Ultimate AI with a 30-minute specialist consultation and written findings.",
-                        ][i]
-                      }
-                    </p>
-                    <div className="bundle-actions">
-                      {!bookable && t === "human" ? (
-                        <a
-                          className="button secondary"
-                          href="/contact"
-                          aria-label="Enquire about Human Intelligence"
-                        >
-                          Enquire
-                        </a>
-                      ) : (selling || founderMode) && bookable ? (
-                        <button
-                          type="button"
-                          className="button secondary"
-                          disabled={busy || completion || !!session}
-                          onClick={() => select(t, "insight")}
-                        >
-                          {t === "human"
-                            ? "Choose a time"
-                            : "Choose " + assessmentTierNames[t]}
-                        </button>
-                      ) : (
-                        <a className="button secondary" href="/contact">
-                          Enquire
-                        </a>
-                      )}
-                      <details>
-                        <summary
-                          aria-label={assessmentTierNames[t] + " details"}
-                        >
-                          Details
-                        </summary>
-                        <p>
-                          {t === "advanced"
-                            ? "Find source-linked explanations, strengths and practical changes across claims, reporting and design."
-                            : t === "ultimate"
-                              ? "Our recommended AI review examines conflicting evidence and alternative explanations. It adds examples and priorities across all three perspectives."
-                              : "Includes Ultimate AI and a 30-minute consultation. Your assigned specialist can read the uploaded report. We aim to add written findings to My Reports within two days after your session. A £50 deposit secures a booking."}
-                        </p>
-                        {t !== "human" && (
-                          <p>
-                            AI findings are based on your report and cannot
-                            independently verify impact.
-                          </p>
-                        )}
-                      </details>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <h3>Ultimate AI · £29 per report</h3>
             <p>
-              Paid reviews help fund free snapshots for other organisations.
+              Read all three perspectives, with detailed findings, supporting
+              evidence and practical edits.
             </p>
+            <p>
+              {founding50Offer} <a href={founding50Path}>See the offer →</a>
+            </p>
+            {(selling || founderMode) && (terms?.available.ultimate ?? true) ? (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy || completion || !!session}
+                onClick={() => select("ultimate", "insight")}
+              >
+                Choose Ultimate AI
+              </button>
+            ) : (
+              <p>Checkout is currently unavailable.</p>
+            )}
+            {access.credit > 0 && (
+              <p>Your eligible earlier payment is credited in checkout.</p>
+            )}
           </div>
         )}
       {founderMode ? (
@@ -702,34 +659,6 @@ export function AssessmentCheckout({
           Review your {assessmentTierNames[tier]} upgrade
         </h3>
       )}
-      {access.bundle &&
-        terms &&
-        selected &&
-        tier !== "human" &&
-        !orderId &&
-        !session && (
-          <>
-            <BundlePriceChoice
-              suggested={terms.suggested[tier]}
-              minimum={terms.minimum[tier]}
-              disabled={busy}
-              value={priceText}
-              change={(v) => {
-                setPriceText(v);
-                setQuote(null);
-              }}
-            />
-            {!quote && (
-              <button
-                className="button secondary"
-                disabled={busy || price == null}
-                onClick={() => void request("quote", tier, price ?? undefined)}
-              >
-                Check my price
-              </button>
-            )}
-          </>
-        )}
       {readError && (
         <p role="alert">
           {readError}{" "}
@@ -753,48 +682,6 @@ export function AssessmentCheckout({
             Close payment form
           </button>
         </>
-      ) : selling && level && !live && !access.bundle && !founderMode ? (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void request("quote");
-          }}
-        >
-          <label>
-            Assessment level
-            <select
-              disabled={busy}
-              value={tier}
-              onChange={(event) => {
-                setTier(event.target.value as AssessmentTier);
-                setQuote(null);
-              }}
-            >
-              {assessmentTiers.map((choice) => (
-                <option value={choice} key={choice}>
-                  {assessmentTierNames[choice]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {tier === "human" && (
-            <label>
-              Promotion code
-              <input
-                disabled={busy}
-                value={promotion}
-                maxLength={32}
-                onChange={(event) => {
-                  setPromotion(event.target.value);
-                  setQuote(null);
-                }}
-              />
-            </label>
-          )}
-          <button className="button secondary" disabled={busy}>
-            {busy ? "Checking price…" : "Calculate my price"}
-          </button>
-        </form>
       ) : null}
       {quote && (
         <div className="notice">
@@ -816,9 +703,7 @@ export function AssessmentCheckout({
             <dl>
               {(quote.discount > 0 || quote.credit > 0) && (
                 <>
-                  <dt>
-                    {access.bundle ? "Chosen package price" : "Standard price"}
-                  </dt>
+                  <dt>{access.bundle ? "Package price" : "Standard price"}</dt>
                   <dd>{money(quote.list)}</dd>
                 </>
               )}
@@ -916,7 +801,7 @@ export function AssessmentCheckout({
             </strong>
             <span>
               {dockReport?.processing?.message ||
-                "You can return to your assessment in My Reports."}
+                "You can return to your assessment in My Progress."}
             </span>
           </div>
           <a href={dockLink}>
@@ -934,7 +819,6 @@ export function AssessmentCheckout({
         !completion && (
           <ReviewUpgradeBar
             terms={terms}
-            booking={access.booking}
             founder={founderMode}
             onSelect={(t) => select(t, "bottom")}
             onSeen={() => track("offer", "bottom")}

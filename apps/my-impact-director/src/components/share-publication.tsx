@@ -5,15 +5,23 @@ export function SharePublication({
   id,
   snapshot = false,
   preview = false,
+  canShareUltimate = false,
 }: {
   id: string;
   snapshot?: boolean;
   preview?: boolean;
+  canShareUltimate?: boolean;
 }) {
   const [path, setPath] = useState<string | null>(null),
     [ready, setReady] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
+  const [recipients, setRecipients] = useState<
+    { email: string; path: string; ultimate: boolean }[]
+  >([]);
+  const [email, setEmail] = useState("");
+  const [ultimate, setUltimate] = useState(false);
+  const [currentUltimate, setCurrentUltimate] = useState(false);
   const endpoint = "/api/reviews/" + id + "/sharing";
   useEffect(() => {
     let alive = true;
@@ -31,6 +39,8 @@ export function SharePublication({
         const d = await r.json();
         if (alive) {
           setPath(d.path);
+          setRecipients(d.recipients ?? []);
+          setCurrentUltimate(!!d.ultimate);
           setReady(true);
         }
       })
@@ -44,14 +54,29 @@ export function SharePublication({
       alive = false;
     };
   }, [endpoint, preview]);
-  async function change(method: "POST" | "DELETE") {
+  async function change(method: "POST" | "DELETE", recipient?: string) {
     setBusy(true);
     setMessage("");
     try {
-      const r = await fetch(endpoint, { method });
+      const r = await fetch(endpoint, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: recipient, ultimate }),
+      });
       if (!r.ok) throw Error();
       const d = await r.json();
+      setRecipients(d.recipients ?? []);
+      if (recipient) {
+        setEmail("");
+        setMessage(
+          method === "POST"
+            ? "Invitation ready to copy and send."
+            : "Invitation revoked.",
+        );
+        return;
+      }
       setPath(d.path);
+      setCurrentUltimate(!!d.ultimate);
       setMessage(
         d.path
           ? "Your read-only link is ready."
@@ -83,19 +108,30 @@ export function SharePublication({
               : "Private to you."}
         </h2>
         <p>
-          Your report is saved in My Reports. Anyone you give a sharing link to
-          can read{" "}
-          {snapshot
-            ? "the free scores and observation. Paid reviews stay private to your account."
-            : "this assessment, including its findings and quoted passages."}{" "}
-          You can revoke the link here.
+          Your review is private by default. Share a view-only link or invite
+          someone by email. Neither gives access to the source PDF or your
+          workspace.
         </p>
       </div>
       <div>
+        {canShareUltimate && (
+          <label>
+            <input
+              type="checkbox"
+              checked={ultimate}
+              onChange={(e) => setUltimate(e.target.checked)}
+            />{" "}
+            Include my completed Ultimate AI review in new links
+          </label>
+        )}
         {path ? (
           <>
             <label>
-              Read-only sharing link
+              {currentUltimate
+                ? "Ultimate AI view-only link"
+                : snapshot
+                  ? "Free Snapshot view-only link"
+                  : "View-only link"}
               <input readOnly value={url} onFocus={(e) => e.target.select()} />
             </label>
             <button
@@ -129,6 +165,53 @@ export function SharePublication({
             Create sharing link
           </button>
         )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void change("POST", email);
+          }}
+        >
+          <label>
+            Invite a named recipient
+            <input
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              type="email"
+              required
+              autoComplete="off"
+            />
+          </label>
+          <button
+            className="button secondary"
+            disabled={preview || !ready || busy}
+          >
+            Create invitation
+          </button>
+          <p>
+            Copy the invitation and send it to the recipient. They must sign in
+            using this email address.
+          </p>
+        </form>
+        {recipients.map((r) => (
+          <div key={r.email}>
+            <label>
+              {r.email} · {r.ultimate ? "Ultimate AI" : "View only"}
+              <input
+                readOnly
+                value={new URL(r.path, window.location.origin).href}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            <button
+              type="button"
+              className="subtle-button"
+              disabled={busy}
+              onClick={() => change("DELETE", r.email)}
+            >
+              Revoke invitation
+            </button>
+          </div>
+        ))}
         <p role="status">{message}</p>
       </div>
     </section>

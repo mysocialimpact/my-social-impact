@@ -10,7 +10,13 @@ import {
   quoteAssessmentOrder,
 } from "@/lib/assessment-orders";
 import { requireAssessmentStripe } from "@/lib/assessment-stripe";
-import { failure, rateLimit, readJson, sameOrigin } from "@/lib/security";
+import {
+  AppError,
+  failure,
+  rateLimit,
+  readJson,
+  sameOrigin,
+} from "@/lib/security";
 
 import { commercialPlacements } from "@/lib/commercial-placements";
 const context = z
@@ -40,11 +46,16 @@ export async function POST(req: Request) {
     const user = await identity(req);
     const config = user.founder ? null : requireAssessmentStripe();
     const input = inputSchema.parse(await readJson(req));
+    if (!user.founder && input.tier !== "ultimate")
+      throw new AppError(
+        410,
+        "New report reviews are available through Ultimate AI. You can still open previous purchases in My Progress.",
+      );
     await rateLimit("assessment-checkout:" + user.id, 30, 900);
     const result =
       input.action === "quote"
-        ? await quoteAssessmentOrder(user, input)
-        : await openAssessmentOrder(user, input);
+        ? await quoteAssessmentOrder(user, input, true)
+        : await openAssessmentOrder(user, input, true);
     if (
       config?.live &&
       !user.founder &&
