@@ -97,6 +97,10 @@
   text-transform: uppercase;
 }
 
+.copy .label + .secondary {
+  margin-top: 0;
+}
+
 .report .label {
   margin: 0 0 0.5rem;
   color: var(--rust);
@@ -155,9 +159,16 @@
   background: #fa784b;
 }
 
-.actions {
-  display: grid;
-  justify-items: start;
+.copy .secondary {
+  margin-top: 0.4rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--ink);
+  text-decoration: none;
+}
+
+.copy .secondary:hover {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .support {

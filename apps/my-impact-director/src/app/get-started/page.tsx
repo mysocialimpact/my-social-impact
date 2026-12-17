@@ -12,7 +12,7 @@ import s from "./start.module.css";
 export const metadata: Metadata = {
   title: "Get Started",
   description:
-    "Review an impact report, assess your impact maturity or start a project.",
+    "Review an impact report, assess impact maturity, check your AI readiness or start a project.",
   alternates: { canonical: "/get-started" },
 };
 
@@ -21,6 +21,13 @@ const excellence = {
   name: "Social Impact Excellence",
   width: 1200,
   height: 1200,
+};
+
+const ideasShed = {
+  file: "the-ideas-shed.png",
+  name: "The Ideas Shed",
+  width: 1254,
+  height: 1254,
 };
 
 const reviewMethods = [
@@ -63,7 +70,7 @@ export default function GetStartedPage() {
       <header className={s.masthead}>
         <div className={s.wrap}>
           <h1>
-            <span className={s.count}>3</span>{" "}
+            <span className={s.count}>4</span>{" "}
             <span className={s.title}>
               ways to <em>get started.</em>
             </span>
@@ -106,7 +113,7 @@ export default function GetStartedPage() {
                 of Social Impact Excellence.
               </p>
               <p className={s.label}>25 questions · 10–15 minutes</p>
-              <Link href="/excellence/snapshot">
+              <Link className={s.secondary} href="/excellence/snapshot">
                 Assess my organisation <Arrow diagonal />
               </Link>
             </div>
@@ -115,30 +122,37 @@ export default function GetStartedPage() {
             </div>
           </li>
 
-          <li id="solve-a-problem">
+          <li id="ai-readiness">
             <span className={s.index}>3</span>
+            <div className={s.copy}>
+              <h2>Are you AI ready?</h2>
+              <p>
+                Find out where AI could help your organisation and what to get
+                in place before you start.
+              </p>
+              <Link className={s.secondary} href={aiReadinessAssessmentPath}>
+                Take the free AI Readiness Assessment <Arrow diagonal />
+              </Link>
+            </div>
+            <div className={s.partner}>
+              <BrandLogo {...ideasShed} />
+            </div>
+          </li>
+
+          <li id="solve-a-problem">
+            <span className={s.index}>4</span>
             <div className={s.copy}>
               <h2>Solve a problem</h2>
               <p>
-                Explore where AI could help, or bring The Ideas Shed a specific
-                problem to solve.
+                Bring The Ideas Shed a specific problem and use the kickoff to
+                plan how to tackle it.
               </p>
-              <div className={s.actions}>
-                <Link href={aiReadinessAssessmentPath}>
-                  Take the free AI Readiness Assessment <Arrow diagonal />
-                </Link>
-                <Link href={ideasShedKickoffUrl}>
-                  Start a £50 project kickoff <Arrow diagonal />
-                </Link>
-              </div>
+              <Link className={s.secondary} href={ideasShedKickoffUrl}>
+                Start a £50 project kickoff <Arrow diagonal />
+              </Link>
             </div>
             <div className={s.partner}>
-              <BrandLogo
-                file="the-ideas-shed.png"
-                name="The Ideas Shed"
-                width={1254}
-                height={1254}
-              />
+              <BrandLogo {...ideasShed} />
             </div>
           </li>
         </ol>
