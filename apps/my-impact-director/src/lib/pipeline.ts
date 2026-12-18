@@ -56,7 +56,12 @@ import {
   AppError,
 } from "./security";
 import { structured, AIError, type AIResult } from "./ai";
-import { extractPages, readVisualPages, MAX_TEXT } from "./documents";
+import {
+  extractPages,
+  readSnapshotPages,
+  readVisualPages,
+  MAX_TEXT,
+} from "./documents";
 import {
   contextSchema,
   actionSchema,
@@ -294,7 +299,7 @@ async function processClaimedReview(job: Job, token: string) {
       next = 14;
       const unreadable = snapshotOcrPages(pages!);
       if (unreadable.length) {
-        const read = await readVisualPages(doc.file_bytes, unreadable, 0, {
+        const read = await readSnapshotPages(doc.file_bytes, unreadable, {
           model: snapshotPolicy!.snapshotModel,
           reasoningEffort: "low",
           maxOutputTokens: 6500,

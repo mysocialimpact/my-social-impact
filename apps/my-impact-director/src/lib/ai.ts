@@ -86,6 +86,9 @@ export async function structured<T extends z.ZodType>(
   images: { page: number; dataUrl: string; view?: string }[] = [],
   configuration?: AssessmentAIConfig,
 ): Promise<AIResult<z.infer<T>>> {
+  const budget = assessmentBudget.getStore();
+  if (budget?.kind === "snapshot" && pdf)
+    throw new AIError("SNAPSHOT_REQUIRES_RENDERED_PAGES", false);
   const start = Date.now(),
     model =
       configuration?.model || process.env.AI_MODEL || "openai/gpt-5.4-mini";
@@ -118,7 +121,6 @@ export async function structured<T extends z.ZodType>(
       },
       { type: "image_url", image_url: { url: image.dataUrl, detail: "high" } },
     );
-  const budget = assessmentBudget.getStore();
   let reservation: string | undefined;
   if (budget) {
     // Preflight at uncached prices. Count UTF-8 bytes for text, overhead for

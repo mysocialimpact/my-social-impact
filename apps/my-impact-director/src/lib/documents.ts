@@ -126,31 +126,44 @@ export const visualSchema = z
       .max(15),
   })
   .strict();
+export async function readSnapshotPages(
+  bytes: Buffer,
+  selected: Page[],
+  configuration: AssessmentAIConfig,
+) {
+  const images = await renderVisualPages(
+    bytes,
+    selected.map((page) => page.page),
+  );
+  return transcribePages(selected, undefined, images, configuration);
+}
+
 export async function readVisualPages(
   bytes: Buffer,
   pages: Page[],
   start: number,
-  configuration?: AssessmentAIConfig,
 ) {
   const selected = pages.slice(start, start + 5);
+  const source = await PDFDocument.load(bytes, {
+    ignoreEncryption: false,
+    updateMetadata: false,
+  });
+  const part = await PDFDocument.create();
+  for (const page of await part.copyPages(
+    source,
+    selected.map((page) => page.page - 1),
+  ))
+    part.addPage(page);
+  return transcribePages(selected, Buffer.from(await part.save()), []);
+}
+
+async function transcribePages(
+  selected: Page[],
+  pdf: Buffer | undefined,
+  images: { page: number; dataUrl: string }[],
+  configuration?: AssessmentAIConfig,
+) {
   const numbers = selected.map((page) => page.page);
-  // The bounded Snapshot path sends only rendered pages so their size can
-  // be accounted for before dispatch. Keep the legacy PDF OCR path available.
-  let pdf: Buffer | undefined;
-  const images = configuration ? await renderVisualPages(bytes, numbers) : [];
-  if (!configuration) {
-    const source = await PDFDocument.load(bytes, {
-      ignoreEncryption: false,
-      updateMetadata: false,
-    });
-    const part = await PDFDocument.create();
-    for (const page of await part.copyPages(
-      source,
-      numbers.map((page) => page - 1),
-    ))
-      part.addPage(page);
-    pdf = Buffer.from(await part.save());
-  }
   const response = await structured(
     visualSchema,
     "Transcribe the supplied page images or PDF pages accurately, including table cells, chart labels, legends and important visual evidence. Never infer numerical values from bars without labelled values. Physical PDF page numbers in this excerpt map to original pages as supplied. Return one text entry per page using original page numbers, extraction ocr and readable true only when confidently legible. If genuinely blank, return text [Blank page], readable true. Keep actual text verbatim, with reading order; record visual descriptions separately as observations, not quotations. Explicitly record illegible elements. Do not assess or score.",

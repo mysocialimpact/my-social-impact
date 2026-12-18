@@ -30,6 +30,14 @@ async function productionBuildNumber() {
   }
 }
 
+const snapshotTests = spawnSync(
+  process.execPath,
+  ["--import", "tsx", "--test", "tests/snapshot-ocr-release.test.ts"],
+  { stdio: "inherit" },
+);
+if (snapshotTests.error) throw snapshotTests.error;
+if (snapshotTests.status !== 0) process.exit(snapshotTests.status ?? 1);
+
 if (process.env.VERCEL_ENV === "production") {
   try {
     process.env.MID_BUILD_NUMBER = await productionBuildNumber();
