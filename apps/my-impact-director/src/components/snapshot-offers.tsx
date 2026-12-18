@@ -249,7 +249,11 @@ export function SnapshotOffers({
               )}
             </>
           ) : session ? (
-            <p>Booking opens when your three assessments are ready.</p>
+            <p>
+              Your existing Ultimate booking opens when its three assessments
+              are ready. Eligible Free Snapshot bookings open as soon as the
+              Snapshot is complete.
+            </p>
           ) : login ? (
             <Link className="se-book" href={loginFor("founding-session")}>
               Sign in free to check eligibility →

@@ -533,3 +533,31 @@ test("saved snapshots keep each pillar in one column across all combinations of 
   });
   assert.deepEqual(editorialNotes(result, "excellence"), []);
 });
+
+test("a strong pillar can also have a specific, consequential reporting gap", () => {
+  const input = answer("excellence");
+  const marks = [4, 4, 4, 0, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 3, 2, 0];
+  const result = snapshotResult(
+    {
+      ...input,
+      criteria: input.criteria.map((item, i) => ({
+        ...item,
+        score: marks[i],
+        status: marks[i] === 0 ? "not_demonstrated" : "assessed",
+      })),
+    },
+    [page],
+    "excellence",
+    "1.0.0-snapshot-v1-excellence",
+    "example.pdf",
+  );
+  const notes = editorialNotes(result, "excellence");
+  assert.equal(notes[0].heading, "Purpose");
+  const gap = notes.find(
+    (note) => note.question === criteria("excellence")[3].question,
+  );
+  assert.ok(gap);
+  assert.equal(gap.strength, false);
+  assert.equal(gap.heading, gap.question);
+  assert.equal(gap.criterionScore, 0);
+});

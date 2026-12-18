@@ -145,6 +145,7 @@ type Document = {
 export type ReviewResult = {
   editorialIntroduction?: string;
   readingNotes?: {
+    criterionScore?: number;
     focus: string;
     question: string;
     detail: string;

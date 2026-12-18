@@ -23,6 +23,7 @@ export function snapshotHighlights(
         : [];
     })
     .sort((a, b) => b.percent - a.percent);
+  const midpoint = ranked[Math.floor(ranked.length / 2)]?.percent;
   const candidates = notes.flatMap((note) => {
     const heading = questions.find(
       (q) => q.question === note.question,
@@ -30,33 +31,53 @@ export function snapshotHighlights(
     const pillar = ranked.find((p) => p.name === heading);
     if (!pillar) return [];
     const strength = note.focus === "A point to build on";
-    // Strengths must be in the top two (including ties) and at least
-    // "Well developed". Never turn an unsupported compliment into advice.
+    // Legacy notes lack criterion marks. Require stronger aggregate evidence
+    // for these notes because a legacy compliment may only reflect partial credit.
     if (
       strength &&
       (!note.evidence.length ||
-        pillar.percent < 60 ||
-        pillar.percent < (ranked[1]?.percent ?? ranked[0].percent))
-    )
+        (midpoint !== undefined && pillar.percent < midpoint) ||
+        (note.criterionScore === undefined
+          ? pillar.percent < 60
+          : note.criterionScore < 3))
+    ) {
       return [];
+    }
     if (!strength && (note.focus !== "As you revise" || pillar.percent === 100))
       return [];
     return [
       { ...note, heading: pillar.name, strength, percent: pillar.percent },
     ];
   });
-  const used = new Set<string>();
+  const highlighted = new Set<string>();
+  const improved = new Set<string>();
   const selected: typeof candidates = [];
   for (const strength of [true, false]) {
     let count = 0;
     for (const note of candidates
       .filter((n) => n.strength === strength)
       .sort((a, b) =>
-        strength ? b.percent - a.percent : a.percent - b.percent,
+        strength
+          ? b.percent - a.percent
+          : Number(b.criterionScore === 0) - Number(a.criterionScore === 0) ||
+            a.percent - b.percent,
       )) {
-      if (used.has(note.heading)) continue;
-      selected.push(note);
-      used.add(note.heading);
+      if (strength ? highlighted.has(note.heading) : improved.has(note.heading))
+        continue;
+      const sharedPillar = !strength && highlighted.has(note.heading);
+      // A distinct, entirely missing criterion merits consideration even where
+      // the wider pillar is strong. Label the specific gap, not the whole pillar.
+      if (
+        sharedPillar &&
+        (note.criterionScore !== 0 ||
+          selected.some((item) => item.question === note.question))
+      )
+        continue;
+      selected.push({
+        ...note,
+        ...(sharedPillar ? { heading: note.question } : {}),
+      });
+      (strength ? highlighted : improved).add(note.heading);
       if (++count === 2) break;
     }
   }

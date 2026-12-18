@@ -82,6 +82,7 @@ export function snapshotResult(
     // Within each column, prefer 4 over 3 and 0 over 1 or 2.
     .sort((a, b) => Math.abs(b.score! - 2) - Math.abs(a.score! - 2))
     .map((f) => ({
+      criterionScore: f.score!,
       focus: f.score! >= 3 ? "A point to build on" : "As you revise",
       question: questions.find((q) => q.id === f.id)!.question,
       detail: f.explanation,
@@ -92,7 +93,8 @@ export function snapshotResult(
     score.principles,
     framework,
     version,
-  ).map(({ focus, question, detail, evidence }) => ({
+  ).map(({ focus, question, detail, evidence, criterionScore }) => ({
+    criterionScore,
     focus,
     question,
     detail,
