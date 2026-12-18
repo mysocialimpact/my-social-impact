@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 export function compactFixture(body: any, invalid = false) {
   const { messages, model } = body;
-  assert.equal(model, "gpt-6-astra");
-  assert.equal(body.reasoning_effort, "high");
+  assert.ok(["gpt-6-astra", "gpt-6.1-sol"].includes(model));
+  assert.equal(
+    body.reasoning_effort,
+    model === "gpt-6.1-sol" ? "medium" : "high",
+  );
   const { tests, principles, inspected } = JSON.parse(
     messages.at(-1).content[0].text,
   );

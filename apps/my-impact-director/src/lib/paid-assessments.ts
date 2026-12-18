@@ -1,3 +1,4 @@
+import { releaseRehearsalReview } from "./release-rehearsal";
 import { paidReasoning } from "./paid-model";
 import { loadPaidPageRenders } from "./paid-page-renders";
 import { assessmentBudget } from "./assessment-limits";
@@ -364,9 +365,7 @@ export async function processAssessmentQueue(orderId?: string) {
 }
 
 export async function processPaidAssessment(orderId?: string) {
-  const rehearsal =
-    process.env.VERCEL_ENV === "preview" &&
-    process.env.MID_RELEASE_FOUNDER_REVIEW;
+  const rehearsal = releaseRehearsalReview();
   if (rehearsal) {
     if (!orderId) return false;
     const [allowed] = await query(

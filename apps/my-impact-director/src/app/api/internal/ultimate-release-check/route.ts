@@ -1,3 +1,4 @@
+import { releaseRehearsalReview } from "@/lib/release-rehearsal";
 import { identity } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { processAssessmentQueue } from "@/lib/paid-assessments";
@@ -7,7 +8,7 @@ import { founderAssessmentAccount } from "@/lib/assessment-entitlement-sql";
 export const maxDuration = 800;
 
 export async function POST(req: Request) {
-  const review = process.env.MID_RELEASE_FOUNDER_REVIEW;
+  const review = releaseRehearsalReview();
   if (process.env.VERCEL_ENV !== "preview" || !review)
     return new Response(null, { status: 404 });
   try {

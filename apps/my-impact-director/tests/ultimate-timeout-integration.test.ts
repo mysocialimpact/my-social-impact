@@ -95,7 +95,7 @@ test(
     assert.equal(record.incomplete, true);
     assert.equal(record.cost_usd, null);
     assert.equal(typeof record.duration_ms, "number");
-    assert.match(String(record.model), /astra/);
+    assert.match(String(record.model), /gpt-6\.1-sol/);
     const [status] = await purchasedReports(user, review, null);
     assert.equal(status.generation, "interrupted");
     assert.equal(status.status, "needs_help");

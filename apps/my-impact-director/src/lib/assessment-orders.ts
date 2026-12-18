@@ -1,3 +1,4 @@
+import { releaseRehearsalReview } from "./release-rehearsal";
 import { awardFounding50 } from "./founding-50";
 import { ultimatePricePence } from "./founding-50-copy";
 import { releasedBundleSQL } from "./paid-release";
@@ -482,10 +483,7 @@ async function founderOrder(
     );
     // The controlled release rehearsal is enabled only for one preselected
     // report in the isolated preview. Store the ceiling before enqueuing.
-    if (
-      process.env.VERCEL_ENV === "preview" &&
-      process.env.MID_RELEASE_FOUNDER_REVIEW === input.review
-    ) {
+    if (releaseRehearsalReview() === input.review) {
       if (input.tier !== "ultimate" || !order.bundle)
         throw new AppError(
           409,

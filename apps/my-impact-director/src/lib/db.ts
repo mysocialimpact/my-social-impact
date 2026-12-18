@@ -1,3 +1,4 @@
+import { releaseRehearsalReview } from "./release-rehearsal";
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import WebSocket from "ws";
 import { HttpsProxyAgent } from "https-proxy-agent";
@@ -26,16 +27,18 @@ neonConfig.webSocketConstructor = proxy
     }
   : WebSocket;
 export function database() {
-  if (!process.env.DATABASE_URL)
-    throw new Error("Database connection unavailable.");
+  const url = releaseRehearsalReview()
+    ? process.env.MID_RELEASE_DATABASE_URL
+    : process.env.DATABASE_URL;
+  if (!url) throw new Error("Database connection unavailable.");
   if (!pool) {
     const Driver = ["localhost", "127.0.0.1", "[::1]"].includes(
-      new URL(process.env.DATABASE_URL).hostname,
+      new URL(url).hostname,
     )
       ? LocalPool
       : Pool;
     const connection = new Driver({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: url,
       max: 4,
       connectionTimeoutMillis: 10000,
       idleTimeoutMillis: 10000,

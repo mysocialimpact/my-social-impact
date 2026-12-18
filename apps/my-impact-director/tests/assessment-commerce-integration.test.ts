@@ -1363,7 +1363,7 @@ test(
             (s) => s.challenge && s.example && s.priority,
           ),
         );
-        assert.equal(row.model, "gpt-6-astra");
+        assert.equal(row.model, "gpt-6.1-sol");
       }
       assert.deepEqual(
         await includedFounding50Session(bundle.user.id, bundle.review),
