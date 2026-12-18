@@ -229,9 +229,10 @@ function Inspection({ run }: { run: LibraryRun }) {
           <dd>{run.models.join(", ") || "Unknown"}</dd>
         </div>
         <div>
-          <dt>Reasoning</dt>
+          <dt>Scoring reasoning</dt>
           <dd>
-            {run.reasoning?.join(", ") ||
+            {run.scoring_reasoning ||
+              run.reasoning?.join(", ") ||
               process?.configuration?.scoring?.reasoningEffort ||
               "Unknown"}
           </dd>
@@ -256,8 +257,18 @@ function Inspection({ run }: { run: LibraryRun }) {
           </dd>
         </div>
         <div>
-          <dt>Elapsed processing</dt>
-          <dd>{libraryDuration(run.duration)}</dd>
+          <dt>
+            {run.run !== run.review && run.metered_span_ms
+              ? "Metered run span"
+              : "Elapsed processing"}
+          </dt>
+          <dd>
+            {libraryDuration(
+              run.run !== run.review && run.metered_span_ms
+                ? run.metered_span_ms
+                : run.duration,
+            )}
+          </dd>
         </div>
         <div>
           <dt>Images inspected</dt>
@@ -490,6 +501,20 @@ function Inspection({ run }: { run: LibraryRun }) {
                   )}
                 </dd>
               </div>
+              {run.scoring_reasoning &&
+                run.reasoning &&
+                run.reasoning.length > 1 && (
+                  <div>
+                    <dt>Reasoning across recorded attempts</dt>
+                    <dd>{run.reasoning.join(", ")}</dd>
+                  </div>
+                )}
+              {run.run !== run.review && run.duration && (
+                <div>
+                  <dt>Elapsed since order first ran</dt>
+                  <dd>{libraryDuration(run.duration)}</dd>
+                </div>
+              )}
             </dl>
             {!!run.stages?.length && <p>{run.stages.join(" · ")}</p>}
           </details>

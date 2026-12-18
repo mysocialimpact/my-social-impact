@@ -77,6 +77,12 @@ test(
       VALUES($1,$2,'report','{"quality":{"version":"evidence-v1","overall":51},"sections":[],"summary":"Saved paid fixture"}')`,
         [order, reports[0]],
       );
+      await query(
+        `INSERT INTO director.report_ai_costs(event_key,owner_id,report_id,order_id,occurred_at,cost_usd,incomplete,perspective,model,duration_ms,reasoning_effort,error_code,stage)
+        VALUES($1,$2,$3,$4,now()-interval '2 hours',NULL,true,'report','gpt-6-astra',NULL,'high','AI_TIMEOUT','scoring'),
+              ($1||':complete',$2,$3,$4,now(),0.25,false,'report','gpt-6.1-sol',60000,'medium',NULL,'scoring')`,
+        [tag, customer, reports[0], order],
+      );
       const list = await listLibrary(founder, { q: tag, sort: "report" });
       assert.equal(list.rows.length, 3);
       assert.deepEqual(
@@ -91,6 +97,10 @@ test(
       });
       assert.equal(customerRows.rows.length, 2);
       const entries = await libraryHistory(founder, reviews[0]);
+      const scored = entries.find((x) => x.run === order);
+      assert.equal(scored?.scoring_reasoning, "medium");
+      assert.deepEqual(scored?.reasoning?.toSorted(), ["high", "medium"]);
+      assert.equal(Number(scored?.metered_span_ms), 60000);
       assert.equal(entries.length, 3);
       assert.equal(entries.find((x) => x.run === reviews[0])?.view, false);
       assert.equal(entries.find((x) => x.run === reviews[1])?.view, true);
