@@ -30,13 +30,19 @@ async function productionBuildNumber() {
   }
 }
 
-const snapshotTests = spawnSync(
+const assessmentTests = spawnSync(
   process.execPath,
-  ["--import", "tsx", "--test", "tests/snapshot-ocr-release.test.ts"],
+  [
+    "--import",
+    "tsx",
+    "--test",
+    "tests/snapshot-ocr-release.test.ts",
+    "tests/ultimate-stream.test.ts",
+  ],
   { stdio: "inherit" },
 );
-if (snapshotTests.error) throw snapshotTests.error;
-if (snapshotTests.status !== 0) process.exit(snapshotTests.status ?? 1);
+if (assessmentTests.error) throw assessmentTests.error;
+if (assessmentTests.status !== 0) process.exit(assessmentTests.status ?? 1);
 
 if (process.env.VERCEL_ENV === "production") {
   try {

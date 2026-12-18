@@ -68,7 +68,11 @@ export async function readAssessmentBuildSource(
       /snapshot: \{ calls: \d+, usd: (\d+)/,
     ),
     endpoint: passage(transport, /fetch\("(https:\/\/[^"]+chat\/completions)"/),
-    timeoutMs: numeric(transport, /AbortSignal\.timeout\(([\d_]+)\)/),
+    timeoutMs: numeric(transport, /: AbortSignal\.timeout\(([\d_]+)\)/),
+    ultimateTimeoutMs: numeric(
+      transport,
+      /streaming\s*\? AbortSignal\.timeout\(([\d_]+)\)/,
+    ),
     snapshotReasoning: passage(snapshot, /model, reasoningEffort: "([^"]+)"/),
     snapshotTokens: numeric(
       snapshot,

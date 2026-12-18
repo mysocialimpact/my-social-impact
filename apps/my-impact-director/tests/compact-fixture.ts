@@ -80,12 +80,22 @@ export function compactFixture(body: any, invalid = false) {
             },
           },
   };
-  return Response.json({
-    model,
-    id: "synthetic-compact",
-    usage: { prompt_tokens: 150, completion_tokens: 50 },
-    choices: [
-      { finish_reason: "stop", message: { content: JSON.stringify(answer) } },
-    ],
+  assert.equal(body.stream, true);
+  assert.deepEqual(body.stream_options, { include_usage: true });
+  const stream = [
+    { choices: [{ index: 0, delta: { role: "assistant", content: "" } }] },
+    { choices: [{ index: 0, delta: { content: JSON.stringify(answer) } }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    { choices: [], usage: { prompt_tokens: 150, completion_tokens: 50 } },
+  ]
+    .map(
+      (data) =>
+        "data: " +
+        JSON.stringify({ model, id: "synthetic-compact", ...data }) +
+        "\n\n",
+    )
+    .join("");
+  return new Response(stream + "data: [DONE]\n\n", {
+    headers: { "content-type": "text/event-stream" },
   });
 }

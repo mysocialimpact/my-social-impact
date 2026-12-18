@@ -30,6 +30,8 @@ import {
   assessmentProgressDetail,
   exhaustedPaidAssessmentSQL,
   paidAssessmentGenerationSQL,
+  paidStopSQL,
+  type StopReason,
   historicalAdvancedSQL,
   completedBundleSectionsSQL,
   type AssessmentGeneration,
@@ -106,6 +108,7 @@ export type PurchasedReport = {
   founder?: boolean;
   historical?: boolean;
   qualityHold?: boolean;
+  stopReason?: StopReason | null;
   processing?: Processing;
   scores?: PaidPerspectiveScores | null;
   framework?: Framework;
@@ -129,7 +132,8 @@ export async function purchasedReports(
   const checkpoint = (
     perspective: "j.framework" | "NULL::text",
   ) => `j.created_at AS started,
-    CASE WHEN j.attempts>0 AND j.last_error IS NULL THEN j.next_attempt_at - interval '5 minutes'
+    ${paidStopSQL(perspective === "j.framework")} AS "stopReason",
+    CASE WHEN j.attempts>0 AND j.last_error IS NULL THEN j.next_attempt_at - interval '${perspective === "j.framework" ? 15 : 5} minutes'
     WHEN j.last_error IS NOT NULL THEN greatest(j.created_at,(SELECT max(c.occurred_at) FROM director.report_ai_costs c
       WHERE c.order_id=o.id AND c.perspective IS NOT DISTINCT FROM ${perspective})) ELSE j.next_attempt_at END AS activity`;
   const reports = await query<JobStatus>(
@@ -229,7 +233,7 @@ export async function retryPaidAssessment(
        SET ${bundle ? "attempts=0" : "retry_offset=attempts"},last_error=NULL,next_attempt_at=now()
        WHERE j.order_id=$1 ${bundle ? "AND j.framework=$2" : ""} AND j.result IS NULL
        AND coalesce(j.last_error,'') NOT LIKE 'FOUNDER_PAUSED%'
-       AND coalesce(j.last_error,'') NOT IN ('ASSESSMENT_COST_LIMIT','ASSESSMENT_RETRY_LIMIT','ASSESSMENT_CALL_LIMIT')
+       AND coalesce(j.last_error,'') NOT IN ('ASSESSMENT_COST_LIMIT','ASSESSMENT_RETRY_LIMIT','ASSESSMENT_CALL_LIMIT','AI_TIMEOUT','AI_STREAM_INTERRUPTED')
        AND ${exhaustedPaidAssessmentSQL(bundle)}`,
       bundle ? [orderId, framework] : [orderId],
     );
@@ -335,7 +339,9 @@ async function claimPaidJob<T extends Record<string, unknown>>(
 }
 
 export async function processAssessmentQueue(orderId?: string) {
-  // A late request must still fit inside the 240s function deadline.
+  // Allow 45s for dispatch and up to 630s for a compact assessment. The
+  // remaining 125s cover checkout, PDF preparation and durable writes. The
+  // lease outlives the entire function so a cron cannot duplicate a live job.
   const deadline = Date.now() + 45_000;
   const lanes = await Promise.allSettled(
     Array.from({ length: 3 }, async () => {
@@ -440,7 +446,7 @@ async function processBundleStep(
       WHERE ($5::uuid IS NULL OR j.order_id=$5) AND j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()
         AND ((o.stripe_account=$1 AND o.livemode=$2) OR (${founderAssessmentOrder})) AND ${earnedAssessmentOrder}
       ORDER BY j.next_attempt_at,j.order_id,j.framework LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
-    UPDATE director.paid_perspectives j SET attempts=attempts+1,generation=generation+1,next_attempt_at=now()+interval '5 minutes',last_error=NULL,
+    UPDATE director.paid_perspectives j SET attempts=attempts+1,generation=generation+1,next_attempt_at=now()+interval '15 minutes',last_error=NULL,
       requested_model=coalesce(requested_model,CASE WHEN p.tier='advanced' THEN $3 ELSE $4 END)
     FROM pending p WHERE j.order_id=p.order_id AND j.framework=p.framework RETURNING p.*,j.sections,j.visual_evidence AS "visualEvidence",j.requested_model,j.attempts,j.generation`,
     [
@@ -454,6 +460,7 @@ async function processBundleStep(
   if (!job) return false;
   let usage: Usage | undefined;
   let preparationMs: number | undefined;
+  let providerStarted: number | undefined;
   let stage: BundleStage | undefined;
   let completed: Awaited<ReturnType<typeof analyseBundleStep>> | undefined;
   let failure: unknown;
@@ -481,6 +488,7 @@ async function processBundleStep(
         },
         (ms) => {
           preparationMs = ms;
+          providerStarted = Date.now();
         },
         (value) => {
           stage = value;
@@ -500,6 +508,10 @@ async function processBundleStep(
         ? "AI_TIMEOUT"
         : "ASSESSMENT_RETRY"
     : null;
+  const interrupted =
+    errorCode === "AI_TIMEOUT" || errorCode === "AI_STREAM_INTERRUPTED";
+  const elapsed =
+    interrupted && providerStarted ? Date.now() - providerStarted : null;
   const recordedUsage =
     usage && usage.inputTokens + usage.outputTokens > 0 ? usage : undefined;
   await transaction(async (client) => {
@@ -515,11 +527,11 @@ async function processBundleStep(
         job.order_id,
         recordedUsage?.cost ?? null,
         job.framework,
-        usage?.model ?? null,
+        usage?.model ?? (interrupted ? job.requested_model : null),
         recordedUsage?.inputTokens ?? null,
         recordedUsage?.outputTokens ?? null,
         recordedUsage?.cachedInputTokens ?? null,
-        recordedUsage?.duration ?? null,
+        usage?.duration ?? elapsed,
         preparationMs ?? null,
         job.queue_ms,
         job.tier === "advanced" ? "medium" : "high",
@@ -550,8 +562,9 @@ async function processBundleStep(
           ...key,
           errorCode,
           delay,
-          (failure instanceof AIError || failure instanceof QualityError) &&
-            !failure.retryable,
+          interrupted ||
+            ((failure instanceof AIError || failure instanceof QualityError) &&
+              !failure.retryable),
         ],
       );
       return;

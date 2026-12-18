@@ -2,7 +2,8 @@ import { syncMeetingBooks } from "@/lib/meeting-books";
 import { reconcileSharedPayments } from "@/lib/assessment-orders";
 import { processAssessmentQueue } from "@/lib/paid-assessments";
 import { secretMatches } from "@/lib/security";
-export const maxDuration = 240;
+// Match the paid worker deadline, including any work scheduled via after().
+export const maxDuration = 800;
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   if (

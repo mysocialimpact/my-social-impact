@@ -5,7 +5,52 @@ import type { Framework } from "./rubric";
 export type AssessmentGeneration =
   "queued" | "reviewing" | "retrying" | "completed" | "interrupted";
 
+// Whitelist customer-safe reasons. Internal errors can include provider details.
+export const stopReasons = {
+  timeout: [
+    "AI response timed out",
+    "The AI took too long to return a complete assessment. We stopped to avoid submitting the same work twice.",
+  ],
+  connection: [
+    "Response interrupted",
+    "We lost the connection before we could confirm the complete AI response. We stopped to avoid duplicating the work.",
+  ],
+  budget: [
+    "Processing limit reached",
+    "Another attempt would exceed our processing budget for this review.",
+  ],
+  afterTimeout: [
+    "Timed out · retry blocked",
+    "The AI response timed out. Our spending limit then blocked another attempt.",
+  ],
+  attempts: [
+    "Processing limit reached",
+    "We reached our limit for automatic attempts before the assessment could finish.",
+  ],
+  paused: ["Review paused", "Our team paused processing on this review."],
+  checks: [
+    "Checks incomplete",
+    "This assessment didn’t pass our final checks, so we’ve held back the score.",
+  ],
+} as const;
+export type StopReason = keyof typeof stopReasons;
+export function paidStopSQL(bundle: boolean) {
+  return `CASE
+    WHEN j.result IS NOT NULL THEN ${bundle ? "CASE WHEN NOT " + historicalAdvancedSQL + " AND NOT " + verifiedPerspectiveSQL("j") + " THEN 'checks' END" : "NULL::text"}
+    WHEN NOT (${exhaustedPaidAssessmentSQL(bundle)}) THEN NULL
+    WHEN j.last_error = 'AI_TIMEOUT' THEN 'timeout'
+    WHEN j.last_error = 'AI_STREAM_INTERRUPTED' THEN 'connection'
+    WHEN j.last_error = 'ASSESSMENT_COST_LIMIT' AND EXISTS (
+      SELECT 1 FROM director.report_ai_costs c WHERE c.order_id=o.id
+      AND c.perspective IS NOT DISTINCT FROM ${bundle ? "j.framework" : "NULL::text"} AND c.error_code='AI_TIMEOUT'
+    ) THEN 'afterTimeout'
+    WHEN j.last_error = 'ASSESSMENT_COST_LIMIT' THEN 'budget'
+    WHEN j.last_error IN ('ASSESSMENT_CALL_LIMIT','ASSESSMENT_RETRY_LIMIT') THEN 'attempts'
+    WHEN j.last_error LIKE 'FOUNDER_PAUSED%' THEN 'paused'
+  END`;
+}
 export type PaidAssessmentProgress = {
+  stopReason?: StopReason | null;
   orderId: string;
   reviewId: string;
   framework: Framework;

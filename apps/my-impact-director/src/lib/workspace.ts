@@ -7,6 +7,7 @@ import type { PaidReport } from "./paid-assessments";
 import { assessmentStripeConfig } from "./assessment-stripe";
 import {
   paidAssessmentGenerationSQL,
+  paidStopSQL,
   completedBundleSectionsSQL,
   type PaidAssessmentProgress,
 } from "./paid-assessment-progress";
@@ -43,13 +44,13 @@ export async function workspaces(
       o.paid_at,j.*
     FROM director.assessment_orders o
     CROSS JOIN LATERAL (
-      SELECT j.framework,${paidAssessmentGenerationSQL(true)} AS generation,
+      SELECT j.framework,${paidAssessmentGenerationSQL(true)} AS generation,${paidStopSQL(true)} AS "stopReason",
         ${completedBundleSectionsSQL} AS "completedSections",
         CASE WHEN j.result IS NOT NULL THEN j.next_attempt_at END AS "completedAt",
         j.methodology_version AS "methodologyVersion", ${detail ? "j.result" : "NULL::jsonb"} AS result
       FROM director.paid_perspectives j WHERE j.order_id=o.id AND o.bundle
       UNION ALL
-      SELECT o.framework,${paidAssessmentGenerationSQL(false)},NULL::int,
+      SELECT o.framework,${paidAssessmentGenerationSQL(false)},${paidStopSQL(false)},NULL::int,
         CASE WHEN j.result IS NOT NULL THEN (SELECT max(c.occurred_at) FROM director.report_ai_costs c WHERE c.order_id=o.id) END,
         (SELECT v.version FROM director.reviews v WHERE v.id=j.review_id), ${detail ? "j.result" : "NULL::jsonb"}
       FROM director.paid_assessments j WHERE j.order_id=o.id AND NOT o.bundle

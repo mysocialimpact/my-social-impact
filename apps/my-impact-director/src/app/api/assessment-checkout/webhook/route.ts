@@ -14,7 +14,8 @@ const eventSchema = z.object({
   data: z.object({ object: z.record(z.string(), z.unknown()) }),
 });
 
-export const maxDuration = 240;
+// Match the paid worker deadline, including any work scheduled via after().
+export const maxDuration = 800;
 
 export async function POST(req: Request) {
   try {

@@ -289,6 +289,10 @@ export function ProductConfiguration({
   metrics?: DeploymentMetrics;
 }) {
   const commercial = productEconomics(c, p);
+  const timeout =
+    p === "ultimate" && c.manifest.values.compact
+      ? (value(c, "ultimateTimeoutMs") ?? value(c, "timeoutMs"))
+      : value(c, "timeoutMs");
   const stages = getStages(c, p);
   const methodology = REVIEW_ORDER.filter(
     (f) => p !== "free" || c.runtime.freeOptions.includes(f),
@@ -355,9 +359,9 @@ export function ProductConfiguration({
         <div>
           <dt>Provider timeout</dt>
           <dd>
-            {value(c, "timeoutMs") == null
+            {timeout == null
               ? "Unverified"
-              : `${Number(value(c, "timeoutMs")) / 1000} seconds`}
+              : `${Number(timeout) / 1000} seconds`}
           </dd>
         </div>
         <div>

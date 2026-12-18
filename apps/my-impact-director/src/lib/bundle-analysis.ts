@@ -288,6 +288,7 @@ export async function analyseBundleStep(
       {
         ...config,
         providerSchema: schema,
+        streamAssessment: true,
         maxOutputTokens: previous ? 12000 : 24000,
         promptPrefix: prefix,
         promptCacheKey: cacheKey("compact"),

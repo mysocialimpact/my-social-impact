@@ -44,6 +44,8 @@ export type AssessmentAIConfig = {
   providerSchema?: z.ZodType;
   promptPrefix?: unknown;
   promptCacheKey?: string;
+  // One complete Ultimate methodology per request can take several minutes.
+  streamAssessment?: boolean;
 };
 export function modelRates(model: string) {
   const rates: Record<string, { input: number; output: number }> = {
@@ -78,6 +80,61 @@ export function openAIHeaders() {
       : {}),
   };
 }
+// Stream only inside the worker. No partial judgements reach the client or DB.
+// Chat Completions sends one JSON data line per SSE event, followed by a
+// separate usage event. UTF-8 code points and lines may straddle reads.
+async function streamedCompletion(response: Response) {
+  if (!response.body) throw new AIError("AI_STREAM_INTERRUPTED", false);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let buffer = "",
+    content = "",
+    id = "",
+    model = "",
+    finish = "";
+  let usage;
+  try {
+    events: for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop()!;
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") break events;
+        const chunk = JSON.parse(data);
+        if (chunk.error || (id && chunk.id && chunk.id !== id))
+          throw new AIError("AI_STREAM_INTERRUPTED", false);
+        id ||= chunk.id;
+        model ||= chunk.model;
+        const choice = chunk.choices?.[0];
+        if (choice?.delta?.content) content += choice.delta.content;
+        if (choice?.finish_reason) finish = choice.finish_reason;
+        if (chunk.usage) usage = chunk.usage;
+      }
+      // The usage event may be the last bytes received before a socket closes.
+      if (finish && usage) break;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  if (!finish) throw new AIError("AI_STREAM_INTERRUPTED", false);
+  return {
+    id,
+    model,
+    usage,
+    choices: [{ finish_reason: finish, message: { content } }],
+  };
+}
+
+function transportError(error: unknown, streaming: boolean): never {
+  if (!streaming || error instanceof AIError) throw error;
+  const timeout = error instanceof Error && error.name === "TimeoutError";
+  throw new AIError(timeout ? "AI_TIMEOUT" : "AI_STREAM_INTERRUPTED", false);
+}
+
 export async function structured<T extends z.ZodType>(
   schema: T,
   instructions: string,
@@ -150,13 +207,20 @@ export async function structured<T extends z.ZodType>(
     if (ticket.error) throw new AIError(ticket.error, false);
     reservation = ticket.id;
   }
+  const streaming = configuration?.streamAssessment === true;
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
+    cache: "no-store",
     headers: openAIHeaders(),
-    signal: AbortSignal.timeout(160000),
+    signal: streaming
+      ? AbortSignal.timeout(630_000)
+      : AbortSignal.timeout(160000),
     body: JSON.stringify({
       model: providerModel(model),
       store: false,
+      ...(streaming
+        ? { stream: true, stream_options: { include_usage: true } }
+        : {}),
       ...(configuration?.promptCacheKey
         ? { prompt_cache_key: configuration.promptCacheKey }
         : {}),
@@ -183,7 +247,7 @@ export async function structured<T extends z.ZodType>(
         },
       },
     }),
-  });
+  }).catch((error) => transportError(error, streaming));
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     const code = String(error.error?.code || `AI_HTTP_${response.status}`)
@@ -204,7 +268,11 @@ export async function structured<T extends z.ZodType>(
         : undefined,
     );
   }
-  const r = await response.json();
+  const r = streaming
+    ? await streamedCompletion(response).catch((error) =>
+        transportError(error, streaming),
+      )
+    : await response.json();
   const it = Number(r.usage?.prompt_tokens || 0),
     ot = Number(r.usage?.completion_tokens || 0);
   const usage: Usage = {
@@ -232,7 +300,13 @@ export async function structured<T extends z.ZodType>(
     choice?.finish_reason !== "stop" ||
     typeof choice.message?.content !== "string"
   )
-    throw new AIError("AI_INCOMPLETE", true, undefined, undefined, usage);
+    throw new AIError(
+      streaming && !r.usage ? "AI_STREAM_INTERRUPTED" : "AI_INCOMPLETE",
+      !streaming,
+      undefined,
+      undefined,
+      usage,
+    );
   let data: z.infer<T>;
   try {
     data = schema.parse(JSON.parse(choice.message.content));

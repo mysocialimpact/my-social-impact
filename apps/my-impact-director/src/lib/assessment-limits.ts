@@ -24,13 +24,23 @@ export async function reserveRequest(run: RunBudget, reserve: number) {
     ]);
     const {
       rows: [usage],
-    } = await c.query<{ calls: number; attempts: number; spent: string }>(
+    } = await c.query<{
+      calls: number;
+      attempts: number;
+      spent: string;
+      outstanding: boolean;
+    }>(
       `
     SELECT count(*)::int calls,count(*) FILTER(WHERE step=$2)::int attempts,
-    coalesce(sum(coalesce(actual_usd,reserved_usd)),0) spent
+    coalesce(sum(coalesce(actual_usd,reserved_usd)),0) spent,
+    bool_or(step=$2 AND actual_usd IS NULL) outstanding
     FROM director.assessment_reservations WHERE scope=$1`,
       [scope, run.step],
     );
+    // A vanished worker can leave a live provider request behind. Never pay
+    // for another copy when its previous usage/result is still unknown.
+    if (run.kind === "ultimate" && usage.outstanding)
+      return { error: "AI_STREAM_INTERRUPTED" } as const;
     if (usage.attempts >= limit.perStep)
       return { error: "ASSESSMENT_RETRY_LIMIT" } as const;
     if (usage.calls >= limit.calls)

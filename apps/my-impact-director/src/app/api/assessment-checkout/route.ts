@@ -38,7 +38,8 @@ const inputSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export const maxDuration = 240;
+// Match the paid worker deadline, including any work scheduled via after().
+export const maxDuration = 800;
 
 export async function POST(req: Request) {
   try {
