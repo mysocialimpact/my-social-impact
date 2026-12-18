@@ -155,6 +155,15 @@ export default async function AssessmentLab() {
           benchmark. The live production metrics above come from deployed
           customer processing.
         </p>
+        <p>
+          <strong>4G Capital release rehearsal</strong> · Founder mode in
+          isolated staging. Sol Medium scored 65 of 65 criteria and visually
+          reviewed all 43 PDF pages. Claims Code scored 57.5, Excellence 56.25,
+          and Design 68.25. Five calls cost an estimated $0.8917, including the
+          two Design survey groups. Checkout confirmation to the final recorded
+          result took 6 minutes 5 seconds, including rendering and staged
+          dispatch. No AI retries were required.
+        </p>
         <div className="lab-document-grid">
           {experiments
             .filter((x) => x.kind === "prototype")
