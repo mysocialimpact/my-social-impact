@@ -1613,6 +1613,64 @@ test(
         stripe_session_id: null,
         invoice_balance_pence: 0,
       });
+      const founderUltimate = await reviewer(
+        "founder-fixed-ultimate",
+        "excellence",
+        founder,
+      );
+      await query(
+        "UPDATE director.reports SET commercial_model='snapshot_v1', free_perspective='excellence', file_bytes=$2, pages=$3 WHERE id=$1",
+        [
+          founderUltimate.report,
+          upload,
+          JSON.stringify([
+            { page: 1, readable: true, extraction: "text", text: sampleText },
+          ]),
+        ],
+      );
+      const founderUpgrade = {
+        review: founderUltimate.review,
+        tier: "ultimate" as const,
+      };
+      assert.deepEqual(
+        (await quoteAssessmentOrder(founder, founderUpgrade)).quote,
+        {
+          tier: "ultimate",
+          list: 2900,
+          discount: 2900,
+          credit: 0,
+          packageTotal: 0,
+          due: 0,
+          founder: true,
+        },
+      );
+      await assert.rejects(
+        quoteAssessmentOrder(founder, { ...founderUpgrade, chosenPence: 3900 }),
+        { status: 400 },
+      );
+      await assert.rejects(
+        openAssessmentOrder(userMode, { ...founderUpgrade, due: 2900 }),
+        { status: 403 },
+      );
+      const founderStarted = await openAssessmentOrder(
+        founder,
+        { ...founderUpgrade, chosenPence: 2900, due: 0, founderDiscount: 2900 },
+        true,
+      );
+      assert.ok(
+        "founderConfirmed" in founderStarted && founderStarted.founderConfirmed,
+      );
+      assert.deepEqual(
+        await query(
+          "SELECT framework FROM director.paid_perspectives WHERE order_id=$1 ORDER BY framework",
+          [founderStarted.id],
+        ),
+        [
+          { framework: "claims" },
+          { framework: "excellence" },
+          { framework: "report" },
+        ],
+      );
       assert.equal(stripeCreates, stripeCallsBefore);
       assert.equal(stripeRequests, stripeRequestsBefore);
     } finally {

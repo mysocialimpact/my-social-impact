@@ -100,6 +100,9 @@ export function SnapshotOffers({
   onSeen,
   preview,
   loading,
+  founderMode,
+  founderInUserMode,
+  switchError,
 }: {
   review: string;
   login?: string;
@@ -112,6 +115,9 @@ export function SnapshotOffers({
   onSeen?: () => void;
   preview?: boolean;
   loading?: boolean;
+  founderMode?: boolean;
+  founderInUserMode?: boolean;
+  switchError?: string;
 }) {
   const [open, setOpen] = useState(false);
   const openedFromDock = useRef(false);
@@ -141,7 +147,13 @@ export function SnapshotOffers({
   function action() {
     const text = (
       <>
-        <span>Unlock all three assessments — {price}</span>
+        <span>
+          {founderInUserMode
+            ? "Switch to Founder mode"
+            : founderMode
+              ? "Unlock all three assessments — £0"
+              : `Unlock all three assessments — ${price}`}
+        </span>
         <b>
           <Arrow diagonal />
         </b>
@@ -209,6 +221,7 @@ export function SnapshotOffers({
               : "Your free snapshot stays saved. Add three detailed assessments with evidence and practical recommendations."}
           </p>
           {action()}
+          {switchError && <p role="alert">{switchError}</p>}
         </div>
       </section>
       {checkout}
@@ -291,8 +304,12 @@ export function SnapshotOffers({
               onClick={(event) => goTo(event, "snapshot-upgrades")}
             >
               <span>
-                <small>Ultimate AI · Complete report review</small>Unlock all
-                three assessments — {price}
+                <small>Ultimate AI · Complete report review</small>
+                {founderInUserMode
+                  ? "Switch to Founder mode"
+                  : founderMode
+                    ? "Unlock all three assessments — £0"
+                    : `Unlock all three assessments — ${price}`}
               </span>
               <b>
                 <Arrow diagonal />
