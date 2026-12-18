@@ -33,38 +33,42 @@ test("a largely readable PDF sends only its unreadable page as a rendered image"
     if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = previousKey;
   });
-  const fetchMock = t.mock.method(globalThis, "fetch", async (url, init) => {
-    assert.equal(String(url), "https://api.openai.com/v1/chat/completions");
-    const { messages } = JSON.parse(String(init?.body));
-    const content = messages.at(-1).content;
-    assert.deepEqual(JSON.parse(content[0].text).pageMapping, [
-      { excerpt: 1, original: 2 },
-    ]);
-    assert.equal(content.length, 3);
-    assert.equal(content[2].type, "image_url");
-    assert.match(content[2].image_url.url, /^data:image\//);
-    return Response.json({
-      model: "gpt-6.1-terra",
-      choices: [
-        {
-          finish_reason: "stop",
-          message: {
-            content: JSON.stringify({
-              pages: [
-                {
-                  page: 2,
-                  text: "[Blank page]",
-                  extraction: "ocr",
-                  readable: true,
-                },
-              ],
-              observations: [],
-            }),
+  const fetchMock = t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      assert.equal(String(url), "https://api.openai.com/v1/chat/completions");
+      const { messages } = JSON.parse(String(init?.body));
+      const content = messages.at(-1).content;
+      assert.deepEqual(JSON.parse(content[0].text).pageMapping, [
+        { excerpt: 1, original: 2 },
+      ]);
+      assert.equal(content.length, 3);
+      assert.equal(content[2].type, "image_url");
+      assert.match(content[2].image_url.url, /^data:image\//);
+      return Response.json({
+        model: "gpt-6.1-terra",
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                pages: [
+                  {
+                    page: 2,
+                    text: "[Blank page]",
+                    extraction: "ocr",
+                    readable: true,
+                  },
+                ],
+                observations: [],
+              }),
+            },
           },
-        },
-      ],
-    });
-  });
+        ],
+      });
+    },
+  );
 
   const result = await readSnapshotPages(bytes, pages, {
     model: "openai/gpt-6.1-terra",
