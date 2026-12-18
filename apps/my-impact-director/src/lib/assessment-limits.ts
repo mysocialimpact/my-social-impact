@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { transaction, query } from "./db";
+import { founderAssessmentOrder } from "./assessment-entitlement-sql";
 
 export const limits = {
   snapshot: { calls: 3, usd: 1, perStep: 2 },
@@ -49,21 +50,32 @@ export async function reserveRequest(run: RunBudget, reserve: number) {
       return { error: "ASSESSMENT_CALL_LIMIT" } as const;
     const {
       rows: [prior],
-    } = await c.query<{ spent: string; ceiling: string | null }>(
+    } = await c.query<{
+      spent: string;
+      ceiling: string | null;
+      founder: boolean;
+    }>(
       scope.startsWith("order:")
-        ? "SELECT processing_cost_usd spent, ai_budget_usd ceiling FROM director.assessment_orders WHERE id=$1"
-        : "SELECT cost_usd spent, NULL::numeric ceiling FROM director.reviews WHERE id=$1",
+        ? `SELECT processing_cost_usd spent, ai_budget_usd ceiling,
+             (o.bundle AND o.tier='ultimate' AND ${founderAssessmentOrder}) founder
+           FROM director.assessment_orders o WHERE o.id=$1`
+        : "SELECT cost_usd spent, NULL::numeric ceiling, false founder FROM director.reviews WHERE id=$1",
       [run.id],
     );
+    // A manually set Founder ceiling can fund a recovery while the old
+    // reservations still count at their full estimated cost.
+    const ceiling =
+      prior?.ceiling == null
+        ? limit.usd
+        : Math.min(
+            run.kind === "ultimate" && prior.founder ? 12 : limit.usd,
+            Number(prior.ceiling),
+          );
     if (
       !prior ||
       !Number.isFinite(reserve) ||
       reserve <= 0 ||
-      Math.max(Number(prior.spent), Number(usage.spent)) + reserve >
-        Math.min(
-          limit.usd,
-          prior.ceiling == null ? limit.usd : Number(prior.ceiling),
-        )
+      Math.max(Number(prior.spent), Number(usage.spent)) + reserve > ceiling
     )
       return { error: "ASSESSMENT_COST_LIMIT" } as const;
     const {

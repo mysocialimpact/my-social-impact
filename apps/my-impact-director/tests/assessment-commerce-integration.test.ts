@@ -1,3 +1,4 @@
+import { reserveRequest } from "../src/lib/assessment-limits";
 import { compactFixture } from "./compact-fixture";
 import { createHmac, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -1672,6 +1673,43 @@ test(
           { framework: "report" },
         ],
       );
+      assert.ok(chosenUltimate.id);
+      const recovery = {
+        kind: "ultimate" as const,
+        id: founderStarted.id,
+        step: "excellence",
+      };
+      const scope = "order:" + recovery.id;
+      try {
+        await query(
+          "INSERT INTO director.assessment_reservations(scope,step,reserved_usd) VALUES($1,'excellence:closed-timeout',7.35)",
+          [scope],
+        );
+        assert.deepEqual(await reserveRequest(recovery, 1), {
+          error: "ASSESSMENT_COST_LIMIT",
+        });
+        await query(
+          "UPDATE director.assessment_orders SET ai_budget_usd=12 WHERE id=ANY($1::uuid[])",
+          [[recovery.id, chosenUltimate.id]],
+        );
+        assert.ok((await reserveRequest(recovery, 1)).id);
+        assert.deepEqual(
+          await reserveRequest({ ...recovery, step: "report" }, 3.66),
+          { error: "ASSESSMENT_COST_LIMIT" },
+        );
+        assert.deepEqual(
+          await reserveRequest(
+            { ...recovery, id: chosenUltimate.id, step: "customer-ceiling" },
+            8.01,
+          ),
+          { error: "ASSESSMENT_COST_LIMIT" },
+        );
+      } finally {
+        await query(
+          "DELETE FROM director.assessment_reservations WHERE scope=$1",
+          [scope],
+        );
+      }
       assert.equal(stripeCreates, stripeCallsBefore);
       assert.equal(stripeRequests, stripeRequestsBefore);
     } finally {
