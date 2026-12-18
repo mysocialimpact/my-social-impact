@@ -202,6 +202,15 @@ function Inspection({ run }: { run: LibraryRun }) {
       <p>
         <LibraryStatus status={run.status} />{" "}
         {run.published && <span>Publication link recorded</span>}
+        {run.viewed && (
+          <span>
+            {" "}
+            Result viewed{" "}
+            {new Date(run.viewed).toLocaleDateString("en-GB", {
+              timeZone: "UTC",
+            })}
+          </span>
+        )}
       </p>
       {run.score == null && run.calculated != null && (
         <p>
@@ -226,6 +235,10 @@ function Inspection({ run }: { run: LibraryRun }) {
               process?.configuration?.scoring?.reasoningEffort ||
               "Unknown"}
           </dd>
+        </div>
+        <div>
+          <dt>Source version</dt>
+          <dd>{run.source_version || "Unknown"}</dd>
         </div>
         <div>
           <dt>Methodology</dt>
