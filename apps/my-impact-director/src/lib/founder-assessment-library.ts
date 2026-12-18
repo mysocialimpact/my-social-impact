@@ -163,13 +163,20 @@ const stages = `
     WHERE o.state='paid'
 `;
 const metrics = `
- SELECT s.*, coalesce(t.cost,s.fallback_cost) cost, t.duration AS model_ms,
+ SELECT s.*, coalesce(t.cost,s.fallback_cost) cost, t.duration AS model_ms,t.metered_span_ms,t.scoring_reasoning,
    ARRAY(SELECT DISTINCT level FROM unnest(s.saved_reasoning || coalesce(t.reasoning,ARRAY[]::text[])) level) reasoning,
    ARRAY(SELECT DISTINCT m FROM unnest(s.saved_models || coalesce(t.models,ARRAY[]::text[])) m ORDER BY m) models,
    t.calls, t.unmetered, t.tokens_in,t.tokens_out,t.stages,t.last_usage
  FROM stages s
  LEFT JOIN LATERAL(
    SELECT sum(c.cost_usd) cost,sum(c.duration_ms) duration,
+      extract(epoch FROM (
+        max(c.occurred_at) FILTER(WHERE c.cost_usd>0 AND c.duration_ms IS NOT NULL) -
+        min(c.occurred_at-c.duration_ms*interval '1 millisecond') FILTER(WHERE c.cost_usd>0 AND c.duration_ms IS NOT NULL)
+      ))*1000 metered_span_ms,
+      (array_agg(c.reasoning_effort ORDER BY c.occurred_at DESC)
+        FILTER(WHERE c.reasoning_effort IS NOT NULL AND c.cost_usd>0 AND c.error_code IS NULL
+          AND c.stage IN ('scoring','criterion_repair')))[1] scoring_reasoning,
       array_agg(DISTINCT c.reasoning_effort) FILTER(WHERE c.reasoning_effort IS NOT NULL) reasoning,
       array_agg(DISTINCT c.model) FILTER(WHERE c.model IS NOT NULL) models,
       count(*)::int calls,count(*) FILTER(WHERE c.incomplete)::int unmetered,
@@ -214,11 +221,11 @@ const grouping = `
       WHEN bool_or(m.status='queued') THEN 'queued' WHEN bool_or(m.status='interrupted') THEN 'interrupted' ELSE 'unavailable' END status,
     ARRAY(SELECT DISTINCT unnest(models) FROM metrics x
       WHERE x.report=m.report AND x.tier=m.tier AND x.scope=m.scope AND (m.tier IN ('free','everyday') OR x.run=m.grouping) ORDER BY 1) AS models,
-    ARRAY(SELECT DISTINCT unnest(reasoning) FROM metrics x
+    ARRAY(SELECT DISTINCT unnest(CASE WHEN scoring_reasoning IS NOT NULL THEN ARRAY[scoring_reasoning] ELSE reasoning END) FROM metrics x
       WHERE x.report=m.report AND x.tier=m.tier AND x.scope=m.scope AND (m.tier IN ('free','everyday') OR x.run=m.grouping) ORDER BY 1) AS reasoning,
     sum(m.cost / CASE WHEN m.run=m.review::text THEN (SELECT count(*) FROM stages dup WHERE dup.run=m.run) ELSE 1 END) cost,
     CASE WHEN m.tier IN ('free','everyday') THEN max(m.duration)
-      WHEN bool_and(m.status='completed') THEN extract(epoch FROM (max(m.assessed)-min(m.started)))*1000 END duration,
+      WHEN bool_and(m.status='completed') THEN coalesce(max(m.metered_span_ms),extract(epoch FROM (max(m.assessed)-min(m.started)))*1000) END duration,
     (SELECT CASE WHEN e.calendar_founding_place IS NOT NULL THEN 'Booked' ELSE initcap(e.status) END
       FROM director.enquiries e JOIN director.reviews human_review ON human_review.id=e.review_id
       WHERE human_review.report_id=m.report AND e.service IN ('discussion','expert-review','human-director')
@@ -278,6 +285,8 @@ export type LibraryRun = {
   assessed: string;
   duration: string | null;
   model_ms: string | null;
+  metered_span_ms: string | null;
+  scoring_reasoning: string | null;
   cost: string | null;
   calls: number;
   unmetered: number;
