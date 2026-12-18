@@ -135,7 +135,7 @@ const stages = `
     LEFT JOIN director.users initiator ON initiator.id=coalesce(v.initiated_by,r.initiated_by)
     CROSS JOIN LATERAL (
       SELECT v.framework WHERE v.framework IN ('excellence','claims','report')
-      UNION ALL SELECT k FROM jsonb_object_keys(coalesce(v.result->'scores','{}')) k
+      UNION ALL SELECT k FROM jsonb_object_keys(CASE WHEN jsonb_typeof(v.result->'scores')='object' THEN v.result->'scores' ELSE '{}'::jsonb END) k
         WHERE v.framework IS NULL AND k IN ('excellence','claims','report')
       UNION ALL SELECT 'excellence' WHERE v.framework IS NULL AND coalesce(v.result->'scores','{}')='{}'
     ) f(framework)
@@ -300,6 +300,8 @@ export type LibraryRun = {
   pixels: number | null;
   visual_pages: number[] | null;
   published: boolean;
+  viewed: string | null;
+  source_version: string | null;
 };
 
 const related = `r.id=(SELECT report_id FROM director.reviews WHERE id=$2)
@@ -310,7 +312,8 @@ const ownsPaid = `EXISTS (SELECT 1 FROM director.assessment_orders own JOIN dire
 export async function libraryHistory(actor: string, review: string) {
   return query<LibraryRun>(
     `WITH reports AS MATERIALIZED (${source} AND (${related})), stages AS MATERIALIZED (${stages}), metrics AS (${metrics})
-    SELECT m.*,r.title,r.organisation,r.uploaded,r.reporting_period,
+    SELECT m.*,r.title,r.organisation,r.uploaded,r.reporting_period,left(r.sha256,12) source_version,
+      CASE WHEN m.run=m.review::text THEN v.first_viewed_at END viewed,
       (CASE WHEN m.run=m.review::text THEN r.canonical_owner=$1 ELSE ${ownsPaid} END) OR m.consent AS view,
       r.canonical_owner=$1 AS owned,(r.canonical_owner=$1 OR r.founder_source_consent) AS source,
       CASE WHEN m.run=m.review::text THEN jsonb_array_length(v.result#>'{visualInspection,pages}')

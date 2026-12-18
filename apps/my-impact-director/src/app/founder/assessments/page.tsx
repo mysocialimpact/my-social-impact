@@ -85,47 +85,59 @@ export default async function AssessmentLibrary({
       </nav>
       <form action={path} className="founder-library-filters">
         <input type="hidden" name="scope" value={f.scope} />
-        <label className="founder-library-search">
-          Search assessments
-          <input
-            type="search"
-            name="q"
-            defaultValue={f.q}
-            placeholder="Report, organisation or verified account"
-            maxLength={150}
-          />
-        </label>
-        {field("methodology", "Methodology", perspectives, f.methodology)}
-        {field("type", "Assessment type", libraryTypes, f.type)}
-        {field("status", "Status", libraryStatuses, f.status)}
-        <label>
-          AI model
-          <input
-            name="model"
-            defaultValue={f.model}
-            placeholder="For example, Sol"
-            maxLength={80}
-          />
-        </label>
-        <label>
-          From
-          <input name="from" type="date" defaultValue={f.from} />
-        </label>
-        <label>
-          To
-          <input name="to" type="date" defaultValue={f.to} />
-        </label>
-        <label>
-          Sort by
-          <select name="sort" defaultValue={f.sort}>
-            {Object.entries(librarySort).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="button primary">Apply filters</button>
+        <div className="founder-library-search-row">
+          <label className="founder-library-search">
+            Search assessments
+            <input
+              type="search"
+              name="q"
+              defaultValue={f.q}
+              placeholder="Report, organisation or verified account"
+              maxLength={150}
+            />
+          </label>
+          <label>
+            Sort by
+            <select name="sort" defaultValue={f.sort}>
+              {Object.entries(librarySort).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="button primary">Search</button>
+        </div>
+        <details
+          open={Boolean(
+            f.methodology || f.type || f.status || f.model || f.from || f.to,
+          )}
+        >
+          <summary>Filter assessments</summary>
+          <div className="founder-library-filter-fields">
+            {field("methodology", "Methodology", perspectives, f.methodology)}
+            {field("type", "Assessment type", libraryTypes, f.type)}
+            {field("status", "Status", libraryStatuses, f.status)}
+            <label>
+              AI model
+              <input
+                name="model"
+                defaultValue={f.model}
+                placeholder="For example, Sol"
+                maxLength={80}
+              />
+            </label>
+            <label>
+              From
+              <input name="from" type="date" defaultValue={f.from} />
+            </label>
+            <label>
+              To
+              <input name="to" type="date" defaultValue={f.to} />
+            </label>
+            <button className="button secondary">Apply filters</button>
+          </div>
+        </details>
       </form>
       <p className="founder-library-count">
         {total.toLocaleString("en-GB")} matching report{" "}
