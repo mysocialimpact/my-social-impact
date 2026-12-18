@@ -113,8 +113,8 @@ export default async function Home() {
               <br /> <em>Impact Director.</em>
             </h1>
             <p className={s.amplify}>
-              Amplify your impact team’s expertise. Get expert support if you
-              don’t have one.
+              Strengthen the expertise you already have. Access the expertise
+              you don’t.
             </p>
             <div className={s.actions}>
               <Start primary />
@@ -126,23 +126,6 @@ export default async function Home() {
           </div>
         </div>
       </header>
-      <section id="team" className={s.team} aria-labelledby="team-heading">
-        <div className={s.wrap}>
-          <h2 id="team-heading">
-            Human-led. <em>AI-powered.</em>
-          </h2>
-          <TeamPortraits />
-          <div className={s.teamCopy}>
-            <p>
-              We bring together accountancy, social impact consultancy, creative
-              and marketing strategy, and data and technology.
-            </p>
-            <Link href="/about">
-              Meet the team <Arrow diagonal />
-            </Link>
-          </div>
-        </div>
-      </section>
       <section id="platform" className={s.platform}>
         <div className={s.wrap}>
           <h2>
@@ -152,6 +135,10 @@ export default async function Home() {
           <p className={s.promise}>
             Free tools. Powerful intelligence. Human support whenever you need
             it.
+          </p>
+          <p>
+            As a social enterprise, we make specialist impact expertise,
+            intelligence and practical tools more accessible.
           </p>
           <div className={s.pair}>
             <div>
@@ -171,6 +158,20 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      <section id="team" className={s.team} aria-labelledby="team-heading">
+        <div className={s.wrap}>
+          <h2 id="team-heading">
+            Real people. <em>Real expertise.</em>
+          </h2>
+          <TeamPortraits showExpertise />
+          <div className={s.teamCopy}>
+            <p>Impact. Creativity. Technology.</p>
+            <Link href="/about">
+              Meet the team <Arrow diagonal />
+            </Link>
+          </div>
+        </div>
+      </section>
       <section
         className={s.who}
         id="audiences"
@@ -178,7 +179,7 @@ export default async function Home() {
       >
         <div className={s.wrap}>
           <h2 className={s.label} id="audience-heading">
-            Who we’re here for
+            For everyone who wants to make a difference.
           </h2>
           <Chorus />
           <div className={s.people}>
@@ -187,8 +188,7 @@ export default async function Home() {
                 Investors and <em>funders</em>
               </h3>
               <p>
-                Give the organisations you back the tools and expertise to grow
-                their impact.
+                Amplify the impact of the organisations you fund and support.
               </p>
               <Arrow diagonal />
             </Link>
@@ -209,17 +209,23 @@ export default async function Home() {
               Your Impact Director’s first job? <em>A better impact report.</em>
             </h2>
             <p>
-              Bring a draft or finished report. Get scores, insights and
-              practical edits. Compare with peers as our benchmark grows.
+              Discover what your report reveals about how you manage impact. Get
+              a free Social Impact Excellence Snapshot with strengths, gaps in
+              the evidence and practical edits.
             </p>
             <p>
-              Start with a free Social Impact Excellence Snapshot. Ultimate AI
-              (£29) covers all three perspectives.{" "}
-              <Link href="/founding-50">Explore Founding 50 →</Link>
+              <Link href="/founding-50">Founding 50</Link> · The first 50
+              eligible organisations get a free 30-minute review with Marcus
+              Warry ACA. No paid upgrade required.
+            </p>
+            <p>
+              Ultimate AI (£29) covers all three perspectives, including the
+              credibility of your claims and how clearly your design
+              communicates impact.
             </p>
             <div className={s.actions} id="upload">
               <Link href={review} className={s.cta}>
-                Review a report for free <Arrow />
+                Review your report for free <Arrow />
               </Link>
               <Link href="/impact-report-reviews">
                 Explore Report Reviews →
@@ -231,15 +237,16 @@ export default async function Home() {
       </section>
       <section id="impact-management" className={s.method}>
         <div className={s.wrap}>
-          <p className={s.label}>The wider job</p>
+          <p className={s.label}>From the first job to the wider job.</p>
           <h2>
             Imagine a world where social impact is taken as seriously as{" "}
             <em>financial performance.</em>
           </h2>
           <p>
-            <b>Social Impact Excellence</b> outlines the job of your Impact
-            Director. My Social Impact developed these five pillars to embed
-            impact as a management discipline.
+            <b>Social Impact Excellence</b> is the methodology that defines the
+            role of your Impact Director. My Social Impact developed its five
+            pillars to help organisations embed impact as a management
+            discipline.
           </p>
           <div className={s.pillars}>
             {PILLARS.map(({ key, strapline, label }) => (
@@ -304,13 +311,11 @@ export default async function Home() {
           <Mind />
           <div className={s.affect}>
             <h2>
-              Human-led.
-              <br /> <em>AI-powered.</em>
+              Imagine what more <em>we could achieve.</em>
             </h2>
             <p>
-              AI can find patterns in thousands of pages. It takes human
-              judgement, creativity and experience to decide what matters and
-              what to do next.
+              As artificial intelligence expands what’s possible, how could we
+              transform the way organisations make, manage and measure impact?
             </p>
             <Link className={s.cta} href="/beyond-the-report">
               Explore The Future of Impact <Arrow />
@@ -323,30 +328,49 @@ export default async function Home() {
           <div>
             <p className={s.label}>Our Impact</p>
             <h2>
-              Change how impact is <em>defined, made, managed, measured</em> and{" "}
-              <em>reported.</em>
+              Together, we can raise the standard of <em>social impact.</em>
             </h2>
             <p>
-              That’s our mission as a social enterprise. Every organisation that
-              takes part brings us closer.
+              We’re a social enterprise. We set targets, track our progress and
+              use what we learn to improve how impact is defined, made, managed,
+              measured and reported. Every organisation that takes part helps us
+              learn.
             </p>
+            <div className={s.sdg}>
+              <Image
+                src="/impact/un-sdg-17.jpg"
+                alt="United Nations Sustainable Development Goal 17 — Partnerships for the Goals"
+                width={466}
+                height={466}
+                unoptimized
+              />
+              <p>
+                We aim to contribute to SDG 17 through shared learning,
+                partnerships and accessible expertise and technology that
+                strengthen organisations working towards sustainable
+                development.
+              </p>
+            </div>
             <Link href="/impact">
-              See our targets and progress <Arrow diagonal />
+              See our framework, targets and progress <Arrow diagonal />
             </Link>
-          </div>
-          <Link className={s.fifty} href="/impact#evidence">
-            <span>{published ? "Public evidence" : "Benchmark milestone"}</span>
-            <strong
-              data-wide={published && published >= 100 ? true : undefined}
-            >
-              {(published ?? publicEvidenceMilestone).toLocaleString("en-GB")}
-            </strong>
-            <span>
+            <p>
               {published
-                ? "Eligible reports assessed"
-                : "Eligible reports · our first target"}
-            </span>
-          </Link>
+                ? `${published.toLocaleString("en-GB")} eligible reports assessed in our published evidence snapshot.`
+                : `Our first benchmarking milestone is ${publicEvidenceMilestone} eligible reports.`}
+            </p>
+          </div>
+          <div className={s.founding}>
+            <Link className={s.fifty} href="/founding-50">
+              <span>Join our Founding</span>
+              <strong>50</strong>
+              <span>Explore the offer</span>
+            </Link>
+            <p>
+              Receive a free 30-minute human review with Marcus Warry ACA if
+              eligible, and help shape the service.
+            </p>
+          </div>
         </div>
       </section>
       <section className={s.end}>
@@ -357,7 +381,7 @@ export default async function Home() {
           <Start />
           <nav aria-label="Ways to get started">
             {[
-              ["Free impact report review", review],
+              ["Free Social Impact Excellence report review", review],
               ["Impact Maturity Assessment", excellence.path],
               ["£50 project kickoff", bespokeSolutionsPath + "#kickoff"],
             ].map(([label, url]) => (

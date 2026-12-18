@@ -36,8 +36,8 @@ export function StartDock() {
           "Social Impact Excellence",
         ],
         [
-          "/impact-report-reviews#upload",
-          "impact-report-excellence-symbol.svg",
+          "/review",
+          "excellence.png",
           "Review your impact report",
           "Review report",
           "Start for free",

@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import {
-  aiReadinessAssessmentPath,
   ideasShedKickoffUrl,
   ongoingSupportPath,
 } from "@/lib/service-journeys";
@@ -12,7 +11,7 @@ import s from "./start.module.css";
 export const metadata: Metadata = {
   title: "Get Started",
   description:
-    "Review an impact report, assess impact maturity, check your AI readiness or start a project.",
+    "Review an impact report for free, assess impact maturity or start a bespoke project for £50.",
   alternates: { canonical: "/get-started" },
 };
 
@@ -70,7 +69,7 @@ export default function GetStartedPage() {
       <header className={s.masthead}>
         <div className={s.wrap}>
           <h1>
-            <span className={s.count}>4</span>{" "}
+            <span className={s.count}>3</span>{" "}
             <span className={s.title}>
               ways to <em>get started.</em>
             </span>
@@ -122,27 +121,10 @@ export default function GetStartedPage() {
             </div>
           </li>
 
-          <li id="ai-readiness">
+          <li id="solve-a-problem">
             <span className={s.index}>3</span>
             <div className={s.copy}>
-              <h2>Are you AI ready?</h2>
-              <p>
-                Find out where AI could help your organisation and what to get
-                in place before you start.
-              </p>
-              <Link className={s.secondary} href={aiReadinessAssessmentPath}>
-                Take the free AI Readiness Assessment <Arrow diagonal />
-              </Link>
-            </div>
-            <div className={s.partner}>
-              <BrandLogo {...ideasShed} />
-            </div>
-          </li>
-
-          <li id="solve-a-problem">
-            <span className={s.index}>4</span>
-            <div className={s.copy}>
-              <h2>Solve a problem</h2>
+              <h2>Build a bespoke solution</h2>
               <p>
                 Bring The Ideas Shed a specific problem and use the kickoff to
                 plan how to tackle it.
@@ -158,6 +140,10 @@ export default function GetStartedPage() {
         </ol>
 
         <p className={s.support}>
+          <Link href="/bespoke-solutions/ai-ready">
+            Explore AI readiness with The Ideas Shed <Arrow diagonal />
+          </Link>
+          {" · "}
           <Link href={ongoingSupportPath}>
             Explore ongoing support <Arrow diagonal />
           </Link>

@@ -129,12 +129,11 @@ export default async function ImpactPage() {
       >
         <div className="campaign-width goal-spread">
           <div className="goal-art">
-            {/* Original English UN web artwork distributed by ITU Project Resilience:
-                github.com/Project-Resilience/platform/blob/7b6ae4393a2ed77109642f4a6c2b257e4a078d09/images/sdgs/E-WEB-Goal-17.png */}
+            {/* Official English artwork from sdgs.un.org/sites/default/files/goals/E_SDG_Icons-17.jpg */}
             <Image
-              src="/impact/E-WEB-Goal-17.png"
-              width={1500}
-              height={1500}
+              src="/impact/un-sdg-17.jpg"
+              width={466}
+              height={466}
               unoptimized
               alt="United Nations Sustainable Development Goal 17 — Partnerships for the Goals"
             />

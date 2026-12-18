@@ -1167,13 +1167,7 @@
 .fifty strong {
   letter-spacing: -0.11em;
 }
-.fifty:has(strong[data-wide]) strong {
-  font-size: clamp(58px, 9vw, 160px);
-}
 @media (max-width: 760px) {
-  .fifty:has(strong[data-wide]) strong {
-    font-size: 21vw;
-  }
   .home h1 {
     font-size: min(10.7vw, 74px);
   }
@@ -1225,5 +1219,39 @@
 @media (prefers-reduced-motion: reduce) {
   .who .chorus g {
     transform: none !important;
+  }
+}
+
+.sdg {
+  display: grid;
+  grid-template-columns: clamp(88px, 11vw, 156px) minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 24px);
+  align-items: center;
+  margin-block: 1.6rem;
+}
+
+.sdg img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sdg p {
+  margin: 0;
+}
+
+.founding {
+  padding: clamp(12px, 2vw, 28px);
+}
+
+.founding > p {
+  margin: 1.25rem auto 0;
+  max-width: 34ch;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .founding {
+    margin-top: 1rem;
   }
 }
