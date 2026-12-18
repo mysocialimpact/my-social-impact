@@ -1,4 +1,5 @@
 import { extractText } from "unpdf";
+import { renderVisualPages } from "./report-visual";
 import { getDocumentProxy } from "./pdf-runtime";
 import { PDFDocument, PDFDict, PDFArray, PDFName, PDFStream } from "pdf-lib";
 import { z } from "zod";
@@ -131,27 +132,42 @@ export async function readVisualPages(
   start: number,
   configuration?: AssessmentAIConfig,
 ) {
-  const source = await PDFDocument.load(bytes, {
-    ignoreEncryption: false,
-    updateMetadata: false,
-  });
-  const part = await PDFDocument.create();
-  const indexes = pages.slice(start, start + 5).map((p) => p.page - 1);
-  for (const p of await part.copyPages(source, indexes)) part.addPage(p);
+  const selected = pages.slice(start, start + 5);
+  const numbers = selected.map((page) => page.page);
+  // The bounded Snapshot path sends only rendered pages so their size can
+  // be accounted for before dispatch. Keep the legacy PDF OCR path available.
+  let pdf: Buffer | undefined;
+  const images = configuration ? await renderVisualPages(bytes, numbers) : [];
+  if (!configuration) {
+    const source = await PDFDocument.load(bytes, {
+      ignoreEncryption: false,
+      updateMetadata: false,
+    });
+    const part = await PDFDocument.create();
+    for (const page of await part.copyPages(
+      source,
+      numbers.map((page) => page - 1),
+    ))
+      part.addPage(page);
+    pdf = Buffer.from(await part.save());
+  }
   const response = await structured(
     visualSchema,
-    "Transcribe the supplied PDF pages accurately, including table cells, chart labels, legends and important visual evidence. Never infer numerical values from bars without labelled values. Physical PDF page numbers in this excerpt map to original pages as supplied. Return one text entry per page using original page numbers, extraction ocr and readable true only when confidently legible. If genuinely blank, return text [Blank page], readable true. Keep actual text verbatim, with reading order; record visual descriptions separately as observations, not quotations. Explicitly record illegible elements. Do not assess or score.",
+    "Transcribe the supplied page images or PDF pages accurately, including table cells, chart labels, legends and important visual evidence. Never infer numerical values from bars without labelled values. Physical PDF page numbers in this excerpt map to original pages as supplied. Return one text entry per page using original page numbers, extraction ocr and readable true only when confidently legible. If genuinely blank, return text [Blank page], readable true. Keep actual text verbatim, with reading order; record visual descriptions separately as observations, not quotations. Explicitly record illegible elements. Do not assess or score.",
     {
-      pageMapping: indexes.map((n, i) => ({ excerpt: i + 1, original: n + 1 })),
-      existingText: pages.slice(start, start + 5),
+      pageMapping: numbers.map((page, index) => ({
+        excerpt: index + 1,
+        original: page,
+      })),
+      existingText: selected,
     },
-    Buffer.from(await part.save()),
-    [],
+    pdf,
+    images,
     configuration,
   );
   if (
-    response.data.pages.length !== indexes.length ||
-    response.data.pages.some((p, i) => p.page !== indexes[i] + 1)
+    response.data.pages.length !== numbers.length ||
+    response.data.pages.some((p, i) => p.page !== numbers[i])
   )
     throw new AIError(
       "OCR_PAGE_MAPPING_MISMATCH",

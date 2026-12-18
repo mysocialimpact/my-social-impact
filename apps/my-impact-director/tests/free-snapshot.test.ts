@@ -140,6 +140,7 @@ test(
     };
     const pdf = await PDFDocument.create();
     pdf.addPage().drawText(page.text);
+    pdf.addPage();
     const bytes = Buffer.from(await pdf.save());
     const start = () =>
       createReview(
@@ -164,10 +165,49 @@ test(
     ]);
     const oldFetch = globalThis.fetch;
     let requests = 0;
+    let ocrRequests = 0;
     globalThis.fetch = async (url, init) => {
       assert.equal(String(url), "https://api.openai.com/v1/chat/completions");
       const body = JSON.parse(String(init?.body));
       const prompt = JSON.parse(body.messages[1].content[0].text);
+      if (prompt.pageMapping) {
+        const content = body.messages[1].content;
+        assert.deepEqual(prompt.pageMapping, [{ excerpt: 1, original: 2 }]);
+        assert.equal(
+          content.filter((part: { type: string }) => part.type === "image_url")
+            .length,
+          1,
+        );
+        assert.equal(
+          content.some((part: { type: string }) => part.type === "file"),
+          false,
+        );
+        ocrRequests++;
+        return Response.json({
+          id: "fixture-ocr",
+          model: "gpt-fixture-recorded",
+          usage: { prompt_tokens: 800, completion_tokens: 100 },
+          choices: [
+            {
+              finish_reason: "stop",
+              message: {
+                content: JSON.stringify({
+                  pages: [
+                    {
+                      page: 2,
+                      text: "[Blank page]",
+                      extraction: "ocr",
+                      readable: true,
+                    },
+                  ],
+                  observations: [],
+                }),
+              },
+            },
+          ],
+        });
+      }
+
       assert.deepEqual(
         prompt.criteria.map((c: { id: string }) => c.id),
         criteria(prompt.framework).map((c) => c.id),
@@ -243,7 +283,8 @@ test(
         "SELECT model,cost_usd FROM director.processing_events WHERE review_id=$1 AND model IS NOT NULL",
         [child.id],
       );
-      assert.equal(events.length, 1);
+      assert.equal(ocrRequests, 1);
+      assert.equal(events.length, 2);
       assert.equal(events[0].model, "gpt-fixture-recorded");
       assert.ok(Number(events[0].cost_usd) > 0);
       assert.equal((await start()).id, root.id);
