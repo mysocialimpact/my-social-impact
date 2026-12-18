@@ -384,13 +384,18 @@ export function ReviewView({
         />
       </>
     );
-    return (checkout || user.founder) &&
+    return (checkout || user.founder || user.founderInUserMode) &&
       user.emailVerified &&
       !user.anonymous &&
       review.status === "complete" &&
       review.framework !== "document" ? (
       <AssessmentCheckout
-        key={id + user.id}
+        key={JSON.stringify([
+          id,
+          user.id,
+          user.founder,
+          user.founderInUserMode,
+        ])}
         review={id}
         live={checkout?.live ?? true}
         customerPreview={customerPreview}

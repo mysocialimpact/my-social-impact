@@ -427,14 +427,21 @@ async function founderOrder(
       // Founder generation uses the same readable source as customer orders.
       live: true,
     });
-    const terms = scope.bundle
-      ? await bundlePriceTerms(client, {
-          ownerId: user.id,
-          reportId: scope.report_id,
-        })
-      : undefined;
-    if (!terms && input.chosenPence !== undefined)
+    const terms =
+      scope.bundle && input.tier !== "ultimate"
+        ? await bundlePriceTerms(client, {
+            ownerId: user.id,
+            reportId: scope.report_id,
+          })
+        : undefined;
+    if (input.chosenPence !== undefined && !scope.bundle)
       throw new AppError(400, "This review uses its original pricing.");
+    if (
+      input.tier === "ultimate" &&
+      input.chosenPence !== undefined &&
+      input.chosenPence !== ultimatePricePence
+    )
+      throw new AppError(400, "Ultimate AI costs £29 per report.");
     const customer = terms
       ? bundleQuote(
           {
@@ -572,6 +579,11 @@ export async function openAssessmentOrder(
   fullReviewOnly = false,
 ) {
   if (user.founder) return founderOrder(user, input);
+  if (user.founderInUserMode && input.tier === "ultimate")
+    throw new AppError(
+      403,
+      "Switch to Founder mode to start your free Ultimate AI assessment.",
+    );
   if (input.founderDiscount !== undefined)
     throw new AppError(
       403,
