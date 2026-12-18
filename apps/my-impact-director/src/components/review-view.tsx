@@ -11,7 +11,11 @@ import { isOnboardingTest } from "@/lib/onboarding-test";
 import { AssessmentCheckout } from "./assessment-checkout";
 import { PageHero } from "./page-hero";
 import Link from "next/link";
-import { ReviewExperience, type ExperienceReview } from "./review-experience";
+import {
+  ReviewExperience,
+  selectReviewView,
+  type ExperienceReview,
+} from "./review-experience";
 import { Arrow } from "./icons";
 import { useEffect, useRef, useState } from "react";
 import { api, useSession } from "./session";
@@ -68,7 +72,8 @@ export function ReviewView({
   suggested?: import("@/lib/commercial-policy-types").TierValues;
   checkout?: { live: boolean; selling: boolean };
 }) {
-  const audience = useSearchParams().get("audience");
+  const searchParams = useSearchParams();
+  const audience = searchParams.get("audience");
   const previous = useRef<{ id: string; status: string } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -175,9 +180,26 @@ export function ReviewView({
       </>
     );
   if (
+    !error &&
+    review?.id === id &&
+    sourcePage === undefined &&
+    review.status === "complete" &&
+    review.framework !== "document" &&
+    !review.preview &&
+    (!review.result ||
+      (review.framework && !review.result.scores?.[review.framework]))
+  )
+    return (
+      <div className="alert" role="alert">
+        This review is marked complete, but its saved result is unavailable.{" "}
+        <Link href="/reviews">Return to My Progress</Link>
+      </div>
+    );
+  if (
     review?.id === id &&
     sourcePage === undefined &&
     reading === id &&
+    !(review.status === "complete" && searchParams.get("results") === "1") &&
     review.framework &&
     review.framework !== "document"
   ) {
@@ -204,6 +226,7 @@ export function ReviewView({
             failure={review.error_message || review.ingestion?.error_message}
             busy={retrying}
             onViewResults={() => {
+              selectReviewView("results");
               setReading(null);
               window.scrollTo(0, 0);
             }}
@@ -240,7 +263,7 @@ export function ReviewView({
         {error} <button onClick={() => setBusy(!busy)}>Try again</button>
       </div>
     );
-  if (!review) return <p role="status">Loading your review…</p>;
+  if (review?.id !== id) return <p role="status">Loading your review…</p>;
   const founderPreview =
     user.founder && review.commercial_model === "snapshot_v1";
   const visitorPreview =

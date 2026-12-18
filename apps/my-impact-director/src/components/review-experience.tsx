@@ -32,6 +32,14 @@ import {
   frameworkNames as names,
   frameworkLogos,
 } from "@/lib/rubric";
+export function selectReviewView(view: "learning" | "results") {
+  const url = new URL(window.location.href);
+  url.searchParams.set("results", view === "results" ? "1" : "0");
+  if (!url.searchParams.has("from")) url.searchParams.set("from", "completion");
+  url.hash = "";
+  window.history.replaceState(null, "", url);
+}
+
 export type ExperienceReview = {
   can_invite?: boolean;
   report_context?: import("@/lib/report-context").ReportContext | null;
@@ -299,16 +307,13 @@ export function ReviewExperience({
   const { user: accountUser, loading: accountLoading } = useSession();
   const searchParams = useSearchParams();
   const fromFunders = searchParams.get("from") === "funders";
-  const [view, setView] = useState<"learning" | "results" | null>(null),
-    [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  useEffect(() => {
-    if (searchParams.get("results") === "1") setView("results");
-  }, [searchParams]);
   const setAction = useReportAction();
   const framework = r.framework === "document" ? null : r.framework,
     complete = r.status === "complete" && !!r.result;
-  const results = view === "results" || (complete && view !== "learning");
+  const resultParam = searchParams.get("results");
+  const results = resultParam === "1" || (complete && resultParam !== "0");
   const siblings = (r.siblings || [])
     .filter((s, i, a) => a.findIndex((x) => x.framework === s.framework) === i)
     .map((s) =>
@@ -438,10 +443,7 @@ export function ReviewExperience({
       .catch(() => {});
   }, [complete, results, r.id]);
   function viewResults() {
-    const url = new URL(location.href);
-    url.searchParams.set("from", "completion");
-    window.history.replaceState(null, "", url);
-    setView("results");
+    selectReviewView("results");
     document.getElementById("review-results")?.scrollIntoView();
   }
   async function retrySaved(id: string) {
@@ -935,7 +937,7 @@ export function ReviewExperience({
                     <button
                       className="subtle-button"
                       onClick={() => {
-                        setView("learning");
+                        selectReviewView("learning");
                         document
                           .getElementById("review-results")
                           ?.scrollIntoView();

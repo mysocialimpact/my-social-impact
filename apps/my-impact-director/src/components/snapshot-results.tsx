@@ -138,51 +138,8 @@ export function SnapshotResults({
       </p>
     </details>
   );
-  if (paid)
-    return (
-      <article className="snapshot-reader snapshot-purchased">
-        <header className="snapshot-lead">
-          <div>
-            <p className="snapshot-label">
-              {commerce.generationPending
-                ? "Your assessments"
-                : "Your detailed review"}{" "}
-              · {paidLevels.find((p) => p.key === commerce.level)?.name}
-            </p>
-            <h1>{review.organisation || review.result.context.organisation}</h1>
-            <p className="snapshot-title">{review.title}</p>
-          </div>
-        </header>
-        {reportContext}
-        <div id="snapshot-upgrades" data-chapter="Assessments">
-          {checkout}
-        </div>
-        {review.full && user?.emailVerified && !commerce.founderPreview && (
-          <details className="snapshot-share">
-            <summary>Share this review</summary>
-            <SharePublication
-              id={review.id}
-              snapshot
-              canShareUltimate={
-                commerce.level === "ultimate" || commerce.level === "human"
-              }
-            />
-          </details>
-        )}
-        <details className="snapshot-legacy" id="original-free-snapshot">
-          <summary>Open your original free snapshot</summary>
-          <SnapshotScores
-            result={review.result}
-            framework={framework}
-            organisation={review.organisation}
-            title={review.title}
-          />
-        </details>
-        <Link href="/reviews">Return to My Progress →</Link>
-      </article>
-    );
-  return (
-    <article className="snapshot-reader">
+  const snapshot = (
+    <section id="original-free-snapshot" aria-label="Original snapshot">
       <SnapshotScores
         result={review.result}
         framework={framework}
@@ -234,6 +191,44 @@ export function SnapshotResults({
             </section>
           );
         })}
+    </section>
+  );
+  if (paid)
+    return (
+      <article className="snapshot-reader snapshot-purchased">
+        {snapshot}
+        <header className="snapshot-lead">
+          <div>
+            <p className="snapshot-label">
+              {commerce.generationPending
+                ? "Your assessments"
+                : "Your detailed review"}{" "}
+              · {paidLevels.find((p) => p.key === commerce.level)?.name}
+            </p>
+          </div>
+        </header>
+        {reportContext}
+        <div id="snapshot-upgrades" data-chapter="Assessments">
+          {checkout}
+        </div>
+        {review.full && user?.emailVerified && !commerce.founderPreview && (
+          <details className="snapshot-share">
+            <summary>Share this review</summary>
+            <SharePublication
+              id={review.id}
+              snapshot
+              canShareUltimate={
+                commerce.level === "ultimate" || commerce.level === "human"
+              }
+            />
+          </details>
+        )}
+        <Link href="/reviews">Return to My Progress →</Link>
+      </article>
+    );
+  return (
+    <article className="snapshot-reader">
+      {snapshot}
       {reportContext}
       {legacy}
       <section
