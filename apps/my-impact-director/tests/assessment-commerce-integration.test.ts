@@ -1342,9 +1342,9 @@ test(
         tag + " founding",
       ]);
       const paidUltimate = await capture(chosenUltimate);
-      assert.deepEqual(
+      assert.equal(
         await includedFounding50Session(bundle.user.id, bundle.review),
-        { ready: false },
+        null,
       );
       assert.equal(
         await includedFounding50Session(displayOnly.user.id, bundle.review),
@@ -1366,9 +1366,9 @@ test(
         );
         assert.equal(row.model, "gpt-6.1-sol");
       }
-      assert.deepEqual(
+      assert.equal(
         await includedFounding50Session(bundle.user.id, bundle.review),
-        { ready: true },
+        null,
       );
       const author = { ...bundle.user, emailVerified: true };
       const invited = { ...candidates[0].user, emailVerified: true };

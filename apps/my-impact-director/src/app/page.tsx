@@ -215,8 +215,9 @@ export default async function Home() {
             </p>
             <p>
               <Link href="/founding-50">Founding 50</Link> · The first 50
-              eligible organisations get a free 30-minute review with Marcus
-              Warry ACA, normally £150, from their completed Free Snapshot.
+              eligible organisations to buy Ultimate AI for £29 also receive a
+              30-minute professional review with Marcus Warry ACA, normally
+              £150.
             </p>
             <p>
               Ultimate AI (£29) covers all three perspectives, including the
@@ -367,8 +368,8 @@ export default async function Home() {
               <span>Explore the offer</span>
             </Link>
             <p>
-              Receive a free 30-minute human review with Marcus Warry ACA if
-              eligible, and help shape the service.
+              Your £29 Ultimate AI purchase includes a £150 review with Marcus
+              Warry ACA if you qualify for the Founding 50.
             </p>
           </div>
         </div>

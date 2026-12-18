@@ -31,7 +31,7 @@ export async function sendPendingReports() {
         row.framework === "excellence";
       const snapshotOffer =
         snapshot && row.opted_in
-          ? "\n\nUltimate AI (£29) includes three complete assessments. The first 50 eligible organisations can book a free 30-minute review with Marcus Warry ACA, normally £150, from the completed Snapshot."
+          ? "\n\nUltimate AI (£29) includes three complete assessments. The first 50 eligible organisations to buy Ultimate AI for £29 also receive a 30-minute review with Marcus Warry ACA, normally £150. Book when all three assessments are ready."
           : "";
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",

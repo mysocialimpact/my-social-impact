@@ -124,14 +124,11 @@ export default async function PricingPage() {
             <div id="human">
               <p className="price-label">Founding 50</p>
               <h3>
-                30 minutes with Marcus, <em>free.</em>
+                30 minutes with Marcus, <em>normally £150.</em>
               </h3>
               <p>
-                The first 50 eligible organisations can book from their free
-                Snapshot or completed Ultimate AI review.
-              </p>
-              <p>
-                Normally <strong>£150</strong>. Free for our Founding 50.
+                Included for the first 50 eligible organisations to buy Ultimate
+                AI for £29. Book when all three assessments are ready.
               </p>
               <Link href={founding50Path}>Explore Founding 50 →</Link>
             </div>

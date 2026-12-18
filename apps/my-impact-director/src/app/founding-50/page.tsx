@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { query } from "@/lib/db";
+import { founding50Remaining } from "@/lib/founding-50";
 import "./founding.css";
 import {
   founding50Offer,
@@ -10,9 +10,7 @@ import {
 export const metadata = { title: "Founding 50 | My Impact Director" };
 export const dynamic = "force-dynamic";
 export default async function Founding50() {
-  const [launch] = await query<{ available: boolean }>(
-    `SELECT starts_at<=now() AND (SELECT coalesce(max(place),0)<50 FROM director.founding_50_places) AS available FROM director.founding_50_launch WHERE singleton`,
-  ).catch(() => []);
+  const remaining = await founding50Remaining();
 
   return (
     <section className="page-wrap founding-spread">
@@ -25,18 +23,18 @@ export default async function Founding50() {
       />
       <div>
         <header className="page-title">
-          <p className="eyebrow">Founding 50 · £150 → £0</p>
+          <p className="eyebrow">Founding 50 · £150 professional review</p>
           <h1>{founding50ReviewTitle}</h1>
         </header>
         <p>
           <strong>{founding50Offer}</strong>
         </p>
         <p>
-          {!launch
-            ? "Open your completed review to check eligibility and see available times."
-            : launch.available
-              ? "One session per organisation. Sign in with a verified account and open your completed Snapshot to claim your place while spaces remain."
-              : "New places are currently unavailable. Existing session holders can still book from their completed review."}
+          {remaining === 0
+            ? "All places have been allocated. Eligible customers can book from their completed Ultimate AI review."
+            : remaining != null
+              ? `${remaining} of 50 places remaining. One review per organisation.`
+              : "Check your completed Ultimate AI review for booking eligibility."}
         </p>
         <p>
           Discuss your findings with Marcus, co-founder of My Social Impact.
@@ -45,9 +43,9 @@ export default async function Founding50() {
           service.
         </p>
         <p>
-          Start with a free Social Impact Excellence Snapshot. Open it in My
-          Progress to choose a time with Marcus. Once you confirm, the calendar
-          invitation includes the meeting details.
+          Start with a free Social Impact Excellence Snapshot, then upgrade to
+          Ultimate AI. If you qualify, choose a time with Marcus directly from
+          your completed Ultimate AI review in My Progress.
         </p>
         <p>
           <Link className="button secondary" href="/reviews#saved-reports">

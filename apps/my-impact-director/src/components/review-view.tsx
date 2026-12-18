@@ -68,9 +68,11 @@ export function ReviewView({
   sourcePage,
   checkout,
   suggested,
+  foundingRemaining,
 }: {
   id: string;
   sourcePage?: number;
+  foundingRemaining?: number | null;
   suggested?: import("@/lib/commercial-policy-types").TierValues;
   checkout?: { live: boolean; selling: boolean };
 }) {
@@ -291,6 +293,7 @@ export function ReviewView({
         <SnapshotEdition
           reviewId={id}
           data={preview}
+          foundingFullyAllocated={foundingRemaining === 0}
           title={review.title}
           organisation={review.organisation}
           account={
@@ -309,7 +312,7 @@ export function ReviewView({
             <SnapshotOffers
               review={id}
               login={login}
-              preview={!!visitorPreview}
+              remaining={foundingRemaining}
             />
           }
         />
@@ -370,6 +373,7 @@ export function ReviewView({
           customerPreview={customerPreview}
           checkout={panel}
           suggested={suggested}
+          foundingRemaining={foundingRemaining}
         />
         <Feedback
           from={"/reviews/" + id}
@@ -400,6 +404,7 @@ export function ReviewView({
         live={checkout?.live ?? true}
         customerPreview={customerPreview}
         edition={edition}
+        foundingRemaining={foundingRemaining}
         freeReader={!!review.full && review.commercial_model === "snapshot_v1"}
         selling={
           !!checkout?.selling &&

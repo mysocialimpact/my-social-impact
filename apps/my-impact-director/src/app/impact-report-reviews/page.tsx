@@ -117,8 +117,8 @@ export default async function ImpactReportReviews({
               Human-led. AI-powered. Start with a free Social Impact Excellence
               Snapshot. Ultimate AI (£29) includes the full Excellence
               assessment, the Claims Code and The Impact Design Review. Eligible
-              Founding 50 organisations can book a complimentary 30-minute
-              review, normally £150, from their free Snapshot.
+              Founding 50 customers who buy Ultimate AI for £29 also receive a
+              30-minute professional review, normally £150.
             </p>
           </div>
           <ReportPerspectives />

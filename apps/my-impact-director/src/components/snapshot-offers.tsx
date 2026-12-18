@@ -1,104 +1,60 @@
 "use client";
 
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { perspectives } from "@/lib/review-proposition";
-import examples from "@/lib/public-review-examples.json";
 import {
-  founding50Path,
+  founding50ReviewTitle,
   humanReviewPricePence,
   ultimatePricePence,
 } from "@/lib/founding-50-copy";
 import { money } from "@/lib/review-offers";
-import { FoundingBooking } from "./founding-booking";
 import { Arrow } from "./icons";
 import { ReviewDock } from "./review-upgrade-bar";
 
 const price = money(ultimatePricePence);
-const takeaways = {
-  excellence:
-    "See detailed findings for all five pillars, how each scored and which evidence and edits matter most.",
-  claims:
-    "See which claims your evidence supports, where the wording goes further and how to qualify it.",
-  report:
-    "Find ways to strengthen storytelling, layout, readability and charts, with specific edits on selected pages.",
-};
+const reviewValue = money(humanReviewPricePence);
 
-function Methods() {
-  const [index, setIndex] = useState(0);
-  const current = perspectives[index];
-  const sample = examples.examples[current.id];
-  return (
-    <>
-      <div
-        className="se-methods"
-        role="group"
-        aria-label="Choose a sample assessment"
-      >
-        {perspectives.map((p, i) => (
-          <button
-            type="button"
-            key={p.id}
-            aria-controls="se-example"
-            aria-pressed={i === index}
-            onClick={() => setIndex(i)}
-          >
-            <Image
-              src={"/brand/" + p.logo}
-              width={148}
-              height={148}
-              alt={p.name}
-            />
-            <span>{p.question}</span>
-            <small>{i === index ? "Example open ↓" : "See example ↓"}</small>
-          </button>
-        ))}
-      </div>
-      <div id="se-example" aria-live="polite">
-        <div key={current.id}>
-          <h3>{current.name}</h3>
-          <p>{takeaways[current.id]}</p>
-          <Link href={current.href}>{current.link} →</Link>
-        </div>
-        <div key={current.id + "example"} className="se-sample">
-          <span className="se-tag">Example from a completed assessment</span>
-          <a
-            href={examples.source + "#page=" + sample.advancedPage}
-            target="_blank"
-            rel="noreferrer"
-          >
-            charity: water · FY2024 · p. {sample.advancedPage} →
-          </a>
-          <p>
-            <strong>{sample.principle}.</strong> {sample.advanced}
-          </p>
-          <details>
-            <summary>Compare with the shorter finding</summary>
-            <p>{sample.free}</p>
-          </details>
-          <details>
-            <summary>See the suggested improvement</summary>
-            <p>{sample.action}</p>
-          </details>
-        </div>
-      </div>
-    </>
-  );
-}
+const benefits = [
+  ["More powerful AI intelligence", "A deeper review using more capable AI."],
+  [
+    "Three comprehensive assessment scores",
+    "See your report through three specialist perspectives.",
+  ],
+  [
+    "What’s working well",
+    "Understand your strengths and what makes them effective.",
+  ],
+  [
+    "Where you could improve",
+    "Spot gaps, weaknesses and missed opportunities.",
+  ],
+  [
+    "Detailed findings and supporting evidence",
+    "See what shaped each score, with quotations and PDF pages where available.",
+  ],
+  [
+    "Your practical improvement plan",
+    "Prioritise specific changes to your report and how you manage impact.",
+  ],
+  [
+    "Understand the limitations",
+    "See where the evidence ends and what would help establish more.",
+  ],
+] as const;
 
 export type SessionOffer = { ready: boolean; requested?: boolean };
+
 export function SnapshotOffers({
   review,
   login,
   select,
   busy,
   hideDock,
-  session,
   remaining,
   checkout,
   onSeen,
-  preview,
   loading,
   founderMode,
   founderInUserMode,
@@ -109,31 +65,28 @@ export function SnapshotOffers({
   select?: (placement: "insight" | "bottom") => void;
   busy?: boolean;
   hideDock?: boolean;
-  session?: SessionOffer | null;
   remaining?: number | null;
   checkout?: ReactNode;
   onSeen?: () => void;
-  preview?: boolean;
   loading?: boolean;
   founderMode?: boolean;
   founderInUserMode?: boolean;
   switchError?: string;
 }) {
-  const [open, setOpen] = useState(false);
   const openedFromDock = useRef(false);
-  const requested = session?.requested;
-  const full = remaining === 0 && !session;
+  const full = remaining === 0;
   useEffect(() => {
     if (!hideDock && select) onSeen?.();
   }, [hideDock, select, onSeen]);
-  function loginFor(section: string) {
-    if (!login?.startsWith("/login?")) return login!;
-    return (
-      "/login?next=" +
-      encodeURIComponent("/reviews/" + review + "?results=1#" + section)
-    );
-  }
-  function goTo(event: React.MouseEvent<HTMLAnchorElement>, section: string) {
+  const loginHref = login?.startsWith("/login?")
+    ? "/login?next=" +
+      encodeURIComponent("/reviews/" + review + "?results=1#snapshot-upgrades")
+    : login;
+  const actionLabel = founderInUserMode
+    ? "Switch to Founder mode"
+    : `Unlock the complete picture — ${founderMode ? "£0" : price}`;
+
+  function goTo(event: MouseEvent<HTMLAnchorElement>, section: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
     const target = document.getElementById(section);
@@ -144,46 +97,16 @@ export function SnapshotOffers({
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "start" });
   }
-  function action() {
-    const text = (
-      <>
-        <span>
-          {founderInUserMode
-            ? "Switch to Founder mode"
-            : founderMode
-              ? "Unlock all three assessments — £0"
-              : `Unlock all three assessments — ${price}`}
-        </span>
-        <b>
-          <Arrow diagonal />
-        </b>
-      </>
-    );
-    if (login)
-      return (
-        <Link className="se-buy" href={loginFor("snapshot-upgrades")}>
-          {text}
-        </Link>
-      );
-    if (select)
-      return (
-        <button
-          className="se-buy"
-          type="button"
-          disabled={busy}
-          onClick={() => select(openedFromDock.current ? "bottom" : "insight")}
-        >
-          {text}
-        </button>
-      );
-    return (
-      <span role="status">
-        {loading
-          ? "Checking availability…"
-          : "Checkout is currently unavailable."}
-      </span>
-    );
-  }
+
+  const actionText = (
+    <>
+      <span>{actionLabel}</span>
+      <b>
+        <Arrow diagonal />
+      </b>
+    </>
+  );
+
   return (
     <>
       <section className="se-premium" id="perspectives">
@@ -196,31 +119,66 @@ export function SnapshotOffers({
           </div>
           <strong>{price}</strong>
           <p>
-            Three specialist methodologies. Three scores. One complete review.
+            Three specialist methodologies. Three comprehensive assessments.
           </p>
         </div>
-        <ul className="se-deliverables" aria-label="What Ultimate AI includes">
-          <li>
-            <strong>Three scores</strong> with explanations of what shaped each
-            assessment.
-          </li>
-          <li>
-            <strong>Criterion-level findings</strong> with evidence and PDF page
-            references where available.
-          </li>
-          <li>
-            <strong>Practical improvements</strong> with specific
-            recommendations for your next draft.
-          </li>
+        <ul className="se-methods" aria-label="Three specialist methodologies">
+          {perspectives.map((p) => (
+            <li key={p.id}>
+              <Image
+                src={"/brand/" + p.logo}
+                width={148}
+                height={148}
+                alt={p.name}
+              />
+              <p>
+                {p.id === "excellence"
+                  ? "How effectively do you manage your impact?"
+                  : p.question}
+              </p>
+            </li>
+          ))}
         </ul>
-        <Methods />
+        <section className="se-benefits" aria-labelledby="ultimate-benefits">
+          <h3 id="ultimate-benefits">What you’ll receive.</h3>
+          <ul>
+            {benefits.map(([title, detail]) => (
+              <li key={title}>
+                <strong>{title}</strong>
+                <p>{detail}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
         <div className="se-order">
-          <p>
-            {login
-              ? "Sign in for free to save your snapshot. You choose whether to pay for Ultimate AI."
-              : "Your free snapshot stays saved. Add three detailed assessments with evidence and practical recommendations."}
-          </p>
-          {action()}
+          {!full && !founderMode && !founderInUserMode && (
+            <p>
+              <strong>{reviewValue} professional review included</strong> for
+              the first 50 eligible Ultimate AI customers.
+            </p>
+          )}
+          {loginHref ? (
+            <Link className="se-buy" href={loginHref}>
+              {actionText}
+            </Link>
+          ) : select ? (
+            <button
+              className="se-buy"
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                select(openedFromDock.current ? "bottom" : "insight")
+              }
+            >
+              {actionText}
+            </button>
+          ) : (
+            <span role="status">
+              {loading
+                ? "Checking availability…"
+                : "Checkout is currently unavailable."}
+            </span>
+          )}
           {switchError && <p role="alert">{switchError}</p>}
         </div>
       </section>
@@ -233,69 +191,53 @@ export function SnapshotOffers({
           alt="Marcus Warry ACA"
         />
         <div>
-          <span className="se-tag">
-            Founding 50 · 30 minutes with Marcus Warry ACA
-          </span>
-          <h2>
-            Your first AI review.
-            <br />
-            Your first human review.
-            <br />
-            <em>Both free.</em>
-          </h2>
-          <p className="se-offer-price" aria-label="Normally £150, now £0">
-            <del>{money(humanReviewPricePence)}</del>
-            <span aria-hidden="true">→</span>
-            <strong>£0</strong>
+          <span className="se-tag">Founding 50</span>
+          <h2>{founding50ReviewTitle}</h2>
+          <p className="se-human-value">
+            <strong>{reviewValue}</strong>
+            <span>
+              Professional review included with Ultimate AI for our Founding 50.
+            </span>
           </p>
           <p>
-            Talk through your findings with Marcus, co-founder of My Social
-            Impact. Bring a draft to prioritise edits or a published report to
-            plan what evidence to collect next.
+            Spend 30 minutes with <strong>Marcus Warry ACA</strong>, co-founder
+            of My Social Impact. Talk through your findings and agree what to
+            improve.
           </p>
           <p>
-            <strong>
-              One free session for each of the first 50 eligible organisations.
-            </strong>{" "}
-            Book from your free Snapshot or your completed Ultimate AI review.
+            Available to the first <strong>50 eligible organisations</strong> to
+            buy Ultimate AI for <strong>{price}</strong>. Book once all three
+            assessments are ready.
           </p>
-          {requested ? (
-            <p role="status">
-              You’ve already requested this session. Check your email for the
-              booking details.
+          {remaining != null && (
+            <p className="se-availability">
+              {full
+                ? "All Founding 50 places allocated."
+                : `${remaining} of 50 places remaining`}
             </p>
-          ) : login ? (
-            <Link className="se-book" href={loginFor("founding-session")}>
-              Sign in free to book your review →
-            </Link>
-          ) : preview ? (
-            <p>
-              Calendar booking is available from a verified customer account.
-            </p>
-          ) : full ? (
-            <p>All Founding 50 places have been allocated.</p>
-          ) : (
-            <>
-              <button
-                className="se-book"
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpen(!open)}
-              >
-                {open ? "Close calendar" : "Book your free 30-minute review →"}
-              </button>
-              {open && <FoundingBooking review={review} />}
-            </>
           )}
-          <div className="se-availability">
-            <Link href={founding50Path}>Eligibility and booking details →</Link>
-            {remaining != null && !full && !requested && remaining > 0 && (
-              <span>{remaining} of 50 places remaining</span>
-            )}
-          </div>
         </div>
       </section>
-      {!hideDock && (select || login || (!requested && !full)) && (
+      <section className="se-impact" aria-labelledby="founding-impact">
+        <Image
+          src="/impact/un-sdg-17.jpg"
+          width={160}
+          height={160}
+          alt="United Nations Sustainable Development Goal 17 — Partnerships for the Goals"
+        />
+        <div>
+          <h2 id="founding-impact">
+            Better intelligence. <em>Greater impact. Together.</em>
+          </h2>
+          <p>
+            By joining our Founding 50, you help us improve our methods, build
+            meaningful benchmarks and make specialist impact intelligence more
+            accessible.
+          </p>
+          <Link href="/impact#partnerships">Explore Our Impact →</Link>
+        </div>
+      </section>
+      {!hideDock && (select || loginHref) && (
         <ReviewDock label="Your next steps">
           <div className="se-dock">
             <a
@@ -304,38 +246,44 @@ export function SnapshotOffers({
               onClick={(event) => goTo(event, "snapshot-upgrades")}
             >
               <span>
-                <small>Ultimate AI · Complete report review</small>
-                {founderInUserMode
-                  ? "Switch to Founder mode"
-                  : founderMode
-                    ? "Unlock all three assessments — £0"
-                    : `Unlock all three assessments — ${price}`}
+                <strong>
+                  {founderInUserMode
+                    ? "Switch to Founder mode"
+                    : founderMode
+                      ? "Ultimate AI — £0 in Founder mode"
+                      : `Ultimate AI — ${price}`}
+                </strong>
+                <small>Three comprehensive specialist assessments</small>
               </span>
               <b>
                 <Arrow diagonal />
               </b>
             </a>
-            {!requested && !full && (
-              <a
-                className="se-meet"
-                href="#founding-session"
-                onClick={(event) => goTo(event, "founding-session")}
-              >
-                <Image
-                  src="/brand/marcus-warry.jpg"
-                  width={58}
-                  height={58}
-                  alt=""
-                />
-                <span>
-                  <small>Founding 50 · Normally £150</small>Free 30-minute human
-                  review
-                </span>
-                <b>
-                  <Arrow diagonal />
-                </b>
-              </a>
-            )}
+            <a
+              className="se-meet"
+              href="#founding-session"
+              onClick={(event) => goTo(event, "founding-session")}
+            >
+              <Image
+                src="/brand/marcus-warry.jpg"
+                width={58}
+                height={58}
+                alt=""
+              />
+              <span>
+                <strong>
+                  {full
+                    ? "Founding 50 places allocated"
+                    : `${reviewValue} professional review included`}
+                </strong>
+                <small>
+                  Exclusive to our first 50 eligible Ultimate AI customers
+                </small>
+              </span>
+              <b>
+                <Arrow diagonal />
+              </b>
+            </a>
           </div>
         </ReviewDock>
       )}

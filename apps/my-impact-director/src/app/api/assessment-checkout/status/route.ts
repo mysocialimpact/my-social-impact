@@ -1,6 +1,6 @@
 import {
   includedFounding50Session,
-  claimSnapshotSession,
+  founding50Remaining,
 } from "@/lib/founding-50";
 import { purchasedReports, retryPaidAssessment } from "@/lib/paid-assessments";
 import { FRAMEWORKS } from "@/lib/rubric";
@@ -66,30 +66,27 @@ export async function POST(req: Request) {
             ...(await assessmentAccess(user, review, true)),
             reports: await purchasedReports(user, review, config),
             foundingSession:
-              (await includedFounding50Session(user.id, review)) ??
-              (user.founder
+              user.founder || user.founderInUserMode
                 ? null
-                : await claimSnapshotSession(user.id, review)),
+                : await includedFounding50Session(user.id, review),
           }
         : {
             credits:
               !config || config.live ? [] : await customerProjectCredits(user),
           };
     if ("reports" in data) {
-      // The limit is lifetime places, including both early orders and free snapshots.
-      const [offer] =
-        data.bundle && review
-          ? await query<{ remaining: number | null; requested: boolean }>(
-              `SELECT
-        CASE WHEN starts_at<=now() THEN greatest(0,50-(SELECT coalesce(max(place),0) FROM director.founding_50_places))::int END remaining,
-        EXISTS (SELECT 1 FROM director.enquiries e JOIN director.reviews a ON a.id=e.review_id
-          JOIN director.reviews b ON b.report_id=a.report_id
-          WHERE b.id=$1 AND e.owner_id=$2 AND e.service='discussion'
-          AND e.message LIKE 'Founding 50 · 30-minute session request. %') requested
-        FROM director.founding_50_launch WHERE singleton`,
+      const [remaining, [offer]] = await Promise.all([
+        data.bundle ? founding50Remaining() : null,
+        data.foundingSession && review
+          ? query<{ requested: boolean }>(
+              `SELECT EXISTS (SELECT 1 FROM director.enquiries e JOIN director.reviews a ON a.id=e.review_id
+                JOIN director.reviews b ON b.report_id=a.report_id
+                WHERE b.id=$1 AND e.owner_id=$2 AND e.service='discussion'
+                AND e.message LIKE 'Founding 50 · 30-minute session request. %') requested`,
               [review, user.id],
             ).catch(() => [])
-          : [];
+          : [],
+      ]);
       const pricing =
         data.pricePolicy &&
         (({ models, ...publicPrices }) => publicPrices)(data.pricePolicy);
@@ -102,7 +99,7 @@ export async function POST(req: Request) {
           ...data,
           pricePolicy: pricing,
           reports,
-          foundingRemaining: offer?.remaining ?? null,
+          foundingRemaining: remaining,
           foundingSession: data.foundingSession && {
             ready: data.foundingSession.ready,
             requested: Boolean(offer?.requested),

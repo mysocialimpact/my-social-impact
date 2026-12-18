@@ -89,9 +89,9 @@ export default function GetStartedPage() {
                 published PDF. Ultimate AI (£29) covers all three methodologies.
               </p>
               <p>
-                <Link href="/founding-50">Founding 50</Link> organisations can
-                book a complimentary 30-minute review with Marcus Warry ACA,
-                normally £150.
+                Eligible <Link href="/founding-50">Founding 50</Link> customers
+                who buy Ultimate AI for £29 also receive a 30-minute review with
+                Marcus Warry ACA, normally £150.
               </p>
               <Link className={s.primary} href="/review">
                 Upload my report <Arrow diagonal />

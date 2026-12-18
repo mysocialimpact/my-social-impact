@@ -157,10 +157,12 @@ export function AssessmentCheckout({
   freeReader = false,
   edition = false,
   customerPreview = false,
+  foundingRemaining = null,
 }: {
   freeReader?: boolean;
   edition?: boolean;
   customerPreview?: boolean;
+  foundingRemaining?: number | null;
   review: string;
   live: boolean;
   selling: boolean;
@@ -170,7 +172,7 @@ export function AssessmentCheckout({
   const [foundingSession, setFoundingSession] = useState<SessionOffer | null>(
     null,
   );
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(foundingRemaining);
   const [refresh, setRefresh] = useState(0);
   const [level, setLevel] = useState("");
   const [founder, setFounder] = useState(false);
@@ -410,7 +412,7 @@ export function AssessmentCheckout({
     setError("");
     setNotice("");
     try {
-      const result = await post("", {
+      const payload = {
         context: {
           placement: attribution.current,
           entry: entry(),
@@ -433,14 +435,36 @@ export function AssessmentCheckout({
               ...(quote.founder ? { founderDiscount: quote.discount } : {}),
             }
           : {}),
-      });
+      };
+      let result = await post("", payload);
+      const directCheckout =
+        action === "quote" &&
+        edition &&
+        live &&
+        access.bundle &&
+        !founderMode &&
+        !founderInUserMode &&
+        choice === "ultimate" &&
+        result.quote?.due === ultimatePricePence &&
+        result.quote?.list === ultimatePricePence &&
+        !result.quote.founder;
+      if (directCheckout) {
+        // The purchase action already states the full price. Open Stripe
+        // directly once the server confirms it, leaving payment to Stripe.
+        result = await post("", {
+          ...payload,
+          action: "checkout",
+          chosenPence: ultimatePricePence,
+          due: ultimatePricePence,
+        });
+      }
       if (result.founderConfirmed) {
         setQuote(null);
         setSelected(false);
         setNotice("Upgrade confirmed for £0.00.");
         setConfirmed(true);
         refreshGeneration();
-      } else if (action === "quote") {
+      } else if (action === "quote" && !directCheckout) {
         if (live && result.pending?.slot && result.quote.tier === "human") {
           const params = new URLSearchParams({
             review,
@@ -649,8 +673,8 @@ export function AssessmentCheckout({
       {!showcase &&
         !founder &&
         !customerPreview &&
-        !foundingSession?.requested &&
-        (foundingSession || remaining !== 0) &&
+        foundingSession?.ready &&
+        !foundingSession.requested &&
         ["excellence", "claims", "report"].every((framework) =>
           reports.some(
             (report) =>
@@ -666,14 +690,10 @@ export function AssessmentCheckout({
             tabIndex={-1}
             aria-label="Founding 50 review"
           >
-            <h3>
-              You’ve received the intelligence. Now let’s talk about what it
-              means for your organisation.
-            </h3>
+            <h3>Book your included professional review.</h3>
             <p>
-              Eligible Founding 50 organisations can discuss all three
-              assessments with Marcus Warry ACA in a free 30-minute review,
-              normally £150.
+              Your Ultimate AI purchase includes a 30-minute Founding 50 review
+              with Marcus Warry ACA, normally £150.
             </p>
             <button
               type="button"
@@ -681,9 +701,7 @@ export function AssessmentCheckout({
               aria-expanded={bookReview}
               onClick={() => setBookReview(!bookReview)}
             >
-              {bookReview
-                ? "Close calendar"
-                : "Book your free 30-minute review →"}
+              {bookReview ? "Close calendar" : "Book your 30-minute review →"}
             </button>
             {bookReview && <FoundingBooking review={review} />}
           </section>
@@ -891,9 +909,7 @@ export function AssessmentCheckout({
           <div ref={offerRef}>
             <SnapshotOffers
               review={review}
-              session={foundingSession}
               remaining={remaining}
-              preview={founder}
               checkout={panel}
               busy={busy || switching}
               founderMode={founderMode}

@@ -298,10 +298,12 @@ export function ReviewExperience({
   customerPreview = false,
   checkout,
   suggested,
+  foundingRemaining,
 }: {
   review: ExperienceReview;
   customerPreview?: boolean;
   checkout?: React.ReactNode;
+  foundingRemaining?: number | null;
   suggested?: import("@/lib/commercial-policy-types").TierValues;
 }) {
   const { user: accountUser, loading: accountLoading } = useSession();
@@ -728,6 +730,7 @@ export function ReviewExperience({
               review={{ ...r, result: r.result }}
               framework={framework}
               suggested={suggested}
+              foundingRemaining={foundingRemaining}
               checkout={
                 snapshot ? (
                   checkout

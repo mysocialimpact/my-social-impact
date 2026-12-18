@@ -38,9 +38,9 @@ export default async function Review({
             <p>
               Ultimate AI (£29) reviews your report across all three
               methodologies. Eligible{" "}
-              <Link href="/founding-50">Founding 50 organisations</Link> can
-              book a free 30-minute human review, normally £150, from the
-              completed Snapshot.
+              <Link href="/founding-50">Founding 50</Link> customers who buy
+              Ultimate AI for £29 also receive a 30-minute review, normally
+              £150.
             </p>
             <Link href="/impact-report-reviews">How report reviews work →</Link>
           </>

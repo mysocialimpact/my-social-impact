@@ -117,6 +117,7 @@ export function SnapshotResults({
   save,
   savedActions,
   suggested,
+  foundingRemaining,
 }: {
   review: ExperienceReview & { result: ReviewResult };
   framework: Framework;
@@ -126,6 +127,7 @@ export function SnapshotResults({
   save: ReactNode;
   savedActions?: ReactNode;
   suggested?: TierValues;
+  foundingRemaining?: number | null;
 }) {
   const commerce = useContext(ReportCommerce);
   const { user } = useSession();
@@ -207,7 +209,9 @@ export function SnapshotResults({
     return (
       <SnapshotEdition
         archived={paid}
-        foundingFullyAllocated={commerce?.foundingFullyAllocated}
+        foundingFullyAllocated={
+          commerce?.foundingFullyAllocated ?? foundingRemaining === 0
+        }
         reviewId={review.id}
         organisation={review.organisation || result.context.organisation}
         title={review.title || result.context.title}
@@ -236,6 +240,7 @@ export function SnapshotResults({
           checkout || (
             <SnapshotOffers
               review={review.id}
+              remaining={foundingRemaining}
               login={!user?.emailVerified ? "#keep-review" : undefined}
             />
           )
