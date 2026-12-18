@@ -1,3 +1,4 @@
+import { compactFixture } from "./compact-fixture";
 import { createHmac, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -109,6 +110,7 @@ test(
     let stripeRequests = 0;
     let live = false;
     const models: string[] = [];
+    let compactCalls = 0;
     let bundleModelCalls = 0;
     const paidPrefixes = new Map<string, string>();
     let corruptCitation = true;
@@ -157,6 +159,10 @@ test(
               },
             ],
           });
+        }
+        if (response_format.json_schema.schema.properties.findings) {
+          compactCalls++;
+          return compactFixture(JSON.parse(String(options?.body)));
         }
         if (!response_format.json_schema.schema.properties.sections) {
           bundleModelCalls++;
@@ -1196,7 +1202,10 @@ test(
       for (let i = 0; i < 14; i++)
         assert.equal(await processPaidAssessment(), true);
       const waiting = await purchasedReports(bundle.user, secondReview, config);
-      assert.ok(waiting.every((p) => p.status !== "ready" && !p.result));
+      assert.equal(
+        waiting.filter((p) => p.status === "ready" && p.result).length,
+        2,
+      );
       assert.equal(await processPaidAssessment(), true);
       const ready = await purchasedReports(bundle.user, secondReview, config);
       assert.deepEqual(
@@ -1279,7 +1288,8 @@ test(
         config,
       );
       assert.ok(
-        withheld.every((r) => !r.result && r.generation !== "completed"),
+        withheld.filter((r) => r.result && r.generation === "completed")
+          .length === 2,
       );
       assert.ok(withheld.find((r) => r.framework === "report")!.qualityHold);
       await query(
@@ -1339,8 +1349,10 @@ test(
         await includedFounding50Session(displayOnly.user.id, bundle.review),
         null,
       );
-      for (let i = 0; i < 13; i++)
+      for (let i = 0; i < 3; i++)
         assert.equal(await processPaidAssessment(), true);
+      assert.equal(compactCalls, 3);
+      assert.equal(await processPaidAssessment(chosenUltimate.id), false);
       const ultimateRows = (
         await purchasedReports(bundle.user, bundle.review, config)
       ).filter((r) => r.tier === "ultimate");

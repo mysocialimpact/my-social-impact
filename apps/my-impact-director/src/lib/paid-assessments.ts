@@ -1,3 +1,4 @@
+import { assessmentBudget } from "./assessment-limits";
 import { QualityError } from "./paid-quality";
 import { releasedBundleSQL } from "./paid-release";
 import type { Processing } from "./review-timing";
@@ -227,6 +228,8 @@ export async function retryPaidAssessment(
       `UPDATE director.${bundle ? "paid_perspectives" : "paid_assessments"} j
        SET ${bundle ? "attempts=0" : "retry_offset=attempts"},last_error=NULL,next_attempt_at=now()
        WHERE j.order_id=$1 ${bundle ? "AND j.framework=$2" : ""} AND j.result IS NULL
+       AND coalesce(j.last_error,'') NOT LIKE 'FOUNDER_PAUSED%'
+       AND coalesce(j.last_error,'') NOT IN ('ASSESSMENT_COST_LIMIT','ASSESSMENT_RETRY_LIMIT','ASSESSMENT_CALL_LIMIT')
        AND ${exhaustedPaidAssessmentSQL(bundle)}`,
       bundle ? [orderId, framework] : [orderId],
     );
@@ -372,9 +375,13 @@ export async function processPaidAssessment(orderId?: string) {
   if (!job) return processBundleStep(config, policy, orderId);
   let usage: Usage | undefined;
   try {
-    const result = await generateAssessmentFollowUp(job, (value) => {
-      usage = value;
-    });
+    const result = await assessmentBudget.run(
+      { kind: "followup", id: job.order_id, step: "summary" },
+      () =>
+        generateAssessmentFollowUp(job, (value) => {
+          usage = value;
+        }),
+    );
     await transaction(async (client) => {
       await recordAttemptCost(client, job, usage);
       const saved = await client.query(
@@ -397,13 +404,14 @@ export async function processPaidAssessment(orderId?: string) {
     await transaction(async (client) => {
       await recordAttemptCost(client, job, usage);
       await client.query(
-        `UPDATE director.paid_assessments SET last_error=$3,next_attempt_at=now()+make_interval(secs=>$4)
+        `UPDATE director.paid_assessments SET last_error=$3, attempts=CASE WHEN $5 THEN retry_offset+5 ELSE attempts END,next_attempt_at=now()+make_interval(secs=>CASE WHEN $5 THEN 0 ELSE $4 END)
       WHERE order_id=$1 AND attempts=$2 AND result IS NULL`,
         [
           job.order_id,
           job.attempts,
           error instanceof AIError ? error.code : "ASSESSMENT_RETRY",
           delay,
+          error instanceof AIError && !error.retryable,
         ],
       );
     });
@@ -426,7 +434,7 @@ async function processBundleStep(
   };
   const job = await claimPaidJob<BundleJob>(
     `WITH pending AS (
-      SELECT j.order_id,j.framework,o.tier,r.report_context,r.id::text AS "reportId",r.pages,j.last_error AS "previousError", greatest(0,extract(epoch FROM now()-j.next_attempt_at)*1000)::int AS queue_ms
+      SELECT j.order_id,j.framework,o.tier,(o.compact_engine AND o.tier='ultimate') AS compact,j.compact_checkpoint AS checkpoint,r.report_context,r.id::text AS "reportId",r.pages,j.last_error AS "previousError", greatest(0,extract(epoch FROM now()-j.next_attempt_at)*1000)::int AS queue_ms
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
       JOIN director.reports r ON r.id=j.report_id
       WHERE ($5::uuid IS NULL OR j.order_id=$5) AND j.result IS NULL AND j.attempts<5 AND j.next_attempt_at<=now() AND r.expires_at>now()
@@ -450,27 +458,36 @@ async function processBundleStep(
   let completed: Awaited<ReturnType<typeof analyseBundleStep>> | undefined;
   let failure: unknown;
   try {
-    completed = await analyseBundleStep(
-      {
-        ...job,
-        batch: job.attempts === 1,
-        loadPdf: async () => {
-          const [source] = await query<{ file_bytes: Buffer | null }>(
-            "SELECT file_bytes FROM director.reports WHERE id=$1 AND expires_at>now()",
-            [job.reportId],
-          );
-          return source?.file_bytes ?? null;
+    const run = {
+      kind: job.compact ? ("ultimate" as const) : ("bundle" as const),
+      id: job.order_id,
+      step: String(job.framework),
+    };
+    completed = await assessmentBudget.run(run, () =>
+      analyseBundleStep(
+        {
+          ...job,
+          batch: job.attempts === 1,
+          loadPdf: async () => {
+            const [source] = await query<{ file_bytes: Buffer | null }>(
+              "SELECT file_bytes FROM director.reports WHERE id=$1 AND expires_at>now()",
+              [job.reportId],
+            );
+            return source?.file_bytes ?? null;
+          },
         },
-      },
-      (u) => {
-        usage = u;
-      },
-      (ms) => {
-        preparationMs = ms;
-      },
-      (value) => {
-        stage = value;
-      },
+        (u) => {
+          usage = u;
+        },
+        (ms) => {
+          preparationMs = ms;
+        },
+        (value) => {
+          stage = value;
+          if (!job.compact)
+            run.step = [job.framework, value.name, ...value.items].join(":");
+        },
+      ),
     );
   } catch (error) {
     failure = error;
@@ -546,7 +563,7 @@ async function processBundleStep(
         [job.order_id],
       );
     const saved = await client.query(
-      `UPDATE director.paid_perspectives SET last_error=$8,attempts=CASE WHEN $9 THEN attempts ELSE 0 END,
+      `UPDATE director.paid_perspectives SET compact_checkpoint=$11,last_error=$8,attempts=CASE WHEN $12 THEN 5 WHEN $9 THEN attempts ELSE 0 END,
       next_attempt_at=now()+make_interval(secs=>CASE WHEN $9 AND attempts<5 THEN 60*attempts ELSE 0 END),model=coalesce($4,model),
       sections=$5::jsonb,result=$6,methodology_version=coalesce(methodology_version,$7),visual_evidence=visual_evidence||$10::jsonb
       WHERE order_id=$1 AND framework=$2 AND generation=$3 AND result IS NULL`,
@@ -556,9 +573,15 @@ async function processBundleStep(
         JSON.stringify(completed.sections ?? job.sections),
         completed.result ? JSON.stringify(completed.result) : null,
         job.framework === "report" ? REPORT_VERSION : VERSION,
-        completed.retry ? (completed.retryReason ?? "QA_NO_PROGRESS") : null,
+        completed.held
+          ? "ASSESSMENT_RETRY_LIMIT"
+          : completed.retry
+            ? (completed.retryReason ?? "QA_NO_PROGRESS")
+            : null,
         !!completed.retry,
         JSON.stringify(completed.observations ?? []),
+        completed.checkpoint ? JSON.stringify(completed.checkpoint) : null,
+        !!completed.held,
       ],
     );
     if (saved.rowCount && completed.result)

@@ -1,3 +1,4 @@
+import { assessmentBudget } from "./assessment-limits";
 import { assessSnapshot, snapshotOcrPages } from "./free-snapshot";
 import { readCommercialPolicy } from "./commercial-policy";
 import { suppliedPillarSummary } from "./pillar-summary";
@@ -223,6 +224,16 @@ export async function processOne(id?: string, latestArtStart?: number) {
     return j;
   });
   if (!job) return false;
+  return assessmentBudget.run(
+    {
+      kind: job.version.includes("-snapshot-v1-") ? "snapshot" : "legacy",
+      id: job.id,
+      step: [job.stage, job.visual_cursor].join(":"),
+    },
+    () => processClaimedReview(job, token),
+  );
+}
+async function processClaimedReview(job: Job, token: string) {
   const started = Date.now();
   let usage: AIResult<unknown>["usage"] | undefined;
   try {

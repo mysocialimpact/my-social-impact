@@ -13,7 +13,7 @@ export const products = ["free", "advanced", "ultimate"] as const;
 export type Product = (typeof products)[number];
 export const productName = {
   free: "Free assessment",
-  advanced: "Advanced AI",
+  advanced: "Advanced AI (archive)",
   ultimate: "Ultimate AI",
 };
 
@@ -267,13 +267,13 @@ export async function productionMetrics(days = 30) {
     SELECT o.tier, p.complete,p.failed,
       CASE WHEN p.complete AND c.calls>0 AND NOT c.incomplete THEN o.processing_cost_usd END AS cost,
       CASE WHEN p.complete THEN p.seconds END AS seconds,c.calls,c.errors AS errors,c.input,c.output,c.reasoning,c.cached,c.cache_input,c.models,
-      c.incomplete OR c.calls=0 AS incomplete, CASE WHEN c.errors>0 THEN true WHEN c.calls>0 AND NOT c.unspecified THEN false END AS retried
+      c.incomplete OR c.calls=0 AS incomplete, CASE WHEN c.errors>0 OR c.repaired THEN true WHEN c.calls>0 AND NOT c.unspecified THEN false END AS retried
     FROM recent_orders o
-    JOIN LATERAL(SELECT count(*)=3 AND count(result)=3 AS complete,
+    JOIN LATERAL(SELECT count(*)=3 AND count(*) FILTER(WHERE result#>>'{quality,version}'='evidence-v1')=3 AS complete,
        coalesce(bool_or(result IS NULL AND attempts>=5),false) AS failed,
        extract(epoch FROM max(next_attempt_at)-min(created_at)) AS seconds
        FROM director.paid_perspectives WHERE order_id=o.id HAVING count(*)>0) p ON true
-    CROSS JOIN LATERAL(SELECT count(*)::int AS calls,count(*) FILTER(WHERE error_code IS NOT NULL)::int AS errors,
+    CROSS JOIN LATERAL(SELECT count(*) FILTER(WHERE response_id IS NOT NULL OR model IS NOT NULL OR input_tokens>0)::int AS calls,bool_or(stage='criterion_repair') AS repaired,count(*) FILTER(WHERE error_code IS NOT NULL)::int AS errors,
       sum(input_tokens) AS input,sum(output_tokens) AS output,sum(reasoning_tokens) AS reasoning,sum(cached_input_tokens) AS cached,
       sum(input_tokens) FILTER(WHERE cached_input_tokens IS NOT NULL) AS cache_input,
       array_agg(DISTINCT model) FILTER(WHERE model IS NOT NULL) AS models,

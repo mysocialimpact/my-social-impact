@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 
 const files = [
   "src/lib/ai.ts",
+  "src/lib/assessment-limits.ts",
   "src/lib/documents.ts",
   "src/lib/pipeline.ts",
   "src/lib/free-snapshot.ts",
@@ -51,6 +52,21 @@ export async function readAssessmentBuildSource(
   const freeWorker = "src/app/api/worker/route.ts";
   const paidWorker = "src/app/api/assessment-checkout/worker/route.ts";
   const values = {
+    compact:
+      sources[paid].includes("o.compact_engine") &&
+      sources[bundle].includes("if (job.compact)"),
+    ultimateCallLimit: numeric(
+      "src/lib/assessment-limits.ts",
+      /ultimate: \{ calls: (\d+)/,
+    ),
+    ultimateBudget: numeric(
+      "src/lib/assessment-limits.ts",
+      /ultimate: \{ calls: \d+, usd: (\d+)/,
+    ),
+    snapshotBudget: numeric(
+      "src/lib/assessment-limits.ts",
+      /snapshot: \{ calls: \d+, usd: (\d+)/,
+    ),
     endpoint: passage(transport, /fetch\("(https:\/\/[^"]+chat\/completions)"/),
     timeoutMs: numeric(transport, /AbortSignal\.timeout\(([\d_]+)\)/),
     snapshotReasoning: passage(snapshot, /model, reasoningEffort: "([^"]+)"/),

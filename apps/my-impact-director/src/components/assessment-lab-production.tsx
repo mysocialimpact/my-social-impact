@@ -26,6 +26,8 @@ export function expectedCalls(c: LiveConfiguration, p: Product) {
     return value(c, "ocrPages") && value(c, "snapshotTokens")
       ? "1 scoring call · optional OCR call"
       : "Unverified";
+  if (p === "ultimate" && c.manifest.values.compact)
+    return `3 parallel calls · ${display(value(c, "ultimateCallLimit"))} maximum including retries`;
   const batch = value(c, "batch");
   if (
     typeof batch !== "number" ||
@@ -155,6 +157,7 @@ export function ProductionCards({
 type Stage = { title: string; label: string; summary: string; files: string[] };
 function getStages(c: LiveConfiguration, p: Product): Stage[] {
   const model = routedModel(c, p);
+  const compact = p === "ultimate" && c.manifest.values.compact;
   const stages: Stage[] = [
     {
       title: "Prepare document",
@@ -180,9 +183,11 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
       : {
           title: "Prepare evidence",
           label: "Each perspective",
-          summary: value(c, "visualEvidenceBatch")
-            ? `Build a shared catalogue from stored, numbered passages. Keep the derived catalogue in a bounded worker cache. Design runs a dedicated visual inspection in batches of up to ${display(value(c, "visualEvidenceBatch"))} required pages and saves the observations for scoring and challenge.`
-            : "Use stored physical-page passages for Claims and Excellence. Design renders its assigned original PDF pages for each batch.",
+          summary: compact
+            ? "Reuse the numbered passages and render every physical page for Design."
+            : value(c, "visualEvidenceBatch")
+              ? `Build a shared catalogue from stored, numbered passages. Keep the derived catalogue in a bounded worker cache. Design runs a dedicated visual inspection in batches of up to ${display(value(c, "visualEvidenceBatch"))} required pages and saves the observations for scoring and challenge.`
+              : "Use stored physical-page passages for Claims and Excellence. Design renders its assigned original PDF pages for each batch.",
           files: [
             "src/lib/passages.ts",
             "src/lib/paid-document-evidence.ts",
@@ -194,12 +199,16 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
       title:
         p === "free"
           ? "Assess selected methodology"
-          : "Evaluate methodology batches",
+          : compact
+            ? "Assess one methodology per request"
+            : "Evaluate methodology batches",
       label: model,
       summary:
         p === "free"
           ? `One structured snapshot at ${display(effort(c, p))} effort with up to ${display(value(c, "snapshotTokens"))} output tokens.`
-          : `Each perspective advances in order through its own checkpointed groups. The scheduler allows ${display(value(c, "maxPerspectives"))} active perspective leases. Effort ${display(effort(c, p))}. Output cap is ${display(value(c, `${p}Tokens`))} per principle in the batch.`,
+          : compact
+            ? "Three parallel high-reasoning requests. Each assesses the full rubric, challenges the findings and prioritises actions."
+            : `Each perspective advances in order through its own checkpointed groups. The scheduler allows ${display(value(c, "maxPerspectives"))} active perspective leases. Effort ${display(effort(c, p))}. Output cap is ${display(value(c, `${p}Tokens`))} per principle in the batch.`,
       files: [
         p === "free"
           ? "src/lib/free-snapshot.ts"
@@ -209,7 +218,7 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
       ],
     },
   ];
-  if (p !== "free")
+  if (p !== "free" && !compact)
     stages.push({
       title: value(c, "paidQualityVersion")
         ? "Challenge and prioritise"
@@ -230,7 +239,7 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
         p === "free"
           ? "Resolve exact source citations before scoring. Coverage rules determine whether a total is publishable. Persist the selected snapshot and its source record."
           : value(c, "paidQualityVersion")
-            ? `Validate citations, criterion coverage and the evidence supporting each score. Publish the bundle when all three perspectives carry the ${display(value(c, "paidQualityVersion"))} quality record. Design also requires complete inspection of its required pages and a consistent editorial audit.`
+            ? `Validate citations, criterion coverage and the evidence supporting each score. Open each validated result immediately. Complete the bundle when all three perspectives carry the ${display(value(c, "paidQualityVersion"))} quality record. Design also requires complete inspection of its required pages and a consistent editorial audit.`
             : "Validate structured responses, exact identifiers, evidence support, page scope and priorities. The overall Design score requires an editorial audit.",
       files: [
         p === "free"
@@ -249,8 +258,10 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
       label: "Worker and retry",
       summary:
         p === "free"
-          ? `Queued stages resume according to the snapshot worker. The worker function limit is ${display(value(c, "freeDeadline"))} seconds; provider backoff and unassessable findings are recorded in the code and stage ledger.`
-          : `A perspective lease lasts ${display(value(c, "leaseMinutes"))} minutes. There are up to ${display(value(c, "attempts"))} attempts per checkpoint before manual resume. ${value(c, "paidQualityVersion") ? "Repair only flagged criteria and retain validated work. A grouped request can fall back to one principle." : "A grouped request can fall back to one principle at the saved checkpoint."} Paid worker function limit ${display(value(c, "paidDeadline"))} seconds.`,
+          ? `Snapshot reservation limit US$${display(value(c, "snapshotBudget"))}. Queued stages resume according to the snapshot worker. The worker function limit is ${display(value(c, "freeDeadline"))} seconds; provider backoff and unassessable findings are recorded in the code and stage ledger.`
+          : compact
+            ? `New Ultimate orders reserve up to US$${display(value(c, "ultimateBudget"))}. Each methodology can have one further request. A repair retains accepted criteria. Unresolved results require support.`
+            : `A perspective lease lasts ${display(value(c, "leaseMinutes"))} minutes. There are up to ${display(value(c, "attempts"))} attempts per checkpoint before manual resume. ${value(c, "paidQualityVersion") ? "Repair only flagged criteria and retain validated work. A grouped request can fall back to one principle." : "A grouped request can fall back to one principle at the saved checkpoint."} Paid worker function limit ${display(value(c, "paidDeadline"))} seconds.`,
       files:
         p === "free"
           ? [

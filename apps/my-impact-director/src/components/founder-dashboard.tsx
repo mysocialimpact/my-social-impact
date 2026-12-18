@@ -1228,7 +1228,7 @@ function ReportCosts({ job }: { job: AssessmentCost }) {
           <details>
             <summary>Package price and AI-only margin estimate</summary>
             <p>
-              Listed price £{price.toFixed(2)} · Package AI cost{" "}
+              Listed price £{price.toFixed(2)} · Estimated package AI cost{" "}
               {job.packageAiUsd == null
                 ? "incomplete or unavailable"
                 : usd(job.packageAiUsd)}
@@ -1262,7 +1262,7 @@ function ReportCosts({ job }: { job: AssessmentCost }) {
               "Stage / attempt",
               "Status",
               "Tokens in / out / cached",
-              "Queue / preparation / AI",
+              "Queue / preparation / processing",
               "Estimated USD",
             ]}
           >

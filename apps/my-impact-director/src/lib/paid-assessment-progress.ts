@@ -1,4 +1,4 @@
-import { releasedBundleSQL, verifiedPerspectiveSQL } from "./paid-release";
+import { verifiedPerspectiveSQL } from "./paid-release";
 import type { AssessmentTier } from "./assessment-pricing";
 import type { Framework } from "./rubric";
 
@@ -70,7 +70,7 @@ export function paidAssessmentGenerationSQL(bundle: boolean) {
       bundle
         ? `WHEN ${historicalAdvancedSQL} THEN 'completed'
     WHEN j.result IS NOT NULL AND NOT ${verifiedPerspectiveSQL("j")} THEN 'interrupted'
-    WHEN j.result IS NOT NULL AND NOT ${releasedBundleSQL("j.order_id")} THEN 'reviewing'`
+    `
         : ""
     }
     WHEN j.result IS NOT NULL THEN 'completed'

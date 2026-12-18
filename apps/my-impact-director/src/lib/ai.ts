@@ -1,3 +1,8 @@
+import {
+  assessmentBudget,
+  reserveRequest,
+  settleRequest,
+} from "./assessment-limits";
 import { z } from "zod";
 export class AIError extends Error {
   constructor(
@@ -36,6 +41,7 @@ export type AssessmentAIConfig = {
   model: string;
   reasoningEffort: "low" | "medium" | "high";
   maxOutputTokens: number;
+  providerSchema?: z.ZodType;
   promptPrefix?: unknown;
   promptCacheKey?: string;
 };
@@ -84,7 +90,9 @@ export async function structured<T extends z.ZodType>(
     model =
       configuration?.model || process.env.AI_MODEL || "openai/gpt-5.4-mini";
   const rates = modelRates(model);
-  const jsonSchema = z.toJSONSchema(schema, { target: "draft-7" });
+  const jsonSchema = z.toJSONSchema(configuration?.providerSchema ?? schema, {
+    target: "draft-7",
+  });
   delete jsonSchema.$schema;
   // Historical action records may omit pillar summaries. OpenAI's strict
   // response format must nevertheless require this generated field.
@@ -110,6 +118,36 @@ export async function structured<T extends z.ZodType>(
       },
       { type: "image_url", image_url: { url: image.dataUrl, detail: "high" } },
     );
+  const budget = assessmentBudget.getStore();
+  let reservation: string | undefined;
+  if (budget) {
+    // Preflight at uncached prices. Count UTF-8 bytes for text, overhead for
+    // schema/framing and a conservative high-detail allowance per rendering.
+    // Raw PDFs have opaque provider-side tokenisation, reserve the full window.
+    const inputBound = pdf
+      ? 1000000
+      : 2048 +
+        Buffer.byteLength(
+          JSON.stringify([
+            SAFETY,
+            instructions,
+            configuration?.promptPrefix,
+            input,
+            jsonSchema,
+          ]),
+        ) +
+        4096 * images.length;
+    const long =
+      inputBound > 272000 && providerModel(model).startsWith("gpt-6");
+    const reserve =
+      inputBound * rates.input * (long ? 2 : 1) +
+      (configuration?.maxOutputTokens || 14000) *
+        rates.output *
+        (long ? 1.5 : 1);
+    const ticket = await reserveRequest(budget, Math.ceil(reserve * 1e6) / 1e6);
+    if (ticket.error) throw new AIError(ticket.error, false);
+    reservation = ticket.id;
+  }
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: openAIHeaders(),
@@ -185,6 +223,8 @@ export async function structured<T extends z.ZodType>(
         (it > 272000 && providerModel(model).startsWith("gpt-6") ? 1.5 : 1),
     duration: Date.now() - start,
   };
+  if (reservation && it > 0 && ot > 0)
+    await settleRequest(reservation, usage.cost);
   const choice = r.choices?.[0];
   if (
     choice?.finish_reason !== "stop" ||

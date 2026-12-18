@@ -8,7 +8,7 @@ type RecordedCall = {
   id: string;
   at: string;
   model: string | null;
-  stage: number | null;
+  stage: number | string | null;
   attempt: number;
   status: string;
   cost: number | null;
@@ -75,10 +75,10 @@ export async function founderReportCosts(
       JOIN director.reviews v ON v.id=j.review_id
       UNION ALL
       SELECT j.order_id::text||':'||j.framework,j.report_id,j.framework,coalesce(j.methodology_version,'Version not recorded'),j.created_at,
-             CASE WHEN ${releasedBundleSQL("o.id")} THEN 'complete' WHEN j.result IS NOT NULL AND NOT ${verifiedPerspectiveSQL("j")} THEN 'needs help'  WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs help' ELSE 'preparing' END,
+             CASE WHEN ${verifiedPerspectiveSQL("j")} THEN 'complete' WHEN j.result IS NOT NULL AND NOT ${verifiedPerspectiveSQL("j")} THEN 'needs help'  WHEN j.attempts>=5 AND j.next_attempt_at<=now() THEN 'needs help' ELSE 'preparing' END,
              o.owner_id,CASE WHEN ${founderAssessmentOrder} THEN 'founder' WHEN NOT o.livemode THEN 'test' END,o.tier,j.model,
              (SELECT sum(c.cost_usd) FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework),
-             EXISTS(SELECT 1 FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework AND (c.incomplete OR c.cost_usd IS NULL)),o.id,CASE WHEN ${releasedBundleSQL("o.id")} THEN j.next_attempt_at END
+             EXISTS(SELECT 1 FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework AND (c.incomplete OR c.cost_usd IS NULL)),o.id,CASE WHEN ${verifiedPerspectiveSQL("j")} THEN (SELECT max(c.occurred_at) FROM director.report_ai_costs c WHERE c.order_id=j.order_id AND c.perspective=j.framework) END
       FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
     ), labelled AS (
       SELECT j.*,r.title,jsonb_array_length(r.pages) AS pages,coalesce(nullif(trim(r.organisation),''),nullif(trim(r.understanding_context->>'organisation'),'')) AS client,
@@ -111,20 +111,20 @@ export async function founderReportCosts(
       FROM priced p ORDER BY at DESC,id LIMIT $3 OFFSET $4
     ), calls AS (
       SELECT e.review_id::text AS review_id,jsonb_agg(jsonb_build_object('id',e.id::text,'at',e.created_at,'model',nullif(e.model,''),
-        'stage',e.stage,'attempt',e.attempt,'status',e.status,'cost',e.cost_usd,'input',e.input_tokens,'output',e.output_tokens)
+        'stage',e.stage,'durationMs',e.duration_ms,'attempt',e.attempt,'status',e.status,'cost',e.cost_usd,'input',e.input_tokens,'output',e.output_tokens)
         ORDER BY e.created_at DESC,e.id DESC) AS items
       FROM director.processing_events e JOIN page p ON p.id=e.review_id::text AND p.tier IS NULL
       WHERE ${recordedCall} GROUP BY e.review_id
       UNION ALL
       SELECT p.id,jsonb_agg(jsonb_build_object('id',c.event_key,'at',c.occurred_at,'model',c.model,
-        'stage',NULL,'attempt',split_part(c.event_key,':',CASE WHEN c.perspective IS NULL THEN 3 ELSE 4 END),'status',coalesce(c.error_code,CASE WHEN c.incomplete THEN 'partial record' ELSE 'recorded' END),
+        'stage',c.stage,'attempt',split_part(c.event_key,':',CASE WHEN c.perspective IS NULL THEN 3 ELSE 4 END),'status',coalesce(c.error_code,c.retry_reason,CASE WHEN c.incomplete THEN 'partial record' ELSE 'recorded' END),
         'cost',c.cost_usd,'input',c.input_tokens,'output',c.output_tokens,'cached',c.cached_input_tokens,'durationMs',c.duration_ms,'preparationMs',c.preparation_ms,'queueMs',c.queue_ms,'reasoning',c.reasoning_effort) ORDER BY c.occurred_at DESC,c.event_key)
       FROM page p JOIN director.report_ai_costs c ON c.order_id=p.order_id AND p.id=CASE WHEN c.perspective IS NULL THEN c.order_id::text ELSE c.order_id::text||':'||c.perspective END
       GROUP BY p.id
     )
     SELECT p.id,p.at,p.framework,p.version,p.status,p.model,p.tier,p.title,p.client,p.work,p.owner_fallback,
       p.report_id AS "reportId",p.pages,extract(epoch FROM p.finished_at-p.at)::int AS "elapsedSeconds",
-      o.list_pence AS "packagePrice", CASE WHEN o.state='paid' AND NOT EXISTS (
+      o.list_pence AS "packagePrice", CASE WHEN o.state='paid' AND (NOT o.bundle OR ${releasedBundleSQL("o.id")}) AND NOT EXISTS (
         SELECT 1 FROM director.report_ai_costs c WHERE c.order_id=o.id AND (c.incomplete OR c.cost_usd IS NULL)
       ) THEN o.processing_cost_usd::float8 END AS "packageAiUsd",
       p.cost::float8 AS cost,p.incomplete_cost AS partial,p.matched_count,p.matched_cost,p.incomplete,coalesce(c.items,'[]'::jsonb) AS calls

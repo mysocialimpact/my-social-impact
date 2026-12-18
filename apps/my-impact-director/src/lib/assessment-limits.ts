@@ -1,0 +1,67 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { transaction, query } from "./db";
+
+export const limits = {
+  snapshot: { calls: 3, usd: 1, perStep: 2 },
+  legacy: { calls: 40, usd: 4, perStep: 2 },
+  followup: { calls: 2, usd: 4, perStep: 2 },
+  bundle: { calls: 24, usd: 10, perStep: 2 },
+  ultimate: { calls: 6, usd: 8, perStep: 2 },
+} as const;
+export type RunBudget = { kind: keyof typeof limits; id: string; step: string };
+export const assessmentBudget = new AsyncLocalStorage<RunBudget>();
+
+// A reservation survives timeouts, process death, manual retries and concurrent
+// workers. Only known provider usage can release the unused part.
+export async function reserveRequest(run: RunBudget, reserve: number) {
+  const scope =
+    (run.kind === "legacy" || run.kind === "snapshot" ? "review:" : "order:") +
+    run.id;
+  const limit = limits[run.kind];
+  return transaction(async (c) => {
+    await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
+      scope,
+    ]);
+    const {
+      rows: [usage],
+    } = await c.query<{ calls: number; attempts: number; spent: string }>(
+      `
+    SELECT count(*)::int calls,count(*) FILTER(WHERE step=$2)::int attempts,
+    coalesce(sum(coalesce(actual_usd,reserved_usd)),0) spent
+    FROM director.assessment_reservations WHERE scope=$1`,
+      [scope, run.step],
+    );
+    if (usage.attempts >= limit.perStep)
+      return { error: "ASSESSMENT_RETRY_LIMIT" } as const;
+    if (usage.calls >= limit.calls)
+      return { error: "ASSESSMENT_CALL_LIMIT" } as const;
+    const {
+      rows: [prior],
+    } = await c.query<{ spent: string }>(
+      scope.startsWith("order:")
+        ? "SELECT processing_cost_usd spent FROM director.assessment_orders WHERE id=$1"
+        : "SELECT cost_usd spent FROM director.reviews WHERE id=$1",
+      [run.id],
+    );
+    if (
+      !prior ||
+      !Number.isFinite(reserve) ||
+      reserve <= 0 ||
+      Math.max(Number(prior.spent), Number(usage.spent)) + reserve > limit.usd
+    )
+      return { error: "ASSESSMENT_COST_LIMIT" } as const;
+    const {
+      rows: [row],
+    } = await c.query<{ id: string }>(
+      "INSERT INTO director.assessment_reservations(scope,step,reserved_usd) VALUES($1,$2,$3) RETURNING id",
+      [scope, run.step, reserve],
+    );
+    return { id: row.id } as const;
+  });
+}
+export async function settleRequest(id: string, actual: number) {
+  await query(
+    "UPDATE director.assessment_reservations SET actual_usd=$2 WHERE id=$1 AND actual_usd IS NULL",
+    [id, actual],
+  );
+}
