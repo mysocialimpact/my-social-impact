@@ -4,6 +4,7 @@ import {
   assessmentProgressActive,
   assessmentProgressLabel,
   assessmentProgressDetail,
+  stopReasons,
   paidAssessmentAnchor,
 } from "@/lib/paid-assessment-progress";
 import Link from "next/link";
@@ -585,7 +586,9 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
                       {job.generation === "completed"
                         ? "View results"
                         : job.generation === "interrupted"
-                          ? "Resume or retry"
+                          ? job.stopReason
+                            ? stopReasons[job.stopReason][0] + " · Get help"
+                            : "Review options"
                           : "View progress"}{" "}
                       →
                     </Link>

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
 import { assessmentProgressActive } from "@/lib/paid-assessment-progress";
+import { ReviewLearning } from "./review-learning";
+import { REPORT_VERSION } from "@/lib/report-methodology";
 import { PerspectiveOptions } from "./perspective-options";
 import { usePathname } from "next/navigation";
 import { api, useSession } from "./session";
@@ -30,6 +32,11 @@ function ReportTracker() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState<boolean>();
+  const [presentation, setPresentation] = useState<Framework | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (presentation && !dialog.current?.open) dialog.current?.showModal();
+  }, [presentation]);
   const strip = useRef<HTMLElement>(null);
   const path = usePathname();
   const id = path.match(/^\/reviews\/([0-9a-f-]{36})(?:\/|$)/i)?.[1];
@@ -112,6 +119,21 @@ function ReportTracker() {
       document.documentElement.style.removeProperty("--workspace-height");
     };
   }, [!!workspace, workspaceOwner, user?.id]);
+  useEffect(() => {
+    if (!workspace || workspaceOwner !== user?.id) return;
+    const open = (event: Event) => {
+      const { framework, order } = (
+        event as CustomEvent<{ framework: Framework; order: string }>
+      ).detail;
+      const job = paidAssessmentAccess(workspace, framework);
+      if (job?.orderId !== order || !assessmentProgressActive(job.generation))
+        return;
+      event.preventDefault();
+      setPresentation(framework);
+    };
+    window.addEventListener("mid-open-presentation", open);
+    return () => window.removeEventListener("mid-open-presentation", open);
+  }, [workspace, workspaceOwner, user?.id]);
   async function start(f: Framework) {
     if (!workspace) return;
     if (!user || user.anonymous) {
@@ -141,6 +163,11 @@ function ReportTracker() {
     return null;
   const showAssessments =
     expanded ?? Boolean(workspace.paid_assessments?.length);
+  const generating = REVIEW_ORDER.some((f) => {
+    const job = paidAssessmentAccess(workspace, f);
+    return job && assessmentProgressActive(job.generation);
+  });
+  const current = presentation && paidAssessmentAccess(workspace, presentation);
   function entry(f: Framework, a?: AssessmentState) {
     const paid = paidAssessmentAccess(workspace!, f);
     const access = a || paid ? null : snapshotAccess(workspace!, f);
@@ -162,16 +189,40 @@ function ReportTracker() {
         }
         key={f}
       >
-        <span className="workspace-framework">
-          <span className="workspace-framework-long">{frameworkNames[f]}</span>
-          <span className="workspace-framework-short">
-            {f === "claims"
-              ? "Claims Code"
-              : f === "excellence"
+        {generating ? (
+          <button
+            type="button"
+            className="workspace-framework deck-trigger"
+            aria-haspopup="dialog"
+            aria-label={"Watch presentation — " + frameworkNames[f]}
+            onClick={() => setPresentation(f)}
+          >
+            <span aria-hidden="true"></span>
+            <span className="workspace-framework-long">
+              {frameworkNames[f]}
+            </span>
+            <span className="workspace-framework-short">
+              {f === "excellence"
                 ? "Excellence"
-                : "The Impact Design Review"}
+                : f === "claims"
+                  ? "Claims Code"
+                  : "Design Review"}
+            </span>
+          </button>
+        ) : (
+          <span className="workspace-framework">
+            <span className="workspace-framework-long">
+              {frameworkNames[f]}
+            </span>
+            <span className="workspace-framework-short">
+              {f === "claims"
+                ? "Claims Code"
+                : f === "excellence"
+                  ? "Excellence"
+                  : "The Impact Design Review"}
+            </span>
           </span>
-        </span>
+        )}
         <strong>
           {active && (
             <span
@@ -268,6 +319,16 @@ function ReportTracker() {
           </span>{" "}
           <span className="workspace-document">{workspace.title}</span>
         </p>
+        {generating && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className="study-methods"
+            onClick={() => setPresentation("excellence")}
+          >
+            Explore all three methods →
+          </button>
+        )}
         <button
           className="tracker-disclosure"
           type="button"
@@ -292,6 +353,41 @@ function ReportTracker() {
           ),
         )}
       </div>
+      {presentation && (
+        <dialog
+          ref={dialog}
+          className="deck-dialog"
+          aria-label="Methodology presentations"
+          onClose={() => setPresentation(null)}
+        >
+          <ReviewLearning
+            embedded
+            framework={presentation}
+            version={REPORT_VERSION}
+            onFrameworkChange={setPresentation}
+            state={
+              current?.generation === "completed"
+                ? "ready"
+                : current?.generation === "interrupted"
+                  ? "failed"
+                  : "preparing"
+            }
+            progressLabel={
+              current
+                ? current.label +
+                  (current.stopReason ? " · " + current.detail : "")
+                : "Your review"
+            }
+            onClose={() => dialog.current?.close()}
+            onViewResults={() => {
+              dialog.current?.close();
+              if (current) location.assign(current.href);
+            }}
+            onRetry={() => {}}
+            busy={false}
+          />
+        </dialog>
+      )}
       {error && (
         <p className="workspace-error" role="alert">
           {error}

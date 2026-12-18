@@ -9,6 +9,7 @@ import { REVIEW_ORDER, frameworkNames } from "@/lib/rubric";
 import { HumanReviewDelivery } from "./human-review-operations";
 import {
   assessmentProgressLabel,
+  stopReasons,
   paidAssessmentAnchor,
 } from "@/lib/paid-assessment-progress";
 
@@ -158,7 +159,12 @@ function PaidPerspective({
         <ProcessingStatus progress={report.processing} />
       )}
       {report.status === "preparing" && report.framework && !learning && (
-        <button onClick={onLearn}>Explore the methodology</button>
+        <button
+          className="button secondary small paid-explore"
+          onClick={onLearn}
+        >
+          Explore the methodology slides →
+        </button>
       )}
       {learning && report.framework && report.status !== "needs_help" && (
         <div className="paid-learning">
@@ -323,8 +329,14 @@ function PaidPerspective({
         </div>
       ) : report.status === "needs_help" ? (
         <div>
-          <p>Your work is saved. We couldn’t verify this assessment.</p>
+          <p role="status">
+            {report.stopReason
+              ? stopReasons[report.stopReason][1]
+              : "We couldn’t finish the assessment. Processing has stopped."}{" "}
+            Your order is saved. You don’t need to upload or pay again.
+          </p>
           {!report.qualityHold &&
+          !report.stopReason &&
           onRetry &&
           report.orderId &&
           report.framework ? (

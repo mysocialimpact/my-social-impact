@@ -1,8 +1,10 @@
 import Image from "next/image";
-import { ScoreContext, SnapshotPath } from "./snapshot-path";
+import { SnapshotEdition } from "./snapshot-edition";
+import { SnapshotOffers } from "./snapshot-offers";
+import { SnapshotPath } from "./snapshot-path";
 import { SharePublication } from "./share-publication";
 import { PerspectiveOptions } from "./perspective-options";
-import { editorialNotes } from "@/lib/review-editorial";
+import { editorialNotes, reviewPreview } from "@/lib/review-editorial";
 import { ScoreAreas } from "./review-preview";
 import { reportStages } from "@/lib/report-context";
 import Link from "next/link";
@@ -195,24 +197,61 @@ export function SnapshotResults({
         })}
     </section>
   );
+  const edition = () => {
+    const result = review.result;
+    const notes = review.full ? editorialNotes(result, framework) : [];
+    return (
+      <SnapshotEdition
+        archived={paid}
+        reviewId={review.id}
+        organisation={review.organisation || result.context.organisation}
+        title={review.title || result.context.title}
+        data={{
+          ...reviewPreview(result, framework),
+          note: result.editorialIntroduction || result.actions.summary,
+        }}
+        findings={notes.filter((n) => n.strength)}
+        opportunities={notes.filter((n) => !n.strength)}
+        limitations={result.limitations}
+        account={
+          <div id="save-progress">
+            {review.full && user?.emailVerified ? (
+              <div className="se-saved">
+                ✓ Saved to your reporting history{" "}
+                <Link href="/reviews">My Progress →</Link>
+              </div>
+            ) : null}
+            {save}
+          </div>
+        }
+        offers={
+          checkout || (
+            <SnapshotOffers
+              review={review.id}
+              login={!user?.emailVerified ? "#keep-review" : undefined}
+            />
+          )
+        }
+        tools={
+          !paid && (
+            <>
+              {reportContext}
+              {savedActions}
+              {contribution}
+            </>
+          )
+        }
+      />
+    );
+  };
   if (paid)
     return (
       <article className="snapshot-reader snapshot-purchased">
-        {snapshot}
-        <header className="snapshot-lead">
-          <div>
-            <p className="snapshot-label">
-              {commerce.generationPending
-                ? "Your assessments"
-                : "Your detailed review"}{" "}
-              · {paidLevels.find((p) => p.key === commerce.level)?.name}
-            </p>
-          </div>
-        </header>
         {reportContext}
         <div id="snapshot-upgrades" data-chapter="Assessments">
           {checkout}
         </div>
+        {framework === "excellence" ? edition() : snapshot}
         {review.full && user?.emailVerified && !commerce.founderPreview && (
           <details className="snapshot-share">
             <summary>Share this review</summary>
@@ -228,10 +267,11 @@ export function SnapshotResults({
         <Link href="/reviews">Return to My Progress →</Link>
       </article>
     );
+  if (bundle && framework === "excellence") return edition();
   return (
     <article className="snapshot-reader">
       {snapshot}
-      {bundle && framework === "excellence" && <ScoreContext />}
+
       {reportContext}
       {legacy}
       <section

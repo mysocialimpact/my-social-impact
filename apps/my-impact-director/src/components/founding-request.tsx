@@ -2,7 +2,13 @@
 import { useState } from "react";
 import { api } from "./session";
 
-export function FoundingRequest({ review }: { review: string }) {
+export function FoundingRequest({
+  review,
+  onSent,
+}: {
+  review: string;
+  onSent?: () => void;
+}) {
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   if (state === "sent")
@@ -35,6 +41,7 @@ export function FoundingRequest({ review }: { review: string }) {
             }),
           });
           setState("sent");
+          onSent?.();
         } catch (e) {
           setState("idle");
           setError(e instanceof Error ? e.message : "Please try again.");

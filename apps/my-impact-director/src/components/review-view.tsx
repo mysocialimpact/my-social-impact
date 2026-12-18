@@ -1,4 +1,6 @@
 "use client";
+import { SnapshotEdition } from "./snapshot-edition";
+import { SnapshotOffers } from "./snapshot-offers";
 import { ReviewPreview } from "./review-preview";
 import { reviewPreview, type ReviewPreviewData } from "@/lib/review-editorial";
 import { useSearchParams } from "next/navigation";
@@ -152,7 +154,10 @@ export function ReviewView({
     };
   }, [user, id, busy, sourcePage]);
   useEffect(() => {
-    if (review?.preview)
+    if (
+      review?.preview ||
+      (review?.result && user?.founder && audience === "visitor")
+    )
       setReportAction({
         id,
         status: review.status,
@@ -161,7 +166,7 @@ export function ReviewView({
       });
     else if (review && !review.framework)
       setReportAction({ id, status: review.status, stage: review.stage });
-  }, [id, review, setReportAction]);
+  }, [id, review, setReportAction, user?.founder, audience]);
   useEffect(() => () => setReportAction(null), [id, setReportAction]);
   if (loading) return <p role="status">Opening your private review…</p>;
   if (sessionError) return <div className="alert error">{sessionError}</div>;
@@ -273,6 +278,49 @@ export function ReviewView({
     review.result.framework
       ? reviewPreview(review.result, review.result.framework)
       : null;
+  const preview = review.preview || visitorPreview;
+  const edition =
+    review.commercial_model === "snapshot_v1" &&
+    review.framework === "excellence";
+  if (edition && preview) {
+    const login = visitorPreview
+      ? "/reviews/" + id + "?audience=customer"
+      : "/login?next=" + encodeURIComponent("/reviews/" + id + "?results=1");
+    return (
+      <>
+        <SnapshotEdition
+          reviewId={id}
+          data={preview}
+          title={review.title}
+          organisation={review.organisation}
+          account={
+            <div className="se-register" id="save-progress">
+              <div>
+                <strong>Keep your snapshot for free.</strong>
+                <p>
+                  Sign in to save your scores, read your opportunities and open
+                  the evidence in your PDF. No payment needed.
+                </p>
+              </div>
+              <Link href={login}>Save and open free findings →</Link>
+            </div>
+          }
+          offers={
+            <SnapshotOffers
+              review={id}
+              login={login}
+              preview={!!visitorPreview}
+            />
+          }
+        />
+        <Feedback
+          from={"/reviews/" + id}
+          reviewId={id}
+          preview={!!visitorPreview}
+        />
+      </>
+    );
+  }
   if (review.preview || visitorPreview) {
     return (
       <>
@@ -346,6 +394,7 @@ export function ReviewView({
         review={id}
         live={checkout?.live ?? true}
         customerPreview={customerPreview}
+        edition={edition}
         freeReader={!!review.full && review.commercial_model === "snapshot_v1"}
         selling={
           !!checkout?.selling &&

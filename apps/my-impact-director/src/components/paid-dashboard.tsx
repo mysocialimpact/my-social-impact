@@ -1,7 +1,10 @@
 import Image from "next/image";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
-import { paidAssessmentAnchor } from "@/lib/paid-assessment-progress";
+import {
+  paidAssessmentAnchor,
+  stopReasons,
+} from "@/lib/paid-assessment-progress";
 import { brief, displayScore } from "@/lib/publication";
 import { frameworkNames, frameworkLogos, REVIEW_ORDER } from "@/lib/rubric";
 import "./paid-dashboard.css";
@@ -45,6 +48,7 @@ export function PaidDashboard({
       (r) => r.status === "ready" && r.result && r.scores?.overall != null,
     );
     const failed = group.some((r) => r.status === "needs_help");
+    const reason = group.find((r) => r.stopReason)?.stopReason;
     return (
       <section
         key={order}
@@ -68,27 +72,60 @@ export function PaidDashboard({
         </div>
         {failed && (
           <p role="status">
-            We couldn’t validate the complete review. Your order is saved.
-            Please use the retry option below if available, or{" "}
+            {reason
+              ? stopReasons[reason][1]
+              : "We couldn’t complete all three assessments."}{" "}
+            Your order is saved. Please{" "}
             <a href={"/feedback?from=/reviews/" + reviewId}>
               contact us about a review or refund
             </a>
             . You don’t need to pay again.
           </p>
         )}
+        {!failed && !ready && (
+          <p className="paid-intro">
+            While we review your report, choose a presentation to see what we
+            look for. You can switch at any time.
+          </p>
+        )}
         <div className="paid-grid">
           {group.map((r) => {
             const framework = r.framework!;
+            const learning = r.status === "preparing" && !failed;
             const link = "#" + paidAssessmentAnchor(order, framework);
             return (
-              <a key={framework} href={link} className="paid-tile">
+              <a
+                key={framework}
+                href={link}
+                onClick={
+                  learning
+                    ? (e) => {
+                        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)
+                          return;
+                        // Keep the inline presentation as the fallback outside a tracked workspace.
+                        if (
+                          !window.dispatchEvent(
+                            new CustomEvent("mid-open-presentation", {
+                              cancelable: true,
+                              detail: { order, framework },
+                            }),
+                          )
+                        )
+                          e.preventDefault();
+                      }
+                    : undefined
+                }
+                className="paid-tile"
+                data-incomplete={!ready}
+              >
                 <span className="paid-brand">
                   <Image
                     src={frameworkLogos[framework]}
                     alt=""
+                    loading="eager"
                     width={200}
                     height={74}
-                    unoptimized
+                    sizes="64px"
                   />
                   <strong>{frameworkNames[framework]}</strong>
                 </span>
@@ -115,19 +152,23 @@ export function PaidDashboard({
                 ) : (
                   <b>
                     {r.status === "needs_help"
-                      ? "Needs attention"
+                      ? r.stopReason
+                        ? stopReasons[r.stopReason][0]
+                        : "Needs attention"
                       : failed
                         ? "On hold"
                         : "Checking evidence"}
                   </b>
                 )}
                 <strong className="paid-link">
-                  {ready
-                    ? "Explore assessment"
-                    : failed
-                      ? "Review options"
-                      : "View progress"}{" "}
-                  <span aria-hidden="true">↓</span>
+                  {learning
+                    ? "Explore the slides"
+                    : ready
+                      ? "Explore assessment"
+                      : failed
+                        ? "Review options"
+                        : "View progress"}{" "}
+                  <span aria-hidden="true">{learning ? "→" : "↓"}</span>
                 </strong>
               </a>
             );

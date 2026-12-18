@@ -1,5 +1,6 @@
 import {
   assessmentProgressDetail,
+  stopReasons,
   assessmentProgressLabel,
   paidAssessmentAnchor,
   type PaidAssessmentProgress,
@@ -97,16 +98,20 @@ export function paidAssessmentAccess(
   return {
     ...paid,
     label: assessmentProgressLabel(paid.generation),
-    detail: assessmentProgressDetail(
-      paid.generation,
-      paid.completedSections,
-      paid.framework,
-    ),
+    detail: paid.stopReason
+      ? stopReasons[paid.stopReason][0]
+      : assessmentProgressDetail(
+          paid.generation,
+          paid.completedSections,
+          paid.framework,
+        ),
     action:
       paid.generation === "completed"
         ? "View results"
         : paid.generation === "interrupted"
-          ? "Resume or retry"
+          ? paid.stopReason
+            ? "Get help"
+            : "Review options"
           : "View progress",
     href: `/reviews/${paid.reviewId}?results=1&from=library#${paidAssessmentAnchor(paid.orderId, framework)}`,
   };

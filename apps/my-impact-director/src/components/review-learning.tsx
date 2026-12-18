@@ -11,12 +11,16 @@ import { ProcessingStatus } from "./processing-status";
 import type { Processing } from "@/lib/review-timing";
 import Link from "next/link";
 import Image from "next/image";
+import { REPORT_VERSION } from "@/lib/report-methodology";
 import { learningSlides } from "@/lib/review-learning";
 import { frameworkNames, frameworkLogos, type Framework } from "@/lib/rubric";
 
 export function ReviewLearning({
-  framework,
+  framework: initial,
   version,
+  onClose,
+  progressLabel,
+  onFrameworkChange,
   state,
   onViewResults,
   onRetry,
@@ -28,6 +32,9 @@ export function ReviewLearning({
   connectionIssue,
 }: {
   framework: Framework;
+  onClose?: () => void;
+  progressLabel?: string;
+  onFrameworkChange?: (f: Framework) => void;
   version: string;
   state: "preparing" | "ready" | "failed";
   onViewResults: () => void;
@@ -39,13 +46,23 @@ export function ReviewLearning({
   processing?: Processing | null;
   connectionIssue?: string;
 }) {
-  const [step, setStep] = useState(0);
+  const [framework, setFramework] = useState(initial);
+  const [positions, setPositions] = useState({
+    excellence: 0,
+    claims: 0,
+    report: 0,
+  });
+  const step = positions[framework];
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const [direction, setDirection] = useState("forward");
   const heading = useRef<HTMLHeadingElement>(null);
   const deck = useRef<HTMLElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const visited = useRef(false);
-  const slides = learningSlides(framework, version);
+  const slides = learningSlides(
+    framework,
+    framework === "report" && initial !== "report" ? REPORT_VERSION : version,
+  );
   useLayoutEffect(() => {
     const element = deck.current;
     const frame = element?.closest<HTMLElement>(".immersive-review");
@@ -85,19 +102,19 @@ export function ReviewLearning({
       const next = Math.max(0, Math.min(slides.length - 1, value));
       if (next === step) return;
       setDirection(next < step ? "backward" : "forward");
-      setStep(next);
+      setPositions((previous) => ({ ...previous, [framework]: next }));
     },
-    [step, slides.length],
+    [step, slides.length, framework],
   );
   useEffect(() => {
     if (visited.current) heading.current?.focus({ preventScroll: true });
     visited.current = true;
     scroll.current?.scrollTo({ top: 0 });
-  }, [step]);
+  }, [step, framework]);
   useEffect(() => {
     const navigate = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      if (embedded && !deck.current?.contains(target)) return;
+      if (embedded && !onClose && !deck.current?.contains(target)) return;
       if (
         event.altKey ||
         event.ctrlKey ||
@@ -114,7 +131,7 @@ export function ReviewLearning({
     };
     window.addEventListener("keydown", navigate);
     return () => window.removeEventListener("keydown", navigate);
-  }, [go, step, embedded]);
+  }, [go, step, embedded, onClose]);
   const slide = slides[step];
   const intro = step === 0;
   const headline =
@@ -139,9 +156,15 @@ export function ReviewLearning({
     >
       <header className="learning-toolbar">
         <div className="learning-identity">
-          <Link href="/reviews" className="learning-back">
-            ← My Progress
-          </Link>
+          {onClose ? (
+            <button type="button" className="learning-close" onClick={onClose}>
+              ← Back to my review
+            </button>
+          ) : (
+            <Link href="/reviews" className="learning-back">
+              ← My Progress
+            </Link>
+          )}
           <div className="learning-product">
             <Image
               src={
@@ -164,22 +187,27 @@ export function ReviewLearning({
             {!(state === "preparing" && processing) && (
               <strong>
                 <span className="learning-status-dot" aria-hidden="true" />
-                {state === "ready"
-                  ? snapshot
-                    ? "Your snapshot is ready."
-                    : "Your results are ready."
-                  : state === "failed"
-                    ? "Your review needs attention."
-                    : snapshot
-                      ? "Preparing your free snapshot."
-                      : "Preparing your report."}
+                {progressLabel ??
+                  (state === "ready"
+                    ? snapshot
+                      ? "Your snapshot is ready."
+                      : "Your results are ready."
+                    : state === "failed"
+                      ? "Your review needs attention."
+                      : snapshot
+                        ? "Preparing your free snapshot."
+                        : "Preparing your report.")}
               </strong>
             )}
           </div>
           {connectionIssue && <span role="status">{connectionIssue}</span>}
           {state === "ready" ? (
             <button onClick={onViewResults} className="learning-results">
-              View results ↗
+              {snapshot ? "View free snapshot →" : "View results →"}
+            </button>
+          ) : onClose ? (
+            <button onClick={state === "failed" ? onViewResults : onClose}>
+              {state === "failed" ? "Get help" : "View progress"}
             </button>
           ) : state === "failed" ? (
             <>
@@ -200,8 +228,11 @@ export function ReviewLearning({
         </div>
         <div className="learning-navigation">
           <p className="learning-position" aria-live="polite">
-            <span>{String(step + 1).padStart(2, "0")} / 07</span> —{" "}
-            {slide.label}
+            <span>
+              {String(step + 1).padStart(2, "0")} /{" "}
+              {String(slides.length).padStart(2, "0")}
+            </span>{" "}
+            — {slide.label}
           </p>
           <nav aria-label="Educational slides">
             <button disabled={step === 0} onClick={() => go(step - 1)}>
@@ -215,15 +246,60 @@ export function ReviewLearning({
             </button>
           </nav>
         </div>
+        {(snapshot || embedded) && (
+          <nav
+            aria-label="Choose a methodology presentation"
+            className="deck-picker"
+          >
+            {(["excellence", "claims", "report"] as const).map((f) => (
+              <button
+                type="button"
+                key={f}
+                aria-pressed={framework === f}
+                aria-label={frameworkNames[f]}
+                onClick={() => {
+                  setFramework(f);
+                  onFrameworkChange?.(f);
+                }}
+              >
+                <span>{frameworkNames[f]}</span>
+                <b>
+                  {f === "excellence"
+                    ? "Excellence"
+                    : f === "claims"
+                      ? "Claims Code"
+                      : "Design Review"}
+                </b>
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
       <div
         ref={scroll}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touch.current =
+            e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const origin = touch.current;
+          touch.current = null;
+          if (!origin || e.touches.length) return;
+          const dx = e.changedTouches[0].clientX - origin.x,
+            dy = e.changedTouches[0].clientY - origin.y;
+          if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.6))
+            go(step + (dx < 0 ? 1 : -1));
+        }}
         className="learning-canvas"
         tabIndex={0}
         aria-label="Methodology slide"
       >
-        <div className={`learning-slide enter-${direction}`} key={step}>
-          {intro && snapshot && framework === "excellence" ? (
+        <div
+          className={`learning-slide enter-${direction}`}
+          key={framework + step}
+        >
+          {intro && (snapshot || embedded) && framework === "excellence" ? (
             <ExcellenceIntro onExplore={go} />
           ) : (
             <div className="learning-statement">

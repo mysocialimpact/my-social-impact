@@ -633,3 +633,113 @@ body:has(.impact-verdict) .permanent-actions {
 .purchased-perspectives .processing-status {
   margin: 1rem 0;
 }
+
+.learning-toolbar:has(.deck-picker) {
+  row-gap: 10px;
+  padding-bottom: 0;
+}
+.deck-picker {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #d8d9dc;
+}
+.deck-picker button,
+.learning-close {
+  font: 700 14px/1.2 var(--sans);
+  color: var(--navy);
+  border: 0;
+  background: white;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 6px;
+}
+.deck-picker button[aria-pressed="true"] {
+  background: var(--navy);
+  color: white;
+  box-shadow: inset 0 3px var(--orange);
+}
+.deck-picker button[aria-pressed="false"]:hover {
+  background: #fff0e6;
+}
+.deck-picker b {
+  display: none;
+}
+.learning-close {
+  padding: 0;
+  text-decoration: underline;
+  min-height: 32px;
+}
+.workspace-assessment .deck-trigger {
+  text-align: left;
+  font-weight: 700;
+  min-height: 26px;
+  line-height: 1.4;
+}
+.deck-trigger > span:first-child {
+  color: #ff8048;
+}
+dialog.deck-dialog {
+  width: min(94vw, 1300px);
+  height: 90dvh;
+  max-height: 100dvh;
+  max-width: 100vw;
+  padding: 0;
+  border: 0;
+  margin: auto;
+  overflow: auto;
+  background: var(--navy);
+}
+.deck-dialog::backdrop {
+  background: #030715ce;
+}
+body:has(.deck-dialog[open]) {
+  overflow: hidden;
+}
+.deck-dialog .learning-deck {
+  min-height: 360px;
+}
+@media (max-width: 760px) {
+  .deck-picker button {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .deck-picker b {
+    display: inline;
+  }
+  .deck-picker span {
+    display: none;
+  }
+  dialog.deck-dialog {
+    width: 100vw;
+    height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .learning-toolbar:has(.deck-picker) {
+    row-gap: 5px;
+    padding-inline: 10px;
+  }
+}
+.workspace-heading .study-methods {
+  background: transparent;
+  padding: 6px 0;
+  color: #ffac83;
+  font: 700 0.85rem var(--sans);
+  border: none;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.deck-trigger > span:first-child {
+  display: inline-block;
+  border: 5px solid transparent;
+  border-left: 8px solid #ff8048;
+  border-right: 0;
+  margin-right: 6px;
+}
+@media (max-width: 760px) {
+  .workspace-heading .study-methods {
+    display: none;
+  }
+}

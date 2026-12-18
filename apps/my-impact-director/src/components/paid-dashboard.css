@@ -204,3 +204,35 @@
     font-size: clamp(1.6rem, 7.3vw, 2.3rem);
   }
 }
+.paid-board > p[role="status"] {
+  margin: 0;
+  background: #ffeadc;
+  color: #0b1121;
+  line-height: 1.45;
+  padding: 1rem;
+  border-left: 4px solid #ff6128;
+}
+.paid-board > p[role="status"] a {
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .paid-board .paid-tile[data-incomplete="true"] {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+  .paid-board .paid-tile[data-incomplete="true"] b {
+    font-size: 0.91rem;
+  }
+}
+.paid-board .paid-intro {
+  margin: 0;
+  background: #f7f4ee;
+  color: #0b1121;
+  line-height: 1.4;
+  padding: 1rem;
+}
+.purchased-perspectives .paid-explore {
+  display: block;
+  margin: 1rem 0;
+}

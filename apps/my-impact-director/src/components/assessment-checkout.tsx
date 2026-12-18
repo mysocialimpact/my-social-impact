@@ -1,4 +1,5 @@
 "use client";
+import { SnapshotOffers, type SessionOffer } from "./snapshot-offers";
 import { FoundingRequest } from "./founding-request";
 import { clientRequestId } from "@/lib/client-request-id";
 
@@ -26,6 +27,7 @@ import { api } from "./session";
 import {
   assessmentProgressActive,
   assessmentProgressLabel,
+  stopReasons,
   paidAssessmentAnchor,
 } from "@/lib/paid-assessment-progress";
 
@@ -153,9 +155,11 @@ export function AssessmentCheckout({
   selling,
   children,
   freeReader = false,
+  edition = false,
   customerPreview = false,
 }: {
   freeReader?: boolean;
+  edition?: boolean;
   customerPreview?: boolean;
   review: string;
   live: boolean;
@@ -163,9 +167,10 @@ export function AssessmentCheckout({
   children: (panel: React.ReactNode) => React.ReactNode;
 }) {
   const [reports, setReports] = useState<PurchasedReport[]>([]);
-  const [foundingSession, setFoundingSession] = useState<{
-    ready: boolean;
-  } | null>(null);
+  const [foundingSession, setFoundingSession] = useState<SessionOffer | null>(
+    null,
+  );
+  const [remaining, setRemaining] = useState<number | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [level, setLevel] = useState("");
   const [founder, setFounder] = useState(false);
@@ -239,6 +244,7 @@ export function AssessmentCheckout({
         const data = await post("/status", { review });
         if (!active) return;
         setReports(customerPreview ? [] : data.reports);
+        setRemaining(data.foundingRemaining ?? null);
         setFoundingSession(
           customerPreview ? null : (data.foundingSession ?? null),
         );
@@ -494,13 +500,13 @@ export function AssessmentCheckout({
     setTier(choice);
     setQuote(null);
     void request("quote", choice);
-    requestAnimationFrame(() =>
-      document
-        .getElementById(
-          access.bundle ? "bundle-order-details" : "commercial-checkout",
-        )
-        ?.focus(),
-    );
+    requestAnimationFrame(() => {
+      const heading = document.getElementById(
+        access.bundle ? "bundle-order-details" : "commercial-checkout",
+      );
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start" });
+    });
   }
   const terms = access.pricePolicy;
   const offerRef = useRef<HTMLDivElement>(null);
@@ -522,14 +528,28 @@ export function AssessmentCheckout({
     if (
       level &&
       !upgradeFocus.current &&
-      new URLSearchParams(location.search).get("upgrade") === "ultimate"
+      (new URLSearchParams(location.search).get("upgrade") === "ultimate" ||
+        (edition &&
+          [
+            "#snapshot-upgrades",
+            "#founding-session",
+            "#original-free-snapshot",
+          ].includes(location.hash)))
     ) {
       upgradeFocus.current = true;
-      const panel = document.getElementById("commercial-checkout");
+      const panel = document.getElementById(
+        edition
+          ? ["#founding-session", "#original-free-snapshot"].includes(
+              location.hash,
+            )
+            ? location.hash.slice(1)
+            : "snapshot-upgrades"
+          : "commercial-checkout",
+      );
       panel?.focus({ preventScroll: true });
       panel?.scrollIntoView({ block: "start" });
     }
-  }, [level]);
+  }, [level, edition]);
   const ownedBundle = Boolean(
     access.bundle && assessmentTiers.some((t) => t === level),
   );
@@ -554,26 +574,29 @@ export function AssessmentCheckout({
     dockReport?.orderId && dockReport.framework
       ? "#" + paidAssessmentAnchor(dockReport.orderId, dockReport.framework)
       : "#private-paid-reports";
+  const showcase = edition && !ownedBundle && !reports.length && !confirmed;
   const panel = (
     <section
       id="commercial-checkout"
       tabIndex={-1}
       hidden={
-        !access.bundle &&
+        (!access.bundle || showcase) &&
         !selected &&
         !reports.length &&
         !readError &&
         !notice &&
-        live
+        (live || showcase)
       }
       className="review-followup-checkout"
       aria-labelledby="assessment-checkout-title"
     >
-      <h2 id="assessment-checkout-title">
+      <h2 id="assessment-checkout-title" hidden={showcase}>
         {ownedBundle
           ? "Your assessments"
           : access.bundle
-            ? "Choose your intelligence"
+            ? showcase
+              ? "Ultimate AI checkout"
+              : "Choose your intelligence"
             : reports.length
               ? "Your assessments"
               : "Your assessment upgrade"}
@@ -584,14 +607,19 @@ export function AssessmentCheckout({
         human={customerLevel === "human"}
         onRetry={retry}
       />
-      {foundingSession && (
+      {!showcase && foundingSession && (
         <section className="bundle-selector" aria-label="Founding 50 session">
           <h3>Your included 30-minute session</h3>
           <p>
             Bring a draft to discuss what to improve before publication, or a
             finished report to plan your next edition.
           </p>
-          {foundingSession.ready ? (
+          {foundingSession.requested ? (
+            <p>
+              Your request has been received. Marcus will confirm a time by
+              email.
+            </p>
+          ) : foundingSession.ready ? (
             <FoundingRequest review={review} />
           ) : (
             <p>Booking opens when all three perspectives are ready.</p>
@@ -606,7 +634,8 @@ export function AssessmentCheckout({
           </p>
         </section>
       )}
-      {!held &&
+      {!showcase &&
+        !held &&
         !!level &&
         access.bundle &&
         !ownedTiers.includes("ultimate") &&
@@ -681,7 +710,16 @@ export function AssessmentCheckout({
       ) : null}
       {quote && (
         <div className="notice">
-          {!quote.founder && <h3>{assessmentTierNames[quote.tier]}</h3>}
+          {!quote.founder && !showcase && (
+            <h3>{assessmentTierNames[quote.tier]}</h3>
+          )}
+          {showcase && (
+            <p>
+              One report, three detailed assessments. Get separate scores for
+              Excellence, Claims and Design, with supporting evidence and
+              practical recommendations.
+            </p>
+          )}
           {!access.bundle && quote.tier !== "human" && (
             <p>
               Your selected review will revisit this framework and return five
@@ -780,7 +818,34 @@ export function AssessmentCheckout({
         select,
       }}
     >
-      {children(panel)}
+      {children(
+        showcase ? (
+          <div ref={offerRef}>
+            <SnapshotOffers
+              review={review}
+              session={foundingSession}
+              remaining={remaining}
+              preview={founder}
+              checkout={panel}
+              busy={busy}
+              loading={!level && !readError}
+              hideDock={!!session || completion || !!orderId || !level}
+              select={
+                level === "everyday" &&
+                access.bundle &&
+                (selling || founderMode) &&
+                (terms?.available.ultimate ?? true) &&
+                !ownedTiers.includes("ultimate")
+                  ? (at) => select("ultimate", at)
+                  : undefined
+              }
+              onSeen={() => track("offer", "bottom")}
+            />
+          </div>
+        ) : (
+          panel
+        ),
+      )}
       {(confirmed || dockReport) && !session && !completion && (
         <ReviewDock label="Assessment generation">
           <div role="status">
@@ -791,21 +856,30 @@ export function AssessmentCheckout({
                   className="processing-ring workspace-progress-ring"
                 />
               )}
-              {dockReport?.generation
-                ? assessmentProgressLabel(dockReport.generation)
-                : "Preparing review"}
+              {dockReport?.stopReason
+                ? stopReasons[dockReport.stopReason][0]
+                : dockReport?.generation
+                  ? assessmentProgressLabel(dockReport.generation)
+                  : "Preparing review"}
             </strong>
             <span>
-              {dockReport?.processing?.message ||
-                "You can return to your assessment in My Progress."}
+              {dockReport?.stopReason
+                ? "Order saved. No further payment needed."
+                : dockReport?.processing?.message ||
+                  "You can return to your assessment in My Progress."}
             </span>
           </div>
           <a href={dockLink}>
-            {active || confirmed ? "View progress" : "Resume or retry"}
+            {dockReport?.stopReason
+              ? "Get help"
+              : active || confirmed
+                ? "View progress"
+                : "Review options"}
           </a>
         </ReviewDock>
       )}
-      {freeReader &&
+      {!edition &&
+        freeReader &&
         !confirmed &&
         !reports.length &&
         terms &&

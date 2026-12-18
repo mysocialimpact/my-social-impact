@@ -4,6 +4,7 @@ import {
 } from "@/lib/founding-50";
 import { purchasedReports, retryPaidAssessment } from "@/lib/paid-assessments";
 import { FRAMEWORKS } from "@/lib/rubric";
+import { query } from "@/lib/db";
 import { z } from "zod";
 import { identity } from "@/lib/auth";
 import {
@@ -75,6 +76,20 @@ export async function POST(req: Request) {
               !config || config.live ? [] : await customerProjectCredits(user),
           };
     if ("reports" in data) {
+      // The limit is lifetime places, including both early orders and free snapshots.
+      const [offer] =
+        data.bundle && review
+          ? await query<{ remaining: number | null; requested: boolean }>(
+              `SELECT
+        CASE WHEN starts_at<=now() THEN greatest(0,50-(SELECT coalesce(max(place),0) FROM director.founding_50_places))::int END remaining,
+        EXISTS (SELECT 1 FROM director.enquiries e JOIN director.reviews a ON a.id=e.review_id
+          JOIN director.reviews b ON b.report_id=a.report_id
+          WHERE b.id=$1 AND e.owner_id=$2 AND e.service='discussion'
+          AND e.message LIKE 'Founding 50 · 30-minute session request. %') requested
+        FROM director.founding_50_launch WHERE singleton`,
+              [review, user.id],
+            ).catch(() => [])
+          : [];
       const pricing =
         data.pricePolicy &&
         (({ models, ...publicPrices }) => publicPrices)(data.pricePolicy);
@@ -83,7 +98,16 @@ export async function POST(req: Request) {
         return report;
       });
       return Response.json(
-        { ...data, pricePolicy: pricing, reports },
+        {
+          ...data,
+          pricePolicy: pricing,
+          reports,
+          foundingRemaining: offer?.remaining ?? null,
+          foundingSession: data.foundingSession && {
+            ...data.foundingSession,
+            requested: Boolean(offer?.requested),
+          },
+        },
         { headers: { "cache-control": "private,no-store" } },
       );
     }
