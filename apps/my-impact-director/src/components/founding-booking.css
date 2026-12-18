@@ -1,0 +1,71 @@
+.founding-calendar {
+  background: #fffaf5;
+  color: #101728;
+  border: 1px solid #e3cdbf;
+  padding: clamp(16px, 2vw, 26px);
+  margin-block: 16px 0;
+}
+.founding-calendar form,
+.founding-details,
+.founding-calendar label:not(.founding-checkbox) {
+  display: grid;
+  gap: 10px;
+}
+.founding-calendar form,
+.founding-details {
+  gap: 16px;
+}
+.founding-calendar fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.founding-calendar label,
+.founding-calendar legend {
+  font-weight: 700;
+}
+.founding-calendar :is(select, input:not([type="checkbox"])) {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: #fff;
+  border: 1px solid #777e89;
+  padding: 6px 10px;
+}
+.founding-calendar .founding-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.founding-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.founding-slots button {
+  min-width: 75px;
+  min-height: 44px;
+  padding: 6px 9px;
+  color: #101728;
+  background: white;
+  border: 1px solid #777e89;
+  font: 700 0.9rem var(--sans);
+  cursor: pointer;
+}
+.founding-slots button[aria-pressed="true"] {
+  color: white;
+  background: #101728;
+  outline: 2px solid #b73808;
+  outline-offset: 2px;
+}
+.founding-calendar :is([role="alert"], .founding-confirmed) {
+  overflow-wrap: anywhere;
+}
+.founding-confirmed > p {
+  margin-block: 6px !important;
+}

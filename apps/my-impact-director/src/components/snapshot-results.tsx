@@ -4,7 +4,11 @@ import { SnapshotOffers } from "./snapshot-offers";
 import { SnapshotPath } from "./snapshot-path";
 import { SharePublication } from "./share-publication";
 import { PerspectiveOptions } from "./perspective-options";
-import { editorialNotes, reviewPreview } from "@/lib/review-editorial";
+import {
+  editorialNotes,
+  reviewPreview,
+  snapshotPillars,
+} from "@/lib/review-editorial";
 import { ScoreAreas } from "./review-preview";
 import { reportStages } from "@/lib/report-context";
 import Link from "next/link";
@@ -203,6 +207,7 @@ export function SnapshotResults({
     return (
       <SnapshotEdition
         archived={paid}
+        foundingFullyAllocated={commerce?.foundingFullyAllocated}
         reviewId={review.id}
         organisation={review.organisation || result.context.organisation}
         title={review.title || result.context.title}
@@ -213,6 +218,9 @@ export function SnapshotResults({
         findings={notes.filter((n) => n.strength)}
         opportunities={notes.filter((n) => !n.strength)}
         limitations={result.limitations}
+        pillarNotes={
+          review.full ? snapshotPillars(result, framework) : undefined
+        }
         account={
           <div id="save-progress">
             {review.full && user?.emailVerified ? (
