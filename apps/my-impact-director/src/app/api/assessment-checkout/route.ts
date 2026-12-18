@@ -47,6 +47,17 @@ export async function POST(req: Request) {
     const user = await identity(req);
     const config = user.founder ? null : requireAssessmentStripe();
     const input = inputSchema.parse(await readJson(req));
+    const rehearsal =
+      process.env.VERCEL_ENV === "preview" &&
+      process.env.MID_RELEASE_FOUNDER_REVIEW;
+    if (
+      rehearsal &&
+      (!user.founder || input.review !== rehearsal || input.tier !== "ultimate")
+    )
+      throw new AppError(
+        404,
+        "This checkout is unavailable in the release rehearsal.",
+      );
     if (
       input.tier === "advanced" ||
       (!user.founder && input.tier !== "ultimate")

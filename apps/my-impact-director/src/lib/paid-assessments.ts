@@ -1,3 +1,4 @@
+import { paidReasoning } from "./paid-model";
 import { loadPaidPageRenders } from "./paid-page-renders";
 import { assessmentBudget } from "./assessment-limits";
 import { QualityError } from "./paid-quality";
@@ -12,6 +13,7 @@ import { analyseBundleStep, type BundleStage } from "./bundle-analysis";
 import { readCommercialPolicy } from "./commercial-policy";
 import {
   earnedAssessmentOrder,
+  founderAssessmentAccount,
   founderAssessmentOrder,
 } from "./assessment-entitlement-sql";
 import { assessmentUpgradeModels } from "./assessment-pricing";
@@ -362,6 +364,18 @@ export async function processAssessmentQueue(orderId?: string) {
 }
 
 export async function processPaidAssessment(orderId?: string) {
+  const rehearsal =
+    process.env.VERCEL_ENV === "preview" &&
+    process.env.MID_RELEASE_FOUNDER_REVIEW;
+  if (rehearsal) {
+    if (!orderId) return false;
+    const [allowed] = await query(
+      `SELECT id FROM director.assessment_orders WHERE id=$1 AND review_id=$2
+       AND ai_budget_usd=2 AND tier='ultimate' AND stripe_account=$3 AND NOT livemode`,
+      [orderId, rehearsal, founderAssessmentAccount],
+    );
+    if (!allowed) return false;
+  }
   const config = assessmentStripeConfig(true);
   if (process.env.REVIEWS_ENABLED !== "true" || !process.env.OPENAI_API_KEY)
     return false;
@@ -541,7 +555,7 @@ async function processBundleStep(
         usage?.duration ?? elapsed,
         preparationMs ?? null,
         job.queue_ms,
-        job.tier === "advanced" ? "medium" : "high",
+        paidReasoning(job.requested_model, job.tier),
         errorCode,
         stage?.name ?? null,
         usage?.responseId || null,

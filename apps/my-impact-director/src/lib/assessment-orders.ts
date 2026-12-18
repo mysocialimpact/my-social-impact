@@ -480,6 +480,22 @@ async function founderOrder(
        RETURNING *`,
       [...key, input.review, quote.list],
     );
+    // The controlled release rehearsal is enabled only for one preselected
+    // report in the isolated preview. Store the ceiling before enqueuing.
+    if (
+      process.env.VERCEL_ENV === "preview" &&
+      process.env.MID_RELEASE_FOUNDER_REVIEW === input.review
+    ) {
+      if (input.tier !== "ultimate" || !order.bundle)
+        throw new AppError(
+          409,
+          "The release rehearsal requires an Ultimate bundle.",
+        );
+      await client.query(
+        "UPDATE director.assessment_orders SET ai_budget_usd=2 WHERE id=$1",
+        [order.id],
+      );
+    }
     if (order.bundle) await enqueuePaidPerspectives(client, order);
     else
       await client.query(

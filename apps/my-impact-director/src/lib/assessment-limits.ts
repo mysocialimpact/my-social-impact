@@ -49,17 +49,21 @@ export async function reserveRequest(run: RunBudget, reserve: number) {
       return { error: "ASSESSMENT_CALL_LIMIT" } as const;
     const {
       rows: [prior],
-    } = await c.query<{ spent: string }>(
+    } = await c.query<{ spent: string; ceiling: string | null }>(
       scope.startsWith("order:")
-        ? "SELECT processing_cost_usd spent FROM director.assessment_orders WHERE id=$1"
-        : "SELECT cost_usd spent FROM director.reviews WHERE id=$1",
+        ? "SELECT processing_cost_usd spent, ai_budget_usd ceiling FROM director.assessment_orders WHERE id=$1"
+        : "SELECT cost_usd spent, NULL::numeric ceiling FROM director.reviews WHERE id=$1",
       [run.id],
     );
     if (
       !prior ||
       !Number.isFinite(reserve) ||
       reserve <= 0 ||
-      Math.max(Number(prior.spent), Number(usage.spent)) + reserve > limit.usd
+      Math.max(Number(prior.spent), Number(usage.spent)) + reserve >
+        Math.min(
+          limit.usd,
+          prior.ceiling == null ? limit.usd : Number(prior.ceiling),
+        )
     )
       return { error: "ASSESSMENT_COST_LIMIT" } as const;
     const {

@@ -4,6 +4,8 @@ import { spawnSync } from "node:child_process";
 
 const files = [
   "src/lib/ai.ts",
+  "src/lib/paid-model.ts",
+  "src/lib/paid-page-renders.ts",
   "src/lib/assessment-limits.ts",
   "src/lib/documents.ts",
   "src/lib/pipeline.ts",

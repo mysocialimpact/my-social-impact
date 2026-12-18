@@ -1,3 +1,4 @@
+import { paidReasoning } from "@/lib/paid-model";
 import Link from "next/link";
 import { REVIEW_ORDER } from "@/lib/rubric";
 import { labPath, frameworkLabels } from "@/lib/assessment-lab-types";
@@ -20,14 +21,18 @@ const display = (x: unknown) => (x == null ? "Unverified" : String(x));
 const amount = (pence: number | null | undefined) =>
   pence == null ? "Unknown" : gbp(pence / 100);
 const effort = (c: LiveConfiguration, p: Product) =>
-  value(c, p === "free" ? "snapshotReasoning" : `${p}Reasoning`);
+  p === "free"
+    ? value(c, "snapshotReasoning")
+    : c.manifest.sources["src/lib/paid-model.ts"]
+      ? paidReasoning(routedModel(c, p), p)
+      : value(c, `${p}Reasoning`);
 export function expectedCalls(c: LiveConfiguration, p: Product) {
   if (p === "free")
     return value(c, "ocrPages") && value(c, "snapshotTokens")
       ? "1 scoring call · optional OCR call"
       : "Unverified";
   if (p === "ultimate" && c.manifest.values.compact)
-    return `3 parallel calls · ${display(value(c, "ultimateCallLimit"))} maximum including retries`;
+    return `3 parallel scoring calls, with visual survey stages as needed · ${display(value(c, "ultimateCallLimit"))} maximum including retries`;
   const batch = value(c, "batch");
   if (
     typeof batch !== "number" ||
@@ -184,7 +189,7 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
           title: "Prepare evidence",
           label: "Each perspective",
           summary: compact
-            ? "Reuse the numbered passages and render every physical page for Design."
+            ? "Reuse the numbered passages and private physical-page renders. Large Design reviews survey every page in bounded groups."
             : value(c, "visualEvidenceBatch")
               ? `Build a shared catalogue from stored, numbered passages. Keep the derived catalogue in a bounded worker cache. Design runs a dedicated visual inspection in batches of up to ${display(value(c, "visualEvidenceBatch"))} required pages and saves the observations for scoring and challenge.`
               : "Use stored physical-page passages for Claims and Excellence. Design renders its assigned original PDF pages for each batch.",
@@ -207,7 +212,7 @@ function getStages(c: LiveConfiguration, p: Product): Stage[] {
         p === "free"
           ? `One structured snapshot at ${display(effort(c, p))} effort with up to ${display(value(c, "snapshotTokens"))} output tokens.`
           : compact
-            ? "Three parallel high-reasoning requests. Each assesses the full rubric, challenges the findings and prioritises actions."
+            ? `One structured scoring request per methodology at ${display(effort(c, p))} effort. Large Design reviews add a complete visual survey. Valid findings survive targeted repairs.`
             : `Each perspective advances in order through its own checkpointed groups. The scheduler allows ${display(value(c, "maxPerspectives"))} active perspective leases. Effort ${display(effort(c, p))}. Output cap is ${display(value(c, `${p}Tokens`))} per principle in the batch.`,
       files: [
         p === "free"

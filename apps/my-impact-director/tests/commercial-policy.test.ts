@@ -65,7 +65,7 @@ test("settings reject invalid model ordering and alert limits", () => {
   const p = structuredClone(defaultCommercialPolicy);
   assert.equal(commercialPolicySchema.safeParse(p).success, true);
   assert.equal(
-    commercialPolicySchema.safeParse({ ...p, ultimateModel: p.advancedModel })
+    commercialPolicySchema.safeParse({ ...p, ultimateModel: p.snapshotModel })
       .success,
     false,
   );

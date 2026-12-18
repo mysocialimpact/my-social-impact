@@ -59,10 +59,12 @@ export const commercialPolicySchema = z
         error("Human minimum must cover the £50 booking deposit.");
     }
     if (
-      commercialModels.indexOf(p.ultimateModel) <=
+      commercialModels.indexOf(p.ultimateModel) <
       commercialModels.indexOf(p.advancedModel)
     )
-      error("Choose a higher reasoning tier for Ultimate than Advanced.");
+      error(
+        "The Ultimate model must be at least as capable as the legacy Advanced model.",
+      );
     if (
       commercialModels.indexOf(p.advancedModel) <=
       commercialModels.indexOf(p.snapshotModel)
@@ -103,7 +105,7 @@ export const defaultCommercialPolicy: CommercialPolicy = {
   freeExcellence: true,
   snapshotModel: "openai/gpt-6.1-terra",
   advancedModel: "openai/gpt-6.1-sol",
-  ultimateModel: "openai/gpt-6-astra",
+  ultimateModel: "openai/gpt-6.1-sol",
   dailyBudgetUsd: 20,
   alertUsd: 15,
   humanCapacity: 0,

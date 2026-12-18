@@ -140,6 +140,21 @@ export default async function AssessmentLab() {
         <LabCommercial initial={scenarios} />
       </LabSection>
       <LabSection id="proposed" title="Proposed configurations">
+        <p>
+          <strong>Release candidate</strong> · GPT-6.1 Sol at Medium reasoning
+          for Claims Code, Excellence and Design. Parallel methodology scoring
+          with a shared document preparation step, durable page renders and
+          bounded visual surveys for long reports.
+        </p>
+        <p>
+          <strong>BoxWise benchmark experiment</strong> · 65 of 65 criteria, 230
+          matching excerpts and 36 of 36 Design pages. Estimated model spend was
+          $0.581. Individual requests took 71 seconds for Claims Code, 76
+          seconds for Excellence and 142 seconds for Design. The two latest
+          calls cost $0.484. These measurements came from the isolated
+          benchmark. The live production metrics above come from deployed
+          customer processing.
+        </p>
         <div className="lab-document-grid">
           {experiments
             .filter((x) => x.kind === "prototype")
