@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { defaultCommercialPolicy } from "../src/lib/commercial-policy-types";
 import { snapshotOcrPages, snapshotResult } from "../src/lib/free-snapshot";
+import { editorialNotes, reviewPreview } from "../src/lib/review-editorial";
 import { criteria } from "../src/lib/rubric";
 import {
   getReview,
@@ -389,3 +390,146 @@ test(
     }
   },
 );
+
+test("rank pillars across both columns even when a weak pillar contains a perfect answer", () => {
+  const input = answer("excellence");
+  const scores = [4, 1, 1, 1, 1, 1, 1, 0, 3, 3, 3, 3, 3, 3, 2, 2, 3, 3, 3, 2];
+  const result = snapshotResult(
+    {
+      ...input,
+      criteria: input.criteria.map((c, i) => ({
+        ...c,
+        score: scores[i],
+        status: scores[i] ? "assessed" : "not_demonstrated",
+        reason: "Evidence for " + c.id,
+      })),
+    },
+    [page],
+    "excellence",
+    "1.0.0-snapshot-v1-excellence",
+    "sample.pdf",
+  );
+  const preview = reviewPreview(result, "excellence");
+  assert.deepEqual(
+    preview.areas.map((a) => a.percent),
+    [44, 19, 75, 63, 69],
+  );
+  assert.equal(preview.rating?.percent, 54);
+  assert.deepEqual(
+    preview.strengths.map((n) => n.heading),
+    ["Data", "Communications"],
+  );
+  const selected = editorialNotes(result, "excellence");
+  assert.deepEqual(
+    selected.map((n) => n.heading),
+    ["Data", "Communications", "Leadership", "Purpose"],
+  );
+  assert.deepEqual(
+    selected.map((n) => n.detail),
+    [
+      "Evidence for excellence.3.1",
+      "Evidence for excellence.5.1",
+      "Evidence for excellence.2.4",
+      "Evidence for excellence.1.2",
+    ],
+  );
+  // Older reports keep just their original four notes, without criterion scores.
+  const saved = {
+    ...result,
+    readingNotes: [
+      {
+        ...result.readingNotes![0],
+        question: criteria("excellence")[0].question,
+      },
+      result.readingNotes![0],
+      result.readingNotes![3],
+      result.readingNotes![2],
+    ],
+  };
+  const before = structuredClone(saved);
+  assert.deepEqual(
+    editorialNotes(saved, "excellence").map((n) => n.heading),
+    ["Data", "Leadership", "Purpose"],
+  );
+  assert.deepEqual(
+    reviewPreview(saved, "excellence").strengths.map((n) => n.heading),
+    ["Data"],
+  );
+  assert.deepEqual(saved, before);
+});
+
+test("do not invent strengths, gaps or criticism of unreadable pages", () => {
+  for (const fw of ["excellence", "claims"] as const) {
+    const input = answer(fw);
+    for (const score of [1, 2, 3, 4, null]) {
+      const result = snapshotResult(
+        {
+          ...input,
+          criteria: input.criteria.map((c) => ({
+            ...c,
+            score,
+            status: score === null ? "unassessable" : "assessed",
+            evidenceIds: score === null ? [] : c.evidenceIds,
+          })),
+        },
+        [page],
+        fw,
+        "1.0.0-snapshot-v1-" + fw,
+        "sample.pdf",
+      );
+      const notes = editorialNotes(result, fw);
+      assert.equal(
+        notes.filter((n) => n.strength).length,
+        score !== null && score >= 3 ? 2 : 0,
+      );
+      assert.equal(
+        notes.filter((n) => !n.strength).length,
+        score !== null && score < 3 ? 2 : 0,
+      );
+      assert.equal(new Set(notes.map((n) => n.heading)).size, notes.length);
+    }
+  }
+});
+
+test("saved snapshots keep each pillar in one column across all combinations of five score bands", () => {
+  const input = answer("excellence");
+  const result = snapshotResult(
+    input,
+    [page],
+    "excellence",
+    "1.0.0-snapshot-v1-excellence",
+    "sample.pdf",
+  );
+  const pillars = result.scores.excellence!.principles;
+  const questions = criteria("excellence");
+  // Simulate older results with opposing findings and never infer missing evidence.
+  result.readingNotes = pillars.flatMap((p, i) =>
+    ["A point to build on", "As you revise"].map((focus, j) => ({
+      focus,
+      question: questions[4 * i + j].question,
+      detail: p.name,
+      evidence: [{ page: 1, quote: page.text }],
+    })),
+  );
+  for (let n = 0; n < 5 ** 5; n++) {
+    pillars.forEach((p, i) => {
+      p.score = [null, 8.75, 10, 12.5, 20][Math.floor(n / 5 ** i) % 5];
+    });
+    const notes = editorialNotes(result, "excellence");
+    assert.equal(new Set(notes.map((x) => x.heading)).size, notes.length);
+    const eligible = pillars
+      .map((p) => p.score)
+      .filter((x): x is number => x !== null && x >= 12)
+      .sort((a, b) => b - a)
+      .slice(0, 2);
+    assert.deepEqual(
+      notes.filter((x) => x.strength).map((x) => x.percent),
+      eligible.map((x) => Math.round(5 * x)),
+    );
+    assert.ok(notes.every((x) => x.strength || x.percent < 100));
+  }
+  result.readingNotes.forEach((n) => {
+    n.evidence = [];
+  });
+  assert.deepEqual(editorialNotes(result, "excellence"), []);
+});

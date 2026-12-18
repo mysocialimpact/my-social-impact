@@ -1,3 +1,4 @@
+import { snapshotHighlights } from "./review-editorial";
 import { z } from "zod";
 import { AIError, structured } from "./ai";
 import { scoreFramework, validateFindings, type Page } from "./assessment";
@@ -69,43 +70,33 @@ export function snapshotResult(
     version,
   );
   const score = scoreFramework(validated, framework, undefined, version);
-  const supported = validated.filter(
-    (f) => f.evidence.length && f.status === "assessed",
-  );
+  // Select the strongest supported criterion or the clearest gap within
+  // each pillar. Rank the pillars themselves before choosing the headlines.
   const questions = criteria(framework, version);
-  const questionFor = (id: string) => questions.find((q) => q.id === id)!;
-  const strengths = [...supported]
-    .filter((f) => f.score !== null && f.score >= 2)
-    .sort((a, b) => b.score! - a.score!);
-  function distinctPrinciples(findings: typeof validated) {
-    const seen = new Set<string>();
-    return findings
-      .filter((f) => {
-        const principle = questionFor(f.id).principle;
-        if (seen.has(principle)) return false;
-        seen.add(principle);
-        return true;
-      })
-      .slice(0, 2);
-  }
-  const selectedStrengths = distinctPrinciples(strengths);
-  const opportunities = distinctPrinciples(
-    validated
-      .filter(
-        (f) =>
-          !selectedStrengths.includes(f) &&
-          f.status !== "not_applicable" &&
-          (f.score === null || f.score < 4),
-      )
-      .sort((a, b) => (a.score ?? 5) - (b.score ?? 5)),
-  );
-  const readingNotes = [...selectedStrengths, ...opportunities].map((f) => ({
-    focus: selectedStrengths.includes(f)
-      ? "A point to build on"
-      : "As you revise",
-    question: questionFor(f.id).question,
-    detail: f.explanation,
-    evidence: f.evidence,
+  const candidates = validated
+    .filter(
+      (f) =>
+        f.score !== null &&
+        (f.status === "assessed" || f.status === "not_demonstrated"),
+    )
+    // Within each column, prefer 4 over 3 and 0 over 1 or 2.
+    .sort((a, b) => Math.abs(b.score! - 2) - Math.abs(a.score! - 2))
+    .map((f) => ({
+      focus: f.score! >= 3 ? "A point to build on" : "As you revise",
+      question: questions.find((q) => q.id === f.id)!.question,
+      detail: f.explanation,
+      evidence: f.evidence,
+    }));
+  const readingNotes = snapshotHighlights(
+    candidates,
+    score.principles,
+    framework,
+    version,
+  ).map(({ focus, question, detail, evidence }) => ({
+    focus,
+    question,
+    detail,
+    evidence,
   }));
   for (const principle of score.principles) {
     delete principle.summary;

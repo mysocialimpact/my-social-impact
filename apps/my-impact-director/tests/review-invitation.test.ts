@@ -20,7 +20,7 @@ const page = {
 };
 const welcome =
   "Young people get a real say in what happens at your mentoring sessions. Describing how they choose the topics helps your reader see what that involvement looks like.";
-function fixture(lower: boolean) {
+function fixture(lower: boolean, withStrength = false) {
   return snapshotResult(
     {
       organisation: "Youth Forum",
@@ -30,8 +30,20 @@ function fixture(lower: boolean) {
       observation: welcome,
       criteria: criteria("excellence").map(({ id }, i) => ({
         id,
-        score: lower ? (i < 4 ? 2 : 1) : i < 8 ? 3 : 2,
-        status: "assessed",
+        // Both low-score fixtures total 24/80. Only one has a well-developed pillar.
+        score: lower
+          ? withStrength
+            ? ([3, 3, 3, 1, 0, 0][i] ?? 1)
+            : i < 4
+              ? 2
+              : 1
+          : i < 8
+            ? 3
+            : 2,
+        status:
+          lower && withStrength && (i === 4 || i === 5)
+            ? "not_demonstrated"
+            : "assessed",
         evidenceIds: ["P1.1"],
         reason:
           "Page 1 clearly explains how young people shape mentoring sessions.",
@@ -44,8 +56,12 @@ function fixture(lower: boolean) {
   );
 }
 test("the preview preserves warmth and score at 30 and 60 and limits evidence to the registered review", () => {
-  for (const lower of [true, false]) {
-    const result = fixture(lower),
+  for (const [lower, withStrength] of [
+    [true, true],
+    [true, false],
+    [false, true],
+  ]) {
+    const result = fixture(lower, withStrength),
       preview = reviewPreview(result, "excellence");
     assert.equal(preview.note, welcome);
     assert.equal(preview.rating?.percent, lower ? 30 : 60);
@@ -54,11 +70,16 @@ test("the preview preserves warmth and score at 30 and 60 and limits evidence to
       lower ? "Developing" : "Well developed",
     );
     assert.equal(preview.areas.length, 5);
-    assert.ok(preview.strengths.length > 0);
-    assert.equal(
-      preview.strengths[0].detail,
-      "Your report clearly explains how young people shape mentoring sessions.",
-    );
+    if (!withStrength) {
+      // A warm introduction is still appropriate when no pillar earns praise.
+      assert.deepEqual(preview.strengths, []);
+    } else {
+      assert.ok(preview.strengths.length > 0);
+      assert.equal(
+        preview.strengths[0].detail,
+        "Your report clearly explains how young people shape mentoring sessions.",
+      );
+    }
     assert.doesNotMatch(
       JSON.stringify(preview),
       /Page 1|P1\.1|Young people choose the topics|evidenceIds/,
