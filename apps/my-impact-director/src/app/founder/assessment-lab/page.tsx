@@ -46,9 +46,10 @@ export default async function AssessmentLab() {
     <LabShell>
       <header className="lab-hero">
         <div>
+          <Link href="/founder/assessments">← Assessment Library</Link>
           <p className="lab-eyebrow">Founder research workspace</p>
           <h1>
-            Assessment <em>Lab.</em>
+            Intelligence <em>Experiments.</em>
           </h1>
           <p>
             Track how the assessment engine works, compare its intelligence

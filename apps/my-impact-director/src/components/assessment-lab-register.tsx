@@ -7,8 +7,14 @@ import {
   type LabExperiment,
 } from "@/lib/assessment-lab-types";
 import { duration, kampala, usd } from "@/lib/assessment-lab-format";
-export function LabRegister({ experiments }: { experiments: LabExperiment[] }) {
-  const [search, setSearch] = useState("");
+export function LabRegister({
+  experiments,
+  initialSearch = "",
+}: {
+  experiments: LabExperiment[];
+  initialSearch?: string;
+}) {
+  const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState("all");
   const [kind, setKind] = useState("all");
   const visible = experiments.filter(

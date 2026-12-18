@@ -208,8 +208,11 @@ export function FounderDashboard({
           <Link className="button primary" href="/founder/engagement">
             Needs attention →
           </Link>{" "}
+          <Link className="button" href="/founder/assessments">
+            Assessment Library →
+          </Link>{" "}
           <Link className="button" href="/founder/assessment-lab">
-            Assessment Lab →
+            Intelligence Experiments →
           </Link>{" "}
           <Link href="/founder/people">People &amp; Clients →</Link>{" "}
           <Link href={funderDirectoryUrl}>Funders &amp; investors →</Link>
