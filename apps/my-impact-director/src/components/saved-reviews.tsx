@@ -171,9 +171,9 @@ export function SavedReviews() {
         <h2>One report. Three perspectives.</h2>
         <p>
           Your free Social Impact Excellence Snapshot stays in your history when
-          you upgrade to Ultimate AI (£29). The first 50 eligible organisations
-          can book a free 30-minute review with Marcus Warry ACA, normally £150,
-          from their completed Snapshot or Ultimate AI results.
+          you upgrade to Ultimate AI (£29). The first 50 eligible buyers also
+          receive a 30-minute review with Marcus Warry ACA, normally £150. Book
+          when all three Ultimate AI assessments are ready.
         </p>
         <Link href="/founding-50">Read and share the Founding 50 offer →</Link>
       </aside>

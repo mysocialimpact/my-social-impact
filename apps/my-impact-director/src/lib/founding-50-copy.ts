@@ -1,9 +1,7 @@
 export const founding50Path = "/founding-50";
 export const ultimatePricePence = 2900;
 export const humanReviewPricePence = 15000;
-export const founding50ReviewTitle =
-  "Your first AI review. Your first human review. Both free.";
-export const founding50Value = "Normally £150. Free for our Founding 50.";
+export const founding50ReviewTitle = "AI intelligence meets human expertise.";
 export const founding50Offer =
-  "The first 50 eligible organisations receive a free 30-minute report review with Marcus Warry ACA. Normally £150. Eligible organisations can book from their free Snapshot or completed Ultimate AI review.";
+  "The first 50 eligible organisations to buy Ultimate AI for £29 receive a 30-minute professional review with Marcus Warry ACA, normally £150. Book once all three assessments are ready.";
 export const marcusReviewEmail = "marcus@mysocialimpact.org";

@@ -74,9 +74,8 @@ export function SnapshotPath() {
           />
           <h3>Add human intelligence</h3>
           <p>
-            Founding 50 · The first 50 eligible organisations get a free
-            30-minute review with Marcus Warry ACA, co-founder of My Social
-            Impact, normally £150. Book from your completed Free Snapshot.
+            The first 50 eligible organisations to buy Ultimate AI for £29 also
+            receive a 30-minute review with Marcus Warry ACA, normally £150.
           </p>
           <Link href="/founding-50">Check eligibility and booking →</Link>
         </div>

@@ -79,17 +79,13 @@ test(
     );
     const run = { kind: "snapshot" as const, id: review.id, step: id };
     try {
-      const { claimSnapshotSession, includedFounding50Session } =
+      const { includedFounding50Session } =
         await import("../src/lib/founding-50");
-      assert.equal(await claimSnapshotSession(randomUUID(), review.id), null);
-      const two = await Promise.all([
-        claimSnapshotSession(id, review.id),
-        claimSnapshotSession(id, review.id),
-      ]);
-      assert.deepEqual(two, [{ ready: true }, { ready: true }]);
-      assert.deepEqual(await includedFounding50Session(id, review.id), {
-        ready: true,
-      });
+      assert.equal(
+        await includedFounding50Session(randomUUID(), review.id),
+        null,
+      );
+      assert.equal(await includedFounding50Session(id, review.id), null);
       assert.equal(
         (
           await query(
@@ -97,7 +93,7 @@ test(
             [id],
           )
         ).length,
-        1,
+        0,
       );
       const results = await Promise.all([
         reserveRequest(run, 0.7),

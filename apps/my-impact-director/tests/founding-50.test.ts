@@ -17,11 +17,14 @@ test(
     await assert.rejects(
       transaction(async (client) => {
         await client.query("DELETE FROM director.founding_50_places");
-        async function buy(organisation: string, live = true) {
+        async function buy(
+          organisation: string,
+          { live = true, account = "customer", amount = 2900, refund = 0 } = {},
+        ) {
           const owner = randomUUID();
           await client.query(
-            "INSERT INTO director.users(id,email,name) VALUES($1,$2,'Founding fixture')",
-            [owner, owner + "@example.invalid"],
+            "INSERT INTO director.users(id,email,name,account_class,email_verified_at) VALUES($1,$2,'Founding fixture',$3,now())",
+            [owner, owner + "@example.invalid", account],
           );
           const {
             rows: [report],
@@ -39,14 +42,18 @@ test(
             rows: [order],
           } = await client.query<{ id: string }>(
             `INSERT INTO director.assessment_orders(owner_id,report_id,review_id,framework,tier,stripe_account,livemode,bundle,state,list_pence,
-            stripe_price_id,stripe_product_id,discount_pence,credit_pence,amount_pence,paid_pence,stripe_intent_id,expires_at,paid_at)
-            VALUES($1,$2,$3,'claims','ultimate','acct_foundingsimulation',$4,true,'paid',2900,'price_fixture','prod_fixture',0,0,2900,2900,$5,now()+interval '1 hour',now()) RETURNING id`,
-            [owner, report.id, review.id, live, "pi_" + owner],
+            stripe_price_id,stripe_product_id,discount_pence,credit_pence,amount_pence,paid_pence,stripe_intent_id,expires_at,paid_at,refunded_pence)
+            VALUES($1,$2,$3,'claims','ultimate','acct_foundingsimulation',$4,true,'paid',2900,'price_fixture','prod_fixture',0,2900-$6,$6,$6,$5,now()+interval '1 hour',now(),$7) RETURNING id`,
+            [owner, report.id, review.id, live, "pi_" + owner, amount, refund],
           );
           await awardFounding50(client, order.id);
           return order.id;
         }
-        await buy(prefix + " Sandbox", false);
+        await buy(prefix + " Sandbox", { live: false });
+        await buy(prefix + " Founder", { account: "founder" });
+        await buy(prefix + " Test", { account: "test" });
+        await buy(prefix + " Credit", { amount: 900 });
+        await buy(prefix + " Refunded", { refund: 100 });
         const first = await buy(prefix + " Arts & Skills");
         await awardFounding50(client, first);
         const duplicate = await buy(prefix.toUpperCase() + " Arts and Skills!");

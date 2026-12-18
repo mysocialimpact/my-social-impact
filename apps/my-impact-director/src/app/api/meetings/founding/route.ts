@@ -1,10 +1,7 @@
 import { z } from "zod";
 import { identity } from "@/lib/auth";
 import { query } from "@/lib/db";
-import {
-  reserveSnapshotSession,
-  founding50Entitlement,
-} from "@/lib/founding-50";
+import { founding50Entitlement } from "@/lib/founding-50";
 import { getReview, reviewAccess } from "@/lib/reviews";
 import {
   AppError,
@@ -68,7 +65,20 @@ export async function POST(req: Request) {
     if (!(await reviewAccess(user, review))) {
       throw new AppError(
         403,
-        "Save this Snapshot to your verified account to book.",
+        "Open the completed review in the verified account that purchased it.",
+      );
+    }
+    const place = await founding50Entitlement(user.id, input.review);
+    if (!place) {
+      throw new AppError(
+        403,
+        "This report has no eligible Founding 50 Ultimate AI purchase.",
+      );
+    }
+    if (!place.ready) {
+      throw new AppError(
+        409,
+        "Booking opens when all three Ultimate AI assessments are ready.",
       );
     }
     const [legacy] = await query(
@@ -79,21 +89,6 @@ export async function POST(req: Request) {
     );
     if (legacy) return reply({ state: "requested" });
 
-    const place =
-      (await founding50Entitlement(user.id, input.review)) ??
-      (await reserveSnapshotSession(user.id, input.review));
-    if (!place) {
-      throw new AppError(
-        409,
-        "A Founding 50 place is currently unavailable for this organisation.",
-      );
-    }
-    if (!place.ready) {
-      throw new AppError(
-        409,
-        "Booking opens when your eligible assessment is ready.",
-      );
-    }
     const appointment = await shed<Appointment>("founding-review", {
       operation: input.action,
       place: String(place.place),

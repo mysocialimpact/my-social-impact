@@ -10,11 +10,7 @@ import type {
 import { rubrics } from "@/lib/rubric";
 import { brief } from "@/lib/publication";
 import { ReportPath } from "./snapshot-path";
-import {
-  founding50ReviewTitle,
-  founding50Value,
-  humanReviewPricePence,
-} from "@/lib/founding-50-copy";
+import { ultimatePricePence } from "@/lib/founding-50-copy";
 import { money } from "@/lib/review-offers";
 import "./snapshot-edition.css";
 
@@ -183,27 +179,22 @@ export function SnapshotEdition({
         />
       </header>
       {!archived && (
-        <aside className="se-founding-intro" aria-label="Founding 50 offer">
+        <aside className="se-founding-intro" aria-label="Ultimate AI offer">
           <Image src="/brand/marcus-warry.jpg" alt="" width={80} height={80} />
           <div>
-            <span className="se-tag">{founding50Value}</span>
-            <h2>{founding50ReviewTitle}</h2>
+            <span className="se-tag">Ultimate AI</span>
+            <h2>Three comprehensive AI assessments.</h2>
             <p>
-              A complimentary 30-minute review with Marcus Warry ACA, co-founder
-              of My Social Impact, for the first 50 eligible organisations.
+              {foundingFullyAllocated
+                ? "Founding 50 places have been allocated."
+                : "Plus a £150 professional review included for our first 50 eligible Ultimate AI customers."}
             </p>
           </div>
           <div className="se-founding-action">
-            <p className="se-offer-price" aria-label="Normally £150, now £0">
-              <del>{money(humanReviewPricePence)}</del>
-              <span aria-hidden="true">→</span>
-              <strong>£0</strong>
+            <p className="se-offer-price">
+              Just <strong>{money(ultimatePricePence)}</strong>
             </p>
-            {foundingFullyAllocated ? (
-              <p>All Founding 50 places allocated</p>
-            ) : (
-              <a href="#founding-session">Explore the free review ↓</a>
-            )}
+            <a href="#snapshot-upgrades">See what’s included ↓</a>
           </div>
         </aside>
       )}
@@ -395,6 +386,13 @@ export function SnapshotEdition({
             {offers}
           </div>
           <section id="scores-to-action" className="se-wider">
+            <Image
+              className="se-wider-art"
+              src="/brand/excellence/hands.png"
+              width={260}
+              height={260}
+              alt=""
+            />
             <div className="se-wider-intro">
               <Image
                 src="/brand/excellence.png"
@@ -407,10 +405,8 @@ export function SnapshotEdition({
                   Your report is <em>just the beginning.</em>
                 </h2>
                 <p>
-                  Social Impact Excellence helps you embed impact as a
-                  management discipline. Your report review shows what you’ve
-                  documented. The Impact Maturity Assessment explores how
-                  consistently your team puts those practices to work.
+                  See how consistently your team puts impact into practice
+                  across the five pillars of Social Impact Excellence.
                 </p>
                 <div className="se-wider-pillars">
                   {rubrics.excellence.map(([name]) => (
@@ -425,9 +421,6 @@ export function SnapshotEdition({
             <ReportPath />
             <Link className="se-maturity-cta" href="/excellence/snapshot">
               Start your Impact Maturity Assessment →
-            </Link>
-            <Link href="/social-impact-excellence#journey">
-              Explore the full journey →
             </Link>
           </section>
         </>
