@@ -6,7 +6,9 @@ export const limits = {
   legacy: { calls: 40, usd: 4, perStep: 2 },
   followup: { calls: 2, usd: 4, perStep: 2 },
   bundle: { calls: 24, usd: 10, perStep: 2 },
-  ultimate: { calls: 6, usd: 8, perStep: 2 },
+  // A normal bundle has three steps, each with at most one repair. Extra
+  // capacity is reserved for independently metered visual survey groups.
+  ultimate: { calls: 10, usd: 8, perStep: 2 },
 } as const;
 export type RunBudget = { kind: keyof typeof limits; id: string; step: string };
 export const assessmentBudget = new AsyncLocalStorage<RunBudget>();

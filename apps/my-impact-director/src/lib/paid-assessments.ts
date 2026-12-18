@@ -1,3 +1,4 @@
+import { loadPaidPageRenders } from "./paid-page-renders";
 import { assessmentBudget } from "./assessment-limits";
 import { QualityError } from "./paid-quality";
 import { releasedBundleSQL } from "./paid-release";
@@ -470,18 +471,22 @@ async function processBundleStep(
       id: job.order_id,
       step: String(job.framework),
     };
+    const loadPdf = async () => {
+      const [source] = await query<{ file_bytes: Buffer | null }>(
+        "SELECT file_bytes FROM director.reports WHERE id=$1 AND expires_at>now()",
+        [job.reportId],
+      );
+      return source?.file_bytes ?? null;
+    };
     completed = await assessmentBudget.run(run, () =>
       analyseBundleStep(
         {
           ...job,
           batch: job.attempts === 1,
-          loadPdf: async () => {
-            const [source] = await query<{ file_bytes: Buffer | null }>(
-              "SELECT file_bytes FROM director.reports WHERE id=$1 AND expires_at>now()",
-              [job.reportId],
-            );
-            return source?.file_bytes ?? null;
-          },
+          loadPdf,
+          loadImages: job.compact
+            ? (pages) => loadPaidPageRenders(job.reportId!, pages, loadPdf)
+            : undefined,
         },
         (u) => {
           usage = u;
@@ -492,7 +497,9 @@ async function processBundleStep(
         },
         (value) => {
           stage = value;
-          if (!job.compact)
+          if (job.compact && value.name === "visual_evidence")
+            run.step = [job.framework, value.name, value.group].join(":");
+          else if (!job.compact)
             run.step = [job.framework, value.name, ...value.items].join(":");
         },
       ),

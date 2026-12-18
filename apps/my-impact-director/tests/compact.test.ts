@@ -127,3 +127,109 @@ test(
     }
   },
 );
+
+test("a 100-page design review inspects every page in bounded groups and then produces one report", async (t) => {
+  const before = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = "fixture-only";
+  t.after(() => {
+    if (before === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = before;
+  });
+  const pages = Array.from({ length: 100 }, (_, i) => ({
+    page: i + 1,
+    readable: true,
+    extraction: "text" as const,
+    text: "The report recorded attendance at a weekly event.",
+  }));
+  const surveyed: number[] = [];
+  const observations: NonNullable<
+    Parameters<typeof analyseBundleStep>[0]["visualEvidence"]
+  > = [];
+  const renderRequests: number[][] = [];
+  t.mock.method(global, "fetch", async (_: string, init: RequestInit) => {
+    const request = JSON.parse(String(init.body));
+    const data = JSON.parse(request.messages.at(-1).content[0].text);
+    if (!data.pages) {
+      assert.equal(data.visualSurvey.length, 100);
+      const fields =
+        request.response_format.json_schema.schema.properties.findings
+          .properties;
+      for (const field of Object.values(fields) as any[])
+        assert.equal(field.properties.visualPages.items.enum, undefined);
+      return compactFixture(request);
+    }
+    surveyed.push(...data.pages);
+    assert.equal(data.pages.length, 25);
+    assert.equal(
+      request.messages.at(-1).content.filter((x: any) => x.type === "image_url")
+        .length,
+      25,
+    );
+    const message = {
+      observations: data.pages.map((page: number) => ({
+        page,
+        readable: true,
+        description: "The first heading describes attendance on page " + page,
+      })),
+    };
+    return new Response(
+      [
+        {
+          choices: [
+            {
+              index: 0,
+              delta: { content: JSON.stringify(message) },
+              finish_reason: "stop",
+            },
+          ],
+        },
+        { choices: [], usage: { prompt_tokens: 150, completion_tokens: 50 } },
+      ]
+        .map(
+          (part) =>
+            "data: " +
+            JSON.stringify({
+              model: request.model,
+              id: "mock-design-survey",
+              ...part,
+            }),
+        )
+        .join("\n\n") + "\n\ndata: [DONE]\n\n",
+    );
+  });
+  const job = {
+    framework: "report",
+    tier: "ultimate",
+    compact: true,
+    requested_model: "openai/gpt-6-astra",
+    sections: [],
+    visualEvidence: observations,
+    pages,
+    async loadImages(numbers: number[]) {
+      renderRequests.push(numbers);
+      return numbers.map((page) => ({
+        page,
+        dataUrl: "data:image/jpeg;base64,AA==",
+        view: "full page",
+      }));
+    },
+  } satisfies Parameters<typeof analyseBundleStep>[0];
+  for (let stage = 0; stage < 4; stage++) {
+    const result = await analyseBundleStep(job, () => {});
+    assert.equal(result.result, undefined);
+    assert.deepEqual(result.issues, []);
+    observations.push(...result.observations!);
+  }
+  const final = await analyseBundleStep(job, () => {});
+  assert.deepEqual(
+    surveyed,
+    pages.map((p) => p.page),
+  );
+  assert.equal(
+    final.result?.quality?.coverage,
+    25,
+    JSON.stringify(final.issues),
+  );
+  assert.equal(final.result?.designAudit?.observations.length, 100);
+  assert.equal(renderRequests.length, 5);
+});

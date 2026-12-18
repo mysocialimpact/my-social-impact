@@ -33,6 +33,7 @@ export type Usage = {
   inputTokens: number;
   outputTokens: number;
   cachedInputTokens?: number;
+  cacheWriteTokens?: number;
   reasoningTokens?: number;
   cost: number;
   duration: number;
@@ -48,11 +49,19 @@ export type AssessmentAIConfig = {
   streamAssessment?: boolean;
 };
 export function modelRates(model: string) {
-  const rates: Record<string, { input: number; output: number }> = {
+  const rates: Record<
+    string,
+    { input: number; output: number; read?: number; write?: number }
+  > = {
     "openai/gpt-5.4-nano": { input: 0.0000002, output: 0.00000125 },
     "openai/gpt-5.4-mini": { input: 0.00000075, output: 0.0000045 },
     "openai/gpt-6.1-terra": { input: 0.000001, output: 0.000005 },
-    "openai/gpt-6.1-sol": { input: 0.000002, output: 0.00001 },
+    "openai/gpt-6.1-sol": {
+      input: 0.000002,
+      output: 0.00001,
+      read: 0.0000001,
+      write: 0.0000025,
+    },
     "openai/gpt-6-astra": { input: 0.00001, output: 0.00005 },
   };
   const rate = rates[`openai/${providerModel(model)}`];
@@ -199,7 +208,7 @@ export async function structured<T extends z.ZodType>(
     const long =
       inputBound > 272000 && providerModel(model).startsWith("gpt-6");
     const reserve =
-      inputBound * rates.input * (long ? 2 : 1) +
+      inputBound * (rates.write ?? rates.input) * (long ? 2 : 1) +
       (configuration?.maxOutputTokens || 14000) *
         rates.output *
         (long ? 1.5 : 1);
@@ -275,22 +284,34 @@ export async function structured<T extends z.ZodType>(
     : await response.json();
   const it = Number(r.usage?.prompt_tokens || 0),
     ot = Number(r.usage?.completion_tokens || 0);
+  const read = Math.max(
+    0,
+    Math.min(it, Number(r.usage?.prompt_tokens_details?.cached_tokens ?? 0)),
+  );
+  const written = Math.max(
+    0,
+    Math.min(
+      it - read,
+      Number(r.usage?.prompt_tokens_details?.cache_write_tokens ?? 0),
+    ),
+  );
+  const long = it > 272000 && providerModel(model).startsWith("gpt-6");
   const usage: Usage = {
     model: r.model || model,
     responseId: r.id || "",
     inputTokens: it,
     outputTokens: ot,
-    cachedInputTokens: Number(
-      r.usage?.prompt_tokens_details?.cached_tokens ?? 0,
-    ),
+    cachedInputTokens: read,
+    ...(r.usage?.prompt_tokens_details?.cache_write_tokens === undefined
+      ? {}
+      : { cacheWriteTokens: written }),
     reasoningTokens: r.usage?.completion_tokens_details?.reasoning_tokens,
     cost:
-      it *
-        rates.input *
-        (it > 272000 && providerModel(model).startsWith("gpt-6") ? 2 : 1) +
-      ot *
-        rates.output *
-        (it > 272000 && providerModel(model).startsWith("gpt-6") ? 1.5 : 1),
+      ((it - read - written) * rates.input +
+        read * (rates.read ?? rates.input) +
+        written * (rates.write ?? rates.input)) *
+        (long ? 2 : 1) +
+      ot * rates.output * (long ? 1.5 : 1),
     duration: Date.now() - start,
   };
   if (reservation && it > 0 && ot > 0)
