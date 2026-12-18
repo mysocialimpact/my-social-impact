@@ -115,8 +115,10 @@ export default async function ImpactReportReviews({
             </div>
             <p>
               Human-led. AI-powered. Start with a free Social Impact Excellence
-              Snapshot. A free account saves your findings. Ultimate AI adds the
-              Claims Code and Design Review.
+              Snapshot. Ultimate AI (£29) includes the full Excellence
+              assessment, the Claims Code and The Impact Design Review. Eligible
+              Founding 50 organisations can book a complimentary 30-minute
+              review, normally £150, from their free Snapshot.
             </p>
           </div>
           <ReportPerspectives />

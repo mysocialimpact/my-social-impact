@@ -127,12 +127,11 @@ export default async function PricingPage() {
                 30 minutes with Marcus, <em>free.</em>
               </h3>
               <p>
-                The first 50 eligible organisations get a free report review
-                with Marcus Warry ACA with either the free Snapshot or £29
-                Ultimate AI. No upgrade needed.
+                The first 50 eligible organisations can book from their free
+                Snapshot or completed Ultimate AI review.
               </p>
               <p>
-                Standalone sessions will be <strong>£150</strong> after launch.
+                Normally <strong>£150</strong>. Free for our Founding 50.
               </p>
               <Link href={founding50Path}>Explore Founding 50 →</Link>
             </div>
@@ -142,8 +141,8 @@ export default async function PricingPage() {
           <summary>What can I discuss with Marcus and how do I book?</summary>
           <p>
             Bring a draft to prioritise edits before publication, or a finished
-            report to plan your next edition. Eligible organisations can request
-            a time from their completed review in My Progress.
+            report to plan your next edition. Eligible organisations can choose
+            a time and confirm it from their completed review in My Progress.
           </p>
           <a
             href={`mailto:${marcusReviewEmail}?subject=Standalone%20report%20session`}

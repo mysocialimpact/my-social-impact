@@ -142,15 +142,18 @@ type Document = {
   title: string;
   extraction_notes: unknown[];
 };
+type ReadingNote = {
+  criterionScore?: number;
+  focus: string;
+  question: string;
+  detail: string;
+  evidence: { page: number; quote: string }[];
+};
+
 export type ReviewResult = {
   editorialIntroduction?: string;
-  readingNotes?: {
-    criterionScore?: number;
-    focus: string;
-    question: string;
-    detail: string;
-    evidence: { page: number; quote: string }[];
-  }[];
+  readingNotes?: ReadingNote[];
+  snapshotObservations?: ReadingNote[];
   displayOverall?: number | null;
   visualFirstImpression?: string;
   artDirector?: ArtRecord;

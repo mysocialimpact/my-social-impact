@@ -104,7 +104,7 @@ export async function POST(req: Request) {
           reports,
           foundingRemaining: offer?.remaining ?? null,
           foundingSession: data.foundingSession && {
-            ...data.foundingSession,
+            ready: data.foundingSession.ready,
             requested: Boolean(offer?.requested),
           },
         },

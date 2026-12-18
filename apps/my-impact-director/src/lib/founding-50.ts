@@ -56,10 +56,17 @@ export async function awardFounding50(client: PoolClient, orderId: string) {
   );
 }
 
+type FoundingEntitlement = { ready: boolean; place: number; review: string };
+
 export async function includedFounding50Session(
   ownerId: string,
   reviewId: string,
 ) {
+  const place = await founding50Entitlement(ownerId, reviewId);
+  return place ? { ready: place.ready } : null;
+}
+
+export function founding50Entitlement(ownerId: string, reviewId: string) {
   return includedSession(database(), ownerId, reviewId);
 }
 
@@ -67,18 +74,22 @@ async function includedSession(
   client: Pick<PoolClient, "query">,
   ownerId: string,
   reviewId: string,
-) {
+): Promise<FoundingEntitlement | null> {
   const {
     rows: [row],
-  } = await client.query<{ ready: boolean }>(
+  } = await client.query<FoundingEntitlement>(
     `
-    SELECT true ready FROM director.founding_50_places p
+    SELECT true ready,p.place,s.id review FROM director.founding_50_places p
     JOIN director.reviews s ON s.id=p.snapshot_id
     JOIN director.reviews v ON v.report_id=s.report_id
     JOIN director.reports r ON r.id=s.report_id
     WHERE p.snapshot_owner=$1 AND v.id=$2 AND r.expires_at>now() AND s.status='complete' AND s.result IS NOT NULL
     UNION ALL
-    SELECT ${releasedBundleSQL("o.id")} ready
+    SELECT (${releasedBundleSQL("o.id")} OR EXISTS (
+      SELECT 1 FROM director.reviews s WHERE s.report_id=r.id AND s.framework='excellence'
+      AND r.commercial_model='snapshot_v1' AND r.free_perspective='excellence'
+      AND s.status='complete' AND s.result IS NOT NULL
+    )) ready,p.place,o.review_id review
     FROM director.founding_50_places p JOIN director.assessment_orders o ON o.id=p.order_id
     JOIN director.reviews v ON v.report_id=o.report_id
     JOIN director.reports r ON r.id=o.report_id
@@ -91,6 +102,11 @@ async function includedSession(
 // Called only on opening a completed report in a verified account. A shared
 // read-only link is not proof of original upload or adoption of a guest PDF.
 export async function claimSnapshotSession(owner: string, review: string) {
+  const existing = await reserveSnapshotSession(owner, review);
+  return existing ? { ready: existing.ready } : null;
+}
+
+export async function reserveSnapshotSession(owner: string, review: string) {
   return transaction(async (client) => {
     const {
       rows: [candidate],
@@ -127,12 +143,12 @@ export async function claimSnapshotSession(owner: string, review: string) {
     await client.query(
       "SELECT pg_advisory_xact_lock(hashtext('director.founding-50-places'))",
     );
-    const { rowCount } = await client.query(
+    await client.query(
       `INSERT INTO director.founding_50_places(organisation_key,snapshot_id,snapshot_owner,place)
       SELECT $1,$2,$3,next_place FROM (SELECT coalesce(max(place),0)+1 next_place FROM director.founding_50_places) slots
       WHERE next_place<=50 ON CONFLICT DO NOTHING`,
       [key, candidate.id, owner],
     );
-    return rowCount ? { ready: true } : includedSession(client, owner, review);
+    return includedSession(client, owner, review);
   });
 }

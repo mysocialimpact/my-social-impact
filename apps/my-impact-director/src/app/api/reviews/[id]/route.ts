@@ -133,6 +133,7 @@ export async function GET(req: Request, ctx: Context) {
               p.tests = [];
             }
         delete result.readingNotes;
+        delete result.snapshotObservations;
         result.claims = [];
         delete result.creativeDirection;
         delete result.pdfChecks;

@@ -7,7 +7,7 @@ type Notes = NonNullable<ReviewResult["readingNotes"]>;
 type Pillars = NonNullable<ReviewResult["scores"][Framework]>["principles"];
 
 // Use the same editorial rules at creation and when reading legacy snapshots.
-// The saved notes can only be filtered and ordered, never rewritten or reclassified.
+// Saved wording and evidence are preserved.
 export function snapshotHighlights(
   notes: Notes,
   pillars: Pillars,
@@ -46,7 +46,13 @@ export function snapshotHighlights(
     if (!strength && (note.focus !== "As you revise" || pillar.percent === 100))
       return [];
     return [
-      { ...note, heading: pillar.name, strength, percent: pillar.percent },
+      {
+        ...note,
+        heading: pillar.name,
+        pillar: pillar.name,
+        strength,
+        percent: pillar.percent,
+      },
     ];
   });
   const highlighted = new Set<string>();
@@ -58,7 +64,8 @@ export function snapshotHighlights(
       .filter((n) => n.strength === strength)
       .sort((a, b) =>
         strength
-          ? b.percent - a.percent
+          ? b.percent - a.percent ||
+            (b.criterionScore ?? 0) - (a.criterionScore ?? 0)
           : Number(b.criterionScore === 0) - Number(a.criterionScore === 0) ||
             a.percent - b.percent,
       )) {
@@ -86,10 +93,55 @@ export function snapshotHighlights(
 
 export function editorialNotes(result: ReviewResult, framework: Framework) {
   return snapshotHighlights(
-    result.readingNotes ?? [],
+    result.snapshotObservations ?? result.readingNotes ?? [],
     result.scores[framework]?.principles ?? [],
     framework,
     result.version,
+  );
+}
+
+export function pillarObservations(
+  notes: Notes,
+  framework: Framework,
+  version: string,
+) {
+  return criteria(framework, version).reduce(
+    (pillars, criterion) => {
+      const note = notes.find((item) => item.question === criterion.question);
+      if (note) (pillars[criterion.principle] ??= []).push(note);
+      return pillars;
+    },
+    {} as Record<string, Notes>,
+  );
+}
+
+export function snapshotPillars(
+  result: Pick<
+    ReviewResult,
+    "version" | "readingNotes" | "snapshotObservations"
+  >,
+  framework: Framework,
+) {
+  const pillars = pillarObservations(
+    result.snapshotObservations ?? result.readingNotes ?? [],
+    framework,
+    result.version,
+  );
+  return Object.fromEntries(
+    Object.entries(pillars).map(([name, notes]) => [
+      name,
+      [
+        notes
+          .filter(
+            (note) =>
+              note.focus === "A point to build on" && note.evidence.length,
+          )
+          .sort((a, b) => (b.criterionScore ?? 0) - (a.criterionScore ?? 0))[0],
+        notes
+          .filter((note) => note.focus === "As you revise")
+          .sort((a, b) => (a.criterionScore ?? 2) - (b.criterionScore ?? 2))[0],
+      ].filter((note) => note !== undefined),
+    ]),
   );
 }
 
@@ -101,7 +153,19 @@ export function reviewPreview(result: ReviewResult, framework: Framework) {
     areas: view.pillars.map((p) => ({
       name: p.name,
       percent: p.rating?.percent ?? null,
+      points: p.points,
+      maximum: p.maximum,
     })),
+    observations: Object.fromEntries(
+      Object.entries(snapshotPillars(result, framework)).flatMap(
+        ([name, notes]) => {
+          const supported = notes.find((note) => note.evidence.length > 0);
+          return supported
+            ? [[name, previewNote(brief(supported.detail))]]
+            : [];
+        },
+      ),
+    ) as Record<string, string>,
     strengths: editorialNotes(result, framework)
       .filter((n) => n.strength)
       .slice(0, 2)

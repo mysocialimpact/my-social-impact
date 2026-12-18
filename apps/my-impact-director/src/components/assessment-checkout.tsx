@@ -1,6 +1,6 @@
 "use client";
 import { SnapshotOffers, type SessionOffer } from "./snapshot-offers";
-import { FoundingRequest } from "./founding-request";
+import { FoundingBooking } from "./founding-booking";
 import { clientRequestId } from "@/lib/client-request-id";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,11 +12,7 @@ import {
 } from "@/lib/assessment-pricing";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { PaidAssessmentReports } from "./paid-assessment-reports";
-import {
-  founding50Offer,
-  founding50Path,
-  marcusReviewEmail,
-} from "@/lib/founding-50-copy";
+import { founding50Offer, founding50Path } from "@/lib/founding-50-copy";
 import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
 import { money as displayMoney } from "@/lib/review-offers";
 import "./bundle-checkout.css";
@@ -215,6 +211,7 @@ export function AssessmentCheckout({
   }
   const [readError, setReadError] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [bookReview, setBookReview] = useState(false);
   const lastGeneration = useRef("");
   function refreshGeneration() {
     setRefresh((n) => n + 1);
@@ -601,39 +598,54 @@ export function AssessmentCheckout({
               ? "Your assessments"
               : "Your assessment upgrade"}
       </h2>
+      {!showcase &&
+        !founder &&
+        !customerPreview &&
+        !foundingSession?.requested &&
+        (foundingSession || remaining !== 0) &&
+        ["excellence", "claims", "report"].every((framework) =>
+          reports.some(
+            (report) =>
+              report.framework === framework &&
+              report.status === "ready" &&
+              !report.historical &&
+              report.tier === "ultimate",
+          ),
+        ) && (
+          <section
+            className="bundle-selector se-completed-meeting"
+            id="founding-session"
+            tabIndex={-1}
+            aria-label="Founding 50 review"
+          >
+            <h3>
+              You’ve received the intelligence. Now let’s talk about what it
+              means for your organisation.
+            </h3>
+            <p>
+              Eligible Founding 50 organisations can discuss all three
+              assessments with Marcus Warry ACA in a free 30-minute review,
+              normally £150.
+            </p>
+            <button
+              type="button"
+              className="button primary"
+              aria-expanded={bookReview}
+              onClick={() => setBookReview(!bookReview)}
+            >
+              {bookReview
+                ? "Close calendar"
+                : "Book your free 30-minute review →"}
+            </button>
+            {bookReview && <FoundingBooking review={review} />}
+          </section>
+        )}
       <PaidAssessmentReports
         reports={reports}
         reviewId={review}
         human={customerLevel === "human"}
         onRetry={retry}
       />
-      {!showcase && foundingSession && (
-        <section className="bundle-selector" aria-label="Founding 50 session">
-          <h3>Your included 30-minute session</h3>
-          <p>
-            Bring a draft to discuss what to improve before publication, or a
-            finished report to plan your next edition.
-          </p>
-          {foundingSession.requested ? (
-            <p>
-              Your request has been received. Marcus will confirm a time by
-              email.
-            </p>
-          ) : foundingSession.ready ? (
-            <FoundingRequest review={review} />
-          ) : (
-            <p>Booking opens when all three perspectives are ready.</p>
-          )}
-          <p>
-            <a
-              href={`mailto:${marcusReviewEmail}?subject=Ultimate%20review%20help`}
-            >
-              Contact Marcus about this review
-            </a>{" "}
-            · <a href={founding50Path}>Share the Founding 50 offer</a>
-          </p>
-        </section>
-      )}
       {!showcase &&
         !held &&
         !!level &&
@@ -800,6 +812,7 @@ export function AssessmentCheckout({
       value={{
         level,
         generationPending: confirmed || !!active,
+        foundingFullyAllocated: remaining === 0 && !foundingSession,
         askUpgradeBarrier:
           selling &&
           !founderMode &&

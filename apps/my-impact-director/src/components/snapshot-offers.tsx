@@ -7,22 +7,22 @@ import { perspectives } from "@/lib/review-proposition";
 import examples from "@/lib/public-review-examples.json";
 import {
   founding50Path,
-  marcusReviewEmail,
+  humanReviewPricePence,
   ultimatePricePence,
 } from "@/lib/founding-50-copy";
 import { money } from "@/lib/review-offers";
-import { FoundingRequest } from "./founding-request";
+import { FoundingBooking } from "./founding-booking";
 import { Arrow } from "./icons";
 import { ReviewDock } from "./review-upgrade-bar";
 
 const price = money(ultimatePricePence);
 const takeaways = {
   excellence:
-    "See where each of the five pillars comes through and what your next draft could show more clearly.",
+    "See detailed findings for all five pillars, how each scored and which evidence and edits matter most.",
   claims:
-    "Trace specific claims back to the evidence. Find where wording goes too far and how to qualify it.",
+    "See which claims your evidence supports, where the wording goes further and how to qualify it.",
   report:
-    "See how layout, storytelling and charts work on selected pages, with practical ways to improve readability.",
+    "Find ways to strengthen storytelling, layout, readability and charts, with specific edits on selected pages.",
 };
 
 function Methods() {
@@ -62,7 +62,7 @@ function Methods() {
           <Link href={current.href}>{current.link} →</Link>
         </div>
         <div key={current.id + "example"} className="se-sample">
-          <span className="se-tag">Real example · Earlier review</span>
+          <span className="se-tag">Example from a completed assessment</span>
           <a
             href={examples.source + "#page=" + sample.advancedPage}
             target="_blank"
@@ -73,6 +73,10 @@ function Methods() {
           <p>
             <strong>{sample.principle}.</strong> {sample.advanced}
           </p>
+          <details>
+            <summary>Compare with the shorter finding</summary>
+            <p>{sample.free}</p>
+          </details>
           <details>
             <summary>See the suggested improvement</summary>
             <p>{sample.action}</p>
@@ -109,10 +113,9 @@ export function SnapshotOffers({
   preview?: boolean;
   loading?: boolean;
 }) {
-  const [sent, setSent] = useState(false);
   const [open, setOpen] = useState(false);
-  const human = useRef<HTMLElement>(null);
-  const requested = sent || session?.requested;
+  const openedFromDock = useRef(false);
+  const requested = session?.requested;
   const full = remaining === 0 && !session;
   useEffect(() => {
     if (!hideDock && select) onSeen?.();
@@ -124,22 +127,21 @@ export function SnapshotOffers({
       encodeURIComponent("/reviews/" + review + "?results=1#" + section)
     );
   }
-  function book() {
-    if (session?.ready) setOpen(true);
-    requestAnimationFrame(() => {
-      const target =
-        human.current?.querySelector<HTMLElement>(".se-book") ?? human.current;
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "start" });
-    });
+  function goTo(event: React.MouseEvent<HTMLAnchorElement>, section: string) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    const target = document.getElementById(section);
+    if (!target) return;
+    event.preventDefault();
+    history.replaceState(history.state, "", "#" + section);
+    if (section === "snapshot-upgrades") openedFromDock.current = true;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
   }
-  function action(dock: boolean) {
+  function action() {
     const text = (
       <>
-        <span>
-          {dock ? <small>Ultimate AI</small> : null}Unlock all three assessments
-          · {price}
-        </span>
+        <span>Unlock all three assessments — {price}</span>
         <b>
           <Arrow diagonal />
         </b>
@@ -157,12 +159,12 @@ export function SnapshotOffers({
           className="se-buy"
           type="button"
           disabled={busy}
-          onClick={() => select(dock ? "bottom" : "insight")}
+          onClick={() => select(openedFromDock.current ? "bottom" : "insight")}
         >
           {text}
         </button>
       );
-    return dock ? null : (
+    return (
       <span role="status">
         {loading
           ? "Checking availability…"
@@ -185,6 +187,20 @@ export function SnapshotOffers({
             Three specialist methodologies. Three scores. One complete review.
           </p>
         </div>
+        <ul className="se-deliverables" aria-label="What Ultimate AI includes">
+          <li>
+            <strong>Three scores</strong> with explanations of what shaped each
+            assessment.
+          </li>
+          <li>
+            <strong>Criterion-level findings</strong> with evidence and PDF page
+            references where available.
+          </li>
+          <li>
+            <strong>Practical improvements</strong> with specific
+            recommendations for your next draft.
+          </li>
+        </ul>
         <Methods />
         <div className="se-order">
           <p>
@@ -192,16 +208,11 @@ export function SnapshotOffers({
               ? "Sign in for free to save your snapshot. You choose whether to pay for Ultimate AI."
               : "Your free snapshot stays saved. Add three detailed assessments with evidence and practical recommendations."}
           </p>
-          {action(false)}
+          {action()}
         </div>
       </section>
       {checkout}
-      <section
-        className="se-human"
-        ref={human}
-        id="founding-session"
-        tabIndex={-1}
-      >
+      <section className="se-human" id="founding-session" tabIndex={-1}>
         <Image
           src="/brand/marcus-warry.jpg"
           width={460}
@@ -219,6 +230,11 @@ export function SnapshotOffers({
             <br />
             <em>Both free.</em>
           </h2>
+          <p className="se-offer-price" aria-label="Normally £150, now £0">
+            <del>{money(humanReviewPricePence)}</del>
+            <span aria-hidden="true">→</span>
+            <strong>£0</strong>
+          </p>
           <p>
             Talk through your findings with Marcus, co-founder of My Social
             Impact. Bring a draft to prioritise edits or a published report to
@@ -228,59 +244,34 @@ export function SnapshotOffers({
             <strong>
               One free session for each of the first 50 eligible organisations.
             </strong>{" "}
-            No paid upgrade required.
+            Book from your free Snapshot or your completed Ultimate AI review.
           </p>
           {requested ? (
             <p role="status">
-              <strong>Request received.</strong> Marcus will confirm a time by
-              email.
-            </p>
-          ) : session?.ready ? (
-            <>
-              <button
-                className="se-book"
-                aria-expanded={open}
-                onClick={() => (open ? setOpen(false) : book())}
-              >
-                {open ? "Close booking form −" : "Request a time with Marcus →"}
-              </button>
-              {open && (
-                <FoundingRequest review={review} onSent={() => setSent(true)} />
-              )}
-            </>
-          ) : session ? (
-            <p>
-              Your existing Ultimate booking opens when its three assessments
-              are ready. Eligible Free Snapshot bookings open as soon as the
-              Snapshot is complete.
+              You’ve already requested this session. Check your email for the
+              booking details.
             </p>
           ) : login ? (
             <Link className="se-book" href={loginFor("founding-session")}>
-              Sign in free to check eligibility →
+              Sign in free to book your review →
             </Link>
-          ) : loading ? (
-            <p>Checking your eligibility…</p>
+          ) : preview ? (
+            <p>
+              Calendar booking is available from a verified customer account.
+            </p>
+          ) : full ? (
+            <p>All Founding 50 places have been allocated.</p>
           ) : (
             <>
-              <p>
-                {full
-                  ? "All places have been allocated."
-                  : preview
-                    ? "Preview only. Founder and test reviews don’t claim a place."
-                    : "We can’t confirm a place for this report."}
-              </p>
-              {!full && (
-                <a
-                  className="se-book"
-                  href={
-                    "mailto:" +
-                    marcusReviewEmail +
-                    "?subject=Founding%2050%20eligibility"
-                  }
-                >
-                  Ask Marcus about eligibility →
-                </a>
-              )}
+              <button
+                className="se-book"
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+              >
+                {open ? "Close calendar" : "Book your free 30-minute review →"}
+              </button>
+              {open && <FoundingBooking review={review} />}
             </>
           )}
           <div className="se-availability">
@@ -294,9 +285,25 @@ export function SnapshotOffers({
       {!hideDock && (select || login || (!requested && !full)) && (
         <ReviewDock label="Your next steps">
           <div className="se-dock">
-            {action(true)}
+            <a
+              className="se-buy"
+              href="#snapshot-upgrades"
+              onClick={(event) => goTo(event, "snapshot-upgrades")}
+            >
+              <span>
+                <small>Ultimate AI · Complete report review</small>Unlock all
+                three assessments — {price}
+              </span>
+              <b>
+                <Arrow diagonal />
+              </b>
+            </a>
             {!requested && !full && (
-              <button className="se-meet" onClick={book}>
+              <a
+                className="se-meet"
+                href="#founding-session"
+                onClick={(event) => goTo(event, "founding-session")}
+              >
                 <Image
                   src="/brand/marcus-warry.jpg"
                   width={58}
@@ -304,13 +311,13 @@ export function SnapshotOffers({
                   alt=""
                 />
                 <span>
-                  <small>First 50 eligible organisations</small>Free 30-minute
-                  human review
+                  <small>Founding 50 · Normally £150</small>Free 30-minute human
+                  review
                 </span>
                 <b>
                   <Arrow diagonal />
                 </b>
-              </button>
+              </a>
             )}
           </div>
         </ReviewDock>
