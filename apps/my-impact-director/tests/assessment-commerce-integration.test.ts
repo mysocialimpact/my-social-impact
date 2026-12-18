@@ -235,7 +235,8 @@ test(
                     tests[0].id +
                     ".",
                   recoveredPages: [],
-                  ...(model === "gpt-6-astra"
+                  ...(response_format.json_schema.schema.properties.principles
+                    .items.properties.challenge
                     ? {
                         challenge:
                           "Attendance alone does not demonstrate programme effectiveness.",
