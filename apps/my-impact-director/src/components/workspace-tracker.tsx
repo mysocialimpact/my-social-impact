@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
 import { assessmentProgressActive } from "@/lib/paid-assessment-progress";
-import { ReviewLearning } from "./review-learning";
+import { ReviewLearning, type LearningPositions } from "./review-learning";
 import { REPORT_VERSION } from "@/lib/report-methodology";
 import { PerspectiveOptions } from "./perspective-options";
 import { usePathname } from "next/navigation";
@@ -33,6 +33,11 @@ function ReportTracker() {
     [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState<boolean>();
   const [presentation, setPresentation] = useState<Framework | null>(null);
+  const [positions, setPositions] = useState<LearningPositions>({
+    excellence: 0,
+    claims: 0,
+    report: 0,
+  });
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (presentation && !dialog.current?.open) dialog.current?.showModal();
@@ -365,6 +370,8 @@ function ReportTracker() {
             framework={presentation}
             version={REPORT_VERSION}
             onFrameworkChange={setPresentation}
+            savedPositions={positions}
+            onPositionChange={setPositions}
             state={
               current?.generation === "completed"
                 ? "ready"

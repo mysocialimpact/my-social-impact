@@ -15,6 +15,8 @@ import { REPORT_VERSION } from "@/lib/report-methodology";
 import { learningSlides } from "@/lib/review-learning";
 import { frameworkNames, frameworkLogos, type Framework } from "@/lib/rubric";
 
+export type LearningPositions = Record<Framework, number>;
+
 export function ReviewLearning({
   framework: initial,
   version,
@@ -30,6 +32,8 @@ export function ReviewLearning({
   embedded = false,
   processing,
   connectionIssue,
+  savedPositions,
+  onPositionChange,
 }: {
   framework: Framework;
   onClose?: () => void;
@@ -45,6 +49,8 @@ export function ReviewLearning({
   embedded?: boolean;
   processing?: Processing | null;
   connectionIssue?: string;
+  savedPositions?: LearningPositions;
+  onPositionChange?: (positions: LearningPositions) => void;
 }) {
   const [framework, setFramework] = useState(initial);
   const [positions, setPositions] = useState({
@@ -52,7 +58,8 @@ export function ReviewLearning({
     claims: 0,
     report: 0,
   });
-  const step = positions[framework];
+  const currentPositions = savedPositions ?? positions;
+  const step = currentPositions[framework];
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [direction, setDirection] = useState("forward");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -102,9 +109,12 @@ export function ReviewLearning({
       const next = Math.max(0, Math.min(slides.length - 1, value));
       if (next === step) return;
       setDirection(next < step ? "backward" : "forward");
-      setPositions((previous) => ({ ...previous, [framework]: next }));
+      (onPositionChange ?? setPositions)({
+        ...currentPositions,
+        [framework]: next,
+      });
     },
-    [step, slides.length, framework],
+    [step, slides.length, framework, currentPositions, onPositionChange],
   );
   useEffect(() => {
     if (visited.current) heading.current?.focus({ preventScroll: true });

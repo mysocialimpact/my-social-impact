@@ -27,13 +27,10 @@ export function ScoreContext() {
     <aside className="score-context">
       <h3>How do you compare?</h3>
       <p>
-        <strong>
-          A score of 50–60 out of 100 is quite good against our demanding
-          standard.
-        </strong>{" "}
-        Your score reflects what the report demonstrates across five pillars.
-        Good practice may go undocumented. A report score alone can’t establish
-        organisational maturity or outcomes.
+        We assess against a deliberately demanding standard of excellence. Your
+        score reflects what the report demonstrates across five pillars. Good
+        practice may go undocumented. The Impact Maturity Assessment explores
+        how consistently your team puts those practices to work.
       </p>
       <p>
         We need more reports for reliable benchmarking. Our first milestone is
@@ -79,7 +76,7 @@ export function SnapshotPath() {
           <p>
             Founding 50 · The first 50 eligible organisations get a free
             30-minute review with Marcus Warry ACA, co-founder of My Social
-            Impact. No paid upgrade needed.
+            Impact, normally £150. Book from your completed Free Snapshot.
           </p>
           <Link href="/founding-50">Check eligibility and booking →</Link>
         </div>

@@ -1,7 +1,7 @@
 import { PaidDashboard } from "./paid-dashboard";
 import { useEffect, useState, useRef } from "react";
 import { ProcessingStatus } from "./processing-status";
-import { ReviewLearning } from "./review-learning";
+import { ReviewLearning, type LearningPositions } from "./review-learning";
 import { REPORT_VERSION } from "@/lib/report-methodology";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
@@ -31,6 +31,11 @@ export function PaidAssessmentReports({
       REVIEW_ORDER.indexOf(a.framework!) - REVIEW_ORDER.indexOf(b.framework!),
   );
   const [learning, setLearning] = useState("");
+  const [positions, setPositions] = useState<LearningPositions>({
+    excellence: 0,
+    claims: 0,
+    report: 0,
+  });
   const restored = useRef("");
   useEffect(() => {
     if (founderRecord) return;
@@ -73,6 +78,8 @@ export function PaidAssessmentReports({
             learning={learning === key}
             onLearn={() => setLearning(key)}
             onClose={() => setLearning("")}
+            positions={positions}
+            onPositionChange={setPositions}
             onRetry={onRetry}
           />
         );
@@ -87,6 +94,8 @@ function PaidPerspective({
   learning,
   onLearn,
   onClose,
+  positions,
+  onPositionChange,
   onRetry,
 }: {
   report: PurchasedReport;
@@ -95,6 +104,8 @@ function PaidPerspective({
   learning: boolean;
   onLearn: () => void;
   onClose: () => void;
+  positions: LearningPositions;
+  onPositionChange: (positions: LearningPositions) => void;
   onRetry?: (report: PurchasedReport) => Promise<void>;
 }) {
   const [waiting, setWaiting] = useState(report.status === "preparing");
@@ -174,6 +185,8 @@ function PaidPerspective({
             version={REPORT_VERSION}
             state={report.result ? "ready" : "preparing"}
             processing={report.processing}
+            savedPositions={positions}
+            onPositionChange={onPositionChange}
             embedded
             onViewResults={viewResults}
             onRetry={() => {}}

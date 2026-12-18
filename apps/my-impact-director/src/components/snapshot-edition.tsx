@@ -3,12 +3,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import type { ReviewPreviewData } from "@/lib/review-editorial";
+import type {
+  ReviewPreviewData,
+  snapshotPillars,
+} from "@/lib/review-editorial";
 import { rubrics } from "@/lib/rubric";
+import { brief } from "@/lib/publication";
 import { ReportPath } from "./snapshot-path";
+import {
+  founding50ReviewTitle,
+  founding50Value,
+  humanReviewPricePence,
+} from "@/lib/founding-50-copy";
+import { money } from "@/lib/review-offers";
 import "./snapshot-edition.css";
 
 type Finding = ReviewPreviewData["strengths"][number] & {
+  pillar?: string;
   evidence?: { page: number; quote: string }[];
 };
 
@@ -23,6 +34,46 @@ function mark(name: string) {
         height={84}
       />
     )
+  );
+}
+
+const furtherReview: Record<string, string> = {
+  Purpose:
+    "How clearly your purpose connects to intended outcomes, strategic choices and the people you serve.",
+  Leadership:
+    "Who is accountable for impact and how governance and stakeholder feedback shape decisions.",
+  Data: "How clearly you define indicators, collect evidence and explain the limits of what it shows.",
+  Delivery:
+    "How well your report connects activities to outcomes and explains how learning changes delivery.",
+  Communications:
+    "How well the report explains impact to its audiences and makes its evidence, context and limitations easy to find.",
+};
+
+function Evidence({
+  review,
+  items,
+}: {
+  review: string;
+  items: NonNullable<Finding["evidence"]>;
+}) {
+  if (!items.length) return null;
+  const pages = [...new Set(items.map((item) => item.page))].sort(
+    (a, b) => a - b,
+  );
+  return (
+    <details>
+      <summary>
+        View evidence · {pages.map((page) => "p. " + page).join(", ")}
+      </summary>
+      {items.map(({ page, quote }, i) => (
+        <blockquote key={i}>
+          {quote}{" "}
+          <Link href={`/reviews/${review}/source?page=${page}`}>
+            PDF page {page} →
+          </Link>
+        </blockquote>
+      ))}
+    </details>
   );
 }
 
@@ -72,11 +123,13 @@ export function SnapshotEdition({
   data,
   findings,
   opportunities,
+  pillarNotes,
   limitations,
   account,
   offers,
   tools,
   archived = false,
+  foundingFullyAllocated = false,
 }: {
   reviewId: string;
   organisation: string;
@@ -84,15 +137,20 @@ export function SnapshotEdition({
   data: ReviewPreviewData;
   findings?: Finding[];
   opportunities?: Finding[];
+  pillarNotes?: ReturnType<typeof snapshotPillars>;
   limitations?: string[];
   archived?: boolean;
+  foundingFullyAllocated?: boolean;
   account: ReactNode;
   offers: ReactNode;
   tools?: ReactNode;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const area = data.areas.find((a) => a.name === selected);
-  const pillar = rubrics.excellence.find(([name]) => name === selected);
+  const notes = selected ? pillarNotes?.[selected] : undefined;
+  const trigger = selected
+    ? data.areas.findIndex((item) => item.name === selected)
+    : -1;
   return (
     <article className="snapshot-reader se" id="original-free-snapshot">
       <header className="se-welcome">
@@ -124,6 +182,31 @@ export function SnapshotEdition({
           alt="Social Impact Excellence"
         />
       </header>
+      {!archived && (
+        <aside className="se-founding-intro" aria-label="Founding 50 offer">
+          <Image src="/brand/marcus-warry.jpg" alt="" width={80} height={80} />
+          <div>
+            <span className="se-tag">{founding50Value}</span>
+            <h2>{founding50ReviewTitle}</h2>
+            <p>
+              A complimentary 30-minute review with Marcus Warry ACA, co-founder
+              of My Social Impact, for the first 50 eligible organisations.
+            </p>
+          </div>
+          <div className="se-founding-action">
+            <p className="se-offer-price" aria-label="Normally £150, now £0">
+              <del>{money(humanReviewPricePence)}</del>
+              <span aria-hidden="true">→</span>
+              <strong>£0</strong>
+            </p>
+            {foundingFullyAllocated ? (
+              <p>All Founding 50 places allocated</p>
+            ) : (
+              <a href="#founding-session">Explore the free review ↓</a>
+            )}
+          </div>
+        </aside>
+      )}
       <section
         id="assessment-scores"
         className="se-board"
@@ -141,10 +224,11 @@ export function SnapshotEdition({
             Explore your five pillars <span>Scores out of 100</span>
           </div>
           <div className="se-pillars">
-            {data.areas.map((a) => (
+            {data.areas.map((a, index) => (
               <button
                 type="button"
-                aria-pressed={a.name === selected}
+                id={`snapshot-pillar-${index}`}
+                aria-expanded={a.name === selected}
                 aria-controls="se-inspect"
                 key={a.name}
                 onClick={() => setSelected(a.name === selected ? null : a.name)}
@@ -164,30 +248,73 @@ export function SnapshotEdition({
                     />
                   </svg>
                 </span>
-                <span>{a.name}</span>
+                <span>
+                  {a.name === "Communications" ? "Communication" : a.name}
+                </span>
                 <strong>{a.percent ?? "Unscored"}</strong>
               </button>
             ))}
           </div>
         </div>
         <div id="se-inspect" aria-live="polite">
-          {area && pillar && (
+          {area && (
             <div className="se-criteria" key={area.name}>
               <div>
                 <h3>
-                  {area.name} ·{" "}
-                  {area.percent === null ? "Unscored" : area.percent + "/100"}
+                  {area.name === "Communications" ? "Communication" : area.name}{" "}
+                  · {area.percent === null ? "Unscored" : area.percent + "/100"}
                 </h3>
-                <p>What we looked for</p>
+                <p>
+                  {area.percent === null
+                    ? "The report provided too little assessable evidence for a pillar score."
+                    : `Your report earned ${area.points} of ${area.maximum} assessable points for this pillar, reported as ${area.percent}/100.`}
+                </p>
               </div>
-              <ul>
-                {pillar.slice(1).map((q) => (
-                  <li key={q}>{q}</li>
-                ))}
-              </ul>
+              <div className="se-criterion-notes">
+                {notes?.length ? (
+                  notes.map((note) => (
+                    <div key={note.question}>
+                      <strong>
+                        {note.focus === "As you revise"
+                          ? "What could be clearer"
+                          : "What the report demonstrates"}
+                      </strong>
+                      <p>
+                        {note.focus === "A point to build on"
+                          ? brief(note.detail)
+                          : note.detail}
+                      </p>
+                      <Evidence review={reviewId} items={note.evidence} />
+                    </div>
+                  ))
+                ) : data.observations?.[area.name] ? (
+                  <div>
+                    <strong>What the Snapshot observed</strong>
+                    <p>{data.observations[area.name]}</p>
+                    <a href="#save-progress">
+                      Save this Snapshot to explore its evidence ↓
+                    </a>
+                  </div>
+                ) : (
+                  <p>
+                    This saved Snapshot has no recorded observation for this
+                    pillar.
+                  </p>
+                )}
+                <p>
+                  <strong>Ultimate AI explores</strong>{" "}
+                  {furtherReview[area.name]}
+                </p>
+              </div>
               <button
-                onClick={() => setSelected(null)}
-                aria-label="Close pillar questions"
+                type="button"
+                onClick={() => {
+                  setSelected(null);
+                  document
+                    .getElementById(`snapshot-pillar-${trigger}`)
+                    ?.focus({ preventScroll: true });
+                }}
+                aria-label="Close pillar findings"
               >
                 ×
               </button>
@@ -199,17 +326,17 @@ export function SnapshotEdition({
         <div>
           <h3>How do you compare?</h3>
           <p>
-            We set the bar at excellence.{" "}
-            <strong>50–60 can be a good starting point.</strong> Your score
-            reflects what’s visible in this report. Good work can go
-            undocumented.
+            We assess against a deliberately demanding standard of excellence.
+            Your score reflects what the report demonstrates. Strong practices
+            may go undocumented, and the findings can help you decide what to
+            show more clearly.
           </p>
         </div>
         <div>
           <p>
-            We’re a new service working towards our first{" "}
-            <strong>50 eligible reports</strong>. We need more evidence for
-            reliable comparisons.{" "}
+            We’re working towards our first <strong>50 eligible reports</strong>{" "}
+            for initial benchmarking. We’ll publish comparisons once we have
+            enough evidence to make them reliable.{" "}
             <Link href="/impact#evidence">See our progress →</Link>
           </p>
           <details>
@@ -249,29 +376,13 @@ export function SnapshotEdition({
               {notes.slice(0, 2).map((n: Finding, j) => (
                 <article key={j}>
                   <h3>
-                    {mark(n.heading)} {n.heading}
+                    {mark(n.pillar || n.heading)}{" "}
+                    {n.heading === "Communications"
+                      ? "Communication"
+                      : n.heading}
                   </h3>
-                  <p>{n.detail}</p>
-                  {!!n.evidence?.length && (
-                    <details>
-                      <summary>
-                        View evidence ·{" "}
-                        {n.evidence.map((e) => "p. " + e.page).join(", ")}
-                      </summary>
-                      {n.evidence.map((e, k) => (
-                        <blockquote key={k}>
-                          {e.quote}{" "}
-                          <Link
-                            href={
-                              "/reviews/" + reviewId + "/source?page=" + e.page
-                            }
-                          >
-                            PDF page {e.page} →
-                          </Link>
-                        </blockquote>
-                      ))}
-                    </details>
-                  )}
+                  <p>{i ? n.detail : brief(n.detail)}</p>
+                  <Evidence review={reviewId} items={n.evidence ?? []} />
                 </article>
               ))}
             </section>
@@ -280,21 +391,43 @@ export function SnapshotEdition({
       </div>
       {!archived && (
         <>
-          <div id="snapshot-upgrades" data-chapter="Ultimate AI">
+          <div id="snapshot-upgrades" data-chapter="Ultimate AI" tabIndex={-1}>
             {offers}
           </div>
           <section id="scores-to-action" className="se-wider">
-            <h2>
-              Beyond <em>your report.</em>
-            </h2>
-            <p>
-              Reviewing a report is our first job. Social Impact Excellence
-              defines the wider one. Take the Impact Maturity Assessment to see
-              how your team puts impact at the heart of everyday decisions.
-            </p>
+            <div className="se-wider-intro">
+              <Image
+                src="/brand/excellence.png"
+                width={170}
+                height={170}
+                alt="Social Impact Excellence"
+              />
+              <div>
+                <h2>
+                  Your report is <em>just the beginning.</em>
+                </h2>
+                <p>
+                  Social Impact Excellence helps you embed impact as a
+                  management discipline. Your report review shows what you’ve
+                  documented. The Impact Maturity Assessment explores how
+                  consistently your team puts those practices to work.
+                </p>
+                <div className="se-wider-pillars">
+                  {rubrics.excellence.map(([name]) => (
+                    <span key={name}>
+                      {mark(name)}
+                      {name === "Communications" ? "Communication" : name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
             <ReportPath />
-            <Link href="/social-impact-excellence">
-              Explore the Impact Maturity Assessment →
+            <Link className="se-maturity-cta" href="/excellence/snapshot">
+              Start your Impact Maturity Assessment →
+            </Link>
+            <Link href="/social-impact-excellence#journey">
+              Explore the full journey →
             </Link>
           </section>
         </>

@@ -34,7 +34,16 @@ export default async function Review({
           <a href="/privacy">Privacy notice</a>
         </p>
         {from !== "sorp2026" && (
-          <Link href="/impact-report-reviews">How report reviews work →</Link>
+          <>
+            <p>
+              Ultimate AI (£29) reviews your report across all three
+              methodologies. Eligible{" "}
+              <Link href="/founding-50">Founding 50 organisations</Link> can
+              book a free 30-minute human review, normally £150, from the
+              completed Snapshot.
+            </p>
+            <Link href="/impact-report-reviews">How report reviews work →</Link>
+          </>
         )}
       </header>
       <div className="first-review-form">

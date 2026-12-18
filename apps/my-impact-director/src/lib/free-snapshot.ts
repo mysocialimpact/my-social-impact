@@ -1,4 +1,4 @@
-import { snapshotHighlights } from "./review-editorial";
+import { snapshotHighlights, snapshotPillars } from "./review-editorial";
 import { z } from "zod";
 import { AIError, structured } from "./ai";
 import { scoreFramework, validateFindings, type Page } from "./assessment";
@@ -100,6 +100,9 @@ export function snapshotResult(
     detail,
     evidence,
   }));
+  const snapshotObservations = Object.values(
+    snapshotPillars({ version, readingNotes: candidates }, framework),
+  ).flat();
   for (const principle of score.principles) {
     delete principle.summary;
     principle.tests = [];
@@ -116,6 +119,7 @@ export function snapshotResult(
   return {
     version,
     readingNotes,
+    snapshotObservations,
     assessedAt: new Date().toISOString(),
     framework,
     context: {

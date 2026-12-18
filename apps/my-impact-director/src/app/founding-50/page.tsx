@@ -2,7 +2,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { query } from "@/lib/db";
 import "./founding.css";
-import { founding50Offer, marcusReviewEmail } from "@/lib/founding-50-copy";
+import {
+  founding50Offer,
+  founding50ReviewTitle,
+  marcusReviewEmail,
+} from "@/lib/founding-50-copy";
 export const metadata = { title: "Founding 50 | My Impact Director" };
 export const dynamic = "force-dynamic";
 export default async function Founding50() {
@@ -21,20 +25,18 @@ export default async function Founding50() {
       />
       <div>
         <header className="page-title">
-          <p className="eyebrow">Free Snapshot and Ultimate AI</p>
-          <h1>
-            Founding <em>50.</em>
-          </h1>
+          <p className="eyebrow">Founding 50 · £150 → £0</p>
+          <h1>{founding50ReviewTitle}</h1>
         </header>
         <p>
           <strong>{founding50Offer}</strong>
         </p>
         <p>
           {!launch
-            ? "We can’t confirm current availability. Please check with Marcus."
+            ? "Open your completed review to check eligibility and see available times."
             : launch.available
               ? "One session per organisation. Sign in with a verified account and open your completed Snapshot to claim your place while spaces remain."
-              : "New places are currently unavailable. Existing session holders can still request a time."}
+              : "New places are currently unavailable. Existing session holders can still book from their completed review."}
         </p>
         <p>
           Discuss your findings with Marcus, co-founder of My Social Impact.
@@ -43,14 +45,9 @@ export default async function Founding50() {
           service.
         </p>
         <p>
-          Start with a free Social Impact Excellence Snapshot. No upgrade is
-          required. Eligible organisations can request a time with Marcus from
-          the completed review in My Progress. Marcus confirms the appointment
-          separately.
-        </p>
-        <p>
-          This offer is separate from the public evidence milestone and the £50
-          project kickoff.
+          Start with a free Social Impact Excellence Snapshot. Open it in My
+          Progress to choose a time with Marcus. Once you confirm, the calendar
+          invitation includes the meeting details.
         </p>
         <p>
           <Link className="button secondary" href="/reviews#saved-reports">

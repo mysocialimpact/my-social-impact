@@ -4,7 +4,11 @@ import { randomUUID } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { defaultCommercialPolicy } from "../src/lib/commercial-policy-types";
 import { snapshotOcrPages, snapshotResult } from "../src/lib/free-snapshot";
-import { editorialNotes, reviewPreview } from "../src/lib/review-editorial";
+import {
+  editorialNotes,
+  reviewPreview,
+  snapshotPillars,
+} from "../src/lib/review-editorial";
 import { criteria } from "../src/lib/rubric";
 import {
   getReview,
@@ -433,9 +437,16 @@ test("rank pillars across both columns even when a weak pillar contains a perfec
       "Evidence for excellence.1.2",
     ],
   );
+  const pillars = snapshotPillars(result, "excellence");
+  assert.equal(Object.keys(pillars).length, 5);
+  assert.ok(pillars.Communications.some((note) => note.evidence[0].page === 1));
+  assert.ok(preview.observations.Communications.includes("excellence.5"));
+  assert.equal(typeof preview.observations.Communications, "string");
+
   // Older reports keep just their original four notes, without criterion scores.
   const saved = {
     ...result,
+    snapshotObservations: undefined,
     readingNotes: [
       {
         ...result.readingNotes![0],
@@ -503,6 +514,7 @@ test("saved snapshots keep each pillar in one column across all combinations of 
   const pillars = result.scores.excellence!.principles;
   const questions = criteria("excellence");
   // Simulate older results with opposing findings and never infer missing evidence.
+  delete result.snapshotObservations;
   result.readingNotes = pillars.flatMap((p, i) =>
     ["A point to build on", "As you revise"].map((focus, j) => ({
       focus,

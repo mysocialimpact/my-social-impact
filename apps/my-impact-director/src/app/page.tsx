@@ -216,7 +216,7 @@ export default async function Home() {
             <p>
               <Link href="/founding-50">Founding 50</Link> · The first 50
               eligible organisations get a free 30-minute review with Marcus
-              Warry ACA. No paid upgrade required.
+              Warry ACA, normally £150, from their completed Free Snapshot.
             </p>
             <p>
               Ultimate AI (£29) covers all three perspectives, including the

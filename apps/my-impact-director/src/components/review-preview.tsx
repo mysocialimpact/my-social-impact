@@ -3,7 +3,11 @@ import Link from "next/link";
 import type { ReviewPreviewData } from "@/lib/review-editorial";
 import "./snapshot-results.css";
 
-export function ScoreAreas({ areas }: { areas: ReviewPreviewData["areas"] }) {
+export function ScoreAreas({
+  areas,
+}: {
+  areas: Pick<ReviewPreviewData["areas"][number], "name" | "percent">[];
+}) {
   return (
     <ul className="review-dimensions" aria-label="Scores by assessment area">
       {areas.map(({ name, percent }) => (

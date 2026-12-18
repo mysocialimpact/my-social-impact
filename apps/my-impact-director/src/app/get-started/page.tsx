@@ -86,7 +86,12 @@ export default function GetStartedPage() {
               <h2>Review an impact report</h2>
               <p>
                 Get a free Social Impact Excellence Snapshot of your draft or
-                published PDF. Ultimate AI covers all three perspectives.
+                published PDF. Ultimate AI (£29) covers all three methodologies.
+              </p>
+              <p>
+                <Link href="/founding-50">Founding 50</Link> organisations can
+                book a complimentary 30-minute review with Marcus Warry ACA,
+                normally £150.
               </p>
               <Link className={s.primary} href="/review">
                 Upload my report <Arrow diagonal />
