@@ -12,14 +12,18 @@ import {
 } from "@/lib/assessment-pricing";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { PaidAssessmentReports } from "./paid-assessment-reports";
-import { founding50Offer, founding50Path } from "@/lib/founding-50-copy";
+import {
+  founding50Offer,
+  founding50Path,
+  ultimatePricePence,
+} from "@/lib/founding-50-copy";
 import type { BundlePriceTerms } from "@/lib/commercial-policy-types";
 import { money as displayMoney } from "@/lib/review-offers";
 import "./bundle-checkout.css";
 import { ReviewDock, ReviewUpgradeBar } from "./review-upgrade-bar";
 import { ReportCommerce } from "./report-commercial";
 import { placement, type Placement } from "@/lib/commercial-placements";
-import { api } from "./session";
+import { api, useSession } from "./session";
 import {
   assessmentProgressActive,
   assessmentProgressLabel,
@@ -172,6 +176,10 @@ export function AssessmentCheckout({
   const [founder, setFounder] = useState(false);
   const [customerLevel, setCustomerLevel] = useState("");
   const founderMode = founder && !customerPreview;
+  const { user } = useSession();
+  const founderInUserMode = user?.founderInUserMode === true;
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState("");
   const [access, setAccess] = useState<{
     credit: number;
     ownedTiers?: AssessmentTier[];
@@ -193,7 +201,7 @@ export function AssessmentCheckout({
     at: Placement,
     target?: AssessmentTier,
   ) {
-    if (live && level && !founder)
+    if (live && level && !founder && !founderInUserMode)
       void fetch(endpoint + "/engagement", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -301,7 +309,7 @@ export function AssessmentCheckout({
   const recorded = useRef(new Set<string>());
   const track = useCallback(
     (stage: "view" | "offer", at = entry()) => {
-      if (founder) return;
+      if (founder || founderInUserMode) return;
       const key = stage + ":" + at;
       if (recorded.current.has(key)) return;
       recorded.current.add(key);
@@ -310,7 +318,7 @@ export function AssessmentCheckout({
       if (stage === "offer" && live && selling && level === "everyday")
         void recordEngagement({ stage: "seen", review });
     },
-    [live, selling, level, founder, review, visit],
+    [live, selling, level, founder, founderInUserMode, review, visit],
   );
   const [tier, setTier] = useState<AssessmentTier>("ultimate");
   const [promotion, setPromotion] = useState("");
@@ -472,7 +480,37 @@ export function AssessmentCheckout({
     }
   }
 
+  async function openFounderWorkspace() {
+    if (switching) return;
+    setSwitching(true);
+    setSwitchError("");
+    try {
+      await api("/api/account/workspace-mode", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: "founder" }),
+      });
+      const url = new URL(location.href);
+      url.searchParams.delete("audience");
+      url.searchParams.set("results", "1");
+      url.hash = "snapshot-upgrades";
+      history.replaceState(history.state, "", url);
+      location.reload();
+    } catch (reason) {
+      setSwitching(false);
+      setSwitchError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not switch workspace.",
+      );
+    }
+  }
+
   function select(choice: AssessmentTier, at: Placement) {
+    if (founderInUserMode && choice === "ultimate") {
+      void openFounderWorkspace();
+      return;
+    }
     if (busy || session || completion || access.ownedTiers?.includes(choice)) {
       document.getElementById("commercial-checkout")?.scrollIntoView();
       return;
@@ -598,6 +636,16 @@ export function AssessmentCheckout({
               ? "Your assessments"
               : "Your assessment upgrade"}
       </h2>
+      {founderMode &&
+        reports.some(
+          (report) => report.founder && report.tier === "ultimate",
+        ) && (
+          <FounderPrice
+            name="Ultimate AI"
+            list={ultimatePricePence}
+            discount={ultimatePricePence}
+          />
+        )}
       {!showcase &&
         !founder &&
         !customerPreview &&
@@ -661,14 +709,18 @@ export function AssessmentCheckout({
             <p>
               {founding50Offer} <a href={founding50Path}>See the offer →</a>
             </p>
-            {(selling || founderMode) && (terms?.available.ultimate ?? true) ? (
+            {founderMode ||
+            founderInUserMode ||
+            (selling && (terms?.available.ultimate ?? true)) ? (
               <button
                 type="button"
                 className="button secondary"
-                disabled={busy || completion || !!session}
+                disabled={busy || switching || completion || !!session}
                 onClick={() => select("ultimate", "insight")}
               >
-                Choose Ultimate AI
+                {founderInUserMode
+                  ? "Switch to Founder mode"
+                  : "Choose Ultimate AI"}
               </button>
             ) : (
               <p>Checkout is currently unavailable.</p>
@@ -678,16 +730,17 @@ export function AssessmentCheckout({
             )}
           </div>
         )}
+      {switchError && !showcase && <p role="alert">{switchError}</p>}
       {founderMode ? (
         <p>Founder mode applies a 100% discount at checkout.</p>
-      ) : live ? (
+      ) : live && !founderInUserMode ? (
         <p>
           {!access.bundle && "One payment for this report and framework. "}
           Payments go to The Ideas Shed Limited for MSI.
         </p>
-      ) : (
+      ) : !live && !founderInUserMode ? (
         <p>Stripe Sandbox. Use a test card.</p>
-      )}
+      ) : null}
       {live && !selling && !founderMode && level === "everyday" && (
         <p>New paid upgrades are currently unavailable for this account.</p>
       )}
@@ -787,7 +840,9 @@ export function AssessmentCheckout({
               {busy
                 ? "Opening checkout…"
                 : quote.founder
-                  ? "Confirm upgrade — £0.00"
+                  ? tier === "ultimate"
+                    ? "Start Ultimate AI — £0.00"
+                    : "Confirm upgrade — £0.00"
                   : quote.due === 0
                     ? "Use my credit to upgrade"
                     : `Review the ${money(quote.due)} ${live ? "payment" : "test payment"}`}
@@ -840,15 +895,19 @@ export function AssessmentCheckout({
               remaining={remaining}
               preview={founder}
               checkout={panel}
-              busy={busy}
+              busy={busy || switching}
+              founderMode={founderMode}
+              founderInUserMode={founderInUserMode}
+              switchError={switchError}
               loading={!level && !readError}
               hideDock={!!session || completion || !!orderId || !level}
               select={
-                level === "everyday" &&
-                access.bundle &&
-                (selling || founderMode) &&
-                (terms?.available.ultimate ?? true) &&
-                !ownedTiers.includes("ultimate")
+                founderInUserMode ||
+                (level === "everyday" &&
+                  access.bundle &&
+                  (founderMode ||
+                    (selling && (terms?.available.ultimate ?? true))) &&
+                  !ownedTiers.includes("ultimate"))
                   ? (at) => select("ultimate", at)
                   : undefined
               }
