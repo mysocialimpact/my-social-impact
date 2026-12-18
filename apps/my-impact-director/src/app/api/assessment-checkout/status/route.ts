@@ -1,4 +1,7 @@
-import { includedFounding50Session } from "@/lib/founding-50";
+import {
+  includedFounding50Session,
+  claimSnapshotSession,
+} from "@/lib/founding-50";
 import { purchasedReports, retryPaidAssessment } from "@/lib/paid-assessments";
 import { FRAMEWORKS } from "@/lib/rubric";
 import { z } from "zod";
@@ -61,7 +64,11 @@ export async function POST(req: Request) {
         ? {
             ...(await assessmentAccess(user, review, true)),
             reports: await purchasedReports(user, review, config),
-            foundingSession: await includedFounding50Session(user.id, review),
+            foundingSession:
+              (await includedFounding50Session(user.id, review)) ??
+              (user.founder
+                ? null
+                : await claimSnapshotSession(user.id, review)),
           }
         : {
             credits:

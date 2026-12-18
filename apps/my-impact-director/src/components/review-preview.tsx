@@ -82,9 +82,7 @@ export function ReviewPreview({
       </Link>
       <p className="fine-print">Free account. Your PDF is already here.</p>
       {upgradeHref && (
-        <Link href={upgradeHref}>
-          Sign in to compare Advanced AI and Ultimate AI →
-        </Link>
+        <Link href={upgradeHref}>Sign in and explore Ultimate AI · £29 →</Link>
       )}
     </article>
   );

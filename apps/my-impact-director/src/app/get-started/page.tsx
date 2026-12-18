@@ -87,8 +87,7 @@ export default function GetStartedPage() {
               <h2>Review an impact report</h2>
               <p>
                 Get a free Social Impact Excellence Snapshot of your draft or
-                published PDF. Advanced AI and Ultimate AI cover all three
-                perspectives.
+                published PDF. Ultimate AI covers all three perspectives.
               </p>
               <Link className={s.primary} href="/review">
                 Upload my report <Arrow diagonal />

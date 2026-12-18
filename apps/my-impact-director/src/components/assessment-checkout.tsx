@@ -611,58 +611,27 @@ export function AssessmentCheckout({
         access.bundle &&
         !ownedTiers.includes("ultimate") &&
         !["ultimate", "human"].includes(level) && (
-          <div ref={offerRef} className="bundle-selector bundle-comparison">
-            <div className="bundle-menu">
-              {level === "everyday" &&
-                !ownedTiers.includes("advanced") &&
-                terms &&
-                terms.available.advanced && (
-                  <article>
-                    <h3>
-                      Advanced AI · {displayMoney(terms.suggested.advanced)} per
-                      report
-                    </h3>
-                    <p>
-                      Trace claims to sources, find gaps across the five pillars
-                      and see which visual edits would make your report clearer.
-                    </p>
-                    {(selling || founderMode) && (
-                      <button
-                        type="button"
-                        className="button secondary"
-                        disabled={busy || completion || !!session}
-                        onClick={() => select("advanced", "insight")}
-                      >
-                        Choose Advanced AI
-                      </button>
-                    )}
-                  </article>
-                )}
-              <article className="recommended">
-                <h3>Ultimate AI · £29 per report</h3>
-                <p>
-                  Go deeper across all three perspectives. Explore conflicting
-                  evidence, alternative explanations and the changes to
-                  prioritise.
-                </p>
-                <p>
-                  {founding50Offer} <a href={founding50Path}>See the offer →</a>
-                </p>
-                {(selling || founderMode) &&
-                (terms?.available.ultimate ?? true) ? (
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={busy || completion || !!session}
-                    onClick={() => select("ultimate", "insight")}
-                  >
-                    Choose Ultimate AI
-                  </button>
-                ) : (
-                  <p>Checkout is currently unavailable.</p>
-                )}
-              </article>
-            </div>
+          <div ref={offerRef} className="bundle-selector">
+            <h3>Ultimate AI · £29 per report</h3>
+            <p>
+              Read all three perspectives, with detailed findings, supporting
+              evidence and practical edits.
+            </p>
+            <p>
+              {founding50Offer} <a href={founding50Path}>See the offer →</a>
+            </p>
+            {(selling || founderMode) && (terms?.available.ultimate ?? true) ? (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy || completion || !!session}
+                onClick={() => select("ultimate", "insight")}
+              >
+                Choose Ultimate AI
+              </button>
+            ) : (
+              <p>Checkout is currently unavailable.</p>
+            )}
             {access.credit > 0 && (
               <p>Your eligible earlier payment is credited in checkout.</p>
             )}

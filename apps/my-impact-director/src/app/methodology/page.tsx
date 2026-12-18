@@ -23,8 +23,8 @@ export default function Methodology() {
             visual transcription for scans, charts and tables. Shared document
             understanding identifies the context and material impact claims.
             Your free Social Impact Excellence Snapshot examines all five
-            pillars. Advanced AI and Ultimate AI go deeper and include the
-            Social Impact Claims Code and The Impact Design Review.
+            pillars. Ultimate AI goes deeper and includes the Social Impact
+            Claims Code and The Impact Design Review.
           </p>
           <p>
             We check quoted evidence against the extracted pages, calculate

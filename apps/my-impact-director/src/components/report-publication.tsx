@@ -106,7 +106,7 @@ export function ReportPublication({
         >
           <summary id="review-upgrade-invitation">
             Compare free and paid feedback · from{" "}
-            {money(assessmentPrices.advanced)}
+            {money(assessmentPrices.ultimate)}
           </summary>
           {upgradeOffer}
         </details>

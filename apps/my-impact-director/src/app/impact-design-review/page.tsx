@@ -69,7 +69,7 @@ export default function ImpactDesignReviewPage() {
               The Design Review is included in complete paid report reviews. It
               examines the pages themselves and grounds recommendations in
               specific examples. Start with a free Social Impact Excellence
-              Snapshot. Advanced AI and Ultimate AI include the Design Review.
+              Snapshot. Ultimate AI includes the Design Review.
             </p>
             <p>
               Twenty-five anchored criteria inform five weighted pillars. Scores

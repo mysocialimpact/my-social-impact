@@ -1,5 +1,5 @@
 import type { PoolClient } from "./db";
-import { query } from "./db";
+import { database, transaction } from "./db";
 import { earnedAssessmentOrder } from "./assessment-entitlement-sql";
 import { releasedBundleSQL } from "./paid-release";
 import { ultimatePricePence } from "./founding-50-copy";
@@ -60,8 +60,24 @@ export async function includedFounding50Session(
   ownerId: string,
   reviewId: string,
 ) {
-  const [row] = await query<{ ready: boolean }>(
+  return includedSession(database(), ownerId, reviewId);
+}
+
+async function includedSession(
+  client: Pick<PoolClient, "query">,
+  ownerId: string,
+  reviewId: string,
+) {
+  const {
+    rows: [row],
+  } = await client.query<{ ready: boolean }>(
     `
+    SELECT true ready FROM director.founding_50_places p
+    JOIN director.reviews s ON s.id=p.snapshot_id
+    JOIN director.reviews v ON v.report_id=s.report_id
+    JOIN director.reports r ON r.id=s.report_id
+    WHERE p.snapshot_owner=$1 AND v.id=$2 AND r.expires_at>now() AND s.status='complete' AND s.result IS NOT NULL
+    UNION ALL
     SELECT ${releasedBundleSQL("o.id")} ready
     FROM director.founding_50_places p JOIN director.assessment_orders o ON o.id=p.order_id
     JOIN director.reviews v ON v.report_id=o.report_id
@@ -70,4 +86,53 @@ export async function includedFounding50Session(
     [ownerId, reviewId],
   );
   return row ?? null;
+}
+
+// Called only on opening a completed report in a verified account. A shared
+// read-only link is not proof of original upload or adoption of a guest PDF.
+export async function claimSnapshotSession(owner: string, review: string) {
+  return transaction(async (client) => {
+    const {
+      rows: [candidate],
+    } = await client.query<{
+      id: string;
+      organisation: string;
+      profile: string;
+    }>(
+      `
+      SELECT s.id,r.organisation,u.organisation profile FROM director.reviews v
+      JOIN director.reports r ON r.id=v.report_id
+      JOIN director.reviews s ON s.report_id=r.id AND s.framework='excellence'
+      JOIN director.users u ON u.id=$1
+      JOIN director.users uploader ON uploader.id=r.owner_id
+      CROSS JOIN director.founding_50_launch launch
+      WHERE v.id=$2 AND r.expires_at>now() AND r.entry_platform='mid'
+      AND s.status='complete' AND s.result IS NOT NULL AND s.updated_at>=launch.starts_at
+      AND r.commercial_model='snapshot_v1' AND r.free_perspective='excellence'
+      AND u.email_verified_at IS NOT NULL AND NOT u.is_anonymous AND u.retired_at IS NULL
+      AND u.account_class NOT IN ('test','founder')
+      AND coalesce(r.origin,'customer') NOT IN ('test','founder')
+      AND coalesce(s.origin,'customer') NOT IN ('test','founder')
+      AND (coalesce(uploader.canonical_owner_id,uploader.id)=$1 OR
+        (uploader.is_anonymous AND EXISTS(SELECT 1 FROM director.review_grants g JOIN director.reviews gv ON gv.id=g.review_id WHERE gv.report_id=r.id AND g.owner_id=$1)
+        AND EXISTS(SELECT 1 FROM director.free_snapshot_choices c WHERE c.sha256=r.sha256 AND c.owner_id=$1 AND c.perspective='excellence')))
+      ORDER BY s.updated_at LIMIT 1`,
+      [owner, review],
+    );
+    if (!candidate) return null;
+    const key =
+      foundingOrganisationKey(candidate.organisation) ??
+      foundingOrganisationKey(candidate.profile);
+    if (!key) return null;
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext('director.founding-50-places'))",
+    );
+    const { rowCount } = await client.query(
+      `INSERT INTO director.founding_50_places(organisation_key,snapshot_id,snapshot_owner,place)
+      SELECT $1,$2,$3,next_place FROM (SELECT coalesce(max(place),0)+1 next_place FROM director.founding_50_places) slots
+      WHERE next_place<=50 ON CONFLICT DO NOTHING`,
+      [key, candidate.id, owner],
+    );
+    return rowCount ? { ready: true } : includedSession(client, owner, review);
+  });
 }

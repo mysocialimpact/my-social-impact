@@ -115,8 +115,8 @@ export default async function ImpactReportReviews({
             </div>
             <p>
               Human-led. AI-powered. Start with a free Social Impact Excellence
-              Snapshot. A free account saves your findings. Advanced AI and
-              Ultimate AI add the Claims Code and Design Review.
+              Snapshot. A free account saves your findings. Ultimate AI adds the
+              Claims Code and Design Review.
             </p>
           </div>
           <ReportPerspectives />

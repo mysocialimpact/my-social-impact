@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { publicPricing } from "@/lib/public-pricing";
-import { money } from "@/lib/review-offers";
 import { founding50Path, marcusReviewEmail } from "@/lib/founding-50-copy";
 import { supportTiers } from "@/lib/services";
 import { ReportProduction } from "@/components/report-production";
@@ -54,7 +52,6 @@ function MethodLogos({ design = false }: { design?: boolean }) {
 
 export const dynamic = "force-dynamic";
 export default async function PricingPage() {
-  const prices = await publicPricing();
   return (
     <article className="pricing-page">
       <header className="price-mast">
@@ -130,8 +127,9 @@ export default async function PricingPage() {
                 30 minutes with Marcus, <em>free.</em>
               </h3>
               <p>
-                The first 50 eligible organisations to buy Ultimate AI for £29
-                get one report session with Marcus Warry ACA at no extra cost.
+                The first 50 eligible organisations get a free report review
+                with Marcus Warry ACA with either the free Snapshot or £29
+                Ultimate AI. No upgrade needed.
               </p>
               <p>
                 Standalone sessions will be <strong>£150</strong> after launch.
@@ -140,20 +138,6 @@ export default async function PricingPage() {
             </div>
           </section>
         </div>
-        <details id="advanced-ai" open>
-          <summary>
-            Advanced AI {prices && "· " + money(prices.suggested.advanced)} ·
-            all three perspectives
-          </summary>
-          <p>
-            Trace claims to sources, see where evidence is missing and get
-            practical design edits. Ultimate AI goes further into context,
-            conflicting evidence and alternative explanations.
-          </p>
-          <Link href="/reviews?from=pricing">
-            See your Advanced AI price on a saved report →
-          </Link>
-        </details>
         <details id="meeting-calendar">
           <summary>What can I discuss with Marcus and how do I book?</summary>
           <p>

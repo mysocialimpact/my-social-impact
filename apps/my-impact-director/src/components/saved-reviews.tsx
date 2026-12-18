@@ -171,9 +171,9 @@ export function SavedReviews() {
         <h2>One report. Three perspectives.</h2>
         <p>
           Your free Social Impact Excellence Snapshot stays in your history when
-          you upgrade to Advanced AI or Ultimate AI. The first 50 eligible
-          organisations buying Ultimate AI (£29) can request a free 30-minute
-          session with Marcus from their completed review.
+          you upgrade to Ultimate AI. The first 50 eligible organisations can
+          request a free 30-minute session with Marcus from their completed
+          review, without upgrading.
         </p>
         <Link href="/founding-50">Read and share the Founding 50 offer →</Link>
       </aside>

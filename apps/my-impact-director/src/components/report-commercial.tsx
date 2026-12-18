@@ -31,8 +31,7 @@ const levelName = (level: string) =>
   assessmentTierNames[level as AssessmentTier] || "Everyday AI";
 function eligible(c: Commerce, t: AssessmentTier) {
   return (
-    (t === "ultimate" ||
-      (t === "advanced" && c.pricePolicy?.available.advanced)) &&
+    t === "ultimate" &&
     c.selling &&
     !c.ownedTiers?.includes(t) &&
     (c.founderPreview ||
@@ -47,9 +46,7 @@ function price(c: Commerce, t: AssessmentTier) {
   return money(
     Math.max(
       0,
-      (t === "advanced"
-        ? (c.pricePolicy?.suggested.advanced ?? assessmentPrices.advanced)
-        : assessmentPrices[t]) -
+      assessmentPrices[t] -
         c.credit -
         (t === "human" ? c.founding?.discount || 0 : 0),
     ),
@@ -125,7 +122,7 @@ export function CommercialTop({
         <p className="commercial-kicker">Report upgrade options</p>
         <h2>{frameworkNames[framework]}</h2>
         <a href="#assessment-scores">Read my assessment ↓</a> ·{" "}
-        <a href="/pricing#ai">Compare Advanced and Ultimate AI</a>
+        <a href="/pricing#ai">Explore Ultimate AI · £29</a>
       </section>
     );
   const levels = (["advanced", "ultimate", "human"] as const).filter((t) =>
@@ -266,14 +263,12 @@ export function CommercialBottom({ framework }: { framework: Framework }) {
         <a href="/your-impact-director">Ongoing Impact Director support</a>
       </p>
       <details>
-        <summary>
-          Compare real feedback from the free and Advanced models
-        </summary>
+        <summary>Compare two earlier reviews of the same report</summary>
         <ReviewUpgradeExample framework={framework} />
         <p>
           {framework === "report"
-            ? "The paid model uses the original visual observations and does not inspect the images again."
-            : "The follow-up uses the existing findings and selected source passages."}{" "}
+            ? "This historical example used the original visual observations."
+            : "This historical example used the original findings and selected source passages."}{" "}
           A second reading can reach the same conclusion. Your original score
           stays the same.
         </p>

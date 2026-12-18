@@ -213,8 +213,8 @@ export default async function Home() {
               practical edits. Compare with peers as our benchmark grows.
             </p>
             <p>
-              Start with a free Social Impact Excellence Snapshot. Advanced AI
-              and Ultimate AI (£29) cover all three perspectives.{" "}
+              Start with a free Social Impact Excellence Snapshot. Ultimate AI
+              (£29) covers all three perspectives.{" "}
               <Link href="/founding-50">Explore Founding 50 →</Link>
             </p>
             <div className={s.actions} id="upload">

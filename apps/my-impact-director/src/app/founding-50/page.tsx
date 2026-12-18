@@ -21,7 +21,7 @@ export default async function Founding50() {
       />
       <div>
         <header className="page-title">
-          <p className="eyebrow">Ultimate AI · £29 per report</p>
+          <p className="eyebrow">Free Snapshot and Ultimate AI</p>
           <h1>
             Founding <em>50.</em>
           </h1>
@@ -31,9 +31,9 @@ export default async function Founding50() {
         </p>
         <p>
           {!launch
-            ? "We can’t confirm current availability. Please check with Marcus before purchasing."
+            ? "We can’t confirm current availability. Please check with Marcus."
             : launch.available
-              ? "Places are allocated when payment is confirmed, one per organisation. A free upload does not reserve a place."
+              ? "One session per organisation. Sign in with a verified account and open your completed Snapshot to claim your place while spaces remain."
               : "New places are currently unavailable. Existing session holders can still request a time."}
         </p>
         <p>
@@ -43,11 +43,10 @@ export default async function Founding50() {
           service.
         </p>
         <p>
-          Start with a free Social Impact Excellence Snapshot. The session
-          requires a qualifying Ultimate purchase. Once all three assessments
-          are ready, eligible organisations can request their time with Marcus
-          from the completed review in My Progress. Marcus confirms the
-          appointment separately.
+          Start with a free Social Impact Excellence Snapshot. No upgrade is
+          required. Eligible organisations can request a time with Marcus from
+          the completed review in My Progress. Marcus confirms the appointment
+          separately.
         </p>
         <p>
           This offer is separate from the public evidence milestone and the £50

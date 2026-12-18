@@ -329,7 +329,8 @@ export function SnapshotResults({
             From scores <em>to action.</em>
           </h2>
           <p>
-            Your original findings are saved. Choose a deeper reading of this assessment.
+            Your original findings are saved. Choose a deeper reading of this
+            assessment.
           </p>
           <p>
             <Link href="/bespoke-solutions?from=report#conversation">
@@ -352,7 +353,7 @@ export function SnapshotResults({
             )}
             <div className="snapshot-options-preview">
               {paidLevels
-                .filter((p) => p.key !== "human")
+                .filter((p) => p.key === "ultimate")
                 .map((p) => (
                   <section key={p.key}>
                     <h3>{p.name}</h3>

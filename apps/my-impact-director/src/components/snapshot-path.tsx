@@ -27,15 +27,19 @@ export function ScoreContext() {
     <aside className="score-context">
       <h3>How do you compare?</h3>
       <p>
-        We set the bar at excellence. Your score reflects what the report
-        demonstrates across five pillars. Good practice may go undocumented. A
-        report score alone can’t establish organisational maturity or outcomes.
+        <strong>
+          A score of 50–60 out of 100 is quite good against our demanding
+          standard.
+        </strong>{" "}
+        Your score reflects what the report demonstrates across five pillars.
+        Good practice may go undocumented. A report score alone can’t establish
+        organisational maturity or outcomes.
       </p>
       <p>
-        We’re building our first evidence snapshot from 50 eligible reports.
-        We’ll publish comparisons only when enough organisations have given
-        permission and their data can be grouped safely.{" "}
-        <Link href="/impact#evidence">Check the evidence →</Link>
+        We need more reports for reliable benchmarking. Our first milestone is
+        50 eligible reports. We’ll publish comparisons only when enough
+        organisations have given permission and their data can be grouped
+        safely. <Link href="/impact#evidence">Check the evidence →</Link>
       </p>
     </aside>
   );
@@ -52,7 +56,7 @@ export function SnapshotPath() {
             Explore evidence, claims and visual communication in one complete
             review.
           </p>
-          <a href="#snapshot-upgrades">Compare Advanced and Ultimate AI ↓</a>
+          <a href="#snapshot-upgrades">Explore Ultimate AI · £29 ↓</a>
         </div>
         <div>
           <h3>Go wider</h3>
@@ -73,9 +77,9 @@ export function SnapshotPath() {
           />
           <h3>Add human intelligence</h3>
           <p>
-            Founding 50 · The first 50 eligible organisations buying Ultimate AI
-            (£29) get 30 minutes with Marcus Warry ACA, co-founder of My Social
-            Impact, at no extra cost.
+            Founding 50 · The first 50 eligible organisations get a free
+            30-minute review with Marcus Warry ACA, co-founder of My Social
+            Impact. No paid upgrade needed.
           </p>
           <Link href="/founding-50">Check eligibility and booking →</Link>
         </div>

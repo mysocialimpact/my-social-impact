@@ -192,10 +192,9 @@ export default function ClaimsCodePage() {
               up.
             </p>
             <p>
-              Start with a free Social Impact Excellence Snapshot. Advanced AI
-              and Ultimate AI include the Claims Code. Include relevant
-              appendices, research, data, measurement methods and source
-              references in your PDF.
+              Start with a free Social Impact Excellence Snapshot. Ultimate AI
+              includes the Claims Code. Include relevant appendices, research,
+              data, measurement methods and source references in your PDF.
             </p>
             <small>
               The assessment uses only the evidence in your report. It can’t
