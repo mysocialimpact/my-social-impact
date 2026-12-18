@@ -181,23 +181,24 @@ export function CommercialPolicyControls() {
                 policy.freeReports,
                 (n) => setPolicy({ ...policy, freeReports: n ?? 0 }),
               )}
-              {(["freeClaims", "freeExcellence"] as const).map((k, i) => (
-                <label key={k}>
-                  <input
-                    type="checkbox"
-                    checked={policy[k]}
-                    onChange={(e) =>
-                      setPolicy({ ...policy, [k]: e.target.checked })
-                    }
-                  />
-                  {
-                    [
-                      "Offer free claims snapshots",
-                      "Offer free excellence snapshots",
-                    ][i]
+              <label>
+                <input
+                  type="checkbox"
+                  checked={policy.freeExcellence}
+                  onChange={(e) =>
+                    setPolicy({
+                      ...policy,
+                      freeExcellence: e.target.checked,
+                      freeClaims: false,
+                    })
                   }
-                </label>
-              ))}
+                />
+                Offer free Social Impact Excellence snapshots
+              </label>
+              <p>
+                New Claims Code and Design reviews require a premium review.
+                Saved results remain available.
+              </p>
               {(
                 ["snapshotModel", "advancedModel", "ultimateModel"] as const
               ).map((k, i) => (

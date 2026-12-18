@@ -11,8 +11,7 @@ export function IntelligenceOffers({ framework }: { framework: Framework }) {
     >
       <h2 id="intelligence-title">Explore your own report</h2>
       <p>
-        {freeProposition} A complete review examines the claims, reporting
-        practice and design of your PDF.
+        {freeProposition} A complete review examines reporting practice, claims and design of your PDF.
       </p>
       <Link className="button primary" href="/review">
         Start a free snapshot →

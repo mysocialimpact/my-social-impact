@@ -260,14 +260,17 @@ export default function ExcellencePage() {
             What changed <em>for people?</em>
           </h2>
           <p>
-            A report review examines what a document demonstrates. Maturity
-            describes how consistently you manage impact. A higher score alone
-            can’t tell you whether more people kept a job.
+            A free Social Impact Excellence Snapshot examines what a report
+            demonstrates. Maturity describes how consistently you manage impact.
+            A higher score alone can’t tell you whether more people kept a job.
           </p>
           <p>
             That takes evidence of outcomes and the experiences of the people
             you support. Use both to decide where to invest, what to change and
             how to help more people thrive.
+          </p>
+          <p>
+            <a href="/review">Get your free report Snapshot →</a>
           </p>
           <div id="excellence-next">
             <Assessment />

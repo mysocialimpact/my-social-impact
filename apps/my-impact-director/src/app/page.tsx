@@ -213,8 +213,8 @@ export default async function Home() {
               practical edits. Compare with peers as our benchmark grows.
             </p>
             <p>
-              Start with one Free Snapshot. Ultimate AI covers all three
-              perspectives for £29.{" "}
+              Start with a free Social Impact Excellence Snapshot. Advanced AI
+              and Ultimate AI (£29) cover all three perspectives.{" "}
               <Link href="/founding-50">Explore Founding 50 →</Link>
             </p>
             <div className={s.actions} id="upload">
@@ -335,7 +335,7 @@ export default async function Home() {
             </Link>
           </div>
           <Link className={s.fifty} href="/impact#evidence">
-            <span>{published ? "Public evidence" : "Founding 50"}</span>
+            <span>{published ? "Public evidence" : "Benchmark milestone"}</span>
             <strong
               data-wide={published && published >= 100 ? true : undefined}
             >

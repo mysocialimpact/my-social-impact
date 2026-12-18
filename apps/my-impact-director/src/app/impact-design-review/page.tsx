@@ -51,7 +51,7 @@ export default function ImpactDesignReviewPage() {
             </p>
             <div className={s.actions}>
               <Link className={s.primary} href="/review">
-                Start a free report review
+                Start free with Social Impact Excellence
               </Link>
               <Link href="/impact-report-reviews#perspectives">
                 See what’s included
@@ -68,8 +68,8 @@ export default function ImpactDesignReviewPage() {
             <p>
               The Design Review is included in complete paid report reviews. It
               examines the pages themselves and grounds recommendations in
-              specific examples. The free review lets you start with Claims Code
-              or Social Impact Excellence.
+              specific examples. Start with a free Social Impact Excellence
+              Snapshot. Advanced AI and Ultimate AI include the Design Review.
             </p>
             <p>
               Twenty-five anchored criteria inform five weighted pillars. Scores

@@ -2,7 +2,7 @@ import type { ReportContext } from "./report-context";
 import { displayScore } from "./publication";
 import { reportTotal, reportScoreProjection } from "./report-total";
 import type { ReviewResult } from "./pipeline";
-import { reserveSnapshot } from "./snapshot-choice";
+import { availableFreePerspectives, reserveSnapshot } from "./snapshot-choice";
 import { activityOrigin } from "./founder-scopes";
 import { assessmentStripeConfig } from "./assessment-stripe";
 import { REPORT_VERSION } from "./report-methodology";
@@ -120,7 +120,7 @@ export async function createReview(
       if (allowance.used)
         throw new AppError(
           429,
-          "Your free plan includes one uploaded report and all three standard assessments. Open My Reports to continue.",
+          "Open My Progress to continue your existing review.",
           "REVIEW_ALLOWANCE",
         );
     }
@@ -293,6 +293,35 @@ export async function sourceFile(user: Identity, id: string) {
   );
   if (!r) throw new AppError(404, "Report unavailable.");
   return r.file_bytes;
+}
+
+// The upload retains its document ID for retries. Return its existing child
+// across rubric revisions, including historic Claims Code entitlements.
+export async function startUploadSnapshot(user: Identity, id: string) {
+  const [document] = await query<{
+    report_id: string;
+    free_perspective: "claims" | "excellence" | null;
+    child_id: string | null;
+  }>(
+    `
+    SELECT r.id report_id,r.free_perspective,
+      (SELECT id FROM director.reviews v WHERE v.report_id=r.id AND v.framework=r.free_perspective
+       ORDER BY v.created_at DESC LIMIT 1) child_id
+    FROM director.reviews d JOIN director.reports r ON r.id=d.report_id
+    WHERE d.id=$1 AND d.framework='document' AND r.commercial_model='snapshot_v1'`,
+    [id],
+  );
+  if (!document) return null;
+  if (document.child_id) return { id: document.child_id };
+  const [framework] = document.free_perspective
+    ? [document.free_perspective]
+    : await availableFreePerspectives(user, document.report_id);
+  if (!framework)
+    throw new AppError(
+      403,
+      "A free snapshot is unavailable for this report. Check My Progress for saved reviews.",
+    );
+  return startFramework(user, id, framework);
 }
 
 export async function startFramework(

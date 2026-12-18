@@ -113,7 +113,9 @@
 
 .assessment-comparison,
 .library-history {
-  scroll-margin-top: calc(var(--header-height) + var(--workspace-height) + 1rem);
+  scroll-margin-top: calc(
+    var(--header-height) + var(--workspace-height) + 1rem
+  );
 }
 .assessment-comparison-grid {
   display: grid;
@@ -124,4 +126,31 @@
   min-width: 0;
   padding: 1rem;
   border: 1px solid #d5d9e2;
+}
+.bundle-comparison article :is(h3, p, a) {
+  color: inherit;
+}
+.bundle-comparison article .button {
+  align-self: start;
+  margin-top: auto;
+  background: #121212;
+  color: white;
+}
+.bundle-comparison article.recommended .button {
+  background: #ff682f;
+  color: #111;
+}
+.founding-request {
+  display: grid;
+  gap: 1rem;
+  max-width: 36rem;
+  margin: 1rem 0;
+}
+.founding-request textarea {
+  display: block;
+  width: 100%;
+  padding: 0.8em;
+  background: white;
+  color: #111;
+  border: 1px solid #777;
 }

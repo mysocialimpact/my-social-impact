@@ -67,7 +67,7 @@ export function ImpactMeasurements({ snapshot }: { snapshot?: Snapshot }) {
         <details className="impact-secondary">
           <summary>Assessment usage by framework</summary>
           <div className="impact-numbers">
-            {(["claims", "excellence", "design"] as const).map(metric)}
+            {(["excellence", "claims", "design"] as const).map(metric)}
           </div>
         </details>
         <details className="impact-secondary">

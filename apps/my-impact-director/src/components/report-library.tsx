@@ -19,7 +19,7 @@ import {
   snapshotAccess,
   paidAssessmentAccess,
 } from "./workspace-types";
-import { FRAMEWORKS, frameworkNames, type Framework } from "@/lib/rubric";
+import { REVIEW_ORDER, frameworkNames, type Framework } from "@/lib/rubric";
 import { displayScore } from "@/lib/publication";
 import "./report-library.css";
 const Viewer = dynamic(() => import("./source-reader"), {
@@ -315,7 +315,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
                     </b>
                   </span>
                   <span className="lib-indicators">
-                    {FRAMEWORKS.map((f) => (
+                    {REVIEW_ORDER.map((f) => (
                       <span key={f}>
                         <small>{names[f]}</small>
                         <Score
@@ -617,7 +617,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
           </Link>
         )}
       </section>
-      {FRAMEWORKS.filter(
+      {REVIEW_ORDER.filter(
         (f) =>
           !w.assessments.some((a) => a.framework === f) &&
           !w.paid_assessments?.some((a) => a.framework === f),

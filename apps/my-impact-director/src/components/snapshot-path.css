@@ -1,0 +1,133 @@
+.snapshot-path {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: clamp(0.86rem, 1.1vw, 1rem);
+  padding: 1.3em 0;
+  text-decoration: none;
+}
+.snapshot-path span:not(:last-child)::after {
+  content: " →";
+  color: #b73808;
+  margin-left: 0.4em;
+}
+.snapshot-path span:first-child {
+  background: #ff612b;
+  color: #101010;
+  padding: 0.45em 0.6em;
+}
+.snapshot-path:hover span {
+  text-decoration: underline;
+}
+.snapshot-reader .score-context {
+  background: #f6f3ed;
+  padding: clamp(18px, 3vw, 36px);
+  border-left: 4px solid #ff602a;
+  margin: 1.2rem 0;
+}
+.score-context h3,
+.snapshot-next h3 {
+  font-size: clamp(1.3rem, 2vw, 1.7rem);
+}
+.score-context p,
+.snapshot-next p {
+  margin: 0.6rem 0;
+  line-height: 1.46;
+}
+.snapshot-pathway {
+  padding-block: 2rem;
+}
+.snapshot-next {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.45fr;
+  margin-top: 1.2rem;
+  gap: 2px;
+}
+.snapshot-next > div {
+  padding: clamp(16px, 2vw, 30px);
+  background: #f4f1eb;
+  color: #131313;
+}
+.snapshot-next > div:first-child {
+  background: #ff682f;
+}
+.snapshot-next > div:last-child {
+  background: #101727;
+  color: white;
+}
+.snapshot-next > div img {
+  float: right;
+  width: 29%;
+  height: auto;
+  margin: 0 0 10px 14px;
+}
+.snapshot-next a,
+.score-context a {
+  font-weight: 700;
+  text-decoration: underline;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.snapshot-reader .snapshot-breadth li > img {
+  display: block;
+  object-fit: contain;
+  margin: 0.6rem 0;
+  width: 92px;
+  height: 86px;
+}
+.snapshot-reader .snapshot-breadth li > p {
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  margin: 0.6rem 0;
+}
+.snapshot-breadth details {
+  margin: 0.8rem 0;
+  line-height: 1.45;
+}
+.snapshot-breadth summary {
+  font-weight: bold;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .snapshot-next {
+    grid-template-columns: 1fr;
+  }
+  .snapshot-reader .snapshot-breadth li {
+    display: block;
+    padding: 1rem 0;
+  }
+  .snapshot-reader .snapshot-breadth li > img {
+    float: right;
+    margin: 0 0 8px 14px;
+    width: 74px;
+    height: 74px;
+  }
+  .snapshot-reader .snapshot-breadth ul {
+    grid-template-columns: 1fr;
+  }
+  .snapshot-path {
+    font-size: 0.84rem;
+  }
+}
+.edit-sample :is(ins, del) {
+  display: block;
+  padding: 0.75rem;
+  font-size: 1.05rem;
+}
+.edit-sample del {
+  background: #f4eee6;
+}
+.edit-sample ins {
+  background: #121929;
+  color: white;
+  text-decoration: none;
+}
+.edit-sample ins strong {
+  display: block;
+  font-size: 1.85rem;
+  line-height: 1.05;
+  color: #ff713f;
+}

@@ -3,6 +3,7 @@ import { activeServices, type Service } from "@/lib/services";
 import { visitor } from "@/lib/auth";
 import { metric, privateNetworkKey } from "@/lib/access";
 import { query } from "@/lib/db";
+import { includedFounding50Session } from "@/lib/founding-50";
 import { getReview } from "@/lib/reviews";
 import { sameOrigin, failure, rateLimit, readJson } from "@/lib/security";
 const schema = z
@@ -11,6 +12,7 @@ const schema = z
       "general",
       ...Service[],
     ]),
+    foundingSession: z.literal(true).optional(),
     message: z.string().trim().min(10).max(5000),
     reviewId: z.uuid().nullable(),
     shareReview: z.boolean(),
@@ -32,13 +34,31 @@ export async function POST(req: Request) {
     await rateLimit(`enquiry-network:${privateNetworkKey(req)}`, 10, 86400);
     await rateLimit(`enquiry:${user.id}`, 5, 86400);
     if (data.reviewId) await getReview(user, data.reviewId);
+    if (data.foundingSession) {
+      if (
+        !user.emailVerified ||
+        user.anonymous ||
+        !data.reviewId ||
+        data.service !== "discussion" ||
+        !(await includedFounding50Session(user.id, data.reviewId))?.ready
+      )
+        return Response.json(
+          {
+            error:
+              "This review does not have an available Founding 50 session.",
+          },
+          { status: 403 },
+        );
+    }
     const [r] = await query(
       `INSERT INTO director.enquiries(owner_id,review_id,service,message,share_review,contact_name,contact_email) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
       [
         user.id,
         data.reviewId,
         data.service,
-        data.message,
+        data.foundingSession
+          ? "Founding 50 · 30-minute session request. " + data.message
+          : data.message,
         data.shareReview,
         data.name || user.name,
         data.email || user.email,

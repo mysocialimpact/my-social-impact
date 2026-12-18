@@ -6,7 +6,12 @@ import { protectUpload } from "@/lib/upload-protection";
 import { after } from "next/server";
 import { visitor, reviewAccount } from "@/lib/auth";
 import { sameOrigin, failure, AppError } from "@/lib/security";
-import { createReview, listReviews, ready } from "@/lib/reviews";
+import {
+  createReview,
+  listReviews,
+  ready,
+  startUploadSnapshot,
+} from "@/lib/reviews";
 import { drain } from "@/lib/pipeline";
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -59,8 +64,12 @@ export async function POST(req: Request) {
         priorities: form.get("priorities") ?? "",
       }),
     );
-    after(() => drain(review.id));
-    return Response.json(review, { status: 201 });
+    const child = await startUploadSnapshot(user, review.id);
+    after(async () => {
+      await drain(review.id);
+      if (child) await drain(child.id);
+    });
+    return Response.json(child ?? review, { status: 201 });
   } catch (e) {
     return failure(e);
   }

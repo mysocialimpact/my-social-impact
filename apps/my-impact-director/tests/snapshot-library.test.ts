@@ -9,14 +9,15 @@ import {
   type Workspace,
 } from "../src/components/workspace-types";
 
-test("snapshot tracker offers selection, paid options or purchased results at the appropriate stage", () => {
+test("snapshot tracker offers Excellence, paid options or purchased results at the appropriate stage", () => {
   const w = {
     commercial_model: "snapshot_v1",
     root_id: "document",
     assessments: [],
   } as unknown as Workspace;
   assert.equal(snapshotAccess(w, "report")?.href, "/pricing#ai");
-  assert.match(snapshotAccess(w, "claims")!.href, /choose-review/);
+  assert.equal(snapshotAccess(w, "claims")?.label, "Premium");
+  assert.equal(snapshotAccess(w, "excellence")?.href, "/reviews/document");
   w.free_perspective = "claims";
   w.assessments = [
     {

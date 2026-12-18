@@ -46,10 +46,10 @@ export async function POST(req: Request) {
     const user = await identity(req);
     const config = user.founder ? null : requireAssessmentStripe();
     const input = inputSchema.parse(await readJson(req));
-    if (!user.founder && input.tier !== "ultimate")
+    if (!user.founder && input.tier === "human")
       throw new AppError(
         410,
-        "New report reviews are available through Ultimate AI. You can still open previous purchases in My Progress.",
+        "New digital reviews are available through Advanced AI and Ultimate AI. You can still open previous purchases in My Progress.",
       );
     await rateLimit("assessment-checkout:" + user.id, 30, 900);
     const result =

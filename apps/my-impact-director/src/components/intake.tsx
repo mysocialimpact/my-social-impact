@@ -362,9 +362,7 @@ export function Intake({
             disabled={!stage || !consent || !enabled || busy}
             onClick={find ? confirm : upload}
           >
-            {busy
-              ? "Preparing your review…"
-              : "Upload and choose my perspective"}
+            {busy ? "Preparing your review…" : "Start my free review"}
             <Arrow />
           </button>
         </div>
@@ -416,7 +414,7 @@ export function Intake({
         )}
       </div>
       <p className="review-disclosure">
-        Choose one free perspective after uploading.
+        Your free Social Impact Excellence review starts automatically.
       </p>
       <p className="upload-privacy">
         {user && !user.anonymous

@@ -10,8 +10,6 @@ const samplePillars = [
   { name: "Communications", score: 15 },
 ];
 
-const exampleRange = "60–75";
-
 export function ReportScoreExample({ anchor }: { anchor?: string }) {
   const [version, setVersion] = useState<"first" | "revised">("first");
   const [showPeers, setShowPeers] = useState(false);
@@ -35,11 +33,21 @@ export function ReportScoreExample({ anchor }: { anchor?: string }) {
           <legend>Compare versions</legend>
           <div className="report-example-controls">
             <label>
-              <input type="radio" name={id} checked={version === "first"} onChange={() => setVersion("first")} />
+              <input
+                type="radio"
+                name={id}
+                checked={version === "first"}
+                onChange={() => setVersion("first")}
+              />
               <span>First draft</span>
             </label>
             <label>
-              <input type="radio" name={id} checked={version === "revised"} onChange={() => setVersion("revised")} />
+              <input
+                type="radio"
+                name={id}
+                checked={version === "revised"}
+                onChange={() => setVersion("revised")}
+              />
               <span>Revised draft</span>
             </label>
           </div>
@@ -48,16 +56,24 @@ export function ReportScoreExample({ anchor }: { anchor?: string }) {
       </div>
       <div className="product-example-result score-example-result">
         <div aria-live="polite">
-          <p className="score-example-total"><strong>{total}</strong><span>/100</span></p>
+          <p className="score-example-total">
+            <strong>{total}</strong>
+            <span>/100</span>
+          </p>
           <p className="score-example-caption">
             Social Impact Excellence · Report evidence
           </p>
           <dl className="score-pillar-list">
             {pillars.map(({ name, score }) => (
-              <div key={name} className={name === "Data" ? "score-pillar-data" : undefined}>
+              <div
+                key={name}
+                className={name === "Data" ? "score-pillar-data" : undefined}
+              >
                 <dt>{name}</dt>
                 <dd>
-                  <span className="score-track" aria-hidden="true"><i style={{ width: (score * 5) + "%" }} /></span>
+                  <span className="score-track" aria-hidden="true">
+                    <i style={{ width: score * 5 + "%" }} />
+                  </span>
                   <span>{score}/20</span>
                 </dd>
               </div>
@@ -65,16 +81,20 @@ export function ReportScoreExample({ anchor }: { anchor?: string }) {
           </dl>
         </div>
         <label className="score-peer-control">
-          <input type="checkbox" checked={showPeers} onChange={(event) => setShowPeers(event.target.checked)} />
-          Show a sample peer comparison
+          <input
+            type="checkbox"
+            checked={showPeers}
+            onChange={(event) => setShowPeers(event.target.checked)}
+          />
+          When can I compare with peers?
         </label>
         {showPeers && (
           <div className="score-peer-result">
-            <strong>Fictional peer range {exampleRange}/100</strong>
-            <div className="score-peer-track" aria-hidden="true"><i style={{left: total + "%"}} /></div>
+            <strong>First milestone · 50 eligible reports</strong>
             <p>
-              The marker shows this sample draft within the fictional range.
-              A real comparison needs enough comparable, permissioned reports.
+              We’re gathering reports with permission. Sector comparisons need
+              enough comparable reports to protect confidentiality. Until then,
+              compare versions of your own report using the same criteria.
             </p>
           </div>
         )}

@@ -14,7 +14,7 @@ import {
 } from "@/lib/security";
 import { discoverReports, verifyCandidate } from "@/lib/discovery";
 import { publicFetch } from "@/lib/public-fetch";
-import { createReview, ready } from "@/lib/reviews";
+import { createReview, ready, startUploadSnapshot } from "@/lib/reviews";
 import { drain } from "@/lib/pipeline";
 export const maxDuration = 300;
 const schema = z.discriminatedUnion("action", [
@@ -77,8 +77,12 @@ export async function POST(req: Request) {
       browserEntryPlatform(input.sourcePlatform),
       input.reportContext,
     );
-    after(() => drain(r.id));
-    return Response.json(r, { status: 201 });
+    const child = await startUploadSnapshot(user, r.id);
+    after(async () => {
+      await drain(r.id);
+      if (child) await drain(child.id);
+    });
+    return Response.json(child ?? r, { status: 201 });
   } catch (e) {
     return failure(e);
   }

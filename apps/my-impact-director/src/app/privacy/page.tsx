@@ -124,10 +124,9 @@ export default function Privacy() {
             keyed, rotating hashes of network addresses, never raw network
             addresses in our application rate-limit records. Hosting providers
             may keep their own security logs. We retain the account reference,
-            file fingerprint, selected perspective and selection date to
-            recognise a previously used free snapshot, including after you
-            delete its report. Removing the account removes this allowance
-            record.
+            file fingerprint, assessment perspective and start date to recognise
+            a previously used free snapshot, including after you delete its
+            report. Removing the account removes this allowance record.
           </p>
           <p>
             For signed-in customers, we record report views, visible upgrade

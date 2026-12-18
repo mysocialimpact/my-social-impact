@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ExcellenceIntro } from "./excellence-intro";
 import { ProcessingStatus } from "./processing-status";
 import type { Processing } from "@/lib/review-timing";
 import Link from "next/link";
@@ -222,53 +223,57 @@ export function ReviewLearning({
         aria-label="Methodology slide"
       >
         <div className={`learning-slide enter-${direction}`} key={step}>
-          <div className="learning-statement">
-            <h2 ref={heading} tabIndex={-1}>
-              {headline}
-            </h2>
-            <p className="learning-explanation">
+          {intro && snapshot && framework === "excellence" ? (
+            <ExcellenceIntro onExplore={go} />
+          ) : (
+            <div className="learning-statement">
+              <h2 ref={heading} tabIndex={-1}>
+                {headline}
+              </h2>
+              <p className="learning-explanation">
+                {slide.why && (
+                  <span className="learning-copy-label">
+                    What we’re looking for
+                  </span>
+                )}
+                {explanation}
+              </p>
               {slide.why && (
-                <span className="learning-copy-label">
-                  What we’re looking for
-                </span>
+                <p className="learning-why">
+                  <span className="learning-copy-label">Why it matters</span>
+                  {slide.why}
+                </p>
               )}
-              {explanation}
-            </p>
-            {slide.why && (
-              <p className="learning-why">
-                <span className="learning-copy-label">Why it matters</span>
-                {slide.why}
-              </p>
-            )}
-            {slide.example && (
-              <blockquote>
-                <span>For example</span>
-                {slide.example}
-              </blockquote>
-            )}
-            {intro && (
-              <p className="learning-next">
-                Next:{" "}
-                {slides[1].label === "Readability and hierarchy"
-                  ? "Readability"
-                  : slides[1].label}
-                .
-              </p>
-            )}
-            {step === slides.length - 1 && (
-              <a
-                className="learning-more"
-                href={
-                  slide.href ||
-                  (framework === "excellence"
-                    ? "https://socialimpactexcellence.org"
-                    : "https://www.mysocialimpact.org")
-                }
-              >
-                {slide.linkLabel || "Explore My Social Impact ↗"}
-              </a>
-            )}
-          </div>
+              {slide.example && (
+                <blockquote>
+                  <span>For example</span>
+                  {slide.example}
+                </blockquote>
+              )}
+              {intro && (
+                <p className="learning-next">
+                  Next:{" "}
+                  {slides[1].label === "Readability and hierarchy"
+                    ? "Readability"
+                    : slides[1].label}
+                  .
+                </p>
+              )}
+              {step === slides.length - 1 && (
+                <a
+                  className="learning-more"
+                  href={
+                    slide.href ||
+                    (framework === "excellence"
+                      ? "https://socialimpactexcellence.org"
+                      : "https://www.mysocialimpact.org")
+                  }
+                >
+                  {slide.linkLabel || "Explore My Social Impact ↗"}
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>

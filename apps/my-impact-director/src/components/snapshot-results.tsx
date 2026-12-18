@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { ScoreContext, SnapshotPath } from "./snapshot-path";
 import { SharePublication } from "./share-publication";
 import { PerspectiveOptions } from "./perspective-options";
 import { editorialNotes } from "@/lib/review-editorial";
@@ -229,6 +231,7 @@ export function SnapshotResults({
   return (
     <article className="snapshot-reader">
       {snapshot}
+      {bundle && framework === "excellence" && <ScoreContext />}
       {reportContext}
       {legacy}
       <section
@@ -256,6 +259,12 @@ export function SnapshotResults({
             );
             return (
               <li key={f}>
+                <Image
+                  src={"/brand/" + perspective.logo}
+                  width={100}
+                  height={100}
+                  alt=""
+                />
                 <span className="snapshot-label">
                   {f === framework
                     ? "Assessed"
@@ -266,15 +275,34 @@ export function SnapshotResults({
                         : "Another perspective"}
                 </span>
                 <h3>{perspective.name}</h3>
-                <p>
-                  {
-                    {
-                      claims: "Trust in your claims",
-                      excellence: "Quality of reporting",
-                      report: "Design and communication",
-                    }[f]
-                  }
-                </p>
+                <p>{perspective.question}</p>
+                <details>
+                  <summary>How it works</summary>
+                  {perspective.explanation}
+                </details>
+                {bundle && f !== framework && (
+                  <details className="edit-sample">
+                    <summary>Try an example edit</summary>
+                    <small>Illustrative example · separate from your PDF</small>
+                    <del>“Our programme changed everyone’s life.”</del>
+                    {f === "claims" ? (
+                      <ins>
+                        “Six months later, 62 of 80 respondents said they felt
+                        less isolated.”
+                      </ins>
+                    ) : f === "report" ? (
+                      <ins>
+                        <strong>62 of 80</strong> respondents felt less isolated
+                        at six months.
+                      </ins>
+                    ) : (
+                      <ins>
+                        “We used six-month feedback to redesign follow-up
+                        support.”
+                      </ins>
+                    )}
+                  </details>
+                )}
                 {bundle && review.full && !saved && f !== framework && (
                   <PerspectiveOptions
                     reviewId={review.id}
@@ -293,35 +321,38 @@ export function SnapshotResults({
           })}
         </ul>
       </section>
-      <section className="snapshot-action" id="scores-to-action">
-        <h2>
-          From scores <em>to action.</em>
-        </h2>
-        <p>
-          {bundle
-            ? "Your free review is the starting point. Every paid level looks more closely at this perspective and reviews the other two, with evidence and practical edits for this report."
-            : "Your original findings are saved. Choose a deeper reading of this assessment."}
-        </p>
-        <p>
-          <Link href="/bespoke-solutions?from=report#conversation">
-            Missing evidence? Explore a collection tool with Pinky · £50 kickoff
-            →
-          </Link>
-        </p>
-      </section>
+      {bundle ? (
+        <SnapshotPath />
+      ) : (
+        <section className="snapshot-action" id="scores-to-action">
+          <h2>
+            From scores <em>to action.</em>
+          </h2>
+          <p>
+            Your original findings are saved. Choose a deeper reading of this assessment.
+          </p>
+          <p>
+            <Link href="/bespoke-solutions?from=report#conversation">
+              Missing evidence? Explore a collection tool with Pinky · £50
+              kickoff →
+            </Link>
+          </p>
+        </section>
+      )}
       <div id="snapshot-upgrades" data-chapter="Intelligence">
         {checkout || (
           <div className="snapshot-choice-note">
             <h2>Choose your intelligence</h2>
             {bundle && (
               <p>
-                <strong>{bundleProposition}</strong> Get a deeper assessment of
-                your free perspective and detailed findings from the other two.
+                <strong>{bundleProposition}</strong> Explore the evidence behind
+                your first findings and get practical recommendations across all
+                three perspectives.
               </p>
             )}
             <div className="snapshot-options-preview">
               {paidLevels
-                .filter((p) => p.key === "ultimate")
+                .filter((p) => p.key !== "human")
                 .map((p) => (
                   <section key={p.key}>
                     <h3>{p.name}</h3>

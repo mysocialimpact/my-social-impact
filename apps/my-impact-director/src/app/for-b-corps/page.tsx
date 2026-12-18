@@ -113,9 +113,9 @@ export default function ForBCorps() {
           <h2 id="b-corp-try">Start with the report you already have.</h2>
           <p>
             Upload a draft or published impact report you have permission to
-            share and choose a free review. Tell us what helped and what we
-            missed. We’re using that feedback to improve the tool before we roll
-            it out more widely.
+            share for a free Social Impact Excellence Snapshot. Tell us what
+            helped and what we missed. We’re using that feedback to improve the
+            tool before we roll it out more widely.
           </p>
           <Link href="/review" className={styles.reviewButton}>
             Review my report for free <span aria-hidden="true">↗</span>

@@ -53,7 +53,7 @@ export function ReviewUpgradeBar({
         {open ? "Close options" : "Explore upgrades"}
       </button>
       <nav id="dock-options" aria-label="Paid review options">
-        {(["ultimate"] as const).map((t) =>
+        {(["advanced", "ultimate"] as const).map((t) =>
           !founder && !terms.available[t] ? (
             <a href="/contact" key={t}>
               {assessmentTierNames[t]} <small>Enquire</small>
@@ -67,7 +67,11 @@ export function ReviewUpgradeBar({
                 onSelect(t);
               }}
             >
-              {assessmentTierNames[t]} <small>{money(2900)} per report</small>
+              {assessmentTierNames[t]}{" "}
+              <small>
+                {money(t === "ultimate" ? 2900 : terms.suggested.advanced)} per
+                report
+              </small>
             </button>
           ),
         )}

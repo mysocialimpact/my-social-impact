@@ -42,7 +42,7 @@ export function Closing({ brief }: { brief: string[][] }) {
           <div>
             <h3>Improve your impact report.</h3>
             <p>
-              Bring a draft or published PDF. Start with a free review.{" "}
+              Bring a draft or published PDF. Start with a free Social Impact Excellence Snapshot.{" "}
               <a href="/ongoing-impact-support">Ongoing human support</a> is
               available too.
             </p>

@@ -7,20 +7,20 @@ import { designReviewPath } from "@/lib/service-journeys";
 import s from "@/app/director.module.css";
 const lenses = [
   {
+    name: "Social Impact Excellence",
+    logo: "excellence.png",
+    link: "/social-impact-excellence",
+    title: "The evidence",
+    note: "The attendance figure doesn’t tell us what changed.",
+    edit: "After six weeks, 62 of 80 respondents felt less isolated.",
+  },
+  {
     name: "Social Impact Claims Code",
     logo: "claims-code.png",
     link: claimsCode.path,
     title: "The claim",
     note: "“Everyone” is a bigger claim than the survey supports.",
     edit: "Of 80 respondents, 62 reported feeling less isolated.",
-  },
-  {
-    name: "Social Impact Excellence",
-    logo: "excellence.png",
-    link: "/methodology/impact-report-excellence",
-    title: "The evidence",
-    note: "The attendance figure doesn’t tell us what changed.",
-    edit: "After six weeks, 62 of 80 respondents felt less isolated.",
   },
   {
     name: "The Impact Design Review",
@@ -33,7 +33,7 @@ const lenses = [
   },
 ];
 export function ReportWindow() {
-  const [index, select] = useState(1),
+  const [index, select] = useState(0),
     [after, revise] = useState(false);
   const lens = lenses[index];
   return (
@@ -64,12 +64,12 @@ export function ReportWindow() {
       </div>
       <div className={s.result}>
         <div className={s.bar}>
-          <span>Review preview</span>
+          <span>{index === 0 ? "Free Snapshot" : "Premium review"}</span>
           <span>Fictional example</span>
         </div>
         <div aria-live="polite">
           <Link href={lens.link}>{lens.name} →</Link>
-          {index === 1 && (
+          {index === 0 && (
             <div className={s.score}>
               <div>
                 <b>65</b> / 100
@@ -78,7 +78,7 @@ export function ReportWindow() {
                 <div className={s.scale}>
                   <i />
                 </div>
-                Sample peer range 60–75
+                Illustrative report score
               </div>
             </div>
           )}
@@ -91,9 +91,9 @@ export function ReportWindow() {
                 {lens.edit}
                 {lens.caption && <small>{lens.caption}</small>}
               </>
-            ) : index === 0 ? (
-              "“We ended isolation for everyone.”"
             ) : index === 1 ? (
+              "“We ended isolation for everyone.”"
+            ) : index === 0 ? (
               "“100 people came to our sessions.”"
             ) : (
               "“We ran six weekly sessions with 100 people, of whom 80 gave feedback and 62 felt less isolated.”"

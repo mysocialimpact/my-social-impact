@@ -5,20 +5,20 @@ import examples from "@/lib/public-review-examples.json";
 
 const findings = [
   {
-    key: "claims",
-    label: "Claims Code",
-    heading: "Does the wording match the evidence?",
-    strength: "The report gives the scale of the projects funded and states their expected reach.",
-    opportunity: "The same reach figure is presented as both expected and achieved on different pages.",
-    action: "Label each use of the figure as projected or observed. For observed reach, state the reporting period and project status.",
-  },
-  {
     key: "excellence",
     label: "Social Impact Excellence",
     heading: "How does community input shape decisions?",
     strength: "The report describes local design and community ownership.",
     opportunity: "A reader cannot follow how stakeholder input informs oversight and learning.",
     action: "Show whose input was heard, who made the decision, what changed and how the team followed it up.",
+  },
+  {
+    key: "claims",
+    label: "Claims Code",
+    heading: "Does the wording match the evidence?",
+    strength: "The report gives the scale of the projects funded and states their expected reach.",
+    opportunity: "The same reach figure is presented as both expected and achieved on different pages.",
+    action: "Label each use of the figure as projected or observed. For observed reach, state the reporting period and project status.",
   },
   {
     key: "report",
@@ -31,7 +31,7 @@ const findings = [
 ] as const;
 
 export function ReportExample({
-  initialPerspective = "claims",
+  initialPerspective = "excellence",
 }: { initialPerspective?: (typeof findings)[number]["key"] }) {
   const [key, setKey] = useState(initialPerspective);
   const [revised, setRevised] = useState(false);
@@ -46,7 +46,7 @@ export function ReportExample({
         <h3>One report through three lenses.</h3>
         <p>Drawn from earlier assessments of charity: water’s FY2024 Annual Report.</p>
         <fieldset>
-          <legend>Choose a perspective</legend>
+          <legend>Explore example findings</legend>
           <div className="report-example-controls">
             {findings.map(({ key: option, label }) => (
               <label key={option}>

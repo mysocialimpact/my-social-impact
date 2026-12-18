@@ -157,6 +157,8 @@ export function criteria(
 }
 
 export const FRAMEWORKS: Framework[] = ["claims", "excellence", "report"];
+// Customer display order is independent of the engine and historical fixtures.
+export const REVIEW_ORDER: Framework[] = ["excellence", "claims", "report"];
 export const frameworkLogos = {
   claims: "/brand/claims-code.png",
   excellence: "/brand/excellence.png",

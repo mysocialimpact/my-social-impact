@@ -1,3 +1,4 @@
+import { ScoreContext } from "./snapshot-path";
 import Link from "next/link";
 import type { ReviewPreviewData } from "@/lib/review-editorial";
 import "./snapshot-results.css";
@@ -61,6 +62,7 @@ export function ReviewPreview({
           <ScoreAreas areas={data.areas} />
         </div>
       )}
+      {perspective === "Social Impact Excellence" && <ScoreContext />}
       {!!data.strengths?.length && (
         <section className="preview-strengths">
           <h2>What you’re doing well</h2>
@@ -80,7 +82,9 @@ export function ReviewPreview({
       </Link>
       <p className="fine-print">Free account. Your PDF is already here.</p>
       {upgradeHref && (
-        <Link href={upgradeHref}>Sign in and explore Ultimate AI · £29 →</Link>
+        <Link href={upgradeHref}>
+          Sign in to compare Advanced AI and Ultimate AI →
+        </Link>
       )}
     </article>
   );

@@ -10,6 +10,7 @@ import {
   createReview,
   deleteReview,
   startFramework,
+  startUploadSnapshot,
 } from "../src/lib/reviews";
 import { database, query, transaction } from "../src/lib/db";
 import { processOne, type ReviewResult } from "../src/lib/pipeline";
@@ -223,7 +224,9 @@ test(
       const index = attempts.findIndex((a) => a.status === "fulfilled");
       const selected = choices[index],
         other = choices[1 - index];
+      assert.equal(selected, "excellence");
       const child = await startFramework(user, root.id, selected);
+      assert.equal((await startUploadSnapshot(user, root.id))?.id, child.id);
       assert.equal(child.created, false);
       assert.equal(await processOne(child.id), true);
       assert.equal(await processOne(child.id), true);
@@ -296,6 +299,15 @@ test(
           await setPolicy(true, 1);
           await assert.rejects(
             reserveSnapshot(c, user, candidate.report_id as string, "claims"),
+            { code: "FREE_PERSPECTIVE_UNAVAILABLE" },
+          );
+          await assert.rejects(
+            reserveSnapshot(
+              c,
+              user,
+              candidate.report_id as string,
+              "excellence",
+            ),
             { code: "REVIEW_ALLOWANCE" },
           );
           await setPolicy(true, 3);
@@ -303,7 +315,7 @@ test(
             c,
             user,
             candidate.report_id as string,
-            "claims",
+            "excellence",
           );
           throw rollback;
         }),

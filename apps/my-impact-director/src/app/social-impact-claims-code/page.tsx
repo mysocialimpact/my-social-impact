@@ -8,7 +8,7 @@ import s from "./code.module.css";
 export const metadata: Metadata = {
   title: claimsCode.name,
   description:
-    "Try the five principles of the Social Impact Claims Code on a fictional claim, then get a free assessment of your own impact report.",
+    "Try the five principles of the Social Impact Claims Code on a fictional claim, then explore premium evidence checks for your own report.",
   alternates: { canonical: claimsCode.path },
 };
 
@@ -47,11 +47,8 @@ const audiences = [
 
 function AssessmentLink() {
   return (
-    <a
-      className={s.primary}
-      href="https://www.myimpactdirector.com/impact-report-reviews#upload"
-    >
-      Get a free assessment <Arrow />
+    <a className={s.primary} href="/review">
+      Start free with Social Impact Excellence <Arrow />
     </a>
   );
 }
@@ -182,7 +179,7 @@ export default function ClaimsCodePage() {
       <section className={s.assessment}>
         <div className={s.frame}>
           <div>
-            <h2>Get a free Social Impact Claims Code assessment.</h2>
+            <h2>Can people trust what you claim?</h2>
             <AssessmentLink />
           </div>
           <div>
@@ -195,10 +192,10 @@ export default function ClaimsCodePage() {
               up.
             </p>
             <p>
-              Upload your PDF and choose{" "}
-              <strong>Social Impact Claims Code</strong> as your one free
-              perspective. Preview your AI assessment before signing in. A free
-              account opens and saves the full findings for that perspective.
+              Start with a free Social Impact Excellence Snapshot. Advanced AI
+              and Ultimate AI include the Claims Code. Include relevant
+              appendices, research, data, measurement methods and source
+              references in your PDF.
             </p>
             <small>
               The assessment uses only the evidence in your report. It can’t

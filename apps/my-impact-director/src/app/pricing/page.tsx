@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { publicPricing } from "@/lib/public-pricing";
+import { money } from "@/lib/review-offers";
 import { founding50Path, marcusReviewEmail } from "@/lib/founding-50-copy";
 import { supportTiers } from "@/lib/services";
 import { ReportProduction } from "@/components/report-production";
@@ -19,12 +21,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
 };
 const methods = [
+  ["excellence.png", "Social Impact Excellence", "/social-impact-excellence"],
   [
     "claims-code.png",
     "Social Impact Claims Code",
     "/social-impact-claims-code",
   ],
-  ["excellence.png", "Social Impact Excellence", "/social-impact-excellence"],
   [
     "impact-design-review-transparent.png",
     "The Impact Design Review",
@@ -50,7 +52,9 @@ function MethodLogos({ design = false }: { design?: boolean }) {
   );
 }
 
+export const dynamic = "force-dynamic";
 export default async function PricingPage() {
+  const prices = await publicPricing();
   return (
     <article className="pricing-page">
       <header className="price-mast">
@@ -87,10 +91,10 @@ export default async function PricingPage() {
           <section className="price-tier everyday">
             <h3>Free Snapshot</h3>
             <p className="price-amount">Free</p>
-            <p className="price-unit">Choose one perspective</p>
+            <p className="price-unit">Social Impact Excellence</p>
             <p>
-              Get a headline score and first findings from the Social Impact
-              Claims Code or Social Impact Excellence.
+              See five pillar scores, strengths and practical ways to improve
+              your report.
             </p>
             <Link className="price-action" href="/review">
               Start a free report review →
@@ -101,8 +105,8 @@ export default async function PricingPage() {
             <p className="price-amount">£29</p>
             <p className="price-unit">Per report · all three perspectives</p>
             <p>
-              Get both assessments plus The Impact Design Review, with scores,
-              source-linked evidence and practical edits.
+              Explore all five pillars, the Claims Code and The Impact Design
+              Review with scores, source-linked evidence and practical edits.
             </p>
             <Link className="price-action" href="/reviews?from=pricing">
               Choose a saved report →
@@ -126,8 +130,8 @@ export default async function PricingPage() {
                 30 minutes with Marcus, <em>free.</em>
               </h3>
               <p>
-                The first 50 organisations to buy Ultimate AI for £29 get one
-                report session with Marcus Warry ACA at no extra cost.
+                The first 50 eligible organisations to buy Ultimate AI for £29
+                get one report session with Marcus Warry ACA at no extra cost.
               </p>
               <p>
                 Standalone sessions will be <strong>£150</strong> after launch.
@@ -136,6 +140,20 @@ export default async function PricingPage() {
             </div>
           </section>
         </div>
+        <details id="advanced-ai" open>
+          <summary>
+            Advanced AI {prices && "· " + money(prices.suggested.advanced)} ·
+            all three perspectives
+          </summary>
+          <p>
+            Trace claims to sources, see where evidence is missing and get
+            practical design edits. Ultimate AI goes further into context,
+            conflicting evidence and alternative explanations.
+          </p>
+          <Link href="/reviews?from=pricing">
+            See your Advanced AI price on a saved report →
+          </Link>
+        </details>
         <details id="meeting-calendar">
           <summary>What can I discuss with Marcus and how do I book?</summary>
           <p>

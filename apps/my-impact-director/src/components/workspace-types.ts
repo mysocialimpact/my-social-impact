@@ -56,12 +56,12 @@ export const stateAction = (a?: AssessmentState) =>
 export function snapshotAccess(workspace: Workspace, framework: Framework) {
   if (workspace.commercial_model !== "snapshot_v1") return null;
   const review = workspace.assessments.find(
-    (a) => a.framework === workspace.free_perspective,
+    (a) => a.framework === (workspace.free_perspective ?? "excellence"),
   );
   if (review && framework !== workspace.free_perspective)
     return {
       reviewId: stateLabel(review) === "Completed" ? review.id : undefined,
-      label: "Available",
+      label: "Premium",
       action: "See options",
       explore: true,
       href:
@@ -71,16 +71,15 @@ export function snapshotAccess(workspace: Workspace, framework: Framework) {
             "?results=1&from=library#snapshot-upgrades"
           : "/pricing#ai",
     };
-  if (!review)
+  if (!review) {
+    const free = framework === (workspace.free_perspective ?? "excellence");
     return {
-      label: "Available",
-      explore: framework === "report",
-      action: framework === "report" ? "See options" : "Choose perspective",
-      href:
-        framework === "report"
-          ? "/pricing#ai"
-          : "/reviews/" + workspace.root_id + "#choose-review",
+      label: free ? "Free Snapshot" : "Premium",
+      explore: !free,
+      action: free ? "Open snapshot" : "See options",
+      href: free ? "/reviews/" + workspace.root_id : "/pricing#ai",
     };
+  }
   return null;
 }
 

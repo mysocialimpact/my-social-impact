@@ -262,7 +262,7 @@ export function ReviewResults({
       </div>
       {!appendix && (
         <div className="results-grid">
-          {(["claims", "excellence", "report"] as Framework[])
+          {(["excellence", "claims", "report"] as Framework[])
             .filter((f) => !!result.scores[f])
             .map((f) => (
               <ScoreCard
@@ -496,7 +496,7 @@ export function ReviewResults({
           ))}
         </div>
       </section>
-      {(["claims", "excellence", "report"] as Framework[])
+      {(["excellence", "claims", "report"] as Framework[])
         .filter((f) => !!result.scores[f])
         .map((framework) => (
           <section className="result-section" id={framework} key={framework}>

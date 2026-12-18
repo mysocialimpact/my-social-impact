@@ -287,7 +287,7 @@ export function ReviewView({
               ? undefined
               : "/login?next=" +
                 encodeURIComponent(
-                  "/reviews/" + id + "?upgrade=ultimate#commercial-checkout",
+                  "/reviews/" + id + "?results=1#snapshot-upgrades",
                 )
           }
           href={

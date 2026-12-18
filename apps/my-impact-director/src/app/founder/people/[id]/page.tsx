@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { founderProfile } from "@/lib/founder-data";
 import { requireFounderPage } from "@/lib/founder-page";
 import { crmDate, crmMoney } from "@/lib/founder-format";
-import { FRAMEWORKS, frameworkNames } from "@/lib/rubric";
+import { REVIEW_ORDER, frameworkNames } from "@/lib/rubric";
 import {
   FounderNote,
   ProfileSource,
@@ -126,7 +126,7 @@ export default async function Profile({
                       : "Document access has expired."}
                   </p>
                 )}
-                {FRAMEWORKS.map((f) => {
+                {REVIEW_ORDER.map((f) => {
                   const a =
                       assessments.find((a) => a.framework === f) ||
                       assessments.find((a) => a.legacy_frameworks?.includes(f)),

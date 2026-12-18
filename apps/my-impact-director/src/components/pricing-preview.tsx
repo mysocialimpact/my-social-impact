@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { publicPricing } from "@/lib/public-pricing";
+import { money } from "@/lib/review-offers";
 import { founding50Offer, founding50Path } from "@/lib/founding-50-copy";
 import { StartReportReview } from "./start-report-review";
 
 export async function PricingPreview() {
+  const prices = await publicPricing();
   return (
     <section
       className="pricing-preview"
@@ -19,7 +22,8 @@ export async function PricingPreview() {
             <em>Go deeper.</em>
           </h2>
           <p>
-            Ultimate AI covers all three perspectives in one digital review.
+            Advanced AI and Ultimate AI cover all three perspectives in one
+            digital review.
           </p>
           <StartReportReview href="#upload" />
           <p className="preview-compare">
@@ -31,9 +35,23 @@ export async function PricingPreview() {
             <div>
               <dt>
                 Free review{" "}
-                <small>Choose Claims Code or Social Impact Excellence.</small>
+                <small>Social Impact Excellence across five pillars.</small>
               </dt>
               <dd>Free</dd>
+            </div>
+            <div>
+              <dt>
+                Advanced AI
+                <small>
+                  Evidence checks and practical edits across all three
+                  perspectives.
+                </small>
+              </dt>
+              <dd>
+                <Link href="/pricing#advanced-ai">
+                  {prices ? money(prices.suggested.advanced) : "See options →"}
+                </Link>
+              </dd>
             </div>
             <div>
               <dt>

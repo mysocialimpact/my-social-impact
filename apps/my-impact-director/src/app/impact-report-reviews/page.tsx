@@ -7,6 +7,7 @@ import { ReportExample } from "@/components/report-example";
 import { ReportScoreExample } from "@/components/report-score-example";
 import { ReviewUpgradeExample } from "@/components/review-upgrade-example";
 import { ReportProduction } from "@/components/report-production";
+import { ReportPath } from "@/components/snapshot-path";
 import { ReportPerspectives } from "@/components/report-perspectives";
 import { Intake } from "@/components/intake";
 import { ready } from "@/lib/reviews";
@@ -28,14 +29,14 @@ const audienceExamples = {
     title: "Charities and NGOs",
     example:
       "Your report says a youth programme improved confidence. Show how many young people answered the survey, when they responded and what their answers can support.",
-    action: "Start with the free Claims Code snapshot",
+    action: "Get a free Social Impact Excellence Snapshot",
     href: "/review",
   },
   corporates: {
     title: "Corporates and brands",
     example:
       "Your volunteering report counts hours donated. A review helps you distinguish that delivery figure from evidence about what changed for the community partner.",
-    action: "Review your impact claims for free",
+    action: "Review your report for free",
     href: "/review",
   },
   practitioners: {
@@ -75,7 +76,7 @@ export default async function ImpactReportReviews({
           <div className="meet-proposition report-hero-intake">
             <h2>Start with a free review.</h2>
             <p>
-              Upload a PDF to get your first Claims Code or Excellence feedback
+              Upload a PDF to get your first Social Impact Excellence findings
               before you sign in.
             </p>
             <Intake enabled={ready()} hero />
@@ -109,16 +110,26 @@ export default async function ImpactReportReviews({
             <div>
               <p className="chapter-label">One report, three questions</p>
               <h2>
-                Claims. Practice. <em>Communication.</em>
+                Practice. Claims. <em>Communication.</em>
               </h2>
             </div>
             <p>
-              Choose Claims Code or Social Impact Excellence for your free
-              snapshot. A free account opens and saves the full findings for
-              that choice. Ultimate AI assesses all three for £29 per report.
+              Human-led. AI-powered. Start with a free Social Impact Excellence
+              Snapshot. A free account saves your findings. Advanced AI and
+              Ultimate AI add the Claims Code and Design Review.
             </p>
           </div>
           <ReportPerspectives />
+          <aside className="review-journey-example">
+            <h3>Why start with Social Impact Excellence?</h3>
+            <p>
+              My Social Impact’s flagship methodology makes impact a management
+              discipline. A report shows how you use evidence to make decisions.
+              It can also leave good practice out. Take the next step to explore
+              how your organisation works.
+            </p>
+            <ReportPath />
+          </aside>
         </div>
       </section>
 
@@ -163,7 +174,7 @@ export default async function ImpactReportReviews({
           </aside>
           <details className="deeper-finding">
             <summary>What does a deeper AI review add?</summary>
-            <ReviewUpgradeExample framework="claims" />
+            <ReviewUpgradeExample framework="excellence" />
           </details>
         </div>
       </section>

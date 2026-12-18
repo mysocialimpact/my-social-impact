@@ -21,7 +21,9 @@ export async function policyRecord(client: Connection = database()) {
   return {
     revision: Number(row.revision),
     policy: commercialPolicySchema.parse(
-      Object.keys(row.settings).length ? row.settings : defaultCommercialPolicy,
+      Object.keys(row.settings).length
+        ? { ...row.settings, freeClaims: false }
+        : defaultCommercialPolicy,
     ),
   };
 }

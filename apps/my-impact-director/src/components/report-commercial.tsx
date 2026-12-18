@@ -31,7 +31,8 @@ const levelName = (level: string) =>
   assessmentTierNames[level as AssessmentTier] || "Everyday AI";
 function eligible(c: Commerce, t: AssessmentTier) {
   return (
-    t === "ultimate" &&
+    (t === "ultimate" ||
+      (t === "advanced" && c.pricePolicy?.available.advanced)) &&
     c.selling &&
     !c.ownedTiers?.includes(t) &&
     (c.founderPreview ||
@@ -46,7 +47,9 @@ function price(c: Commerce, t: AssessmentTier) {
   return money(
     Math.max(
       0,
-      assessmentPrices[t] -
+      (t === "advanced"
+        ? (c.pricePolicy?.suggested.advanced ?? assessmentPrices.advanced)
+        : assessmentPrices[t]) -
         c.credit -
         (t === "human" ? c.founding?.discount || 0 : 0),
     ),
@@ -122,7 +125,7 @@ export function CommercialTop({
         <p className="commercial-kicker">Report upgrade options</p>
         <h2>{frameworkNames[framework]}</h2>
         <a href="#assessment-scores">Read my assessment ↓</a> ·{" "}
-        <a href="/pricing#ai">Explore Ultimate AI · £29</a>
+        <a href="/pricing#ai">Compare Advanced and Ultimate AI</a>
       </section>
     );
   const levels = (["advanced", "ultimate", "human"] as const).filter((t) =>

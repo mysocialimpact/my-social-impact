@@ -99,7 +99,7 @@ export const defaultCommercialPolicy: CommercialPolicy = {
   paymentFeeBps: null,
   taxBps: null,
   freeReports: 3,
-  freeClaims: true,
+  freeClaims: false,
   freeExcellence: true,
   snapshotModel: "openai/gpt-6.1-terra",
   advancedModel: "openai/gpt-6.1-sol",

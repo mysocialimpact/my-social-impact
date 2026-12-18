@@ -112,7 +112,7 @@ const excellence: LearningSlide[] = [
     headline: "IMPACT ISN’T AN ANNUAL EXERCISE.",
     explanation:
       "Social Impact Excellence treats impact as an ongoing management discipline. One report cannot establish an organisation’s complete maturity.",
-    href: "https://socialimpactexcellence.org",
+    href: "/social-impact-excellence",
     linkLabel: "Explore the full maturity assessment ↗",
   },
 ];

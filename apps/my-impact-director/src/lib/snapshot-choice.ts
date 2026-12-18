@@ -10,10 +10,8 @@ export function freePerspectives(policy: {
   freeClaims: boolean;
   freeExcellence: boolean;
 }): FreePerspective[] {
-  const enabled: FreePerspective[] = [];
-  if (policy.freeClaims) enabled.push("claims");
-  if (policy.freeExcellence) enabled.push("excellence");
-  return enabled;
+  // Old claims reservations are honoured separately, never offered on new reports.
+  return policy.freeExcellence ? ["excellence"] : [];
 }
 
 export async function availableFreePerspectives(
@@ -39,7 +37,7 @@ export async function reserveSnapshot(
   const upgrade = () =>
     new AppError(
       403,
-      "Your free snapshot covers one perspective. A complete paid review includes all three.",
+      "A new Free Snapshot covers Social Impact Excellence. Premium reviews include all three perspectives.",
       "UPGRADE_REQUIRED",
     );
   if (framework === "report") throw upgrade();

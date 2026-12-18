@@ -3,7 +3,7 @@ import type { PurchasedReport } from "@/lib/paid-assessments";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
 import { paidAssessmentAnchor } from "@/lib/paid-assessment-progress";
 import { brief, displayScore } from "@/lib/publication";
-import { frameworkNames, frameworkLogos, FRAMEWORKS } from "@/lib/rubric";
+import { frameworkNames, frameworkLogos, REVIEW_ORDER } from "@/lib/rubric";
 import "./paid-dashboard.css";
 
 function rating(report: PurchasedReport) {
@@ -36,7 +36,7 @@ export function PaidDashboard({
     ),
   );
   return orders.map((order) => {
-    const group = FRAMEWORKS.map((f) =>
+    const group = REVIEW_ORDER.map((f) =>
       reports.find((r) => r.orderId === order && r.framework === f),
     );
     const first = group[0];

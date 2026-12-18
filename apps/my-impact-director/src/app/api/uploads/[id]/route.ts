@@ -16,6 +16,7 @@ import {
   discardUpload,
 } from "@/lib/uploads";
 import { UPLOAD_CHUNK } from "@/lib/file-limits";
+import { startUploadSnapshot } from "@/lib/reviews";
 import { drain } from "@/lib/pipeline";
 export const maxDuration = 300;
 type Context = { params: Promise<{ id: string }> };
@@ -88,8 +89,12 @@ export async function POST(req: Request, ctx: Context) {
       ...data,
       sourcePlatform: browserEntryPlatform(data.sourcePlatform),
     });
-    after(() => drain(review.id));
-    return Response.json(review, {
+    const child = await startUploadSnapshot(user, review.id);
+    after(async () => {
+      await drain(review.id);
+      if (child) await drain(child.id);
+    });
+    return Response.json(child ?? review, {
       status: 201,
       headers: { "cache-control": "no-store" },
     });

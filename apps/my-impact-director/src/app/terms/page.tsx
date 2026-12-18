@@ -30,15 +30,16 @@ export default function Terms() {
             Free use and availability
           </h2>
           <p>
-            Each distinct report is eligible for one free perspective.
-            Re-uploading the same PDF keeps the original choice. We apply
-            account and service limits to new snapshots. If you already hold a
-            review, you can reopen it in My Progress while it is retained.
-            Existing paid entitlements follow their original purchase terms.
-            PDFs may be up to 50 MB and 100 pages; unusually complex or lengthy
-            content may exceed processing limits. Searches and retries also have
-            fair-use limits. We may pause processing when capacity or safety
-            checks require it. We do not invent results for failed jobs.
+            New reports start with a free Social Impact Excellence Snapshot.
+            Re-uploading the same PDF retains your original assessment,
+            including earlier Claims Code snapshots. We apply account and
+            service limits to new snapshots. If you already hold a review, you
+            can reopen it in My Progress while it is retained. Existing paid
+            entitlements follow their original purchase terms. PDFs may be up to
+            50 MB and 100 pages; unusually complex or lengthy content may exceed
+            processing limits. Searches and retries also have fair-use limits.
+            We may pause processing when capacity or safety checks require it.
+            We do not invent results for failed jobs.
           </p>
           <h2 id="services" data-chapter="Services">
             Professional services

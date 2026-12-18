@@ -15,15 +15,12 @@ export function ReportPerspectives() {
       {perspectives.map((f) => (
         <article className="assessment-panel" key={f.id}>
           <div className="assessment-mark">
-            <Image
-              src={`/brand/${f.logo}`}
-              alt=""
-              width={104}
-              height={104}
-            />
+            <Image src={`/brand/${f.logo}`} alt="" width={104} height={104} />
           </div>
           <p className="assessment-access">
-            {f.id === "report" ? "Paid reviews" : "Free choice · Paid reviews"}
+            {f.id === "excellence"
+              ? "Free Snapshot + premium"
+              : "Premium reviews"}
           </p>
           <h3>{f.name}</h3>
           <p className="assessment-question">{f.question}</p>

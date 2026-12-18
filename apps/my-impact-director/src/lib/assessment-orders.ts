@@ -519,7 +519,7 @@ export async function quoteAssessmentOrder(
     if (fullReviewOnly && !scope.bundle)
       throw new AppError(
         409,
-        "Start a Free Snapshot to buy an Ultimate review. Earlier assessments stay in My Progress.",
+        "Start a Free Snapshot to buy a premium review. Earlier assessments stay in My Progress.",
       );
 
     if (scope.bundle && input.tier === "human" && !config.bridge)
@@ -529,11 +529,13 @@ export async function quoteAssessmentOrder(
     if (
       pending &&
       fullReviewOnly &&
-      (pending.tier !== "ultimate" || pending.list_pence !== ultimatePricePence)
+      (pending.tier !== input.tier ||
+        (pending.tier === "ultimate" &&
+          pending.list_pence !== ultimatePricePence))
     )
       throw new AppError(
         409,
-        "An earlier checkout is still open for this report. Close it or contact support before starting an Ultimate review.",
+        "An earlier checkout is still open for this report. Close it or contact support before starting another review.",
       );
     if (pending)
       return {
@@ -577,7 +579,7 @@ export async function openAssessmentOrder(
     if (fullReviewOnly && !scope.bundle)
       throw new AppError(
         409,
-        "Start a Free Snapshot to buy an Ultimate review. Earlier assessments stay in My Progress.",
+        "Start a Free Snapshot to buy a premium review. Earlier assessments stay in My Progress.",
       );
 
     if (scope.bundle && input.tier === "human" && !config.bridge)

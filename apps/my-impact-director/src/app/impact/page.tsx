@@ -42,18 +42,18 @@ const audienceCopy = [
 const excellenceUrl = excellence.path;
 const methods = [
   {
-    name: "Social Impact Claims Code",
-    logo: "claims-code.png",
-    question: "Can your impact claims be trusted?",
-    copy: "We examine evidence, proportion, transparency, balance and learning.",
-    href: claimsCode.path,
-  },
-  {
     name: "Social Impact Excellence",
     logo: "excellence.png",
     question: "What does your report reveal about how you manage impact?",
     copy: "We look for evidence of purpose, leadership, data, delivery and communications. The assessment is limited to what your report demonstrates.",
     href: excellenceUrl,
+  },
+  {
+    name: "Social Impact Claims Code",
+    logo: "claims-code.png",
+    question: "Can your impact claims be trusted?",
+    copy: "We examine evidence, proportion, transparency, balance and learning.",
+    href: claimsCode.path,
   },
 ];
 export default async function ImpactPage() {
@@ -189,11 +189,11 @@ export default async function ImpactPage() {
             What does the <em>evidence say?</em>
           </h2>
           <p>
-            Choose either of these My Social Impact frameworks for your free
-            snapshot.
+            Our free Snapshot uses Social Impact Excellence. Premium reviews add
+            the Social Impact Claims Code and The Impact Design Review.
           </p>
           <div className="impact-methods">
-            {methods.map((m, i) => (
+            {methods.map((m) => (
               <article key={m.name}>
                 <div className="method-source">
                   <Image
@@ -210,7 +210,7 @@ export default async function ImpactPage() {
                 </div>
                 <h3>{m.question}</h3>
 
-                {i === 0 && (
+                {m.href === claimsCode.path && (
                   <p className="method-principle">
                     “Make the strongest claim the evidence allows. No stronger.”
                   </p>
@@ -371,12 +371,12 @@ export default async function ImpactPage() {
               <div>
                 <p className="impact-kicker">Our first milestone</p>
                 <h3 id="benchmark-milestone">
-                  Founding 50 · {publicEvidenceMilestone} eligible reports
+                  {publicEvidenceMilestone} eligible reports
                 </h3>
               </div>
               <div>
                 <p>
-                  We’ll show live figures here once we reach Founding 50 ·{" "}
+                  We’ll show live figures here once we reach{" "}
                   {publicEvidenceMilestone} eligible reports. We’re building a
                   benchmark so charities, NGOs, B Corps and social enterprises
                   can see how their reporting compares with similar

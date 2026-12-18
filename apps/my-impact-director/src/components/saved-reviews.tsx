@@ -168,10 +168,12 @@ export function SavedReviews() {
       <RecentProjects key={user.id} scope={user.id} />
       <ReportLibrary founder={user.founder} />
       <aside className="progress-wrap progress-services">
-        <h2>Ultimate AI · £29 per report</h2>
+        <h2>One report. Three perspectives.</h2>
         <p>
-          Read all three perspectives. The first 50 purchasing organisations can
-          request an included 30-minute session from their completed review.
+          Your free Social Impact Excellence Snapshot stays in your history when
+          you upgrade to Advanced AI or Ultimate AI. The first 50 eligible
+          organisations buying Ultimate AI (£29) can request a free 30-minute
+          session with Marcus from their completed review.
         </p>
         <Link href="/founding-50">Read and share the Founding 50 offer →</Link>
       </aside>

@@ -1083,6 +1083,11 @@ test(
         "snapshot_v1",
       );
       assert.ok(await processOne(uploaded.id));
+      // Simulate a Claims snapshot reserved before the Excellence-only launch.
+      await query(
+        "INSERT INTO director.free_snapshot_choices(owner_id,sha256,perspective) SELECT $1,r.sha256,'claims' FROM director.reports r JOIN director.reviews v ON v.report_id=r.id WHERE v.id=$2",
+        [buyer.id, uploaded.id],
+      );
       const child = await startFramework(buyer, uploaded.id, "claims");
       assert.ok(await processOne(child.id));
       assert.ok(await processOne(child.id));

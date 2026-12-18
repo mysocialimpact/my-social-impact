@@ -22,9 +22,9 @@ export default function Methodology() {
             We extract the PDF’s content and map physical page numbers, using
             visual transcription for scans, charts and tables. Shared document
             understanding identifies the context and material impact claims.
-            Your free snapshot examines one perspective, either the Claims Code
-            or Social Impact Excellence. Complete reviews add detailed findings
-            across both and The Impact Design Review.
+            Your free Social Impact Excellence Snapshot examines all five
+            pillars. Advanced AI and Ultimate AI go deeper and include the
+            Social Impact Claims Code and The Impact Design Review.
           </p>
           <p>
             We check quoted evidence against the extracted pages, calculate
@@ -34,7 +34,7 @@ export default function Methodology() {
             data.
           </p>
         </section>
-        {(["claims", "excellence"] as const).map((f) => (
+        {(["excellence", "claims"] as const).map((f) => (
           <section
             id={f}
             data-chapter={f === "claims" ? "Claims" : "Excellence"}

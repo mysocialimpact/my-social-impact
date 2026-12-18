@@ -1,6 +1,6 @@
 "use client";
 import { designReviewPath } from "@/lib/service-journeys";
-import { perspectives } from "@/lib/review-proposition";
+import { ExcellenceIntro } from "./excellence-intro";
 import { SnapshotResults } from "./snapshot-results";
 import { CommercialTop } from "./report-commercial";
 import { PageHero } from "./page-hero";
@@ -28,7 +28,7 @@ import { ReviewResults } from "./review-results";
 import type { ReviewResult } from "@/lib/pipeline";
 import {
   type Framework,
-  FRAMEWORKS,
+  REVIEW_ORDER,
   frameworkNames as names,
   frameworkLogos,
 } from "@/lib/rubric";
@@ -323,7 +323,7 @@ export function ReviewExperience({
   const completedCount = siblings.filter(
     (s) => s.status === "complete" && s.has_result,
   ).length;
-  const nextFramework = FRAMEWORKS.find(
+  const nextFramework = REVIEW_ORDER.find(
     (f) =>
       !siblings.some(
         (s) => s.framework === f && s.status === "complete" && s.has_result,
@@ -403,17 +403,14 @@ export function ReviewExperience({
       processingLabel: "Processing continues when you leave",
       ...(snapshot && !framework
         ? {
-            contextTitle: r.free_perspective
-              ? "Your free perspective is selected."
-              : "Your report is ready for a perspective.",
+            contextTitle: siblings.length
+              ? "Your saved snapshot"
+              : "Free Social Impact Excellence Snapshot",
             contextDetail: "One free snapshot per report.",
-            primaryLabel: r.free_perspective
-              ? "Return to your snapshot"
-              : "Choose a perspective",
-            primaryHref:
-              r.free_perspective && siblings[0]
-                ? "/reviews/" + siblings[0].id
-                : "#choose-review",
+            primaryLabel: siblings.length ? "Open snapshot" : "Review status",
+            primaryHref: siblings[0]
+              ? "/reviews/" + siblings[0].id
+              : "#snapshot-start",
           }
         : {}),
     });
@@ -503,99 +500,49 @@ export function ReviewExperience({
   }
   if (!framework && snapshot) {
     const selected = siblings.find((s) => s.framework === r.free_perspective);
-    const offered = r.available_free_perspectives ?? ["claims", "excellence"];
+    const available = r.free_perspective ?? r.available_free_perspectives?.[0];
     return (
-      <section className="perspective-selection" id="choose-review">
-        <header>
-          <p className="snapshot-label">
-            {r.organisation || "Your report"} · {r.title}
-          </p>
-          <h1>
-            {selected ? (
-              <>
-                Your free <em>perspective.</em>
-              </>
-            ) : (
-              <>
-                Choose your free <em>perspective.</em>
-              </>
-            )}
-          </h1>
-          <p>
-            {selected
-              ? "Your choice is saved. Reopen the assessment to see progress, read your scores or explore a complete review."
-              : "Choose one question to explore. You’ll see a short note about your report and its score before you sign in."}
-          </p>
-        </header>
-        {r.status === "failed" ? (
-          <div className="alert error">
-            <p>{r.error_message || "Your PDF could not be prepared."}</p>
-            <button
-              className="button secondary"
-              disabled={busy}
-              onClick={() => retrySaved(r.id)}
+      <section id="snapshot-start" className="perspective-selection">
+        {selected ? (
+          <>
+            <h1>Your saved {names[selected.framework]} snapshot</h1>
+            <Link
+              className="button primary"
+              href={reviewJourneyPath(selected.id, fromFunders)}
             >
-              Retry this PDF
-            </button>
-          </div>
+              Open my snapshot →
+            </Link>
+          </>
         ) : (
-          <div className="perspective-options">
-            {perspectives
-              .filter((p) => p.id !== "report")
-              .map((p) => {
-                const chosen = selected?.framework === p.id;
-                const available =
-                  !r.free_perspective &&
-                  offered.includes(p.id as "claims" | "excellence");
-                return (
-                  <article key={p.id}>
-                    <Image
-                      src={"/brand/" + p.logo}
-                      alt=""
-                      width={60}
-                      height={60}
-                    />
-                    <p className="snapshot-label">{p.name}</p>
-                    <h2>{p.question}</h2>
-                    <p>{p.pillars}</p>
-                    {chosen ? (
-                      <Link
-                        className="button primary"
-                        href={reviewJourneyPath(
-                          selected.id,
-                          fromFunders,
-                          selected.status === "complete",
-                        )}
-                      >
-                        {selected.status === "complete"
-                          ? "Open my snapshot"
-                          : "View progress"}{" "}
-                        →
-                      </Link>
-                    ) : available ? (
-                      <button
-                        className="button primary"
-                        disabled={busy || accountLoading}
-                        onClick={() => choose(p.id)}
-                      >
-                        {busy ? "Opening…" : "Choose this snapshot →"}
-                      </button>
-                    ) : (
-                      <span>
-                        {r.free_perspective
-                          ? "Available in the complete review"
-                          : "Currently unavailable"}
-                      </span>
-                    )}
-                  </article>
-                );
-              })}
-          </div>
+          <>
+            {available !== "claims" && <ExcellenceIntro />}
+            {r.status === "failed" ? (
+              <div role="alert">
+                <p>{r.error_message || "Your PDF could not be prepared."}</p>
+                <button
+                  disabled={busy}
+                  className="button primary"
+                  onClick={() => retrySaved(r.id)}
+                >
+                  Retry this PDF
+                </button>
+              </div>
+            ) : available ? (
+              <button
+                className="button primary"
+                disabled={busy || accountLoading}
+                onClick={() => choose(available)}
+              >
+                Continue my {names[available]} snapshot →
+              </button>
+            ) : (
+              <p>
+                New snapshots are currently unavailable.{" "}
+                <Link href="/reviews">Open My Progress →</Link>
+              </p>
+            )}
+          </>
         )}
-        <p className="perspective-design">
-          <strong>The Impact Design Review</strong> examines design and
-          communication and is included in paid reviews.
-        </p>
         {error && <p role="alert">{error}</p>}
       </section>
     );
@@ -619,7 +566,7 @@ export function ReviewExperience({
             <p>
               {completedCount
                 ? "Your workspace is ready. Open your results or explore another perspective. We reuse this document for each review."
-                : "Choose your first free review. We’ll read and understand your document once, then apply the methodology you select."}
+                : "Your original review options are preserved for this earlier upload."}
             </p>
             <p className="review-disclosure">
               <strong>Your reports stay in your account.</strong> Confirm your
@@ -645,7 +592,7 @@ export function ReviewExperience({
         )}
         <SaveReview id={r.id} />
         <div className="review-choices">
-          {FRAMEWORKS.map((f) => (
+          {REVIEW_ORDER.map((f) => (
             <section key={f}>
               <Image
                 src={frameworkLogos[f]}

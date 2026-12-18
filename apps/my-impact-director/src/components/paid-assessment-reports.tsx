@@ -5,7 +5,7 @@ import { ReviewLearning } from "./review-learning";
 import { REPORT_VERSION } from "@/lib/report-methodology";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
-import { frameworkNames } from "@/lib/rubric";
+import { REVIEW_ORDER, frameworkNames } from "@/lib/rubric";
 import { HumanReviewDelivery } from "./human-review-operations";
 import {
   assessmentProgressLabel,
@@ -13,7 +13,7 @@ import {
 } from "@/lib/paid-assessment-progress";
 
 export function PaidAssessmentReports({
-  reports,
+  reports: history,
   reviewId,
   human,
   founderRecord = false,
@@ -25,6 +25,10 @@ export function PaidAssessmentReports({
   founderRecord?: boolean;
   onRetry?: (report: PurchasedReport) => Promise<void>;
 }) {
+  const reports = [...history].sort(
+    (a, b) =>
+      REVIEW_ORDER.indexOf(a.framework!) - REVIEW_ORDER.indexOf(b.framework!),
+  );
   const [learning, setLearning] = useState("");
   const restored = useRef("");
   useEffect(() => {
@@ -369,7 +373,7 @@ function AssessmentComparison({
   reports: PurchasedReport[];
   reviewId: string;
 }) {
-  const comparisons = (["claims", "excellence", "report"] as const)
+  const comparisons = (["excellence", "claims", "report"] as const)
     .map((framework) => {
       const candidates = reports.filter(
         (r) => r.framework === framework && r.result,

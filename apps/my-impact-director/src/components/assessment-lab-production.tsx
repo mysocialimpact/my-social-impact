@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FRAMEWORKS } from "@/lib/rubric";
+import { REVIEW_ORDER } from "@/lib/rubric";
 import { labPath, frameworkLabels } from "@/lib/assessment-lab-types";
 import { duration, gbp, kampala, qty, usd } from "@/lib/assessment-lab-format";
 import {
@@ -34,7 +34,7 @@ export function expectedCalls(c: LiveConfiguration, p: Product) {
     !c.runtime.methods
   )
     return "Unverified";
-  const fixed = FRAMEWORKS.reduce(
+  const fixed = REVIEW_ORDER.reduce(
     (sum, f) => sum + Math.ceil(c.runtime.methods![f].principles / batch) + 1,
     0,
   );
@@ -102,7 +102,9 @@ export function ProductionCards({
             <article className="lab-product" key={p}>
               <header>
                 <p className="lab-eyebrow">
-                  {p === "free" ? "Single perspective" : "Three methodologies"}
+                  {p === "free"
+                    ? "Social Impact Excellence"
+                    : "Three methodologies"}
                 </p>
                 <h3>{productName[p]}</h3>
               </header>
@@ -126,7 +128,7 @@ export function ProductionCards({
                   <dd>
                     {p === "free"
                       ? config.runtime.freeOptions.length
-                        ? `${config.runtime.methods?.[config.runtime.freeOptions.includes("claims") ? "claims" : "excellence"].tests ?? "Unverified"} in one selected methodology`
+                        ? `${config.runtime.methods?.["excellence"].tests ?? "Unverified"} in Social Impact Excellence`
                         : "Snapshot paused"
                       : config.runtime.criteriaCounts.reduce(
                           (a, b) => a + b,
@@ -277,7 +279,7 @@ export function ProductConfiguration({
 }) {
   const commercial = productEconomics(c, p);
   const stages = getStages(c, p);
-  const methodology = FRAMEWORKS.filter(
+  const methodology = REVIEW_ORDER.filter(
     (f) => p !== "free" || c.runtime.freeOptions.includes(f),
   );
   return (

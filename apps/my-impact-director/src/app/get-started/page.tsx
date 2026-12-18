@@ -31,13 +31,13 @@ const ideasShed = {
 };
 
 const reviewMethods = [
+  excellence,
   {
     file: "claims-code.png",
     name: "Social Impact Claims Code",
     width: 1078,
     height: 1090,
   },
-  excellence,
   {
     file: "impact-design-review-transparent.png",
     name: "The Impact Design Review",
@@ -86,8 +86,9 @@ export default function GetStartedPage() {
               <p className={s.label}>Free Snapshot</p>
               <h2>Review an impact report</h2>
               <p>
-                Bring a draft or published PDF. Get practical feedback on one
-                perspective for free, or explore all three with Ultimate AI.
+                Get a free Social Impact Excellence Snapshot of your draft or
+                published PDF. Advanced AI and Ultimate AI cover all three
+                perspectives.
               </p>
               <Link className={s.primary} href="/review">
                 Upload my report <Arrow diagonal />

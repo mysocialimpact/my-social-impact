@@ -121,7 +121,7 @@ export async function commercialIntelligence(p: URLSearchParams) {
     read(
       `${customers} SELECT tier,count(*)::int orders,count(*) FILTER(WHERE credits>0)::int upgrades,coalesce(sum(credits),0)::float8 credits,sum(retained)::float8 cash FROM orders GROUP BY tier`,
     ),
-    read(`${customers},${free}, frames AS(SELECT unnest(ARRAY['claims','excellence','report']) framework)
+    read(`${customers},${free}, frames AS(SELECT unnest(ARRAY['excellence','claims','report']) framework)
  SELECT f.framework,(SELECT count(*) FROM free x,bounds b WHERE x.framework=f.framework AND ${inRange("x.at")})::int assessments,
  (SELECT count(DISTINCT m.account_id) FROM director.audit a JOIN customer m ON a.actor_id=m.id,bounds b WHERE a.action='commercial-view' AND a.metadata->>'framework'=f.framework AND ${inRange("a.created_at")})::int viewers,
  (SELECT count(DISTINCT x.account_id) FROM free x,bounds b WHERE x.framework=f.framework AND ${inRange("x.at")})::int people,

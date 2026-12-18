@@ -6,7 +6,7 @@ import { assessmentProgressActive } from "@/lib/paid-assessment-progress";
 import { PerspectiveOptions } from "./perspective-options";
 import { usePathname } from "next/navigation";
 import { api, useSession } from "./session";
-import { FRAMEWORKS, frameworkNames, type Framework } from "@/lib/rubric";
+import { REVIEW_ORDER, frameworkNames, type Framework } from "@/lib/rubric";
 import {
   stateLabel,
   stateAction,
@@ -18,7 +18,9 @@ import {
 export function WorkspaceTracker() {
   const path = usePathname();
   // Unmount on leaving a report so no private titles, polling or sticky offsets persist.
-  return path !== "/reviews" && /^\/reviews?(?:\/|$)/.test(path) ? <ReportTracker /> : null;
+  return path !== "/reviews" && /^\/reviews?(?:\/|$)/.test(path) ? (
+    <ReportTracker />
+  ) : null;
 }
 
 function ReportTracker() {
@@ -166,7 +168,7 @@ function ReportTracker() {
             {f === "claims"
               ? "Claims Code"
               : f === "excellence"
-                ? "Impact management"
+                ? "Excellence"
                 : "The Impact Design Review"}
           </span>
         </span>
@@ -177,6 +179,9 @@ function ReportTracker() {
               aria-hidden="true"
             />
           )}
+          {a && !paid && workspace?.commercial_model === "snapshot_v1"
+            ? "Free · "
+            : ""}
           {label}
         </strong>
         {paid ? (
@@ -280,7 +285,7 @@ function ReportTracker() {
         aria-live="polite"
         aria-atomic="true"
       >
-        {FRAMEWORKS.map((f) =>
+        {REVIEW_ORDER.map((f) =>
           entry(
             f,
             workspace.assessments.find((a) => a.framework === f),
