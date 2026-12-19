@@ -18,12 +18,16 @@ export function PaidAssessmentReports({
   reports: history,
   reviewId,
   human,
+  archived = false,
+  comparison,
   founderRecord = false,
   onRetry,
 }: {
   reports: PurchasedReport[];
   reviewId: string;
   human: boolean;
+  archived?: boolean;
+  comparison?: PurchasedReport[];
   founderRecord?: boolean;
   onRetry?: (report: PurchasedReport) => Promise<void>;
 }) {
@@ -57,7 +61,10 @@ export function PaidAssessmentReports({
   const source = (page: number) =>
     founderRecord ? "#source-pdf" : `/reviews/${reviewId}/source?page=${page}`;
   return (
-    <div className="purchased-perspectives" id="private-paid-reports">
+    <div
+      className="purchased-perspectives"
+      id={archived ? "archived-paid-reports" : "private-paid-reports"}
+    >
       <PaidDashboard reports={reports} reviewId={reviewId} />
       {!reports.some((r) => r.status === "needs_help") &&
         reports.some((report) => report.status === "preparing") && (
@@ -67,7 +74,10 @@ export function PaidAssessmentReports({
           </p>
         )}
       {human && <HumanReviewDelivery reviewId={reviewId} />}
-      <AssessmentComparison reports={reports} reviewId={reviewId} />
+      <AssessmentComparison
+        reports={comparison ?? reports}
+        reviewId={reviewId}
+      />
       {reports.map((report) => {
         const key = [report.orderId, report.tier, report.framework].join("-");
         return (
@@ -290,55 +300,7 @@ function PaidPerspective({
                 )}
                 <details>
                   <summary>View supporting evidence</summary>{" "}
-                  {section.criteria ? (
-                    <ul className="paid-criteria">
-                      {section.criteria.map((c) => (
-                        <li key={c.id}>
-                          <details>
-                            <summary>
-                              {c.question} ·{" "}
-                              <span>
-                                {c.status === "not_applicable"
-                                  ? "Not applicable"
-                                  : c.status === "unassessable"
-                                    ? "Insufficient evidence"
-                                    : c.status === "not_demonstrated"
-                                      ? "Not demonstrated · 0/4"
-                                      : c.score === null
-                                        ? "Unscored"
-                                        : c.score + "/4"}
-                              </span>
-                            </summary>
-                            {c.limitation && <p>{c.limitation}</p>}
-                            <p>{c.rationale}</p>
-                            {c.visualPages.length > 0 && (
-                              <p>
-                                Inspected PDF pages{" "}
-                                {c.visualPages.map((n, i) => (
-                                  <span key={n}>
-                                    {i > 0 && ", "}
-                                    <a href={source(n)}>{n}</a>
-                                  </span>
-                                ))}
-                              </p>
-                            )}
-                            {c.evidence.map((e) => (
-                              <blockquote key={e.page + e.quote}>
-                                {e.quote}{" "}
-                                <a href={source(e.page)}>PDF page {e.page}</a>
-                              </blockquote>
-                            ))}
-                          </details>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    section.evidence.map((e) => (
-                      <blockquote key={e.page + e.quote}>
-                        {e.quote} <a href={source(e.page)}>PDF page {e.page}</a>
-                      </blockquote>
-                    ))
-                  )}
+                  <SectionEvidence section={section} source={source} />
                 </details>
               </details>
             );
@@ -502,5 +464,67 @@ function AssessmentComparison({
         </details>
       ))}
     </section>
+  );
+}
+
+export function SectionEvidence({
+  section,
+  source,
+}: {
+  section: NonNullable<PurchasedReport["result"]>["sections"][number];
+  source: (page: number) => string;
+}) {
+  return (
+    <>
+      {" "}
+      {section.criteria ? (
+        <ul className="paid-criteria">
+          {section.criteria.map((c) => (
+            <li key={c.id}>
+              <details>
+                <summary>
+                  {c.question} ·{" "}
+                  <span>
+                    {c.status === "not_applicable"
+                      ? "Not applicable"
+                      : c.status === "unassessable"
+                        ? "Insufficient evidence"
+                        : c.status === "not_demonstrated"
+                          ? "Not demonstrated · 0/4"
+                          : c.score === null
+                            ? "Unscored"
+                            : c.score + "/4"}
+                  </span>
+                </summary>
+                {c.limitation && <p>{c.limitation}</p>}
+                <p>{c.rationale}</p>
+                {c.visualPages.length > 0 && (
+                  <p>
+                    Inspected PDF pages{" "}
+                    {c.visualPages.map((n, i) => (
+                      <span key={n}>
+                        {i > 0 && ", "}
+                        <a href={source(n)}>{n}</a>
+                      </span>
+                    ))}
+                  </p>
+                )}
+                {c.evidence.map((e) => (
+                  <blockquote key={e.page + e.quote}>
+                    {e.quote} <a href={source(e.page)}>PDF page {e.page}</a>
+                  </blockquote>
+                ))}
+              </details>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        section.evidence.map((e) => (
+          <blockquote key={e.page + e.quote}>
+            {e.quote} <a href={source(e.page)}>PDF page {e.page}</a>
+          </blockquote>
+        ))
+      )}
+    </>
   );
 }

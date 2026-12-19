@@ -166,8 +166,12 @@ function ReportTracker() {
     (user?.anonymous && workspace.commercial_model === "snapshot_v1")
   )
     return null;
+  const ultimateReady = REVIEW_ORDER.every((f) => {
+    const job = paidAssessmentAccess(workspace, f);
+    return job?.tier === "ultimate" && job.generation === "completed";
+  });
   const showAssessments =
-    expanded ?? Boolean(workspace.paid_assessments?.length);
+    expanded ?? (!ultimateReady && !!workspace.paid_assessments?.length);
   const generating = REVIEW_ORDER.some((f) => {
     const job = paidAssessmentAccess(workspace, f);
     return job && assessmentProgressActive(job.generation);
@@ -241,12 +245,12 @@ function ReportTracker() {
           {label}
         </strong>
         {paid ? (
-          <Link
+          <a
             href={paid.href}
             aria-label={`${paid.action} — ${frameworkNames[f]} · ${assessmentTierNames[paid.tier]}`}
           >
             {paid.action}
-          </Link>
+          </a>
         ) : a ? (
           <Link
             href={

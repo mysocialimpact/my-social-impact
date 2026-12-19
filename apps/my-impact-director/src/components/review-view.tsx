@@ -401,6 +401,15 @@ export function ReviewView({
           user.founderInUserMode,
         ])}
         review={id}
+        organisation={
+          review.organisation ||
+          review.result?.context.organisation ||
+          review.title
+        }
+        title={review.title}
+        introduction={
+          review.result?.editorialIntroduction || review.result?.actions.summary
+        }
         live={checkout?.live ?? true}
         customerPreview={customerPreview}
         edition={edition}

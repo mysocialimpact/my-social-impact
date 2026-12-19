@@ -1,6 +1,12 @@
 "use client";
 import { SnapshotOffers, type SessionOffer } from "./snapshot-offers";
-import { FoundingBooking } from "./founding-booking";
+import {
+  completedUltimate,
+  UltimateResults,
+  type Benchmark,
+} from "./ultimate-results";
+import { ProfessionalReview, type Appointment } from "./professional-review";
+import { HumanReviewDelivery } from "./human-review-operations";
 import { clientRequestId } from "@/lib/client-request-id";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -154,11 +160,17 @@ export function AssessmentCheckout({
   live,
   selling,
   children,
+  organisation,
+  title,
+  introduction,
   freeReader = false,
   edition = false,
   customerPreview = false,
   foundingRemaining = null,
 }: {
+  organisation: string;
+  title: string;
+  introduction?: string;
   freeReader?: boolean;
   edition?: boolean;
   customerPreview?: boolean;
@@ -221,7 +233,9 @@ export function AssessmentCheckout({
   }
   const [readError, setReadError] = useState("");
   const [confirmed, setConfirmed] = useState(false);
-  const [bookReview, setBookReview] = useState(false);
+  const [benchmark, setBenchmark] = useState<Benchmark>();
+  const [appointment, setAppointment] = useState<Appointment>();
+  const refreshBooking = useCallback(() => setRefresh((n) => n + 1), []);
   const lastGeneration = useRef("");
   function refreshGeneration() {
     setRefresh((n) => n + 1);
@@ -250,6 +264,8 @@ export function AssessmentCheckout({
       try {
         const data = await post("/status", { review });
         if (!active) return;
+        setBenchmark(data.benchmark);
+        setAppointment(data.appointment);
         setReports(customerPreview ? [] : data.reports);
         setRemaining(data.foundingRemaining ?? null);
         setFoundingSession(
@@ -634,7 +650,70 @@ export function AssessmentCheckout({
       ? "#" + paidAssessmentAnchor(dockReport.orderId, dockReport.framework)
       : "#private-paid-reports";
   const showcase = edition && !ownedBundle && !reports.length && !confirmed;
-  const panel = (
+  const complete =
+    access.bundle &&
+    !dockReport &&
+    !held &&
+    !selected &&
+    !session &&
+    !completion
+      ? completedUltimate(reports)
+      : [];
+  const archive = reports.filter(
+    (r) => !complete.some((current) => current === r),
+  );
+  const panel = complete.length ? (
+    <section id="commercial-checkout" tabIndex={-1}>
+      <UltimateResults
+        reports={complete}
+        review={review}
+        organisation={organisation}
+        title={title}
+        introduction={introduction}
+        benchmark={benchmark}
+      />
+      {readError && (
+        <p role="alert">
+          {readError} <button onClick={refreshBooking}>Try again</button>
+        </p>
+      )}
+      {customerLevel === "human" && <HumanReviewDelivery reviewId={review} />}
+      <ProfessionalReview
+        review={review}
+        preview={founderMode || founderInUserMode}
+        founding={foundingSession}
+        appointment={appointment}
+        credit={access.credit}
+        available={!!(selling && access.booking && terms?.available.human)}
+        refresh={refreshBooking}
+      />
+      {archive.length > 0 && (
+        <details
+          className="reading-context"
+          open={
+            location.hash === "#assessment-comparison" ||
+            archive.some(
+              (r) =>
+                r.orderId &&
+                r.framework &&
+                location.hash ===
+                  "#" + paidAssessmentAnchor(r.orderId, r.framework),
+            )
+          }
+        >
+          <summary>Previous assessments</summary>
+          <PaidAssessmentReports
+            reports={archive}
+            reviewId={review}
+            human={false}
+            onRetry={retry}
+            archived
+            comparison={reports}
+          />
+        </details>
+      )}
+    </section>
+  ) : (
     <section
       id="commercial-checkout"
       tabIndex={-1}
@@ -669,42 +748,6 @@ export function AssessmentCheckout({
             list={ultimatePricePence}
             discount={ultimatePricePence}
           />
-        )}
-      {!showcase &&
-        !founder &&
-        !customerPreview &&
-        foundingSession?.ready &&
-        !foundingSession.requested &&
-        ["excellence", "claims", "report"].every((framework) =>
-          reports.some(
-            (report) =>
-              report.framework === framework &&
-              report.status === "ready" &&
-              !report.historical &&
-              report.tier === "ultimate",
-          ),
-        ) && (
-          <section
-            className="bundle-selector se-completed-meeting"
-            id="founding-session"
-            tabIndex={-1}
-            aria-label="Founding 50 review"
-          >
-            <h3>Book your included professional review.</h3>
-            <p>
-              Your Ultimate AI purchase includes a 30-minute Founding 50 review
-              with Marcus Warry ACA, normally £150.
-            </p>
-            <button
-              type="button"
-              className="button primary"
-              aria-expanded={bookReview}
-              onClick={() => setBookReview(!bookReview)}
-            >
-              {bookReview ? "Close calendar" : "Book your 30-minute review →"}
-            </button>
-            {bookReview && <FoundingBooking review={review} />}
-          </section>
         )}
       <PaidAssessmentReports
         reports={reports}
@@ -884,6 +927,7 @@ export function AssessmentCheckout({
     <ReportCommerce.Provider
       value={{
         level,
+        completedUltimate: !!complete.length,
         generationPending: confirmed || !!active,
         foundingFullyAllocated: remaining === 0 && !foundingSession,
         askUpgradeBarrier:

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { SnapshotEdition } from "./snapshot-edition";
+import { ExcellenceJourney, SnapshotEdition } from "./snapshot-edition";
 import { SnapshotOffers } from "./snapshot-offers";
 import { SnapshotPath } from "./snapshot-path";
 import { SharePublication } from "./share-publication";
@@ -260,11 +260,32 @@ export function SnapshotResults({
   if (paid)
     return (
       <article className="snapshot-reader snapshot-purchased">
-        {reportContext}
+        {!commerce.completedUltimate && reportContext}
         <div id="snapshot-upgrades" data-chapter="Assessments">
           {checkout}
         </div>
-        {framework === "excellence" ? edition() : snapshot}
+        {commerce.completedUltimate ? (
+          <>
+            <div className="se snapshot-reader">
+              <ExcellenceJourney />
+            </div>
+            {reportContext}
+            <details
+              className="reading-context"
+              open={
+                typeof window !== "undefined" &&
+                location.hash === "#original-free-snapshot"
+              }
+            >
+              <summary>Revisit your free snapshot</summary>
+              {framework === "excellence" ? edition() : snapshot}
+            </details>
+          </>
+        ) : framework === "excellence" ? (
+          edition()
+        ) : (
+          snapshot
+        )}
         {review.full && user?.emailVerified && !commerce.founderPreview && (
           <details className="snapshot-share">
             <summary>Share this review</summary>

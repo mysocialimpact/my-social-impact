@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, useSession } from "./session";
 import "./founding-booking.css";
 
-type Calendar =
+export type Calendar =
   | { state: "unbooked"; slots: string[] }
   | { state: "confirmed"; slot: string; meet: string | null }
   | { state: "cancelled" | "requested" };
@@ -16,15 +16,29 @@ const calendar = (input: object): Promise<Calendar> =>
     body: JSON.stringify(input),
   });
 
-export function FoundingBooking({ review }: { review: string }) {
+export function FoundingBooking({
+  review,
+  preview,
+  paid,
+  onStatus,
+  reservation,
+}: {
+  review: string;
+  preview?: boolean;
+  paid?: (slot: string, lock: (locked: boolean) => void) => ReactNode;
+  onStatus?: (status: Calendar["state"]) => void;
+  reservation?: string;
+}) {
   const { user } = useSession();
   const [data, setData] = useState<Calendar>();
   const [day, setDay] = useState("");
-  const [slot, setSlot] = useState("");
+  const [selectedSlot, setSlot] = useState("");
+  const slot = reservation || selectedSlot;
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const confirmation = useRef<HTMLDivElement>(null);
+  const [locked, setLocked] = useState(false);
   const [zone, setZone] = useState("Europe/London");
 
   useEffect(() => {
@@ -33,9 +47,30 @@ export function FoundingBooking({ review }: { review: string }) {
     );
     let current = true;
     setBusy(true);
-    void calendar({ action: "open", review })
+    const sample = new Date();
+    sample.setDate(sample.getDate() + 2);
+    sample.setHours(10, 0, 0, 0);
+    const load: Promise<Calendar> = preview
+      ? Promise.resolve({
+          state: "unbooked",
+          slots: [0, 30, 60].map((minutes) =>
+            new Date(sample.getTime() + minutes * 60000).toISOString(),
+          ),
+        })
+      : reservation
+        ? Promise.resolve({ state: "unbooked", slots: [reservation] })
+        : paid
+          ? api("/api/meetings").then(({ slots }) => ({
+              state: "unbooked" as const,
+              slots,
+            }))
+          : calendar({ action: "open", review });
+    void load
       .then((result) => {
-        if (current) setData(result);
+        if (current) {
+          setData(result);
+          onStatus?.(result.state);
+        }
       })
       .catch((reason: Error) => {
         if (current) setError(reason.message);
@@ -46,7 +81,7 @@ export function FoundingBooking({ review }: { review: string }) {
     return () => {
       current = false;
     };
-  }, [review, reload]);
+  }, [review, reload, preview, !!paid, reservation, onStatus]);
 
   const fmt = (iso: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-GB", { ...options, timeZone: zone }).format(
@@ -72,9 +107,7 @@ export function FoundingBooking({ review }: { review: string }) {
 
   return (
     <div className="founding-calendar" id="founding-calendar">
-      {!data && busy && (
-        <p role="status">Checking your place and Marcus’s diary…</p>
-      )}
+      {!data && busy && <p role="status">Checking Marcus’s diary…</p>}
       {data?.state === "confirmed" && (
         <div
           ref={confirmation}
@@ -109,7 +142,8 @@ export function FoundingBooking({ review }: { review: string }) {
         <form
           onSubmit={async (event) => {
             event.preventDefault();
-            if (!slot || busy || !slots.includes(slot)) return;
+            if (preview || paid || !slot || busy || !slots.includes(slot))
+              return;
             const form = new FormData(event.currentTarget);
             setError("");
             setBusy(true);
@@ -123,6 +157,7 @@ export function FoundingBooking({ review }: { review: string }) {
                 contactConsent: form.has("contactConsent"),
               });
               setData(next);
+              onStatus?.(next.state);
               if (next.state === "confirmed")
                 requestAnimationFrame(() => confirmation.current?.focus());
             } catch (reason) {
@@ -141,6 +176,7 @@ export function FoundingBooking({ review }: { review: string }) {
               <label>
                 Choose a day
                 <select
+                  disabled={busy || locked || !!reservation}
                   value={selectedDay}
                   onChange={(event) => {
                     setDay(event.target.value);
@@ -162,7 +198,7 @@ export function FoundingBooking({ review }: { review: string }) {
                         key={time}
                         type="button"
                         aria-pressed={slot === time}
-                        disabled={busy}
+                        disabled={busy || locked || !!reservation}
                         onClick={() => setSlot(time)}
                       >
                         {timeOf(time)}
@@ -170,7 +206,8 @@ export function FoundingBooking({ review }: { review: string }) {
                     ))}
                 </div>
               </fieldset>
-              {slot && (
+
+              {slot && !paid && (
                 <div className="founding-details">
                   <p>
                     <strong>
@@ -198,7 +235,11 @@ export function FoundingBooking({ review }: { review: string }) {
                     this report’s assessment findings to prepare for our session
                     (optional).
                   </label>
-                  <button className="se-book" disabled={busy} type="submit">
+                  <button
+                    className="se-book"
+                    disabled={busy || preview}
+                    type="submit"
+                  >
                     {busy
                       ? "Confirming your appointment…"
                       : "Confirm my free review"}
@@ -211,6 +252,7 @@ export function FoundingBooking({ review }: { review: string }) {
           )}
         </form>
       )}
+      {slot && paid && paid(slot, setLocked)}
       {error && <p role="alert">{error}</p>}
       {!busy && (error || (data?.state === "unbooked" && !days.length)) && (
         <button

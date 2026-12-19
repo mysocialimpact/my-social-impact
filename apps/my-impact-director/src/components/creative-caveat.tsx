@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { REPORT_VERSION, isVisualFirstReport } from "@/lib/report-methodology";
-export function CreativeCaveat({ version }: { version?: string }) {
+export function CreativeCaveat({
+  version,
+  booking,
+}: {
+  version?: string;
+  booking?: boolean;
+}) {
   return (
     <div
       role="note"
@@ -24,16 +30,27 @@ export function CreativeCaveat({ version }: { version?: string }) {
         point for discussion. A human reviewer can bring fresh creative
         judgement and help you decide what to improve for your audience.
       </p>
-      <p>
-        <Link href="/services/expert-review">
-          Explore a professional human creative review →
-        </Link>
-      </p>
-      <p>
-        <Link href="/founding-50">See the Founding 50 offer →</Link> The first
-        50 eligible organisations that purchase Ultimate AI for £29 qualify for
-        a complimentary 30-minute human review.
-      </p>
+      {booking ? (
+        <p>
+          <a href="#founding-session">
+            Discuss the design of your report with Marcus →
+          </a>
+        </p>
+      ) : (
+        <>
+          {" "}
+          <p>
+            <Link href="/services/expert-review">
+              Explore a professional human creative review →
+            </Link>
+          </p>
+          <p>
+            <Link href="/founding-50">See the Founding 50 offer →</Link> The
+            first 50 eligible organisations that purchase Ultimate AI for £29
+            qualify for a complimentary 30-minute human review.
+          </p>
+        </>
+      )}
     </div>
   );
 }

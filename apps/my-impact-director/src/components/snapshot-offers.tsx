@@ -46,7 +46,11 @@ const benefits = [
   ],
 ] as const;
 
-export type SessionOffer = { ready: boolean; requested?: boolean };
+export type SessionOffer = {
+  ready: boolean;
+  requested?: boolean;
+  booked?: boolean;
+};
 
 export function SnapshotOffers({
   review,
