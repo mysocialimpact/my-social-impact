@@ -1,12 +1,13 @@
 import { releaseRehearsalReview } from "./release-rehearsal";
 import { awardFounding50 } from "./founding-50";
-import { ultimatePricePence } from "./founding-50-copy";
+import { humanReviewPricePence, ultimatePricePence } from "./founding-50-copy";
 import { releasedBundleSQL } from "./paid-release";
 import {
   bundlePriceTerms,
   bundleQuote,
   readCommercialPolicy,
   reserveHumanCapacity,
+  professionalReviewQuote,
 } from "./commercial-policy";
 import { enqueueHumanReview } from "./human-review";
 import {
@@ -295,6 +296,26 @@ function currentLevel(
   );
 }
 
+// The results page offers a fixed professional review only to customers who
+// have received all three assessments and have no included appointment.
+async function checkProfessionalReview(client: PoolClient, scope: OrderScope) {
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM director.assessment_orders o
+    WHERE o.owner_id=$1 AND o.report_id=$2 AND o.stripe_account=$3 AND o.livemode=$4
+    AND o.bundle AND o.tier='ultimate' AND ${earnedAssessmentOrder} AND ${releasedBundleSQL("o.id")}
+    AND NOT EXISTS (SELECT 1 FROM director.founding_50_places f
+      JOIN director.assessment_orders a ON a.id=f.order_id
+      WHERE a.report_id=o.report_id AND a.owner_id=o.owner_id AND a.refunded_pence=0 AND a.blocked_pence=0)
+    LIMIT 1`,
+    [scope.owner_id, scope.report_id, scope.stripe_account, scope.livemode],
+  );
+  if (!rowCount)
+    throw new AppError(
+      409,
+      "Check your completed Ultimate AI results for your booking options.",
+    );
+}
+
 async function newQuote(
   client: PoolClient,
   scope: OrderScope,
@@ -346,8 +367,19 @@ async function newQuote(
   const promo = scope.bundle
     ? undefined
     : await availablePromotion(client, input, scope);
-  const quote =
-    scope.bundle && input.tier === "ultimate"
+  const professional =
+    scope.bundle &&
+    input.tier === "human" &&
+    input.chosenPence === humanReviewPricePence;
+  const quote = professional
+    ? professionalReviewQuote(
+        await bundlePriceTerms(client, {
+          ownerId: owner,
+          reportId: scope.report_id,
+        }),
+        eligibleAssessmentPayments(payments),
+      )
+    : scope.bundle && input.tier === "ultimate"
       ? await fixedUltimateQuote(
           client,
           scope,
@@ -546,11 +578,16 @@ export async function quoteAssessmentOrder(
     if (scope.bundle && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human review booking is unavailable.");
     await lockAssessmentScope(client, scope);
+    if (fullReviewOnly && input.tier === "human")
+      await checkProfessionalReview(client, scope);
     const pending = await pendingOrder(client, scope);
     if (
       pending &&
       fullReviewOnly &&
-      (pending.tier !== "ultimate" || pending.list_pence !== ultimatePricePence)
+      (pending.tier !== input.tier ||
+        (input.tier === "human"
+          ? priceFromOrder(pending).list !== humanReviewPricePence
+          : pending.list_pence !== ultimatePricePence))
     )
       throw new AppError(
         409,
@@ -609,6 +646,8 @@ export async function openAssessmentOrder(
     if (scope.bundle && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human review booking is unavailable.");
     await lockAssessmentScope(client, scope);
+    if (fullReviewOnly && input.tier === "human")
+      await checkProfessionalReview(client, scope);
     const pending = await pendingOrder(client, scope);
     if (pending) {
       if (

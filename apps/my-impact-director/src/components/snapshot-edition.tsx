@@ -396,44 +396,7 @@ export function SnapshotEdition({
           <div id="snapshot-upgrades" data-chapter="Ultimate AI" tabIndex={-1}>
             {offers}
           </div>
-          <section id="scores-to-action" className="se-wider">
-            <Image
-              className="se-wider-art"
-              src="/brand/excellence/hands.png"
-              width={260}
-              height={260}
-              alt=""
-            />
-            <div className="se-wider-intro">
-              <Image
-                src="/brand/excellence.png"
-                width={170}
-                height={170}
-                alt="Social Impact Excellence"
-              />
-              <div>
-                <h2>
-                  Your report is <em>just the beginning.</em>
-                </h2>
-                <p>
-                  See how consistently your team puts impact into practice
-                  across the five pillars of Social Impact Excellence.
-                </p>
-                <div className="se-wider-pillars">
-                  {rubrics.excellence.map(([name]) => (
-                    <span key={name}>
-                      {mark(name)}
-                      {name === "Communications" ? "Communication" : name}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <ReportPath />
-            <Link className="se-maturity-cta" href="/excellence/snapshot">
-              Start your Impact Maturity Assessment →
-            </Link>
-          </section>
+          <ExcellenceJourney />
         </>
       )}
       {tools && (
@@ -443,5 +406,48 @@ export function SnapshotEdition({
         </details>
       )}
     </article>
+  );
+}
+
+export function ExcellenceJourney() {
+  return (
+    <section id="scores-to-action" className="se-wider">
+      <Image
+        className="se-wider-art"
+        src="/brand/excellence/hands.png"
+        width={260}
+        height={260}
+        alt=""
+      />
+      <div className="se-wider-intro">
+        <Image
+          src="/brand/excellence.png"
+          width={170}
+          height={170}
+          alt="Social Impact Excellence"
+        />
+        <div>
+          <h2>
+            Your report is <em>just the beginning.</em>
+          </h2>
+          <p>
+            See how consistently your team puts impact into practice across the
+            five pillars of Social Impact Excellence.
+          </p>
+          <div className="se-wider-pillars">
+            {rubrics.excellence.map(([name]) => (
+              <span key={name}>
+                {mark(name)}
+                {name === "Communications" ? "Communication" : name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <ReportPath />
+      <Link className="se-maturity-cta" href="/excellence/snapshot">
+        Start your Impact Maturity Assessment →
+      </Link>
+    </section>
   );
 }

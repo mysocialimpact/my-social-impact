@@ -1,3 +1,4 @@
+import { humanReviewPricePence } from "@/lib/founding-50-copy";
 import { releaseRehearsalReview } from "@/lib/release-rehearsal";
 import { after } from "next/server";
 import { processAssessmentQueue } from "@/lib/paid-assessments";
@@ -57,9 +58,17 @@ export async function POST(req: Request) {
         404,
         "This checkout is unavailable in the release rehearsal.",
       );
+    const professional =
+      input.tier === "human" &&
+      input.chosenPence === humanReviewPricePence &&
+      !user.founder &&
+      !user.founderInUserMode &&
+      config?.bridge &&
+      !!input.slot &&
+      !input.promotion;
     if (
       input.tier === "advanced" ||
-      (!user.founder && input.tier !== "ultimate")
+      (!user.founder && input.tier !== "ultimate" && !professional)
     )
       throw new AppError(
         410,

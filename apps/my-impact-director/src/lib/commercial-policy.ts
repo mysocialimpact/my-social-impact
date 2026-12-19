@@ -1,3 +1,4 @@
+import { humanReviewPricePence } from "./founding-50-copy";
 import { database, type PoolClient } from "./db";
 import { AppError } from "./security";
 import type { AssessmentTier } from "./assessment-pricing";
@@ -104,5 +105,32 @@ export function bundleQuote(
     credit,
     packageTotal: list,
     due: list - credit,
+  };
+}
+
+// Preserve earlier payments and the shared calendar's £50 deposit / £99 balance limit.
+export function professionalReviewQuote(
+  terms: BundlePriceTerms,
+  credit: number,
+) {
+  if (!terms.available.human || terms.minimum.human > humanReviewPricePence)
+    throw new AppError(
+      409,
+      "Professional reviews are currently paused. Please enquire about availability.",
+    );
+  const due = humanReviewPricePence - credit;
+  if (!Number.isSafeInteger(credit) || due < 5000 || due > 14900)
+    throw new AppError(
+      409,
+      "Please contact us to book at your credited price.",
+    );
+  return {
+    tier: "human" as const,
+    list: humanReviewPricePence,
+    suggested: humanReviewPricePence,
+    packageTotal: humanReviewPricePence,
+    discount: 0,
+    credit,
+    due,
   };
 }

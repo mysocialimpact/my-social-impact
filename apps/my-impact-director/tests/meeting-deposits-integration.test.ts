@@ -61,6 +61,7 @@ test(
       "SELECT settings FROM director.commercial_policy WHERE singleton",
     );
     const bundleReview = randomUUID(),
+      paidReport = randomUUID(),
       bundleReport = randomUUID();
     let session: Record<string, any> = {},
       confirmations = 0,
@@ -78,7 +79,7 @@ test(
         case "create": {
           opens++;
           assert.equal(d.amount, "5000");
-          assert.equal(d.balance, "4900");
+          assert.equal(d.balance, opens === 3 ? "7100" : "4900");
           if (opens === 2) assert.equal(d.scope, "bundle");
           session = {
             id: "cs_live_" + d.order.replaceAll("-", ""),
@@ -347,6 +348,96 @@ test(
         ).length,
         1,
       );
+      // The completed results offer must honour previous payments and reject
+      // bookings before release or where an included review is available.
+      const paidReview = randomUUID(),
+        ultimate = randomUUID();
+      await query(
+        "INSERT INTO director.reports(id,owner_id,title,sha256,file_bytes,consent_version,pages,commercial_model,free_perspective) SELECT $1,owner_id,title,$1::uuid::text,file_bytes,consent_version,pages,'snapshot_v1','claims' FROM director.reports WHERE id=$2",
+        [paidReport, report],
+      );
+      await query(
+        "INSERT INTO director.reviews(id,report_id,framework,version,status,result) SELECT $1,$2,framework,version,status,result FROM director.reviews WHERE id=$3",
+        [paidReview, paidReport, review],
+      );
+      await query(
+        `INSERT INTO director.assessment_orders(id,owner_id,report_id,review_id,framework,tier,stripe_account,livemode,bundle,state,list_pence,
+        discount_pence,credit_pence,amount_pence,paid_pence,stripe_intent_id,expires_at,paid_at)
+        VALUES($1,$2,$3,$4,'claims','ultimate',$5,true,true,'paid',2900,0,0,2900,2900,$6,now()+interval '1 hour',now())`,
+        [ultimate, id, paidReport, paidReview, shedMerchant, "pi_" + ultimate],
+      );
+      const professional = {
+        ...bundleInput,
+        review: paidReview,
+        chosenPence: 15000,
+        due: 12100,
+      };
+      await assert.rejects(
+        quoteAssessmentOrder(user, professional, true),
+        /completed Ultimate/,
+      );
+      await query(
+        `INSERT INTO director.paid_perspectives(order_id,report_id,framework,requested_model,result)
+        SELECT $1,$2,f,$3,'{"quality":{"version":"evidence-v1"}}'::jsonb FROM unnest(ARRAY['claims','report','excellence']) f`,
+        [ultimate, paidReport, policy.ultimateModel],
+      );
+      await assert.rejects(
+        quoteAssessmentOrder(user, professional, true),
+        /paused/,
+      );
+      policy.humanCapacity = 2;
+      await query(
+        "UPDATE director.commercial_policy SET settings=$1 WHERE singleton",
+        [JSON.stringify(policy)],
+      );
+      await query(
+        "INSERT INTO director.founding_50_places(organisation_key,order_id,place) VALUES($1,$2,1)",
+        [id, ultimate],
+      );
+      try {
+        await assert.rejects(
+          openAssessmentOrder(user, professional, true),
+          /completed Ultimate/,
+        );
+      } finally {
+        await query(
+          "DELETE FROM director.founding_50_places WHERE order_id=$1",
+          [ultimate],
+        );
+      }
+      const { quote } = await quoteAssessmentOrder(user, professional, true);
+      assert.equal(quote?.list, 15000);
+      assert.equal(quote?.credit, 2900);
+      assert.equal(quote?.due, 12100);
+      await assert.rejects(
+        openAssessmentOrder(user, { ...professional, due: 5000 }, true),
+        /price has changed/,
+      );
+      const booking = await openAssessmentOrder(user, professional, true);
+      assert.equal(
+        (await openAssessmentOrder(user, professional, true)).id,
+        booking.id,
+      );
+      assert.equal(opens, 3);
+      Object.assign(session, {
+        status: "complete",
+        payment_status: "paid",
+        payment_intent: {
+          ...bundleIntent,
+          id: "pi_" + randomUUID().replaceAll("-", ""),
+          metadata: session.metadata,
+        },
+      });
+      assert.equal(
+        (await assessmentOrderStatus(user, booking.id!)).meetingState,
+        "confirmed",
+      );
+      assert.equal(confirmations, 3);
+      const reused = await query(
+        "SELECT 1 FROM director.paid_perspectives WHERE order_id=$1 AND reused_order_id=$2 AND result IS NOT NULL",
+        [booking.id, ultimate],
+      );
+      assert.equal(reused.length, 3);
     } finally {
       globalThis.fetch = oldFetch;
       await query(
@@ -369,7 +460,7 @@ test(
         id,
       ]);
       await query("DELETE FROM director.reports WHERE id=ANY($1::uuid[])", [
-        [report, bundleReport],
+        [report, bundleReport, paidReport],
       ]);
       await query("DELETE FROM director.users WHERE id=$1", [id]);
       await query(
