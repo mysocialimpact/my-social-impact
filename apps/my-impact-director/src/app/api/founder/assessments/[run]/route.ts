@@ -42,7 +42,12 @@ export async function POST(
       data.framework,
       "Opened saved results in Founder Assessment Library",
     );
-    const notes = await libraryNotes(selected.report, run, data.framework);
+    const notes = await libraryNotes(
+      selected.report,
+      run,
+      data.framework,
+      actor.id,
+    );
     const scores = selected.paid
       ? paidPerspectiveScores(data.framework, selected.paid)
       : null;

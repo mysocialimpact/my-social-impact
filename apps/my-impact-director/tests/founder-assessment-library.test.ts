@@ -104,6 +104,18 @@ test(
       assert.equal(entries.length, 3);
       assert.equal(entries.find((x) => x.run === reviews[0])?.view, false);
       assert.equal(entries.find((x) => x.run === reviews[1])?.view, true);
+      await query(
+        "INSERT INTO director.review_founder_evidence(review_id,criteria) VALUES($1,$2)",
+        [
+          reviews[0],
+          JSON.stringify([
+            {
+              id: "report.1.1",
+              explanation: "Explicit privately retained fixture",
+            },
+          ]),
+        ],
+      );
       await assert.rejects(
         inspectLibraryRun(founder, reviews[0], "report", "Consent test"),
         { status: 403 },
@@ -113,16 +125,16 @@ test(
       VALUES($1,$2,'discussion','Shared snapshot',true)`,
         [customer, reviews[0]],
       );
-      assert.ok(
-        (
-          await inspectLibraryRun(
-            founder,
-            reviews[0],
-            "report",
-            "Customer shared review",
-          )
-        ).free,
+      const shared = await inspectLibraryRun(
+        founder,
+        reviews[0],
+        "report",
+        "Customer shared review",
       );
+      assert.ok(shared.free);
+      assert.equal(shared.privateFindings?.[0]?.id, "report.1.1");
+      assert.equal(shared.definition?.version, "2.1.0");
+      assert.equal("privateFindings" in shared.free, false);
       await assert.rejects(
         inspectLibraryRun(
           founder,

@@ -17,9 +17,10 @@ export default async function AssessmentHistory({
   searchParams,
 }: {
   params: Promise<{ review: string }>;
-  searchParams: Promise<{ run?: string }>;
+  searchParams: Promise<{ run?: string; compare?: string }>;
 }) {
   const { review } = await params;
+  const { run, compare } = await searchParams;
   const actor = await requireFounderPage(
     assessmentLibraryPath + "/" + encodeURIComponent(review),
   );
@@ -40,7 +41,8 @@ export default async function AssessmentHistory({
       <AssessmentLibraryDetail
         history={history}
         initialReview={review}
-        initialRun={(await searchParams).run}
+        initialRun={run}
+        initialCompare={compare}
       />
     </main>
   );

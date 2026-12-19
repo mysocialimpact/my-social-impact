@@ -9,6 +9,7 @@ import {
 } from "@/lib/report-methodology";
 import { reportPillars as legacyPillars } from "@/lib/report-methodology-2-0-0";
 import {
+  liveFounderDesignComparison,
   recalculatedDesignWeightings,
   savedDesignComparison,
   weightings,
@@ -66,8 +67,11 @@ function Rating({
   );
 }
 export default async function DesignComparison() {
-  await requireFounderPage(path);
-  const { cases, legacy } = await savedDesignComparison();
+  const actor = await requireFounderPage(path);
+  const [{ cases, legacy }, live] = await Promise.all([
+    savedDesignComparison(),
+    liveFounderDesignComparison(actor.id),
+  ]);
   const [profit, box, capital] = cases;
   const differences = (other: typeof profit) =>
     reportPillars.map((_, i) => {
@@ -115,15 +119,110 @@ export default async function DesignComparison() {
           ))}
         </div>
       </header>
+      {live && (
+        <LabSection
+          id="live-4g-capital"
+          title="4G Capital · Live Founder Design Review"
+        >
+          <p>
+            Same saved PDF. One independently scored Design Review under
+            methodology {live.version}. Recorded AI cost{" "}
+            {live.cost ? `US$${Number(live.cost).toFixed(6)}` : "pending"}
+            {live.unmetered ? ` · ${live.unmetered} metering gaps` : ""}.
+            Payment £0. Founding 50 places used 0.
+          </p>
+          <p>
+            <Link
+              href={`/founder/assessments/${live.review}?run=${live.id}&compare=db837672-f612-425a-abc8-e38c1a4a8afd`}
+            >
+              Open the live run, evidence and cost →
+            </Link>
+          </p>
+          {live.complete && live.weighted ? (
+            <div
+              className="lab-scroll"
+              tabIndex={0}
+              aria-label="4G Capital before and after"
+            >
+              <table className="lab-table design-deltas">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Original v2.1.0</th>
+                    <th>Original reweighted to v2.2.0</th>
+                    <th>Live v{live.version}</th>
+                    <th>Change on the same weights</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reportPillars.map((name, i) => {
+                    const old = capital.first?.categories[i];
+                    const oldWeighted = capital.recalculated[0]?.categories[i];
+                    const now = live.weighted?.categories[i];
+                    return (
+                      <tr key={name}>
+                        <th scope="row">{name}</th>
+                        <td>
+                          {score(old?.normalised)}/100 · {score(old?.points)}{" "}
+                          pts
+                        </td>
+                        <td>{score(oldWeighted?.points)} pts</td>
+                        <td>
+                          {score(now?.normalised)}/100 · {score(now?.points)}{" "}
+                          pts
+                        </td>
+                        <td>
+                          {delta(
+                            now?.points == null || oldWeighted?.points == null
+                              ? null
+                              : now.points - oldWeighted.points,
+                          )}{" "}
+                          pts
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  <tr>
+                    <th scope="row">Overall / 100</th>
+                    <td>{exact(capital.first?.total)}</td>
+                    <td>{exact(capital.recalculated[0]?.total)}</td>
+                    <td>
+                      {live.published == null
+                        ? "Withheld by final checks"
+                        : exact(live.published)}
+                    </td>
+                    <td>
+                      {delta(
+                        live.published == null ||
+                          live.weighted?.total == null ||
+                          capital.recalculated[0]?.total == null
+                          ? null
+                          : live.weighted.total - capital.recalculated[0].total,
+                      )}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>
+              {live.complete
+                ? "The live run retained no comparable criterion scores."
+                : `The production worker has recorded ${live.pages} inspected pages so far.`}
+            </p>
+          )}
+        </LabSection>
+      )}
       <LabSection
         id="recalculated"
         title={`Recalculated under methodology ${REPORT_VERSION}`}
       >
         <p>
           These comparisons use the existing criterion judgements with the new
-          weights. No reassessment was run and the original customer results are
-          preserved. Profit Impact’s v2.0.0 cannot be recalculated because it
-          assessed different criteria.
+          weights. The recalculated scores are shown separately from the live
+          Founder assessment. The original customer results are preserved.
+          Profit Impact’s v2.0.0 cannot be recalculated because it assessed
+          different criteria.
         </p>
         <div
           className="lab-scroll"

@@ -38,7 +38,9 @@ export function paidIntelligence(
   if (visualFirst) return designIntelligence;
   return {
     protocol: compact
-      ? "paid-evidence-compact-1.0.0"
+      ? framework === "claims"
+        ? "paid-claims-evidence-1.1.0"
+        : "paid-evidence-compact-1.0.0"
       : "paid-evidence-batched-1.0.0",
     framework,
     tier,
