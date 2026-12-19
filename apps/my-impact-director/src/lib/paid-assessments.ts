@@ -16,6 +16,7 @@ import {
 } from "./report-methodology";
 import {
   designIntelligence,
+  originalDesignIntelligence,
   paidIntelligence,
 } from "./assessment-intelligence";
 import { analyseBundleStep, type BundleStage } from "./bundle-analysis";
@@ -85,6 +86,16 @@ export type PaidReport = {
   strength?: string;
   weakness?: string;
   designAudit?: {
+    independentReview?: Omit<
+      import("./art-director").ArtReview,
+      "observations"
+    >;
+    scoringPages?: number[];
+    detailCropPages?: number[];
+    initialScores?: { id: string; score: number | null }[];
+    corrections?: import("./art-director").ArtAudit["changes"];
+    contradictions?: string[];
+    resolutions?: import("./art-director").ArtAudit["resolutions"];
     requiredPages: number[];
     observations: { page: number; readable: boolean; description: string }[];
     inspectedPages: number[];
@@ -108,6 +119,9 @@ export type PaidReport = {
       question: string;
       score: number | null;
       rationale: string;
+      anchorReason?: string;
+      confidence?: "high" | "medium" | "low";
+      improvement?: string;
       visualPages: number[];
       evidence: { page: number; quote: string }[];
     }>;
@@ -504,13 +518,15 @@ async function processBundleStep(
     job.framework === "report" &&
     isVisualFirstReport(job.methodology_version ?? undefined);
   const intelligence = job.intelligence_config ?? {
-    ...paidIntelligence(
-      job.framework,
-      job.tier,
-      job.requested_model,
-      !!job.compact,
-      visualFirst,
-    ),
+    ...(visualFirst && job.generation > 1
+      ? originalDesignIntelligence
+      : paidIntelligence(
+          job.framework,
+          job.tier,
+          job.requested_model,
+          !!job.compact,
+          visualFirst,
+        )),
     revision: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
   };
   if (!job.intelligence_config && job.generation === 1)
@@ -548,6 +564,7 @@ async function processBundleStep(
         {
           ...job,
           batch: job.attempts === 1,
+          designProtocol: intelligence.protocol,
           retainClaimAnalysis:
             intelligence.protocol === "paid-claims-evidence-1.1.0" &&
             (job.generation === 1 || !!job.intelligence_config),

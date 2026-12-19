@@ -1,7 +1,7 @@
 import { paidReasoning } from "./paid-model";
 import type { Framework } from "./rubric";
 
-export const designIntelligence = {
+export const originalDesignIntelligence = {
   protocol: "design-visual-first-1.0.0",
   transport: "OpenAI Chat Completions streaming",
   render:
@@ -26,6 +26,15 @@ export const designIntelligence = {
     reasoningEffort: "high",
     maxOutputTokens: 12000,
   },
+} as const;
+
+export const designIntelligence = {
+  ...originalDesignIntelligence,
+  protocol: "design-visual-first-1.1.0",
+  render:
+    "Durable 1,600px JPEG85 pages; ordered low-resolution contact sheets for visual sequence; all readable original pages for Sol; disagreement-targeted audit with crops from 2,400px originals.",
+  auditPolicy:
+    "Re-examine relevant pages, resolve every detected contradiction, and validate complete criterion replacements in either direction before calculating the total.",
 } as const;
 
 export function paidIntelligence(

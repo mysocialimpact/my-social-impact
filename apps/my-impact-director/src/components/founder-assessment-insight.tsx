@@ -69,6 +69,9 @@ export function assessmentInsight(
         score: test.score,
         status: test.status,
         explanation: test.rationale,
+        anchorReason: test.anchorReason,
+        improvement: test.improvement,
+        confidence: test.confidence,
         pages: test.visualPages,
         evidence: test.evidence,
         gaps: test.limitation ? [test.limitation] : [],
@@ -269,6 +272,41 @@ export function FounderInsight({
               <EvidenceCards source={source} evidence={note.evidence} />
             </article>
           ))}
+        </details>
+      )}
+      {result.paid?.designAudit?.independentReview && (
+        <details className="founder-category-evidence">
+          <summary>Independent visual judgement and audit decisions</summary>
+          <p>{result.paid.designAudit.independentReview.verdict}</p>
+          <p>
+            Physical pages attached for scoring:{" "}
+            {result.paid.designAudit.scoringPages?.length}. Audit re-examined
+            pages{" "}
+            {result.paid.designAudit.reexaminedPages?.join(", ") ||
+              "unavailable"}
+            .
+          </p>
+          <p>{result.paid.designAudit.editorial.scoreExplanation}</p>
+          {result.paid.designAudit.corrections?.length ? (
+            <ul>
+              {result.paid.designAudit.corrections.map((c) => (
+                <li key={c.id}>
+                  {c.id} · {number(c.before)} → {number(c.after)}. {c.reason}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>The audit recorded no criterion score changes.</p>
+          )}
+          {!!result.paid.designAudit.resolutions?.length && (
+            <ul>
+              {result.paid.designAudit.resolutions.map((r, i) => (
+                <li key={i}>
+                  {r.pillar} · {r.explanation} (pages {r.pages.join(", ")})
+                </li>
+              ))}
+            </ul>
+          )}
         </details>
       )}
       {run.framework === "claims" && (

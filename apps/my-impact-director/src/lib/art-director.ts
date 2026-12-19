@@ -286,6 +286,27 @@ function chargedValidation<T>(usage: Usage, check: () => T): T {
     );
   }
 }
+type ArtImages = Awaited<ReturnType<typeof artImages>>;
+type ArtImageOptions = {
+  loadImages?: (pages: number[]) => Promise<ArtImages>;
+  onRequest?: (images: ArtImages) => void;
+};
+async function physicalImages(
+  bytes: Buffer,
+  numbers: number[],
+  options?: ArtImageOptions,
+) {
+  const images = options?.loadImages
+    ? await options.loadImages(numbers)
+    : await artImages(bytes, numbers);
+  if (
+    images.length !== numbers.length ||
+    images.some((image, i) => image.page !== numbers[i])
+  )
+    throw new AIError("ART_VISUAL_EVIDENCE_REQUIRED", false);
+  return images;
+}
+
 export async function inspectArtDirector(
   bytes: Buffer,
   pages: Page[],
@@ -294,7 +315,7 @@ export async function inspectArtDirector(
     physicalPages: number[];
     contextImages?: Awaited<ReturnType<typeof artImages>>;
     instructions?: string;
-  },
+  } & ArtImageOptions,
 ) {
   const configuration = options?.configuration ?? artConfiguration(),
     requiredPages = options?.physicalPages ?? visualSample(pages, "2.1.0");
@@ -302,10 +323,12 @@ export async function inspectArtDirector(
     throw Error("Art director image selection exceeds documented limit");
   let images;
   try {
-    images = await artImages(bytes, requiredPages);
+    images = await physicalImages(bytes, requiredPages, options);
   } catch {
     throw new AIError("ART_VISUAL_EVIDENCE_REQUIRED", false);
   }
+  const attached = [...(options?.contextImages ?? []), ...images];
+  options?.onRequest?.(attached);
   const response = await structured(
     artReviewSchema,
     ART_FIRST_INSTRUCTIONS +
@@ -325,7 +348,7 @@ export async function inspectArtDirector(
       })),
     },
     undefined,
-    [...(options?.contextImages ?? []), ...images],
+    attached,
     configuration.director,
   );
   const review = chargedValidation(response.usage, () =>
@@ -351,8 +374,14 @@ export async function inspectArtDirector(
   return { ...response, data };
 }
 function findingSchema(pages: Page[], visualPages: number[]) {
-  const passages = sourcePassages(pages),
-    expected = reportCriteriaFor("2.1.0");
+  const passageIds = sourcePassages(pages).map((passage) => passage.id);
+  const expected = reportCriteriaFor("2.1.0");
+  // Large catalogues exceed the provider's strict-schema enum allowance.
+  // Literal reference verification still runs on every returned ID.
+  const evidenceId =
+    passageIds.length <= 400 && passageIds.length > 0
+      ? z.enum(passageIds as [string, ...string[]])
+      : z.string();
   return criterionSchema
     .omit({
       evidence: true,
@@ -362,11 +391,7 @@ function findingSchema(pages: Page[], visualPages: number[]) {
     })
     .extend({
       id: z.enum(expected.map((c) => c.id) as [string, ...string[]]),
-      evidenceIds: passages.length
-        ? z
-            .array(z.enum(passages.map((p) => p.id) as [string, ...string[]]))
-            .max(5)
-        : z.array(z.string()).max(0),
+      evidenceIds: z.array(evidenceId).max(passageIds.length ? 5 : 0),
       visualPages: z
         .array(z.literal(visualPages as [number, ...number[]]))
         .max(8),
@@ -424,12 +449,14 @@ export async function scoreArtDirector(
   bytes: Buffer,
   pages: Page[],
   record: ArtRecord,
+  options?: ArtImageOptions,
 ) {
   checkIdentity(bytes, record);
   const allowed = record.review.observations
       .filter((p) => p.readable)
       .map((p) => p.page),
-    images = await artImages(bytes, allowed);
+    images = await physicalImages(bytes, allowed, options);
+  options?.onRequest?.(images);
   const response = await structured(
     z
       .object({ findings: z.array(findingSchema(pages, allowed)).length(25) })
@@ -455,22 +482,28 @@ export async function scoreArtDirector(
     ),
   };
 }
+export const artDimensions = [
+  "readability",
+  "hierarchy",
+  "design",
+  "storytelling",
+  "data",
+] as const;
 export function artContradictions(record: ArtRecord, scores: Scores) {
-  return Object.entries(record.review.dimensions).flatMap(
-    ([key, dimension], i) => {
-      const pillar = scores.principles[i],
-        ratio =
-          pillar.score === null ? null : pillar.score / (pillar.maximum || 20);
-      return ratio !== null &&
-        ((["seriously_ineffective", "weak"].includes(dimension.judgement) &&
-          ratio >= 0.75) ||
-          (dimension.judgement === "excellent" && ratio < 0.5))
-        ? [
-            `${key}: qualitative ${dimension.judgement}, calculated ${pillar.score}/${pillar.maximum}; investigate criterion evidence, do not impose a penalty.`,
-          ]
-        : [];
-    },
-  );
+  return artDimensions.flatMap((key, i) => {
+    const dimension = record.review.dimensions[key];
+    const pillar = scores.principles[i],
+      ratio =
+        pillar.score === null ? null : pillar.score / (pillar.maximum || 20);
+    return ratio !== null &&
+      ((["seriously_ineffective", "weak"].includes(dimension.judgement) &&
+        ratio >= 0.75) ||
+        (dimension.judgement === "excellent" && ratio < 0.5))
+      ? [
+          `${key}: qualitative ${dimension.judgement}, calculated ${pillar.score}/${pillar.maximum}; investigate criterion evidence, do not impose a penalty.`,
+        ]
+      : [];
+  });
 }
 export function artAuditPages(
   record: ArtRecord,
@@ -479,13 +512,7 @@ export function artAuditPages(
 ) {
   const flags = artContradictions(record, scores),
     flagged = flags.flatMap((flag) => {
-      const idx = [
-        "readability",
-        "hierarchy",
-        "design",
-        "storytelling",
-        "data",
-      ].findIndex((k) => flag.startsWith(k + ":"));
+      const idx = artDimensions.findIndex((key) => flag.startsWith(key + ":"));
       return findings
         .slice(idx * 5, idx * 5 + 5)
         .flatMap((f) => f.visualPages || []);
@@ -509,12 +536,15 @@ export async function auditArtDirector(
   pages: Page[],
   record: ArtRecord,
   findings: Criterion[],
-  extraImages?: (
-    numbers: number[],
-  ) => Promise<Awaited<ReturnType<typeof artImages>>>,
+  extraImages?: (numbers: number[]) => Promise<ArtImages>,
+  options?: ArtImageOptions & {
+    version: string;
+    requireEveryResolution?: boolean;
+  },
 ) {
   checkIdentity(bytes, record);
-  const before = scoreFramework(findings, "report", undefined, "2.1.0"),
+  const version = options?.version ?? "2.1.0";
+  const before = scoreFramework(findings, "report", undefined, version),
     contradictions = artContradictions(record, before),
     numbers = artAuditPages(record, findings, before),
     observations = artObservations(record);
@@ -537,6 +567,11 @@ export async function auditArtDirector(
         .max(8),
     })
     .strict();
+  const attached = [
+    ...(await physicalImages(bytes, numbers, options)),
+    ...(extraImages ? await extraImages(numbers) : []),
+  ];
+  options?.onRequest?.(attached);
   const response = await structured(
     schema,
     `You are the senior art director performing final evidence and consistency control. Compare the initial INDEPENDENT qualitative opinion with the actual criterion judgements and server-calculated totals. Re-examine the attached relevant pages. Investigate every supplied contradiction; a weak design opinion alongside 19/25 must be explained through actual design execution, not a numerical cap. Return only necessary criterion corrections, with the complete replacement finding and evidence; retain all other findings unchanged. Do not invent a total, impose arbitrary penalties, flatter effort or score to sell services. Correct either unsupported generosity or unsupported harshness. Every changed visualPages must be one of this pass's attached physical pages. List the resolved pillar, observed reason and page. If an inconsistency cannot be resolved from these pages set editorial.scoreConsistency=review_needed and say why. A lack of human calibration or untested technical accessibility is a disclosed limitation, not itself a contradiction in communication quality. Keep the final verdict concise and candid; reflect the independent whole-document reading judgement rather than laundering feature scores. Provide three prioritised practical actions (more detail may be expandable), grounded strengths/opportunities, and a simulated reader scan with actual inspected pages or not_found/null. Creative opinion is subjective AI assistance, not assurance. Citation evidenceIds must be literal supplied source passage IDs. No raw numerical total in the summary. ${SCORING_INSTRUCTIONS} ${PILLAR_SUMMARY_INSTRUCTIONS}`,
@@ -550,10 +585,7 @@ export async function auditArtDirector(
       reexaminedPhysicalPages: numbers,
     },
     undefined,
-    [
-      ...(await artImages(bytes, numbers)),
-      ...(extraImages ? await extraImages(numbers) : []),
-    ],
+    attached,
     record.configuration.audit,
   );
   return chargedValidation(response.usage, () => {
@@ -589,9 +621,19 @@ export async function auditArtDirector(
       observations,
     );
     if (
-      contradictions.length &&
-      response.data.resolutions.length === 0 &&
-      editorial.scoreConsistency === "consistent"
+      editorial.scoreConsistency === "consistent" &&
+      (options?.requireEveryResolution
+        ? contradictions.some((flag) => {
+            const dimension = flag.split(":", 1)[0];
+            const pillar =
+              reportPillars[
+                artDimensions.findIndex((key) => key === dimension)
+              ];
+            return !response.data.resolutions.some(
+              (resolution) => resolution.pillar === pillar,
+            );
+          })
+        : contradictions.length > 0 && response.data.resolutions.length === 0)
     )
       throw Error("Art director contradiction has no evidenced resolution");
     const {

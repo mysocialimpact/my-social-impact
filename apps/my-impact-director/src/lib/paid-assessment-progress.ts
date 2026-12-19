@@ -15,6 +15,10 @@ export const stopReasons = {
     "Response interrupted",
     "We lost the connection before we could confirm the complete AI response. We stopped to avoid duplicating the work.",
   ],
+  visualPayload: [
+    "Full-page inspection limit",
+    "The complete page images exceed the processing limit for this review. No overall score was published from a reduced set of pages.",
+  ],
   budget: [
     "Processing limit reached",
     "Another attempt would exceed our processing budget for this review.",
@@ -45,6 +49,7 @@ export function paidStopSQL(bundle: boolean) {
       AND c.perspective IS NOT DISTINCT FROM ${bundle ? "j.framework" : "NULL::text"} AND c.error_code='AI_TIMEOUT'
     ) THEN 'afterTimeout'
     WHEN j.last_error = 'ASSESSMENT_COST_LIMIT' THEN 'budget'
+    WHEN j.last_error = 'VISUAL_PAYLOAD_LIMIT' THEN 'visualPayload'
     WHEN j.last_error IN ('ASSESSMENT_CALL_LIMIT','ASSESSMENT_RETRY_LIMIT') THEN 'attempts'
     WHEN j.last_error LIKE 'FOUNDER_PAUSED%' THEN 'paused'
   END`;

@@ -132,6 +132,11 @@ export default async function DesignComparison() {
             Payment £0. Founding 50 places used 0.
           </p>
           <p>
+            <Link href="/founder/assessment-lab/documents/e2587af8-d075-4dbf-8a3a-2d0293164cf2#journal">
+              Read the calibration regression investigation →
+            </Link>
+          </p>
+          <p>
             <Link
               href={`/founder/assessments/${live.review}?run=${live.id}&compare=db837672-f612-425a-abc8-e38c1a4a8afd`}
             >
