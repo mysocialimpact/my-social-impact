@@ -1,6 +1,9 @@
 /** Art-director engine 2.1.0 retains revised v2 weighting. Historical results remain immutable. */
 import * as legacy from "./report-methodology-2-0-0";
-export const REPORT_VERSION = "2.1.0";
+export const REPORT_VERSION = "2.2.0";
+export const ARCHIVED_DESIGN_VERSION = "2.1.0";
+export const isVisualFirstReport = (version?: string) =>
+  /^2\.2\.0(?:-|$)/.test(version ?? "");
 // AI contrast checks do not establish independent professional calibration.
 // Do not publish a precise overall number until independent editorial validation.
 export const REPORT_PUBLICATION_NOTICE =
@@ -8,7 +11,8 @@ export const REPORT_PUBLICATION_NOTICE =
 export const isReportV2 = legacy.isReportV2;
 export const isRevisedReport = (version = REPORT_VERSION) =>
   /^2\./.test(version) && !/^2\.0\.0(?:-|$)/.test(version);
-export const reportWeights = [25, 30, 25, 10, 10] as const;
+const previousReportWeights = [25, 30, 25, 10, 10] as const;
+export const reportWeights = [17.5, 17.5, 30, 17.5, 17.5] as const;
 export const reportPillars = [
   "Readability & Copy",
   "Information Hierarchy",
@@ -190,7 +194,17 @@ export const reportCriteriaFor = (version = REPORT_VERSION) =>
 export const reportRubricFor = (version = REPORT_VERSION) =>
   isRevisedReport(version) ? reportV2Rubric : legacy.reportV2Rubric;
 export const reportWeightsFor = (version = REPORT_VERSION) =>
-  isRevisedReport(version) ? reportWeights : legacy.reportWeights;
+  isVisualFirstReport(version)
+    ? reportWeights
+    : isRevisedReport(version)
+      ? previousReportWeights
+      : /^2\.0\.0(?:-|$)/.test(version)
+        ? legacy.reportWeights
+        : ([20, 20, 20, 20, 20] as const);
+export const reportWeightDescription = (version = REPORT_VERSION) =>
+  reportPillars
+    .map((name, i) => `${name} ${reportWeightsFor(version)[i]}%`)
+    .join(", ");
 export const REPORT_SCORING =
-  "Each applicable criterion scores 0–4 against execution anchors. Pillar contribution = weight × sum(scores) ÷ (4 × assessable criteria). Weights: Readability & Copy 25; Information Hierarchy 30; Visual Design 25; Storytelling 10; Data Presentation 10. At least four criteria in every pillar and 22 overall must be assessable. Unassessable and genuinely inapplicable criteria are disclosed, never given invented scores. Missing required visual coverage or unresolved editorial inconsistency withholds the overall score. The total uses unrounded contributions. 0–39 Poor; 40–59 Significant improvement needed; 60–74 Adequate, with important weaknesses; 75–89 Strong professional communication; 90–100 Exceptional. This revised assessment is beta. Overall scores are calculated from the weighted criteria after coverage, visual inspection and editorial consistency checks. Scores are indicative AI-assisted editorial judgements.";
+  "Each applicable criterion scores 0–4 against execution anchors. Pillar points equal the pillar weight multiplied by the sum of its scores divided by four times the number of assessable criteria. Totals use unrounded contributions. At least four criteria in every pillar and 22 overall must be assessable. Unassessable and genuinely inapplicable criteria are disclosed and excluded from the denominator. A zero requires observed ineffective execution or demonstrated absence. Missing visual coverage or unresolved editorial inconsistency withholds the overall score. Indicative AI-assisted creative judgement.";
 export const pillarMaximum = legacy.pillarMaximum;

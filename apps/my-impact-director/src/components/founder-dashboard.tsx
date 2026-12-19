@@ -214,6 +214,7 @@ export function FounderDashboard({
           <Link className="button" href="/founder/assessment-lab">
             Intelligence Experiments →
           </Link>{" "}
+          <Link href="/founder/methodologies">Methodology Library →</Link>{" "}
           <Link href="/founder/assessment-lab/design-comparison">
             Design Review comparison →
           </Link>{" "}

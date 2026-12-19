@@ -57,6 +57,8 @@ export function libraryFilters(params: Params) {
       option({ excellence: "", claims: "", report: "" }, params.methodology) ??
       "",
     model: text(params.model, 80),
+    version: text(params.version, 24),
+    intelligence: text(params.intelligence, 64),
     status: option(libraryStatuses, params.status) ?? "",
     from: day(params.from),
     to: day(params.to),
@@ -119,7 +121,7 @@ const stages = `
       CASE WHEN v.status='complete' AND v.result IS NOT NULL THEN 'completed'
         WHEN v.status='failed' THEN 'interrupted' WHEN v.status='running' THEN 'reviewing'
         WHEN v.status='queued' THEN 'queued' ELSE 'unavailable' END status,
-      v.version methodology,v.created_at started,v.updated_at assessed,
+      v.version methodology,coalesce(v.intelligence_config,v.result#>'{assessmentProcess,configuration}') intelligence_config,v.created_at started,v.updated_at assessed,
       CASE WHEN v.result IS NOT NULL THEN ${freeScore} END score,
       CASE WHEN v.status='complete' THEN coalesce((v.result#>>'{assessmentProcess,elapsedMs}')::numeric,extract(epoch FROM (v.updated_at-v.created_at))*1000) END duration,
       nullif(v.cost_usd,0) fallback_cost,
@@ -143,7 +145,7 @@ const stages = `
     UNION ALL
     SELECT o.id::text,o.review_id,r.id,j.framework,o.tier,
       ${scopes("r.origin='test' OR buyer.account_class='test' OR (NOT o.livemode AND NOT (" + founderAssessmentOrder + ")) OR EXISTS(SELECT 1 FROM director.lab_experiments e WHERE e.native_order=o.id)", "coalesce(buyer.canonical_owner_id,o.owner_id)", "coalesce(buyer.canonical_owner_id,o.owner_id)", "buyer.account_class")},
-      j.status,j.methodology,j.started,coalesce(j.updated,o.paid_at,o.created_at),j.score,
+      j.status,j.methodology,j.intelligence_config,j.started,coalesce(j.updated,o.paid_at,o.created_at),j.score,
       CASE WHEN j.status='completed' AND j.updated>=j.started THEN extract(epoch FROM(j.updated-j.started))*1000 END,
       NULL::numeric,'',ARRAY[]::text[],ARRAY(SELECT j.model WHERE j.model IS NOT NULL),
       CASE WHEN buyer.email_verified_at IS NOT NULL AND NOT buyer.is_anonymous THEN coalesce(nullif(buyer.name,''),nullif(buyer.email,'')) END,
@@ -151,12 +153,12 @@ const stages = `
     FROM reports r JOIN director.assessment_orders o ON o.report_id=r.id
     JOIN director.reviews v ON v.id=o.review_id JOIN director.users buyer ON buyer.id=o.owner_id
     CROSS JOIN LATERAL (
-      SELECT j.framework,${paidAssessmentGenerationSQL(true)} status,j.methodology_version methodology,
+      SELECT j.framework,${paidAssessmentGenerationSQL(true)} status,j.methodology_version methodology,j.intelligence_config,
         j.created_at started,CASE WHEN j.result IS NOT NULL THEN j.next_attempt_at END updated,
         CASE WHEN j.result#>>'{quality,version}'='evidence-v1' THEN (j.result#>>'{quality,overall}')::numeric END score,
         j.model FROM director.paid_perspectives j WHERE j.order_id=o.id
       UNION ALL
-      SELECT o.framework,${paidAssessmentGenerationSQL(false)},v.version,j.created_at,
+      SELECT o.framework,${paidAssessmentGenerationSQL(false)},v.version,NULL::jsonb,j.created_at,
         CASE WHEN j.result IS NOT NULL THEN (SELECT max(c.occurred_at) FROM director.report_ai_costs c WHERE c.order_id=o.id) END,
         NULL::numeric,j.model FROM director.paid_assessments j WHERE j.order_id=o.id
     ) j
@@ -251,6 +253,8 @@ export async function listLibrary(actor: string, params: Params) {
       AND ($6='' OR status=$6) AND ($7='' OR EXISTS(SELECT 1 FROM unnest(models) model WHERE strpos(lower(model),lower($7))>0))
       AND EXISTS(SELECT 1 FROM stages s WHERE s.report=library.report AND s.scope=library.scope AND s.tier=library.tier
         AND (library.tier IN ('free','everyday') OR s.run=library.group_id)
+        AND ($11='' OR (s.framework=$4 OR $4='') AND regexp_replace(s.methodology,'(-snapshot-v1)?-(excellence|claims|report)$','')=$11)
+        AND ($12='' OR (s.framework=$4 OR $4='') AND (s.intelligence_config->>'protocol'=$12 OR encode(sha256(convert_to(s.intelligence_config::text,'UTF8')),'hex')=$12))
         AND (nullif($8,'')::date IS NULL OR s.assessed >= nullif($8,'')::date)
         AND (nullif($9,'')::date IS NULL OR s.assessed < nullif($9,'')::date + 1))
     ORDER BY ${orders[f.sort]},report,review,tier,group_id LIMIT 24 OFFSET $10`,
@@ -265,6 +269,8 @@ export async function listLibrary(actor: string, params: Params) {
       f.from,
       f.to,
       (f.page - 1) * 24,
+      f.version,
+      f.intelligence,
     ],
   );
   return { rows, filters: f };
@@ -279,6 +285,8 @@ export type LibraryRun = {
   scope: AssessmentScope;
   status: AssessmentStatus;
   methodology: string | null;
+  intelligence_config: Record<string, unknown> | null;
+  intelligence_id: string | null;
   score: string | null;
   calculated: string | null;
   started: string;
@@ -322,6 +330,7 @@ export async function libraryHistory(actor: string, review: string) {
   return query<LibraryRun>(
     `WITH reports AS MATERIALIZED (${source} AND (${related})), stages AS MATERIALIZED (${stages}), metrics AS (${metrics})
     SELECT m.*,r.title,r.organisation,r.uploaded,r.reporting_period,left(r.sha256,12) source_version,
+      encode(sha256(convert_to(m.intelligence_config::text,'UTF8')),'hex') AS intelligence_id,
       CASE WHEN m.run=m.review::text THEN v.first_viewed_at END viewed,
       (CASE WHEN m.run=m.review::text THEN r.canonical_owner=$1 ELSE ${ownsPaid} END) OR m.consent AS view,
       r.canonical_owner=$1 AS owned,(r.canonical_owner=$1 OR r.founder_source_consent) AS source,

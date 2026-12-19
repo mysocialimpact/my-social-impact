@@ -96,6 +96,8 @@ export default async function AssessmentLab() {
       </header>
       <LabNav />
       <p>
+        <Link href="/founder/methodologies">Methodology Library →</Link>
+        {" · "}
         <Link href="/founder/assessment-lab/design-comparison">
           Compare Profit Impact, BoxWise and 4G Capital →
         </Link>

@@ -10,7 +10,7 @@ import {
   reportV2Anchors,
 } from "@/lib/report-methodology";
 export const metadata = {
-  title: "The Impact Design Review Methodology v2.0 — revised beta",
+  title: `The Impact Design Review Methodology v${REPORT_VERSION}`,
 };
 export default function Methodology() {
   return (
@@ -20,7 +20,7 @@ export default function Methodology() {
           <p className="eyebrow">
             MY SOCIAL IMPACT · METHODOLOGY {REPORT_VERSION}
           </p>
-          <h1>The Impact Design Review Methodology v2.0 — revised beta</h1>
+          <h1>The Impact Design Review Methodology v{REPORT_VERSION}</h1>
         </div>
         <div className="hero-copy">
           <p className="methodology-question">
@@ -51,12 +51,10 @@ export default function Methodology() {
           Actual pages. Specific evidence.
         </h2>
         <p>
-          We render every page of reports up to 30 pages at 1,600 pixels wide.
-          Longer reports use beginning, middle and ending pages plus targeted
-          data, risk, table and human-example pages. Scoring calls receive
-          actual page images as well as page-specific observations and source
-          text. The results disclose the inspected pages. Unseen pages are not
-          verified.
+          We render every physical PDF page at 1,600 pixels wide. Longer reports
+          are surveyed in batches before an independent visual judgement is
+          formed. The scoring and final audit passes revisit relevant pages in
+          detail, using the full-document observations.
         </p>
         <p>
           Rendered pages support judgement of typography, composition, colour
@@ -111,9 +109,9 @@ export default function Methodology() {
           numerical rubric in this first pass. A second pass applies the
           anchored criteria to that reading and the source pages. Application
           code calculates the weighted totals. A final consistency review
-          re-examines relevant pages and corrects unsupported criterion
-          judgements. It cannot impose an arbitrary total. Unresolved conflicts
-          are disclosed.
+          re-examines relevant pages and flags unsupported criterion judgements.
+          It cannot impose an arbitrary total. Unresolved conflicts are
+          disclosed.
         </p>
         <p>
           Legibility, contrast, navigation and visual accessibility inform the
@@ -142,13 +140,11 @@ export default function Methodology() {
           professional calibration is not claimed.
         </p>
         <p>
-          The art-director engine is stored as version 2.1.0, retaining the
-          revised v2.0 weighting of 25/30/25/10/10. It records the document
-          hash, model configuration, prompt version, evidence, recommendations
-          and completion date. Refreshing or returning displays the saved
-          assessment without regenerating it. A new version requires an explicit
-          reassessment; previous results keep their original scores and
-          methodology.{" "}
+          Version {REPORT_VERSION} keeps the 25 criteria and gives Visual Design
+          30%, with 17.5% for each of the other four categories. Methodology and
+          intelligence configurations are recorded separately. Refreshing or
+          returning displays the saved assessment. Previous results keep their
+          original scores and methodology.{" "}
           <Link href="/methodology/impact-report-excellence/v1">
             Read the archived v1 methodology.
           </Link>

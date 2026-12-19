@@ -1,3 +1,4 @@
+import { isVisualFirstReport } from "./report-methodology";
 import { visualSample } from "./report-visual";
 import { paidQualityVersion } from "./paid-release";
 import type { PaidReport } from "./paid-assessments";
@@ -127,9 +128,13 @@ export function validatePaidResult(
   for (const part of parts) checkSection(framework, part, pages, advanced);
   if (framework === "report") {
     const audit = report.designAudit;
+    const visualFirst = isVisualFirstReport(report.methodologyVersion);
+    const required = visualFirst
+      ? pages.map((p) => p.page)
+      : visualSample(pages, "2.1.0");
     if (
       !audit ||
-      !visualSample(pages).every((n) => audit.requiredPages.includes(n)) ||
+      !required.every((n) => audit.requiredPages.includes(n)) ||
       audit.totalPages !== pages.length ||
       audit.observations.length !== audit.requiredPages.length ||
       !audit.requiredPages.every((n) =>
@@ -142,7 +147,10 @@ export function validatePaidResult(
       throw new QualityError("QA_VISUAL_COVERAGE");
   }
   const score = paidPerspectiveScores(framework, report);
-  if (!score || score.overall === null)
+  if (
+    !score ||
+    (score.overall === null && !isVisualFirstReport(report.methodologyVersion))
+  )
     throw new QualityError("QA_COVERAGE", false);
   return {
     ...report,

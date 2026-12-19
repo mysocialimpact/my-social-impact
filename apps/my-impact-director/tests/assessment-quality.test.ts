@@ -25,10 +25,14 @@ const findings = (scores: number[]): Criterion[] =>
     confidence: "medium",
     claimIds: [],
   }));
-test("revised weights follow execution and hierarchy has the greatest contribution", () => {
-  assert.deepEqual(reportWeights, [25, 30, 25, 10, 10]);
-  assert.equal(scoreFramework(findings([4, 0, 0, 0, 0]), "report").overall, 25);
-  assert.equal(scoreFramework(findings([0, 4, 0, 0, 0]), "report").overall, 30);
+test("Visual Design has the largest weight in v2.2.0 and previous weights remain available", () => {
+  assert.deepEqual(reportWeights, [17.5, 17.5, 30, 17.5, 17.5]);
+  assert.deepEqual(reportWeightsFor("2.1.0"), [25, 30, 25, 10, 10]);
+  assert.equal(
+    scoreFramework(findings([4, 0, 0, 0, 0]), "report").overall,
+    17.5,
+  );
+  assert.equal(scoreFramework(findings([0, 0, 4, 0, 0]), "report").overall, 30);
   assert.equal(scoreFramework(findings([2, 2, 2, 2, 2]), "report").overall, 50);
   assert.equal(scoreFramework(findings([3, 3, 3, 3, 3]), "report").overall, 75);
   assert.deepEqual(reportWeightsFor("2.0.0-report"), [20, 20, 25, 20, 15]);

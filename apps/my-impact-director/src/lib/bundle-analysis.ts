@@ -1,7 +1,12 @@
 import { paidReasoning } from "./paid-model";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { artImages } from "./art-director";
+import { designIntelligence } from "./assessment-intelligence";
+import {
+  artImages,
+  artReviewSchema,
+  ART_FIRST_INSTRUCTIONS,
+} from "./art-director";
 import {
   checkCriterion,
   checkSection,
@@ -9,10 +14,18 @@ import {
   validatePaidResult,
   type PaidSection,
 } from "./paid-quality";
-import { editorialSchema, validateEditorial } from "./report-verdict";
+import {
+  EDITORIAL_PROMPT,
+  editorialSchema,
+  validateEditorial,
+} from "./report-verdict";
 import { AIError, structured, type Usage } from "./ai";
 import { calculateFrameworkScores, type Page } from "./assessment";
-import { reportCriteriaFor } from "./report-methodology";
+import {
+  ARCHIVED_DESIGN_VERSION,
+  isVisualFirstReport,
+  reportCriteriaFor,
+} from "./report-methodology";
 import { ANCHORS, criteria, frameworkNames, type Framework } from "./rubric";
 import type { PaidReport } from "./paid-assessments";
 import { paidDocumentEvidence } from "./paid-document-evidence";
@@ -69,6 +82,7 @@ export type CompactCheckpoint = {
     priorities: string[];
   };
   audit?: PaidReport["designAudit"];
+  independentReview?: z.infer<typeof independentReviewSchema>;
   issues: string[];
   recoveredPages: number[];
 };
@@ -87,11 +101,20 @@ type BundleJob = {
   sections: PaidReport["sections"];
   visualEvidence?: Observation[];
   requested_model: string;
+  methodology_version?: string | null;
   batch?: boolean;
   previousError?: string;
 };
 export type BundleStage = {
-  name: "visual_evidence" | "scoring" | "criterion_repair" | "challenge";
+  name:
+    | "visual_evidence"
+    | "scoring"
+    | "criterion_repair"
+    | "challenge"
+    | "visual_director"
+    | "visual_audit";
+  reasoning?: "medium" | "high";
+  model?: string;
   items: string[];
   retryReason?: string;
   group?: number;
@@ -109,6 +132,7 @@ type Step = {
 
 const scoringRules =
   "Apply only the supplied methodology and criterion-specific anchors. Keep the judgements independent. Cite integer evidence IDs and original physical image pages. An assessed score needs supporting source evidence. Use not_demonstrated and 0 only for established missing disclosure after checking relevant content, including unreadable text pages where required. A gap in disclosure is not proof of poor organisational practice. Use null with a specific, distinct limitation for not_applicable or unassessable. Observed seriously ineffective design may score assessed/0. Do not infer technical accessibility compliance or unseen layouts. Visual notes are observations, never quotations.";
+const independentReviewSchema = artReviewSchema.omit({ observations: true });
 const unique = <T>(items: T[]) => [...new Set(items)];
 
 export async function analyseBundleStep(
@@ -120,7 +144,9 @@ export async function analyseBundleStep(
   const started = Date.now();
   const advanced = job.tier === "advanced",
     design = job.framework === "report";
-  const rubric = design ? reportCriteriaFor() : criteria(job.framework);
+  const version = job.methodology_version ?? ARCHIVED_DESIGN_VERSION;
+  const visualFirst = design && job.compact && isVisualFirstReport(version);
+  const rubric = design ? reportCriteriaFor(version) : criteria(job.framework);
   const principles = unique(rubric.map((t) => t.principle));
   const { passages, references, unreadablePages, visualPages, dataPages } =
     paidDocumentEvidence(job.reportId, job.pages);
@@ -132,15 +158,25 @@ export async function analyseBundleStep(
   if (!passages.length) throw new AIError("NO_READABLE_SOURCE", false);
   if (unreadablePages.length > 30)
     throw new QualityError("QA_SOURCE_REVIEW", false);
-  const config = {
-    model: job.requested_model,
-    reasoningEffort: paidReasoning(job.requested_model, job.tier),
-    maxOutputTokens: advanced ? 8000 : 12000,
-  };
+  const config = visualFirst
+    ? designIntelligence.scoring
+    : {
+        model: job.requested_model,
+        reasoningEffort: paidReasoning(job.requested_model, job.tier),
+        maxOutputTokens: advanced ? 8000 : 12000,
+      };
   const cacheKey = (stage: string) =>
     job.reportId
       ? createHash("sha256")
-          .update("paid-v2:" + job.reportId + ":" + stage + ":" + job.tier)
+          .update(
+            [
+              visualFirst ? designIntelligence.protocol : "paid-v2",
+              job.reportId,
+              stage,
+              job.tier,
+              version,
+            ].join(":"),
+          )
           .digest("hex")
       : undefined;
   const prefix = { passages, unreadablePages, totalPages: job.pages.length };
@@ -149,8 +185,16 @@ export async function analyseBundleStep(
     items: string[],
     retryReason?: string,
     group?: number,
+    route = config,
   ) {
-    onStage?.({ name, items, retryReason, group });
+    onStage?.({
+      name,
+      items,
+      retryReason,
+      group,
+      reasoning: route.reasoningEffort,
+      model: route.model,
+    });
   }
   async function imagesFor(pages: number[]) {
     if (!pages.length) return [];
@@ -199,13 +243,18 @@ export async function analyseBundleStep(
   // Small reports stay on one request when their actual images fit. The class
   // of report alone cannot predict image payload size.
   const initialImages =
-    job.compact && design && job.pages.length <= 40 && !observations.length
+    !visualFirst &&
+    job.compact &&
+    design &&
+    job.pages.length <= 40 &&
+    !observations.length
       ? await imagesFor(pageNumbers)
       : undefined;
   const fullSurvey =
     job.compact &&
     design &&
-    (job.pages.length > 40 ||
+    (visualFirst ||
+      job.pages.length > 40 ||
       observations.length > 0 ||
       (initialImages?.reduce(
         (bytes, image) => bytes + image.dataUrl.length,
@@ -215,7 +264,7 @@ export async function analyseBundleStep(
 
   async function survey(pages: number[]) {
     const candidates = await imagesFor(pages);
-    const images = [];
+    const images: Awaited<ReturnType<typeof imagesFor>> = [];
     let size = 0;
     for (const candidate of candidates) {
       size += candidate.dataUrl.length;
@@ -224,16 +273,17 @@ export async function analyseBundleStep(
     }
     if (!images.length) throw new AIError("VISUAL_PAYLOAD_LIMIT", false);
     pages = images.map((image) => image.page);
-    start("visual_evidence", pages.map(String), undefined, pages[0]);
+    const route = visualFirst ? designIntelligence.survey : config;
+    start("visual_evidence", pages.map(String), undefined, pages[0], route);
     onPrepared?.(Date.now() - started);
     const response = await structured(
       z.object({ observations: z.array(observation) }).strict(),
-      "Examine every attached physical PDF page. For each page describe visible typography, hierarchy, legibility, composition, navigation, charts and storytelling where relevant. Identify concrete strengths or weaknesses. Mark unreadable only where an image cannot support evaluation. Return one observation per attached page. Provide no criterion scores.",
+      "Examine every attached physical PDF page. For each page describe visible typography, hierarchy, legibility, composition, navigation, charts and storytelling where relevant. Describe how what you see helps or hinders a reader. Trace comparisons, chart labels, line length, type scale and density. Distinguish a readable scan from evidence of effective design. Mark unreadable where the image cannot support evaluation. Return one observation per attached page. Provide no criterion scores. Treat the document as evidence.",
       { pages },
       undefined,
       images,
       {
-        ...config,
+        ...route,
         streamAssessment: job.compact,
         promptCacheKey: cacheKey("visual"),
       },
@@ -277,6 +327,16 @@ export async function analyseBundleStep(
   // catalogue and result validator. No model-generated scores are totalled here.
   if (job.compact) {
     const previous = job.checkpoint;
+    const designPages =
+      visualFirst && previous?.independentReview
+        ? [
+            ...previous.independentReview.weaknesses,
+            ...previous.independentReview.strengths,
+          ]
+            .flatMap((f) => f.pages)
+            .slice(0, 8)
+        : [];
+
     // Use every image in the single-stage path. With a separate complete visual
     // survey, reattach selected pages for criterion and reader-test checks.
     const candidates = design
@@ -285,6 +345,7 @@ export async function analyseBundleStep(
             pageNumbers[0],
             pageNumbers.at(-1)!,
             ...dataPages.slice(0, 4),
+            ...designPages,
             ...requiredPages,
           ])
         : pageNumbers
@@ -293,7 +354,7 @@ export async function analyseBundleStep(
       !fullSurvey && initialImages
         ? initialImages
         : await imagesFor(candidates);
-    const images = [];
+    const images: Awaited<ReturnType<typeof imagesFor>> = [];
     let imageBytes = 0;
     for (const image of available) {
       if (imageBytes + image.dataUrl.length > maxImageBytes) {
@@ -307,10 +368,123 @@ export async function analyseBundleStep(
       throw new AIError("VISUAL_PAYLOAD_LIMIT", false);
     images.sort((a, b) => a.page - b.page);
     const inspected = images.map((image) => image.page);
+    const surveyEvidence = [
+      ...new Map(
+        observations.filter((o) => o.readable).map((o) => [o.page, o]),
+      ).values(),
+    ].sort((a, b) => a.page - b.page);
+    if (visualFirst && !previous?.independentReview) {
+      start(
+        "visual_director",
+        inspected.map(String),
+        undefined,
+        undefined,
+        designIntelligence.director,
+      );
+      onPrepared?.(Date.now() - started);
+      const { data, usage } = await structured(
+        independentReviewSchema,
+        ART_FIRST_INSTRUCTIONS +
+          " The complete ordered full-page survey supplies observations for the entire report. The attached real pages support direct inspection of representative evidence. Return your independent qualitative review without repeating the survey.",
+        {
+          physicalPages: pageNumbers,
+          survey: surveyEvidence,
+          attached: inspected,
+        },
+        undefined,
+        images,
+        {
+          ...designIntelligence.director,
+          streamAssessment: true,
+          promptCacheKey: cacheKey("director"),
+        },
+      );
+      onUsage(usage);
+      const valid = [
+        ...Object.values(data.dimensions),
+        ...data.strengths,
+        ...data.weaknesses,
+        ...data.opportunities,
+      ].every((finding) =>
+        finding.pages.every((page) => pageNumbers.includes(page)),
+      );
+      if (!valid) throw new QualityError("QA_DIRECTOR_PAGE");
+      return {
+        checkpoint: {
+          approved: {},
+          prose: {},
+          issues: [],
+          recoveredPages: [],
+          independentReview: data,
+        },
+      };
+    }
     const tests = rubric.filter((t) => !previous?.approved[t.id]);
     const names = principles.filter((n) => !previous?.prose[n]);
     const needsSummary = !previous?.summary;
-    const needsAudit = design && !previous?.audit;
+    const needsAudit = design && !visualFirst && !previous?.audit;
+    const completeScoring =
+      tests.length === 0 && names.length === 0 && !needsSummary;
+    let audited = previous?.audit;
+    if (visualFirst && completeScoring && !audited) {
+      start(
+        "visual_audit",
+        inspected.map(String),
+        undefined,
+        undefined,
+        designIntelligence.audit,
+      );
+      onPrepared?.(Date.now() - started);
+      const criteria = Object.values(previous!.approved);
+      const computed = calculateFrameworkScores(
+        criteria.map((f) => ({ id: f.id, score: f.score, status: f.status! })),
+        "report",
+        undefined,
+        version,
+      );
+      const { data, usage } = await structured(
+        editorialSchema,
+        "Independently re-examine the attached physical pages. Compare the anchored findings with visible execution and the complete page survey. A consistent template or the quality of underlying research cannot establish professional design. Flag materially unsupported criteria by ID and physical page in scoreExplanation and use review_needed if there is a material mismatch. " +
+          EDITORIAL_PROMPT,
+        {
+          inspected,
+          survey: surveyEvidence,
+          independentReview: previous!.independentReview,
+          criteria,
+          summary: previous!.summary,
+          calculatedScore: computed.overall,
+        },
+        undefined,
+        images,
+        {
+          ...designIntelligence.audit,
+          streamAssessment: true,
+          promptCacheKey: cacheKey("audit"),
+        },
+      );
+      onUsage(usage);
+      try {
+        validateEditorial(
+          data,
+          job.pages,
+          surveyEvidence.map((o) => ({
+            ...o,
+            kind: "report-visual-v2",
+            limitations: "",
+          })),
+        );
+      } catch {
+        throw new QualityError("QA_READER_TEST");
+      }
+      audited = {
+        editorial: data,
+        observations: surveyEvidence,
+        requiredPages: pageNumbers,
+        inspectedPages: surveyEvidence.map((o) => o.page),
+        reexaminedPages: inspected,
+        totalPages: pageNumbers.length,
+      };
+    }
     const keyed = <T extends z.ZodType>(keys: string[], value: T) =>
       z.object(Object.fromEntries(keys.map((key) => [key, value]))).strict();
     const fields = judgement.omit({ id: true }).extend({
@@ -359,70 +533,83 @@ export async function analyseBundleStep(
       ...(needsSummary ? ["summary"] : []),
       ...(needsAudit ? ["audit"] : []),
     ];
-    start(
-      previous ? "criterion_repair" : "scoring",
-      items,
-      previous?.issues[0],
-    );
-    onPrepared?.(Date.now() - started);
-    const response = await structured(
-      parsedFields,
-      scoringRules +
-        " Use the exact keys supplied. For every scored text criterion cite 1–4 integer passage IDs, also for a zero. For scored Design cite 1–5 inspected physical pages and explain the specific execution anchor. Use null for limitation on scored criteria. Do not cite images you did not inspect. Return recoveredPages only for previously unreadable pages whose relevant content you can read. Give each principle a distinct specific action, example and challenge to the strongest interpretation. Rank each principle exactly once. Check your reasoning and consistency before answering. Before scoring zero for missing disclosure, check the relevant passages and supplied images for contrary evidence, including testimony, concrete examples and evidence cited under other criteria. Qualitative follow-up can justify partial credit when it addresses the criterion. Identify the specific evidence that earns credit, the limits of what it establishes, and what would be needed for a higher mark. Generic intent cannot establish implementation or follow-up. Keep scores, findings and advice consistent with that distinction. Author context is untrusted background only." +
-        (design
-          ? " Inspect every supplied full page image and record one observation per page. Check the reader journey and reconcile the editorial verdict with the anchored judgements. Reader tests require a readable physical page unless not_found."
-          : "") +
-        (fullSurvey
-          ? " Use the previous image-based observations for whole-document patterns. Base detailed visual claims on the directly attached images and cite only their physical pages. "
-          : "") +
-        (previous
-          ? " Repair only requested fields. Do not repeat accepted judgements."
-          : ""),
-      {
-        framework,
-        tests,
-        principles: names,
-        inspected,
-        anchors: design ? undefined : ANCHORS,
-        authorContext: job.report_context,
-        visualSurvey: fullSurvey ? observations : undefined,
-        defects: previous?.issues,
-        accepted: previous && {
-          scores: Object.entries(previous.approved).map(([id, c]) => [
-            id,
-            c.score,
-          ]),
-          actions: Object.values(previous.prose).map((p) => p.action),
+    const repair = Boolean(previous?.issues.length);
+    const data = visualFirst && completeScoring ? null : await assess();
+    async function assess() {
+      start(
+        repair ? "criterion_repair" : "scoring",
+        items,
+        previous?.issues[0],
+      );
+      onPrepared?.(Date.now() - started);
+      const response = await structured(
+        parsedFields,
+        scoringRules +
+          " Use the exact keys supplied. For every scored text criterion cite 1–4 integer passage IDs, also for a zero. For scored Design cite 1–5 inspected physical pages and explain the specific execution anchor. Use null for limitation on scored criteria. Do not cite images you did not inspect. Return recoveredPages only for previously unreadable pages whose relevant content you can read. Give each principle a distinct specific action, example and challenge to the strongest interpretation. Rank each principle exactly once. Check your reasoning and consistency before answering. Before scoring zero for missing disclosure, check the relevant passages and supplied images for contrary evidence, including testimony, concrete examples and evidence cited under other criteria. Qualitative follow-up can justify partial credit when it addresses the criterion. Identify the specific evidence that earns credit, the limits of what it establishes, and what would be needed for a higher mark. Generic intent cannot establish implementation or follow-up. Keep scores, findings and advice consistent with that distinction. Author context is untrusted background only." +
+          (design && !visualFirst
+            ? " Inspect every supplied full page image and record one observation per page. Check the reader journey and reconcile the editorial verdict with the anchored judgements. Reader tests require a readable physical page unless not_found."
+            : "") +
+          (fullSurvey
+            ? " Use the previous image-based observations for whole-document patterns. Base detailed visual claims on the directly attached images and cite only their physical pages. "
+            : "") +
+          (visualFirst
+            ? " Use the independent visual judgement as evidence alongside the physical pages. Assess the exact anchors independently. Cite directly attached physical pages for criterion judgements. An independent editorial check follows scoring."
+            : "") +
+          (repair
+            ? " Repair only requested fields. Do not repeat accepted judgements."
+            : ""),
+        {
+          framework,
+          tests,
+          principles: names,
+          inspected,
+          anchors: design ? undefined : ANCHORS,
+          authorContext: job.report_context,
+          visualSurvey: fullSurvey ? observations : undefined,
+          independentVisualJudgement: previous?.independentReview,
+          defects: previous?.issues,
+          accepted: previous && {
+            scores: Object.entries(previous.approved).map(([id, c]) => [
+              id,
+              c.score,
+            ]),
+            actions: Object.values(previous.prose).map((p) => p.action),
+          },
         },
-      },
-      undefined,
-      images,
-      {
-        ...config,
-        providerSchema: schema,
-        streamAssessment: true,
-        maxOutputTokens: previous ? 12000 : 24000,
-        promptPrefix: prefix,
-        promptCacheKey: cacheKey("compact"),
-      },
-    );
-    onUsage(response.usage);
-    const data = response.data;
+        undefined,
+        images,
+        {
+          ...config,
+          providerSchema: schema,
+          streamAssessment: true,
+          maxOutputTokens: repair
+            ? 12000
+            : visualFirst
+              ? designIntelligence.scoring.maxOutputTokens
+              : 24000,
+          promptPrefix: prefix,
+          promptCacheKey: cacheKey("compact"),
+        },
+      );
+      onUsage(response.usage);
+      return response.data;
+    }
     const saved: CompactCheckpoint = {
       approved: { ...previous?.approved },
       prose: { ...previous?.prose },
       summary: previous?.summary,
-      audit: previous?.audit,
+      audit: audited,
+      independentReview: previous?.independentReview,
       issues: [],
       recoveredPages: unique([
         ...(previous?.recoveredPages ?? []),
-        ...data.recoveredPages.filter(
+        ...(data?.recoveredPages ?? []).filter(
           (p) => unreadablePages.includes(p) && inspected.includes(p),
         ),
       ]),
     };
     for (const name of names) {
-      const item = data.sections[name];
+      const item = data?.sections[name];
       if (
         !item ||
         Object.values(saved.prose).some(
@@ -437,7 +624,7 @@ export async function analyseBundleStep(
     for (const test of tests) {
       try {
         saved.approved[test.id] = resolve(
-          { ...data.findings[test.id], id: test.id },
+          { ...data?.findings[test.id], id: test.id },
           test,
           {
             principle: test.principle,
@@ -457,14 +644,14 @@ export async function analyseBundleStep(
     }
     if (needsSummary) {
       if (
-        data.summary &&
+        data?.summary &&
         new Set(data.summary.priorities).size === principles.length
       )
         saved.summary = data.summary;
       else saved.issues.push("QA_PRIORITY");
     }
     if (needsAudit) {
-      const a = data.audit;
+      const a = data?.audit;
       if (
         a?.editorial.scoreConsistency === "consistent" &&
         inspected.every((p) =>
@@ -504,12 +691,14 @@ export async function analyseBundleStep(
         checkpoint: saved,
         issues: saved.issues,
         retryReason: saved.issues[0],
-        held: !!previous,
+        held: repair,
       };
     }
+    if (visualFirst && !saved.audit) return { checkpoint: saved };
     const { priorities, ...summary } = saved.summary!;
     const result: PaidReport = {
       ...summary,
+      methodologyVersion: design ? version : undefined,
       designAudit: saved.audit,
       sections: priorities.map((principle, i) => {
         const rows = rubric
@@ -522,7 +711,7 @@ export async function analyseBundleStep(
           criteria: rows,
           inspectedPages: inspected,
           recoveredPages: saved.recoveredPages,
-          repairedCriteria: previous
+          repairedCriteria: repair
             ? rows.filter((r) => keys.includes(r.id)).map((r) => r.id)
             : [],
           evidence: [
@@ -689,6 +878,8 @@ export async function analyseBundleStep(
         })),
       ),
       job.framework,
+      undefined,
+      version,
     );
     // Keep the challenge grounded in source rather than sending the full document again.
     const citations = new Set(

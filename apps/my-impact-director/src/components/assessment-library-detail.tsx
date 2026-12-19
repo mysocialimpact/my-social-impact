@@ -20,6 +20,10 @@ import type {
 import type { ReviewResult } from "@/lib/pipeline";
 import type { PaidReport } from "@/lib/paid-assessments";
 import type { PaidPerspectiveScores } from "@/lib/paid-perspective-scores";
+import {
+  methodologyHref,
+  methodologyVersion,
+} from "@/lib/methodology-definitions";
 import { frameworkNames } from "@/lib/rubric";
 
 type Result = {
@@ -243,7 +247,36 @@ function Inspection({ run }: { run: LibraryRun }) {
         </div>
         <div>
           <dt>Methodology</dt>
-          <dd>{run.methodology || "Unknown"}</dd>
+          <dd>
+            {(() => {
+              const version = methodologyVersion(
+                run.framework,
+                run.methodology,
+              );
+              return version ? (
+                <Link href={methodologyHref(run.framework, version)}>
+                  {version} · View criteria
+                </Link>
+              ) : (
+                run.methodology || "Unverified"
+              );
+            })()}
+          </dd>
+        </div>
+        <div>
+          <dt>Intelligence configuration</dt>
+          <dd>
+            <Link
+              href={`/founder/assessments/${run.review}/intelligence?run=${run.run}&framework=${run.framework}`}
+            >
+              {typeof run.intelligence_config?.protocol === "string"
+                ? run.intelligence_config.protocol
+                : run.intelligence_id
+                  ? "Historical saved configuration"
+                  : "Recorded history and gaps"}{" "}
+              →
+            </Link>
+          </dd>
         </div>
         <div>
           <dt>Prompt revision</dt>

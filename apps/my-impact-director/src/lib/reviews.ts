@@ -5,7 +5,7 @@ import type { ReviewResult } from "./pipeline";
 import { availableFreePerspectives, reserveSnapshot } from "./snapshot-choice";
 import { activityOrigin } from "./founder-scopes";
 import { assessmentStripeConfig } from "./assessment-stripe";
-import { REPORT_VERSION } from "./report-methodology";
+import { ARCHIVED_DESIGN_VERSION } from "./report-methodology";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { query, transaction } from "./db";
@@ -344,7 +344,9 @@ export async function startFramework(
     }
     const version = snapshot
       ? `${VERSION}-snapshot-v1-${framework}`
-      : (framework === "report" ? REPORT_VERSION : VERSION) + "-" + framework;
+      : (framework === "report" ? ARCHIVED_DESIGN_VERSION : VERSION) +
+        "-" +
+        framework;
     const stage = snapshot
       ? 1
       : framework === "report"

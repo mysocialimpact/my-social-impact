@@ -3304,7 +3304,7 @@ body:not(:has(.permanent-actions)) {
   margin: 0;
 }
 .creative-caveat {
-  background: white;
+  background: #fff6ee;
   color: var(--ink);
   border-left: 5px solid var(--orange);
   padding: 24px 28px;
@@ -3315,6 +3315,12 @@ body:not(:has(.permanent-actions)) {
   color: var(--ink);
   font-size: 12px;
   font-weight: 800;
+}
+.creative-caveat h3 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  line-height: 1.1;
+  margin: 0 0 0.8rem;
 }
 .creative-caveat p {
   margin-bottom: 12px;

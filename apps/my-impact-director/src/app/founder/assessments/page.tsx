@@ -110,12 +110,37 @@ export default async function AssessmentLibrary({
         </div>
         <details
           open={Boolean(
-            f.methodology || f.type || f.status || f.model || f.from || f.to,
+            f.methodology ||
+            f.type ||
+            f.status ||
+            f.model ||
+            f.from ||
+            f.to ||
+            f.version ||
+            f.intelligence,
           )}
         >
           <summary>Filter assessments</summary>
           <div className="founder-library-filter-fields">
             {field("methodology", "Methodology", perspectives, f.methodology)}
+            <label>
+              Methodology version{" "}
+              <input
+                name="version"
+                maxLength={24}
+                defaultValue={f.version}
+                placeholder="For example, 2.2.0"
+              />
+            </label>
+            <label>
+              Intelligence configuration{" "}
+              <input
+                name="intelligence"
+                maxLength={64}
+                defaultValue={f.intelligence}
+                placeholder="Protocol or configuration ID"
+              />
+            </label>
             {field("type", "Assessment type", libraryTypes, f.type)}
             {field("status", "Status", libraryStatuses, f.status)}
             <label>

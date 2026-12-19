@@ -416,6 +416,19 @@ export function ProductConfiguration({
         {p !== "free" && (
           <>
             <p>{c.runtime.designScoring ?? "Design methodology unverified."}</p>
+            {c.runtime.designIntelligence && (
+              <p>
+                {c.runtime.designIntelligence.protocol} · Visual reading and
+                independent audit {c.runtime.designIntelligence.director.model}{" "}
+                ({c.runtime.designIntelligence.director.reasoningEffort}) ·
+                Scoring {c.runtime.designIntelligence.scoring.model} (
+                {c.runtime.designIntelligence.scoring.reasoningEffort}).{" "}
+                {c.runtime.designIntelligence.render}
+              </p>
+            )}
+            <Link href="/founder/methodologies">
+              Inspect the operational methodologies →
+            </Link>
             <p>
               Design weights{" "}
               {c.runtime.designWeights

@@ -1,3 +1,4 @@
+import { designIntelligence } from "./assessment-intelligence";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -47,6 +48,7 @@ export type LiveConfiguration = {
     >;
     textAnchors?: readonly string[];
     designScoring?: string;
+    designIntelligence?: typeof designIntelligence;
     designWeights?: { name: string; weight: number }[];
     rates?: Record<Product, { input: number; output: number }>;
   };
@@ -104,6 +106,7 @@ export async function readLiveConfiguration(
     methods,
     textAnchors: ANCHORS,
     designScoring: REPORT_SCORING,
+    designIntelligence,
     designWeights: [...new Set(criteria("report").map((x) => x.principle))].map(
       (name, i) => ({ name, weight: reportWeightsFor()[i] }),
     ),
