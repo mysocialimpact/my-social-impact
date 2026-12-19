@@ -7,6 +7,8 @@ import { perspectives } from "@/lib/review-proposition";
 import {
   founding50ReviewTitle,
   humanReviewPricePence,
+  snapshotFounding50Eligibility,
+  snapshotUltimateAssessments,
   ultimatePricePence,
 } from "@/lib/founding-50-copy";
 import { money } from "@/lib/review-offers";
@@ -116,11 +118,37 @@ export function SnapshotOffers({
             <h2>
               You’ve only seen <em>part of the picture.</em>
             </h2>
+            <p className="se-offer-assessments">
+              {snapshotUltimateAssessments}
+            </p>
+            {!full && (
+              <p className="se-offer-review">
+                Plus a professional review worth <strong>{reviewValue}</strong>,
+                included for our Founding 50.
+              </p>
+            )}
           </div>
-          <strong>{price}</strong>
-          <p>
-            Three specialist methodologies. Three comprehensive assessments.
-          </p>
+          <div className="se-offer-pricing">
+            <div className="se-offer-values">
+              <div className="se-offer-total">
+                <span>Just</span>
+                <strong>{price}</strong>
+              </div>
+              {!full && (
+                <div className="se-offer-included">
+                  <strong>{reviewValue}</strong>
+                  <span>Professional review included</span>
+                </div>
+              )}
+            </div>
+            <p className="se-offer-eligibility">
+              {full ? (
+                "Founding 50 places have been allocated."
+              ) : (
+                <>Included at no extra cost. {snapshotFounding50Eligibility}</>
+              )}
+            </p>
+          </div>
         </div>
         <ul className="se-methods" aria-label="Three specialist methodologies">
           {perspectives.map((p) => (
@@ -151,12 +179,6 @@ export function SnapshotOffers({
           </ul>
         </section>
         <div className="se-order">
-          {!full && !founderMode && !founderInUserMode && (
-            <p>
-              <strong>{reviewValue} professional review included</strong> for
-              the first 50 eligible Ultimate AI customers.
-            </p>
-          )}
           {loginHref ? (
             <Link className="se-buy" href={loginHref}>
               {actionText}
@@ -196,7 +218,9 @@ export function SnapshotOffers({
           <p className="se-human-value">
             <strong>{reviewValue}</strong>
             <span>
-              Professional review included with Ultimate AI for our Founding 50.
+              {full
+                ? "Value of the 30-minute Founding 50 review."
+                : "A 30-minute professional review included at no extra cost."}
             </span>
           </p>
           <p>
@@ -249,11 +273,13 @@ export function SnapshotOffers({
                 <strong>
                   {founderInUserMode
                     ? "Switch to Founder mode"
-                    : founderMode
-                      ? "Ultimate AI — £0 in Founder mode"
-                      : `Ultimate AI — ${price}`}
+                    : `Ultimate AI · Just ${price}`}
                 </strong>
-                <small>Three comprehensive specialist assessments</small>
+                <small>
+                  {founderInUserMode && `Ultimate AI · ${price}. `}
+                  {snapshotUltimateAssessments}
+                </small>
+                {founderMode && <small>£0 in Founder mode</small>}
               </span>
               <b>
                 <Arrow diagonal />
@@ -276,9 +302,11 @@ export function SnapshotOffers({
                     ? "Founding 50 places allocated"
                     : `${reviewValue} professional review included`}
                 </strong>
-                <small>
-                  Exclusive to our first 50 eligible Ultimate AI customers
-                </small>
+                {!full && (
+                  <small>
+                    At no extra cost for the first 50 eligible organisations.
+                  </small>
+                )}
               </span>
               <b>
                 <Arrow diagonal />

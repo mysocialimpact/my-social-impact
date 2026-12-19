@@ -372,9 +372,9 @@
 }
 .se-offer-head {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(252px, 34%);
   align-items: center;
-  gap: 0 12px;
+  gap: clamp(18px, 3vw, 38px);
   padding: var(--pad);
 }
 .se .se-offer-head h2 {
@@ -386,17 +386,65 @@
   display: block;
   color: #ff814d;
 }
-.se-offer-head p {
+.se .se-offer-assessments {
   font-size: clamp(1rem, 1.4vw, 1.25rem);
+  font-weight: 750;
 }
-.se-offer-head > strong {
-  grid-column: 2;
-  grid-row: 1/3;
-  font-size: clamp(6rem, 12vw, 11rem);
+.se .se-offer-review {
+  margin-top: 7px;
+  font-size: clamp(1rem, 1.45vw, 1.23rem);
+  line-height: 1.3;
+  color: #ffe3d4;
+}
+.se-offer-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+}
+.se-offer-total,
+.se-offer-included {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 7px;
+  text-align: center;
+}
+.se-offer-total:only-child {
+  grid-column: 1 / -1;
+}
+.se-offer-values strong {
+  font-weight: 800;
+  letter-spacing: -0.085em;
   line-height: 1;
-  letter-spacing: -0.09em;
-  color: var(--flame);
-  padding-right: 0.05em;
+  white-space: nowrap;
+}
+.se-offer-total strong {
+  font-size: clamp(2.75rem, 5.7vw, 6.15rem);
+  color: #ff814d;
+}
+.se-offer-total span,
+.se-offer-included span {
+  font-size: clamp(0.86rem, 1.15vw, 1rem);
+  font-weight: 750;
+  line-height: 1.14;
+}
+.se-offer-included {
+  background: #fff0e5;
+  color: #571f11;
+  border-top: 3px solid #ff814d;
+}
+.se-offer-included strong {
+  font-size: clamp(2.3rem, 4.55vw, 4.9rem);
+  color: #a6310a;
+}
+.se .se-offer-eligibility {
+  margin-top: 10px;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  text-wrap: pretty;
 }
 .se .se-methods {
   display: grid;
@@ -817,22 +865,12 @@
   .se-saved a {
     flex-shrink: 0;
   }
-  .se-offer-head > div {
-    display: contents;
-  }
-  .se-offer-head .se-tag,
-  .se-offer-head p {
-    grid-column: 1/-1;
+  .se-offer-head {
+    grid-template-columns: minmax(0, 1fr);
   }
   .se .se-offer-head h2 {
     font-size: clamp(1.85rem, 6.6vw, 3rem);
     width: 100%;
-  }
-  .se-offer-head > strong {
-    grid-column: 2;
-    grid-row: 1/3;
-    font-size: clamp(2.95rem, 12vw, 5rem);
-    grid-row: 2;
   }
   .se-tag {
     font-size: 0.65rem;
@@ -976,6 +1014,9 @@
 }
 .se-founding-intro p {
   font-size: 0.9rem;
+}
+.se-founding-intro p strong {
+  color: #a6310a;
 }
 .se-founding-action {
   text-align: center;

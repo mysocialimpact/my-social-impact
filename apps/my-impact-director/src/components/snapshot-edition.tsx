@@ -10,7 +10,12 @@ import type {
 import { rubrics } from "@/lib/rubric";
 import { brief } from "@/lib/publication";
 import { ReportPath } from "./snapshot-path";
-import { ultimatePricePence } from "@/lib/founding-50-copy";
+import {
+  humanReviewPricePence,
+  snapshotFounding50Eligibility,
+  snapshotUltimateAssessments,
+  ultimatePricePence,
+} from "@/lib/founding-50-copy";
 import { money } from "@/lib/review-offers";
 import "./snapshot-edition.css";
 
@@ -183,12 +188,18 @@ export function SnapshotEdition({
           <Image src="/brand/marcus-warry.jpg" alt="" width={80} height={80} />
           <div>
             <span className="se-tag">Ultimate AI</span>
-            <h2>Three comprehensive AI assessments.</h2>
-            <p>
-              {foundingFullyAllocated
-                ? "Founding 50 places have been allocated."
-                : "Plus a £150 professional review included for our first 50 eligible Ultimate AI customers."}
-            </p>
+            <h2>{snapshotUltimateAssessments}</h2>
+            {foundingFullyAllocated ? (
+              <p>Founding 50 places have been allocated.</p>
+            ) : (
+              <p>
+                Plus a{" "}
+                <strong>
+                  {money(humanReviewPricePence)} professional review
+                </strong>{" "}
+                included at no extra cost. {snapshotFounding50Eligibility}
+              </p>
+            )}
           </div>
           <div className="se-founding-action">
             <p className="se-offer-price">
