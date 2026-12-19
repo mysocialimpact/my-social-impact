@@ -821,18 +821,13 @@ export function ReviewExperience({
                         <div className="notice">
                           <p>
                             This is your preserved v{r.result.version}{" "}
-                            assessment. The new methodology uses revised
-                            pillars, weights and direct visual inspection.
-                            Overall numeric publication is paused during beta
-                            calibration.
+                            assessment. Its original score and findings remain
+                            attached to the methodology used for that review.
                           </p>
-                          <button
-                            className="button secondary"
-                            disabled={busy || accountLoading}
-                            onClick={() => choose("report")}
-                          >
-                            Run the new art-director review
-                          </button>
+                          <Link href="/methodology/impact-report-excellence">
+                            Explore the current Impact Design Review methodology
+                            →
+                          </Link>
                         </div>
                       )}
                     {(r.siblings || []).some(

@@ -157,6 +157,10 @@ export default function Methodology() {
           <Link href="/methodology/impact-report-excellence/v2-0-1">
             Read the archived 2.0.1 engine.
           </Link>
+          {" · "}
+          <Link href="/methodology/impact-report-excellence/v2-1-0">
+            Read the archived 2.1.0 methodology.
+          </Link>
         </p>
         <Link href="/review" className="button primary">
           Upload a report →
