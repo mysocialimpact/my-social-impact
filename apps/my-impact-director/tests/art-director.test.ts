@@ -68,6 +68,11 @@ test("qualitative contradictions trigger investigation, never a mechanical score
     } as unknown as ArtRecord,
     findings = testFindings(),
     before = scoreFramework(findings, "report", undefined, "2.1.0");
+  // A persisted JSONB checkpoint does not guarantee insertion order.
+  const entries = Object.entries(record.review.dimensions).reverse();
+  record.review.dimensions = Object.fromEntries(
+    entries,
+  ) as ArtRecord["review"]["dimensions"];
   const flags = artContradictions(record, before);
   assert.equal(flags.length, 1);
   assert.match(flags[0], /design/);

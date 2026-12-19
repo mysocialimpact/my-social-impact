@@ -40,6 +40,7 @@ const assessmentTests = spawnSync(
     "tests/ultimate-stream.test.ts",
     "tests/methodology-governance.test.ts",
     "tests/design-visual-first.test.ts",
+    "tests/design-calibration-parity.test.ts",
   ],
   { stdio: "inherit" },
 );

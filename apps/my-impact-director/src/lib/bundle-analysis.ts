@@ -1,7 +1,13 @@
 import { paidReasoning } from "./paid-model";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { designIntelligence } from "./assessment-intelligence";
+import { analyseCalibratedDesign } from "./calibrated-paid-design";
+import type { ArtRecord } from "./art-director";
+import type { Criterion } from "./assessment";
+import {
+  designIntelligence,
+  originalDesignIntelligence,
+} from "./assessment-intelligence";
 import {
   artImages,
   artReviewSchema,
@@ -83,11 +89,16 @@ export type CompactCheckpoint = {
   };
   audit?: PaidReport["designAudit"];
   independentReview?: z.infer<typeof independentReviewSchema>;
+  calibrated?: {
+    director: ArtRecord;
+    findings?: Criterion[];
+    scoringPages?: number[];
+  };
   claimAnalysis?: PaidReport["claimAnalysis"];
   issues: string[];
   recoveredPages: number[];
 };
-type BundleJob = {
+export type BundleJob = {
   compact?: boolean;
   checkpoint?: CompactCheckpoint;
 
@@ -106,6 +117,7 @@ type BundleJob = {
   batch?: boolean;
   previousError?: string;
   retainClaimAnalysis?: boolean;
+  designProtocol?: string;
 };
 export type BundleStage = {
   name:
@@ -121,7 +133,7 @@ export type BundleStage = {
   retryReason?: string;
   group?: number;
 };
-type Step = {
+export type BundleStep = {
   checkpoint?: CompactCheckpoint;
   held?: boolean;
   sections?: PaidSection[];
@@ -142,7 +154,13 @@ export async function analyseBundleStep(
   onUsage: (u: Usage) => void,
   onPrepared?: (ms: number) => void,
   onStage?: (stage: BundleStage) => void,
-): Promise<Step> {
+): Promise<BundleStep> {
+  if (
+    job.framework === "report" &&
+    job.compact &&
+    job.designProtocol === designIntelligence.protocol
+  )
+    return analyseCalibratedDesign(job, onUsage, onPrepared, onStage);
   const started = Date.now();
   const advanced = job.tier === "advanced",
     design = job.framework === "report";
@@ -161,7 +179,7 @@ export async function analyseBundleStep(
   if (unreadablePages.length > 30)
     throw new QualityError("QA_SOURCE_REVIEW", false);
   const config = visualFirst
-    ? designIntelligence.scoring
+    ? originalDesignIntelligence.scoring
     : {
         model: job.requested_model,
         reasoningEffort: paidReasoning(job.requested_model, job.tier),
@@ -172,7 +190,7 @@ export async function analyseBundleStep(
       ? createHash("sha256")
           .update(
             [
-              visualFirst ? designIntelligence.protocol : "paid-v2",
+              visualFirst ? originalDesignIntelligence.protocol : "paid-v2",
               job.reportId,
               stage,
               job.tier,
@@ -275,7 +293,7 @@ export async function analyseBundleStep(
     }
     if (!images.length) throw new AIError("VISUAL_PAYLOAD_LIMIT", false);
     pages = images.map((image) => image.page);
-    const route = visualFirst ? designIntelligence.survey : config;
+    const route = visualFirst ? originalDesignIntelligence.survey : config;
     start("visual_evidence", pages.map(String), undefined, pages[0], route);
     onPrepared?.(Date.now() - started);
     const response = await structured(
@@ -381,7 +399,7 @@ export async function analyseBundleStep(
         inspected.map(String),
         undefined,
         undefined,
-        designIntelligence.director,
+        originalDesignIntelligence.director,
       );
       onPrepared?.(Date.now() - started);
       const { data, usage } = await structured(
@@ -396,7 +414,7 @@ export async function analyseBundleStep(
         undefined,
         images,
         {
-          ...designIntelligence.director,
+          ...originalDesignIntelligence.director,
           streamAssessment: true,
           promptCacheKey: cacheKey("director"),
         },
@@ -434,7 +452,7 @@ export async function analyseBundleStep(
         inspected.map(String),
         undefined,
         undefined,
-        designIntelligence.audit,
+        originalDesignIntelligence.audit,
       );
       onPrepared?.(Date.now() - started);
       const criteria = Object.values(previous!.approved);
@@ -459,7 +477,7 @@ export async function analyseBundleStep(
         undefined,
         images,
         {
-          ...designIntelligence.audit,
+          ...originalDesignIntelligence.audit,
           streamAssessment: true,
           promptCacheKey: cacheKey("audit"),
         },
@@ -618,7 +636,7 @@ export async function analyseBundleStep(
           maxOutputTokens: repair
             ? 12000
             : visualFirst
-              ? designIntelligence.scoring.maxOutputTokens
+              ? originalDesignIntelligence.scoring.maxOutputTokens
               : 24000,
           promptPrefix: prefix,
           promptCacheKey: cacheKey("compact"),
