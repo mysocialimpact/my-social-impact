@@ -95,6 +95,11 @@ export default async function AssessmentLab() {
         </aside>
       </header>
       <LabNav />
+      <p>
+        <Link href="/founder/assessment-lab/design-comparison">
+          Compare Profit Impact, BoxWise and 4G Capital →
+        </Link>
+      </p>
       <LabSection
         id="production"
         kicker="Deployed engine"
