@@ -126,10 +126,17 @@ export default async function DesignComparison() {
         >
           <p>
             Same saved PDF. One independently scored Design Review under
-            methodology {live.version}. Recorded AI cost{" "}
+            methodology {live.version}
+            {live.protocol && ` · ${live.protocol}`}. Recorded AI cost{" "}
             {live.cost ? `US$${Number(live.cost).toFixed(6)}` : "pending"}
             {live.unmetered ? ` · ${live.unmetered} metering gaps` : ""}.
+            {live.budget &&
+              ` Approved AI limit US$${Number(live.budget).toFixed(2)}.`}{" "}
             Payment £0. Founding 50 places used 0.
+            {live.complete &&
+              ` Visual examination covered ${live.pages} pages and ${live.criteria ?? 0}/25 criteria were scored.`}
+            {live.audit === "consistent" &&
+              " The corrective audit marked the result consistent."}
           </p>
           <p>
             <Link href="/founder/assessment-lab/documents/e2587af8-d075-4dbf-8a3a-2d0293164cf2#journal">
@@ -155,8 +162,9 @@ export default async function DesignComparison() {
                     <th>Category</th>
                     <th>Original v2.1.0</th>
                     <th>Original reweighted to v2.2.0</th>
+                    <th>Calibration reweighted to v2.2.0</th>
                     <th>Live v{live.version}</th>
-                    <th>Change on the same weights</th>
+                    <th>Live change vs calibration</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -164,6 +172,7 @@ export default async function DesignComparison() {
                     const old = capital.first?.categories[i];
                     const oldWeighted = capital.recalculated[0]?.categories[i];
                     const now = live.weighted?.categories[i];
+                    const calibrated = capital.recalculated[1]?.categories[i];
                     return (
                       <tr key={name}>
                         <th scope="row">{name}</th>
@@ -173,14 +182,18 @@ export default async function DesignComparison() {
                         </td>
                         <td>{score(oldWeighted?.points)} pts</td>
                         <td>
+                          {score(calibrated?.normalised)}/100 ·{" "}
+                          {score(calibrated?.points)} pts
+                        </td>
+                        <td>
                           {score(now?.normalised)}/100 · {score(now?.points)}{" "}
                           pts
                         </td>
                         <td>
                           {delta(
-                            now?.points == null || oldWeighted?.points == null
+                            now?.points == null || calibrated?.points == null
                               ? null
-                              : now.points - oldWeighted.points,
+                              : now.points - calibrated.points,
                           )}{" "}
                           pts
                         </td>
@@ -191,6 +204,7 @@ export default async function DesignComparison() {
                     <th scope="row">Overall / 100</th>
                     <td>{exact(capital.first?.total)}</td>
                     <td>{exact(capital.recalculated[0]?.total)}</td>
+                    <td>{exact(capital.recalculated[1]?.total)}</td>
                     <td>
                       {live.published == null
                         ? "Withheld by final checks"
@@ -200,9 +214,9 @@ export default async function DesignComparison() {
                       {delta(
                         live.published == null ||
                           live.weighted?.total == null ||
-                          capital.recalculated[0]?.total == null
+                          capital.recalculated[1]?.total == null
                           ? null
-                          : live.weighted.total - capital.recalculated[0].total,
+                          : live.weighted.total - capital.recalculated[1].total,
                       )}
                     </td>
                   </tr>
@@ -213,7 +227,11 @@ export default async function DesignComparison() {
             <p>
               {live.complete
                 ? "The live run retained no comparable criterion scores."
-                : `The production worker has recorded ${live.pages} inspected pages so far.`}
+                : live.stopped === "ASSESSMENT_COST_LIMIT"
+                  ? `The run stopped at its AI spending limit after inspecting ${live.pages} pages.`
+                  : live.stopped
+                    ? `Processing stopped during a validation check (${live.stopped}). ${live.pages} pages were inspected.`
+                    : `The production worker has recorded ${live.pages} inspected pages so far.`}
             </p>
           )}
         </LabSection>

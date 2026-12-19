@@ -474,7 +474,7 @@ async function founderOrder(
       rows: [existing],
     } = await client.query<AssessmentOrder>(
       `SELECT * FROM director.assessment_orders WHERE owner_id=$1 AND report_id=$2 AND
-       (framework=$3 OR bundle) AND bundle=$4 AND tier=$5 AND stripe_account=$6`,
+       (framework=$3 OR bundle) AND bundle=$4 AND tier=$5 AND stripe_account=$6 AND founder_reassessment_of IS NULL`,
       key,
     );
     if (existing) return { founderConfirmed: true as const, id: existing.id };
