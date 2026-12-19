@@ -286,9 +286,18 @@ function chargedValidation<T>(usage: Usage, check: () => T): T {
     );
   }
 }
-export async function inspectArtDirector(bytes: Buffer, pages: Page[]) {
-  const configuration = artConfiguration(),
-    requiredPages = visualSample(pages, "2.1.0");
+export async function inspectArtDirector(
+  bytes: Buffer,
+  pages: Page[],
+  options?: {
+    configuration: ReturnType<typeof artConfiguration>;
+    physicalPages: number[];
+    contextImages?: Awaited<ReturnType<typeof artImages>>;
+    instructions?: string;
+  },
+) {
+  const configuration = options?.configuration ?? artConfiguration(),
+    requiredPages = options?.physicalPages ?? visualSample(pages, "2.1.0");
   if (requiredPages.length > 30)
     throw Error("Art director image selection exceeds documented limit");
   let images;
@@ -299,12 +308,14 @@ export async function inspectArtDirector(bytes: Buffer, pages: Page[]) {
   }
   const response = await structured(
     artReviewSchema,
-    ART_FIRST_INSTRUCTIONS,
+    ART_FIRST_INSTRUCTIONS +
+      (options?.instructions ? " " + options.instructions : ""),
     {
       physicalPages: requiredPages,
       totalPages: pages.length,
-      coverage:
-        pages.length <= 30
+      coverage: options
+        ? "a portion of a complete visual survey; record exactly the named physical pages. Contact sheets, if attached, are secondary layout context."
+        : pages.length <= 30
           ? "every physical PDF page"
           : "representative endpoints, evenly spaced and targeted data/story pages; do not infer unseen designs",
       sourceText: pages.map(({ page, text, readable }) => ({
@@ -314,7 +325,7 @@ export async function inspectArtDirector(bytes: Buffer, pages: Page[]) {
       })),
     },
     undefined,
-    images,
+    [...(options?.contextImages ?? []), ...images],
     configuration.director,
   );
   const review = chargedValidation(response.usage, () =>
@@ -498,6 +509,9 @@ export async function auditArtDirector(
   pages: Page[],
   record: ArtRecord,
   findings: Criterion[],
+  extraImages?: (
+    numbers: number[],
+  ) => Promise<Awaited<ReturnType<typeof artImages>>>,
 ) {
   checkIdentity(bytes, record);
   const before = scoreFramework(findings, "report", undefined, "2.1.0"),
@@ -536,7 +550,10 @@ export async function auditArtDirector(
       reexaminedPhysicalPages: numbers,
     },
     undefined,
-    await artImages(bytes, numbers),
+    [
+      ...(await artImages(bytes, numbers)),
+      ...(extraImages ? await extraImages(numbers) : []),
+    ],
     record.configuration.audit,
   );
   return chargedValidation(response.usage, () => {

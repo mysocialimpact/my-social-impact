@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   assessmentBudget,
   reserveRequest,
@@ -38,6 +39,15 @@ export type Usage = {
   cost: number;
   duration: number;
 };
+export const isolatedAssessmentMeter = new AsyncLocalStorage<{
+  reserve: (
+    ceiling: number,
+    model: string,
+    reasoning: AssessmentAIConfig["reasoningEffort"],
+    images: { page: number; view?: string }[],
+  ) => Promise<void>;
+  settle: (usage: Usage) => Promise<void>;
+}>();
 export type AssessmentAIConfig = {
   model: string;
   reasoningEffort: "low" | "medium" | "high";
@@ -153,6 +163,9 @@ export async function structured<T extends z.ZodType>(
   configuration?: AssessmentAIConfig,
 ): Promise<AIResult<z.infer<T>>> {
   const budget = assessmentBudget.getStore();
+  const meter = isolatedAssessmentMeter.getStore();
+  if (meter && budget)
+    throw new AIError("CONFLICTING_ASSESSMENT_BUDGETS", false);
   if (budget?.kind === "snapshot" && pdf)
     throw new AIError("SNAPSHOT_REQUIRES_RENDERED_PAGES", false);
   const start = Date.now(),
@@ -188,7 +201,7 @@ export async function structured<T extends z.ZodType>(
       { type: "image_url", image_url: { url: image.dataUrl, detail: "high" } },
     );
   let reservation: string | undefined;
-  if (budget) {
+  if (budget || meter) {
     // Preflight at uncached prices. Count UTF-8 bytes for text, overhead for
     // schema/framing and a conservative high-detail allowance per rendering.
     // Raw PDFs have opaque provider-side tokenisation, reserve the full window.
@@ -204,7 +217,7 @@ export async function structured<T extends z.ZodType>(
             jsonSchema,
           ]),
         ) +
-        4096 * images.length;
+        (meter ? 8192 : 4096) * images.length;
     const long =
       inputBound > 272000 && providerModel(model).startsWith("gpt-6");
     const reserve =
@@ -212,9 +225,19 @@ export async function structured<T extends z.ZodType>(
       (configuration?.maxOutputTokens || 14000) *
         rates.output *
         (long ? 1.5 : 1);
-    const ticket = await reserveRequest(budget, Math.ceil(reserve * 1e6) / 1e6);
-    if (ticket.error) throw new AIError(ticket.error, false);
-    reservation = ticket.id;
+    const ceiling = Math.ceil(reserve * 1e6) / 1e6;
+    if (meter)
+      await meter.reserve(
+        ceiling,
+        model,
+        configuration?.reasoningEffort || "medium",
+        images.map(({ page, view }) => ({ page, view })),
+      );
+    else if (budget) {
+      const ticket = await reserveRequest(budget, ceiling);
+      if (ticket.error) throw new AIError(ticket.error, false);
+      reservation = ticket.id;
+    }
   }
   const streaming = configuration?.streamAssessment === true;
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -314,8 +337,10 @@ export async function structured<T extends z.ZodType>(
       ot * rates.output * (long ? 1.5 : 1),
     duration: Date.now() - start,
   };
-  if (reservation && it > 0 && ot > 0)
-    await settleRequest(reservation, usage.cost);
+  if (it > 0 && ot > 0) {
+    if (reservation) await settleRequest(reservation, usage.cost);
+    if (meter) await meter.settle(usage);
+  }
   const choice = r.choices?.[0];
   if (
     choice?.finish_reason !== "stop" ||
