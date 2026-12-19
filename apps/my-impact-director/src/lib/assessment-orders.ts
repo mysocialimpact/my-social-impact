@@ -6,7 +6,6 @@ import {
   bundlePriceTerms,
   bundleQuote,
   readCommercialPolicy,
-  reserveHumanCapacity,
   professionalReviewQuote,
 } from "./commercial-policy";
 import { enqueueHumanReview } from "./human-review";
@@ -298,6 +297,10 @@ function currentLevel(
 
 // The results page offers a fixed professional review only to customers who
 // have received all three assessments and have no included appointment.
+function isProfessionalReview(input: OrderInput) {
+  return input.tier === "human" && input.chosenPence === humanReviewPricePence;
+}
+
 async function checkProfessionalReview(client: PoolClient, scope: OrderScope) {
   const { rowCount } = await client.query(
     `SELECT 1 FROM director.assessment_orders o
@@ -367,10 +370,7 @@ async function newQuote(
   const promo = scope.bundle
     ? undefined
     : await availablePromotion(client, input, scope);
-  const professional =
-    scope.bundle &&
-    input.tier === "human" &&
-    input.chosenPence === humanReviewPricePence;
+  const professional = scope.bundle && isProfessionalReview(input);
   const quote = professional
     ? professionalReviewQuote(
         await bundlePriceTerms(client, {
@@ -578,7 +578,7 @@ export async function quoteAssessmentOrder(
     if (scope.bundle && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human review booking is unavailable.");
     await lockAssessmentScope(client, scope);
-    if (fullReviewOnly && input.tier === "human")
+    if (scope.bundle && isProfessionalReview(input))
       await checkProfessionalReview(client, scope);
     const pending = await pendingOrder(client, scope);
     if (
@@ -646,7 +646,7 @@ export async function openAssessmentOrder(
     if (scope.bundle && input.tier === "human" && !config.bridge)
       throw new AppError(409, "Human review booking is unavailable.");
     await lockAssessmentScope(client, scope);
-    if (fullReviewOnly && input.tier === "human")
+    if (scope.bundle && isProfessionalReview(input))
       await checkProfessionalReview(client, scope);
     const pending = await pendingOrder(client, scope);
     if (pending) {
@@ -665,6 +665,12 @@ export async function openAssessmentOrder(
         );
       return pending;
     }
+    // Count reservations and check the applicable price under the same lock
+    // as the insert. A resumed checkout already owns its place.
+    if (scope.bundle && input.tier === "human")
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext('director-human-bundle-capacity'))",
+      );
     const { quote, promo } = await newQuote(client, scope, user.id, input);
     if (meeting && quote.due < consultationDeposit)
       throw new AppError(
@@ -676,8 +682,6 @@ export async function openAssessmentOrder(
         409,
         "Your price has changed. Refresh the calculation before continuing.",
       );
-    if (scope.bundle && input.tier === "human")
-      await reserveHumanCapacity(client);
     const price =
       config.live || scope.bundle
         ? null

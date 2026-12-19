@@ -45,9 +45,13 @@ export async function bundlePriceTerms(
 ): Promise<BundlePriceTerms> {
   const policy = await readCommercialPolicy(client),
     terms = policyTerms(policy);
-  if (terms.available.human)
-    terms.available.human =
-      (await recentHumanCommitments(client)) < policy.humanCapacity;
+  if (
+    policy.humanCapacity > 0 &&
+    (await recentHumanCommitments(client)) >= policy.humanCapacity
+  ) {
+    terms.available.human = false;
+    terms.professionalReviewAvailable = false;
+  }
   if (scope) {
     const { rows } = await client.query<{
       tier: AssessmentTier;
@@ -63,17 +67,6 @@ export async function bundlePriceTerms(
       );
   }
   return terms;
-}
-export async function reserveHumanCapacity(client: PoolClient) {
-  await client.query(
-    "SELECT pg_advisory_xact_lock(hashtext('director-human-bundle-capacity'))",
-  );
-  const terms = await bundlePriceTerms(client);
-  if (!terms.available.human)
-    throw new AppError(
-      409,
-      "Human review bookings are currently full or paused. Please enquire about availability.",
-    );
 }
 export function bundleQuote(
   terms: BundlePriceTerms,
@@ -113,7 +106,10 @@ export function professionalReviewQuote(
   terms: BundlePriceTerms,
   credit: number,
 ) {
-  if (!terms.available.human || terms.minimum.human > humanReviewPricePence)
+  if (
+    !terms.professionalReviewAvailable ||
+    terms.minimum.human > humanReviewPricePence
+  )
     throw new AppError(
       409,
       "Professional reviews are currently paused. Please enquire about availability.",

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bundleQuote } from "../src/lib/commercial-policy";
+import {
+  bundleQuote,
+  professionalReviewQuote,
+} from "../src/lib/commercial-policy";
 import {
   commercialPolicySchema,
   defaultCommercialPolicy,
@@ -73,4 +76,16 @@ test("settings reject invalid model ordering and alert limits", () => {
     commercialPolicySchema.safeParse({ ...p, alertUsd: 21 }).success,
     false,
   );
+});
+
+test("the fixed review honours a zero cap and keeps flexible pricing closed without costs", () => {
+  const paused = policyTerms(defaultCommercialPolicy);
+  assert.throws(() => professionalReviewQuote(paused, 2900), /paused/);
+  const open = policyTerms({ ...defaultCommercialPolicy, humanCapacity: 10 });
+  assert.equal(professionalReviewQuote(open, 2900).due, 12100);
+  const costly = structuredClone(defaultCommercialPolicy);
+  costly.humanCapacity = 10;
+  costly.tiers.human.minimum = 15500;
+  assert.equal(policyTerms(costly).professionalReviewAvailable, false);
+  assert.throws(() => bundleQuote(open, "human", 2900), /unavailable/);
 });
