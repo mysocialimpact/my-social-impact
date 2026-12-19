@@ -2,6 +2,7 @@ import { PaidDashboard } from "./paid-dashboard";
 import { useEffect, useState, useRef } from "react";
 import { ProcessingStatus } from "./processing-status";
 import { ReviewLearning, type LearningPositions } from "./review-learning";
+import { CreativeCaveat } from "./creative-caveat";
 import { REPORT_VERSION } from "@/lib/report-methodology";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
@@ -182,7 +183,7 @@ function PaidPerspective({
           <button onClick={onClose}>Close methodology</button>
           <ReviewLearning
             framework={report.framework}
-            version={REPORT_VERSION}
+            version={report.methodologyVersion ?? REPORT_VERSION}
             state={report.result ? "ready" : "preparing"}
             processing={report.processing}
             savedPositions={positions}
@@ -216,6 +217,15 @@ function PaidPerspective({
               )}
               <p>{report.scores.explanation}</p>
             </section>
+          )}
+          {report.framework === "report" && (
+            <CreativeCaveat
+              version={
+                report.methodologyVersion ??
+                report.result.methodologyVersion ??
+                "2.1.0"
+              }
+            />
           )}
           <p>{report.result.summary}</p>
           {report.result.designAudit && (

@@ -38,6 +38,8 @@ const assessmentTests = spawnSync(
     "--test",
     "tests/snapshot-ocr-release.test.ts",
     "tests/ultimate-stream.test.ts",
+    "tests/methodology-governance.test.ts",
+    "tests/design-visual-first.test.ts",
   ],
   { stdio: "inherit" },
 );

@@ -1294,11 +1294,11 @@ async function enqueuePaidPerspectives(
     `WITH purchase AS (
        SELECT o.* FROM director.assessment_orders o JOIN director.reports r ON r.id=o.report_id
        WHERE o.id=$1 AND r.expires_at>now() AND ${earnedAssessmentOrder})
-     INSERT INTO director.paid_perspectives(order_id,report_id,framework,requested_model,result,model,reused_order_id,methodology_version)
-     SELECT p.id,p.report_id,f.framework,$2,previous.result,previous.model,previous.order_id,previous.methodology_version FROM purchase p
+     INSERT INTO director.paid_perspectives(order_id,report_id,framework,requested_model,result,model,reused_order_id,methodology_version,intelligence_config)
+     SELECT p.id,p.report_id,f.framework,$2,previous.result,previous.model,previous.order_id,previous.methodology_version,previous.intelligence_config FROM purchase p
      CROSS JOIN (VALUES ('claims'),('excellence'),('report')) f(framework)
      LEFT JOIN LATERAL (
-       SELECT j.result,j.model,j.order_id,j.methodology_version FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
+       SELECT j.result,j.model,j.order_id,j.methodology_version,j.intelligence_config FROM director.paid_perspectives j JOIN director.assessment_orders o ON o.id=j.order_id
        WHERE p.tier='human' AND o.tier='ultimate' AND o.id<>p.id AND o.owner_id=p.owner_id AND o.report_id=p.report_id
        AND o.stripe_account=p.stripe_account AND o.livemode=p.livemode AND j.framework=f.framework AND ${releasedBundleSQL("o.id")}
        AND j.requested_model=$2 AND ${earnedAssessmentOrder} ORDER BY o.paid_at DESC LIMIT 1

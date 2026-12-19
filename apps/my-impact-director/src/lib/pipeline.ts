@@ -1,3 +1,4 @@
+import { snapshotIntelligence } from "./assessment-intelligence";
 import { assessmentBudget } from "./assessment-limits";
 import { assessSnapshot, snapshotOcrPages } from "./free-snapshot";
 import { readCommercialPolicy } from "./commercial-policy";
@@ -127,6 +128,7 @@ type Job = {
   attempts: number;
   lease_token: string;
   cost_usd: string;
+  intelligence_config: { scoring?: { model?: string } } | null;
   context: z.infer<typeof contextSchema> | null;
   claims: Claim[] | null;
   findings: Criterion[];
@@ -257,6 +259,21 @@ async function processClaimedReview(job: Job, token: string) {
       snapshot && job.framework !== "document"
         ? await readCommercialPolicy()
         : null;
+    const snapshotModel =
+      job.intelligence_config?.scoring?.model ?? snapshotPolicy?.snapshotModel;
+    if (snapshotModel && !job.intelligence_config) {
+      await query(
+        "UPDATE director.reviews SET intelligence_config=coalesce(intelligence_config,$3::jsonb) WHERE id=$1 AND lease_token=$2",
+        [
+          job.id,
+          job.lease_token,
+          JSON.stringify({
+            ...snapshotIntelligence(snapshotModel),
+            revision: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
+          }),
+        ],
+      );
+    }
     if (
       job.stage > 0 &&
       (await dailyUsageCost()) >= (snapshotPolicy?.dailyBudgetUsd ?? 20)
@@ -304,7 +321,7 @@ async function processClaimedReview(job: Job, token: string) {
       const unreadable = snapshotOcrPages(pages!);
       if (unreadable.length) {
         const read = await readSnapshotPages(doc.file_bytes, unreadable, {
-          model: snapshotPolicy!.snapshotModel,
+          model: snapshotModel!,
           reasoningEffort: "low",
           maxOutputTokens: 6500,
         });
@@ -322,7 +339,7 @@ async function processClaimedReview(job: Job, token: string) {
         job.framework,
         job.version,
         doc.title,
-        snapshotPolicy!.snapshotModel,
+        snapshotModel!,
         doc.report_context,
       );
       usage = assessment.usage;

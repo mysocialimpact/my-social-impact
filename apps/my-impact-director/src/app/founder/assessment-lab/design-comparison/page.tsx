@@ -3,11 +3,13 @@ import { LabShell, LabSection } from "@/components/assessment-lab-shared";
 import { requireFounderPage } from "@/lib/founder-page";
 import {
   reportPillars,
+  ARCHIVED_DESIGN_VERSION,
   REPORT_VERSION,
   reportWeightsFor,
 } from "@/lib/report-methodology";
 import { reportPillars as legacyPillars } from "@/lib/report-methodology-2-0-0";
 import {
+  recalculatedDesignWeightings,
   savedDesignComparison,
   weightings,
   type weightedDesignRun,
@@ -87,11 +89,11 @@ export default async function DesignComparison() {
             Design Review <em>comparison.</em>
           </h1>
           <p>
-            Profit Impact, BoxWise and 4G Capital on the production v
-            {REPORT_VERSION} weighting. The assessment records were reused.
+            Saved results under the v{ARCHIVED_DESIGN_VERSION} weights and a
+            separate recalculation under v{REPORT_VERSION}.
           </p>
-          <Link href="/methodology/impact-report-excellence">
-            Read the production methodology →
+          <Link href="/founder/methodologies/report/2.2.0">
+            Inspect the operational methodology →
           </Link>
         </div>
         <div className="design-summary" aria-label="Assessment totals">
@@ -113,6 +115,61 @@ export default async function DesignComparison() {
           ))}
         </div>
       </header>
+      <LabSection
+        id="recalculated"
+        title={`Recalculated under methodology ${REPORT_VERSION}`}
+      >
+        <p>
+          These comparisons use the existing criterion judgements with the new
+          weights. No reassessment was run and the original customer results are
+          preserved. Profit Impact’s v2.0.0 cannot be recalculated because it
+          assessed different criteria.
+        </p>
+        <div
+          className="lab-scroll"
+          tabIndex={0}
+          aria-label="Recalculated weighted scores"
+        >
+          <table className="lab-table design-deltas">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                {cases.map((c) => (
+                  <th key={c.name} scope="col">
+                    {c.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {reportPillars.map((name, i) => (
+                <tr key={name}>
+                  <th scope="row">
+                    {name} · {recalculatedDesignWeightings[i]}%
+                  </th>
+                  {cases.map((c) => (
+                    <td key={c.name}>
+                      {score(c.recalculated[0]?.categories[i]?.points)} →{" "}
+                      {score(c.recalculated[1]?.categories[i]?.points)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr>
+                <th scope="row">Total / 100</th>
+                {cases.map((c) => (
+                  <td key={c.name}>
+                    <strong>
+                      {exact(c.recalculated[0]?.total)} →{" "}
+                      {exact(c.recalculated[1]?.total)}
+                    </strong>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </LabSection>
       <LabSection id="categories" title="Category scores and weighted points">
         <p>
           A category score is the average of the assessable criteria on a 0–100
@@ -192,12 +249,12 @@ export default async function DesignComparison() {
           </table>
         </div>
         <p>
-          Against BoxWise, hierarchy accounts for 4.5 of the 5.375 points.
-          BoxWise is ahead by 1.25 Visual Design points and the two reports tie
-          on Data Presentation. Against Profit Impact, hierarchy contributes 6
-          of the 11.5 points, followed by Data Presentation at 2 points. These
-          are communication judgements based on layout, evidence access and
-          reader effort.
+          Against BoxWise, under v2.1.0, hierarchy accounts for 4.5 of the 5.375
+          points. BoxWise is ahead by 1.25 Visual Design points and the two
+          reports tie on Data Presentation. Against Profit Impact, hierarchy
+          contributes 6 of the 11.5 points, followed by Data Presentation at 2
+          points. These are communication judgements based on layout, evidence
+          access and reader effort.
         </p>
       </LabSection>
       <LabSection
@@ -231,7 +288,7 @@ export default async function DesignComparison() {
           The earlier 62.25/100, from v2.0.0, used different categories and
           weights. Its original results are shown here in their saved
           categories. The like-for-like column above begins with the v2.0.1
-          diagnostic of 66.75, which retained the current weights but was
+          diagnostic of 66.75, which retained the v2.1.0 weights but was
           withheld after an editorial consistency check.
         </p>
         <dl className="design-legacy">

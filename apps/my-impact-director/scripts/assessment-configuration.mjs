@@ -5,6 +5,8 @@ import { spawnSync } from "node:child_process";
 const files = [
   "src/lib/ai.ts",
   "src/lib/paid-model.ts",
+  "src/lib/assessment-intelligence.ts",
+  "src/lib/methodology-definitions.ts",
   "src/lib/paid-page-renders.ts",
   "src/lib/assessment-limits.ts",
   "src/lib/documents.ts",
@@ -82,11 +84,11 @@ export async function readAssessmentBuildSource(
     ),
     ocrReasoning: passage(
       "src/lib/pipeline.ts",
-      /model: snapshotPolicy!\.snapshotModel,\s*reasoningEffort: "([^"]+)"/,
+      /model: snapshotModel!,\s*reasoningEffort: "([^"]+)"/,
     ),
     ocrTokens: numeric(
       "src/lib/pipeline.ts",
-      /model: snapshotPolicy!\.snapshotModel,\s*reasoningEffort: "[^"]+",\s*maxOutputTokens: (\d+)/,
+      /model: snapshotModel!,\s*reasoningEffort: "[^"]+",\s*maxOutputTokens: (\d+)/,
     ),
     ocrPages: numeric(snapshot, /unreadable\.length <= (\d+)/),
     snapshotVersion: passage(

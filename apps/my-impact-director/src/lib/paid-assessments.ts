@@ -9,7 +9,15 @@ import {
   paidPerspectiveScores,
   type PaidPerspectiveScores,
 } from "./paid-perspective-scores";
-import { REPORT_VERSION } from "./report-methodology";
+import {
+  ARCHIVED_DESIGN_VERSION,
+  isVisualFirstReport,
+  REPORT_VERSION,
+} from "./report-methodology";
+import {
+  designIntelligence,
+  paidIntelligence,
+} from "./assessment-intelligence";
 import { analyseBundleStep, type BundleStage } from "./bundle-analysis";
 import { readCommercialPolicy } from "./commercial-policy";
 import {
@@ -62,7 +70,8 @@ const followUpSchema = (principles: string[], passageIds: string[]) =>
     .strict();
 
 export type PaidReport = {
-  quality?: { version: string; overall: number; coverage: number };
+  methodologyVersion?: string;
+  quality?: { version: string; overall: number | null; coverage: number };
   headline?: string;
   strength?: string;
   weakness?: string;
@@ -449,6 +458,7 @@ async function processBundleStep(
   type BundleJob = Parameters<typeof analyseBundleStep>[0] & {
     order_id: string;
     attempts: number;
+    intelligence_config: object | null;
     generation: number;
     queue_ms: number;
   };
@@ -461,17 +471,50 @@ async function processBundleStep(
         AND ((o.stripe_account=$1 AND o.livemode=$2) OR (${founderAssessmentOrder})) AND ${earnedAssessmentOrder}
       ORDER BY j.next_attempt_at,j.order_id,j.framework LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
     UPDATE director.paid_perspectives j SET attempts=attempts+1,generation=generation+1,next_attempt_at=now()+interval '15 minutes',last_error=NULL,
-      requested_model=coalesce(requested_model,CASE WHEN p.tier='advanced' THEN $3 ELSE $4 END)
-    FROM pending p WHERE j.order_id=p.order_id AND j.framework=p.framework RETURNING p.*,j.sections,j.visual_evidence AS "visualEvidence",j.requested_model,j.attempts,j.generation`,
+      requested_model=CASE WHEN j.framework='report' AND p.compact AND
+        (j.methodology_version=$6 OR (j.methodology_version IS NULL AND j.generation=0))
+        THEN $8 ELSE coalesce(requested_model,CASE WHEN p.tier='advanced' THEN $3 ELSE $4 END) END,
+      methodology_version=coalesce(j.methodology_version,CASE WHEN j.framework<>'report' THEN $9
+        WHEN p.compact AND j.generation=0 THEN $6 ELSE $7 END)
+    FROM pending p WHERE j.order_id=p.order_id AND j.framework=p.framework RETURNING p.*,j.sections,j.visual_evidence AS "visualEvidence",
+      j.requested_model,j.attempts,j.generation,j.methodology_version,j.intelligence_config`,
     [
       config?.account,
       config?.live,
       policy.advancedModel,
       policy.ultimateModel,
       orderId ?? null,
+      REPORT_VERSION,
+      ARCHIVED_DESIGN_VERSION,
+      designIntelligence.scoring.model,
+      VERSION,
     ],
   );
   if (!job) return false;
+  const visualFirst =
+    job.framework === "report" &&
+    isVisualFirstReport(job.methodology_version ?? undefined);
+  const intelligence = job.intelligence_config ?? {
+    ...paidIntelligence(
+      job.framework,
+      job.tier,
+      job.requested_model,
+      !!job.compact,
+      visualFirst,
+    ),
+    revision: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
+  };
+  if (!job.intelligence_config && job.generation === 1)
+    await query(
+      `UPDATE director.paid_perspectives SET intelligence_config=coalesce(intelligence_config,$4::jsonb)
+     WHERE order_id=$1 AND framework=$2 AND generation=$3`,
+      [
+        job.order_id,
+        job.framework,
+        job.generation,
+        JSON.stringify(intelligence),
+      ],
+    );
   let usage: Usage | undefined;
   let preparationMs: number | undefined;
   let providerStarted: number | undefined;
@@ -512,6 +555,12 @@ async function processBundleStep(
           stage = value;
           if (job.compact && value.name === "visual_evidence")
             run.step = [job.framework, value.name, value.group].join(":");
+          else if (
+            visualFirst &&
+            value.name !== "scoring" &&
+            value.name !== "criterion_repair"
+          )
+            run.step = [job.framework, value.name].join(":");
           else if (!job.compact)
             run.step = [job.framework, value.name, ...value.items].join(":");
         },
@@ -547,14 +596,15 @@ async function processBundleStep(
         job.order_id,
         recordedUsage?.cost ?? null,
         job.framework,
-        usage?.model ?? (interrupted ? job.requested_model : null),
+        usage?.model ??
+          (interrupted ? (stage?.model ?? job.requested_model) : null),
         recordedUsage?.inputTokens ?? null,
         recordedUsage?.outputTokens ?? null,
         recordedUsage?.cachedInputTokens ?? null,
         usage?.duration ?? elapsed,
         preparationMs ?? null,
         job.queue_ms,
-        paidReasoning(job.requested_model, job.tier),
+        stage?.reasoning ?? paidReasoning(job.requested_model, job.tier),
         errorCode,
         stage?.name ?? null,
         usage?.responseId || null,
@@ -605,7 +655,8 @@ async function processBundleStep(
         usage?.model ?? null,
         JSON.stringify(completed.sections ?? job.sections),
         completed.result ? JSON.stringify(completed.result) : null,
-        job.framework === "report" ? REPORT_VERSION : VERSION,
+        job.methodology_version ??
+          (job.framework === "report" ? ARCHIVED_DESIGN_VERSION : VERSION),
         completed.held
           ? "ASSESSMENT_RETRY_LIMIT"
           : completed.retry

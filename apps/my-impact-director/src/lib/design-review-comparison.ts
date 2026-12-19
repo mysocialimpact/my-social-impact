@@ -1,12 +1,13 @@
 import { query } from "./db";
 import {
+  ARCHIVED_DESIGN_VERSION,
   REPORT_VERSION,
   reportPillars,
   reportWeightsFor,
 } from "./report-methodology";
 import { reportPillars as legacyPillars } from "./report-methodology-2-0-0";
 
-export const weightings = reportWeightsFor(REPORT_VERSION);
+export const weightings = reportWeightsFor(ARCHIVED_DESIGN_VERSION);
 
 export const cases = [
   {
@@ -157,6 +158,8 @@ const orders = [
 ];
 const experiment = "4e3677ca-d5be-4345-8fdc-eb0439b7bdeb";
 
+export const recalculatedDesignWeightings = reportWeightsFor(REPORT_VERSION);
+
 export async function savedDesignComparison() {
   const runs = await query<RawRun>(
     `
@@ -211,6 +214,15 @@ export async function savedDesignComparison() {
       ...c,
       first: byKey[c.original] ?? null,
       last: byKey[c.revised] ?? null,
+      recalculated: [c.original, c.revised].map((key) => {
+        const source = byKey[key];
+        return source
+          ? weightedDesignRun(
+              source.categories.map((p) => p.marks),
+              recalculatedDesignWeightings,
+            )
+          : null;
+      }),
     })),
     legacy: byKey["profit-legacy"] ?? null,
   };

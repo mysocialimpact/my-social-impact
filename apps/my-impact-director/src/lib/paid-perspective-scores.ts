@@ -1,5 +1,10 @@
 import { calculateFrameworkScores, type Criterion } from "./assessment";
 import type { PaidReport } from "./paid-assessments";
+import {
+  ARCHIVED_DESIGN_VERSION,
+  isVisualFirstReport,
+  reportWeightDescription,
+} from "./report-methodology";
 import { COVERAGE, criteria, type Framework } from "./rubric";
 
 export type PaidPerspectiveScores = {
@@ -22,7 +27,9 @@ export function paidPerspectiveScores(
   // Original purchased follow-ups recorded no scores. Their narrative stays on its original terms.
   if (!result.sections.some((s) => s.criteria !== undefined)) return null;
   const design = framework === "report";
-  const version = design ? "2.1.0" : "1.0.0";
+  const version = design
+    ? (result.methodologyVersion ?? ARCHIVED_DESIGN_VERSION)
+    : "1.0.0";
   const rubric = criteria(framework, version);
   const expected = new Map(rubric.map((c) => [c.id, c.principle]));
   const rows: Pick<Criterion, "id" | "score" | "status">[] = [];
@@ -75,6 +82,10 @@ export function paidPerspectiveScores(
   const audited =
     audit?.editorial.scoreConsistency === "consistent" &&
     audit.requiredPages.length > 0 &&
+    (!isVisualFirstReport(version) ||
+      (audit.requiredPages.length === audit.totalPages &&
+        new Set(audit.requiredPages).size === audit.totalPages &&
+        new Set(audit.inspectedPages).size === audit.totalPages)) &&
     audit.requiredPages.every(
       (n) => audit.inspectedPages.includes(n) && n > 0 && n <= audit.totalPages,
     ) &&
@@ -97,9 +108,11 @@ export function paidPerspectiveScores(
       design && audited
         ? scores.provisional
           ? "A total requires at least 22 of 25 criteria and four in every pillar."
-          : "Readability and copy 25%, information hierarchy 30%, visual design 25%, storytelling 10%, data presentation 10%. Indicative AI-assisted editorial judgement."
+          : `${reportWeightDescription(version)}. Indicative AI-assisted editorial judgement.`
         : design
-          ? "The principle scores describe the sampled PDF pages. This review did not record the editorial audit needed to publish an overall design score."
+          ? isVisualFirstReport(version)
+            ? "An overall score requires full visual coverage and a consistent independent editorial audit. Review the saved coverage and audit findings below."
+            : "The principle scores describe the inspected PDF pages. An overall design score requires a consistent editorial audit."
           : scores.provisional
             ? "An overall score needs at least 16 of 20 criteria, with at least three in each principle. The available evidence falls below that threshold."
             : "Each of the five principles contributes up to 20 points. The assessment averages its scored criteria on the 0–4 scale and excludes unassessable criteria.",
