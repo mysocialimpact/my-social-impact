@@ -235,6 +235,11 @@ export async function liveFounderDesignComparison(actor: string) {
     version: string;
     published: number | null;
     complete: boolean;
+    protocol: string | null;
+    budget: string | null;
+    criteria: number | null;
+    audit: string | null;
+    stopped: string | null;
     cost: string | null;
     unmetered: number;
     pages: number;
@@ -242,6 +247,10 @@ export async function liveFounderDesignComparison(actor: string) {
   }>(
     `SELECT o.id,o.review_id AS review,p.methodology_version AS version,
        (p.result#>>'{quality,overall}')::float8 AS published,p.result IS NOT NULL AS complete,
+       p.intelligence_config->>'protocol' AS protocol,o.ai_budget_usd AS budget,
+       (p.result#>>'{quality,coverage}')::int AS criteria,
+       p.result#>>'{designAudit,editorial,scoreConsistency}' AS audit,
+       CASE WHEN p.result IS NULL AND p.attempts>=5 AND p.next_attempt_at<=now() THEN p.last_error END AS stopped,
        o.processing_cost_usd AS cost,
        (SELECT count(*)::int FROM director.report_ai_costs c WHERE c.order_id=o.id AND c.incomplete) AS unmetered,
        jsonb_array_length(p.visual_evidence)::int AS pages,
