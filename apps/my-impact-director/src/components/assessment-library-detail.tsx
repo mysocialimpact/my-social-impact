@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { api } from "./session";
 import { ReviewResults } from "./review-results";
 import { PaidAssessmentReports } from "./paid-assessment-reports";
@@ -13,26 +14,21 @@ import {
   libraryScore,
 } from "./assessment-library-display";
 import { libraryTypes, libraryScopes } from "@/lib/assessment-library-labels";
-import type {
-  LibraryRun,
-  RecordedNote,
-} from "@/lib/founder-assessment-library";
-import type { ReviewResult } from "@/lib/pipeline";
-import type { PaidReport } from "@/lib/paid-assessments";
-import type { PaidPerspectiveScores } from "@/lib/paid-perspective-scores";
+import type { LibraryRun } from "@/lib/founder-assessment-library";
 import {
   methodologyHref,
   methodologyVersion,
 } from "@/lib/methodology-definitions";
-import { frameworkNames } from "@/lib/rubric";
+import { frameworkNames, frameworkLogos } from "@/lib/rubric";
+import { SnapshotScores } from "./snapshot-results";
+import { editorialNotes } from "@/lib/review-editorial";
+import {
+  EvidenceCards,
+  FounderInsight,
+  MeetingPreparation,
+  type FounderAssessmentResult,
+} from "./founder-assessment-insight";
 
-type Result = {
-  free: ReviewResult | null;
-  paid: PaidReport | null;
-  scores: PaidPerspectiveScores | null;
-  notes: RecordedNote[];
-  visual: { page: number; readable: boolean; description: string }[] | null;
-};
 const key = (r: LibraryRun) => r.run + ":" + r.framework;
 const flags = {
   observation: "Observation",
@@ -54,10 +50,12 @@ export function AssessmentLibraryDetail({
   history,
   initialReview,
   initialRun,
+  initialCompare,
 }: {
   history: LibraryRun[];
   initialReview: string;
   initialRun?: string;
+  initialCompare?: string;
 }) {
   const initial =
     history.find((r) => r.run === initialRun && r.framework === "report") ??
@@ -67,7 +65,15 @@ export function AssessmentLibraryDetail({
     ) ??
     history.find((r) => r.review === initialReview)!;
   const [left, setLeft] = useState(key(initial)),
-    [right, setRight] = useState("");
+    [right, setRight] = useState(() => {
+      const before = history.find(
+        (r) =>
+          r.run === initialCompare &&
+          r.framework === initial.framework &&
+          key(r) !== key(initial),
+      );
+      return before ? key(before) : "";
+    });
   const chosen = history.find((r) => key(r) === left) ?? initial;
   const compare = history.find((r) => key(r) === right);
   function open(id: string) {
@@ -91,6 +97,8 @@ export function AssessmentLibraryDetail({
                 <strong>{frameworkNames[r.framework]}</strong>
                 <small>
                   {libraryTypes[r.tier]} · {libraryScopes[r.scope]}
+                  {r.methodology &&
+                    ` · v${methodologyVersion(r.framework, r.methodology) ?? r.methodology}`}
                 </small>
                 <small>
                   {new Date(r.assessed).toLocaleDateString("en-GB", {
@@ -147,13 +155,19 @@ export function AssessmentLibraryDetail({
 }
 
 function Inspection({ run }: { run: LibraryRun }) {
-  const [result, setResult] = useState<Result>();
-  const [customer, setCustomer] = useState(false);
+  const [result, setResult] = useState<FounderAssessmentResult>();
+  const [mode, setMode] = useState<"intelligence" | "customer" | "meeting">(
+    "intelligence",
+  );
+  const [noteScope, setNoteScope] = useState<
+    "report" | "methodology" | "category" | "criterion"
+  >("methodology");
+  const [category, setCategory] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [criterion, setCriterion] = useState("");
   const path = "/api/founder/assessments/" + run.run;
-  async function inspect() {
+  const inspect = useCallback(async () => {
     setBusy(true);
     setMessage("");
     try {
@@ -173,30 +187,57 @@ function Inspection({ run }: { run: LibraryRun }) {
     } finally {
       setBusy(false);
     }
-  }
+  }, [path, run.framework]);
   useEffect(() => {
-    setCriterion("");
-  }, [run.run, run.framework]);
+    if (run.view && run.status === "completed") void inspect();
+  }, [inspect, run.view, run.status]);
   const freeScore = result?.free?.scores[run.framework];
   const paidCriteria =
     result?.paid?.sections.flatMap((s) => s.criteria ?? []) ?? [];
-  const tests = freeScore?.principles.flatMap((p) => p.tests) ?? [];
-  const evidence = result?.visual?.length
-    ? result.visual
-    : (result?.paid?.designAudit?.observations ??
-      result?.free?.visualInspection?.observations);
+  const tests =
+    result?.privateFindings ??
+    freeScore?.principles.flatMap((p) => p.tests) ??
+    [];
   const process = result?.free?.assessmentProcess;
-  const limitations =
-    result?.free?.limitations ??
-    result?.paid?.sections.map((s) => s.uncertainty).filter(Boolean);
+  const source = run.source
+    ? (page: number) => sourceFor(run, page)
+    : undefined;
+  const reviewHref = `/reviews/${run.review}?results=1${run.run === run.review ? "" : "#paid-assessment-" + run.run + "-" + run.framework}`;
+  function goToCriterion(id: string) {
+    setMode("intelligence");
+    requestAnimationFrame(() => {
+      const node = document.getElementById(
+        `founder-evidence-${run.run}-${run.framework}-${id}`,
+      );
+      if (node instanceof HTMLDetailsElement) node.open = true;
+      node?.scrollIntoView({ block: "center" });
+    });
+  }
+  function openNote(scope: "category" | "criterion", value: string) {
+    setNoteScope(scope);
+    if (scope === "criterion") setCriterion(value);
+    else setCategory(value);
+    document
+      .getElementById("qa-" + run.run + "-" + run.framework)
+      ?.scrollIntoView({ block: "center" });
+  }
   return (
     <section className="founder-library-inspection">
       <header>
-        <div>
-          <small>
-            {libraryTypes[run.tier]} · {libraryScopes[run.scope]}
-          </small>
-          <h2>{frameworkNames[run.framework]}</h2>
+        <div className="founder-assessment-mark">
+          <Image
+            src={frameworkLogos[run.framework]}
+            alt=""
+            width={62}
+            height={62}
+            style={{ objectFit: "contain" }}
+          />
+          <div>
+            <small>
+              {libraryTypes[run.tier]} · {libraryScopes[run.scope]}
+            </small>
+            <h2>{frameworkNames[run.framework]}</h2>
+          </div>
         </div>
         <strong className="founder-library-head-score">
           {libraryScore(run.score)}
@@ -318,34 +359,15 @@ function Inspection({ run }: { run: LibraryRun }) {
       </dl>
       <div className="founder-library-actions">
         {run.source && <a href={sourceFor(run)}>Open original PDF →</a>}
-        {run.view &&
-          run.status === "completed" &&
-          (!result ? (
-            <button
-              className="button primary"
-              type="button"
-              disabled={busy}
-              onClick={() => void inspect()}
-            >
-              Inspect assessment intelligence
-            </button>
-          ) : run.owned ? (
-            <Link
-              href={`/reviews/${run.review}?results=1${run.run === run.review ? "" : "#paid-assessment-" + run.run + "-" + run.framework}`}
-            >
-              View customer experience →
-            </Link>
-          ) : (
-            <button
-              className="button secondary"
-              type="button"
-              onClick={() => setCustomer(!customer)}
-            >
-              {customer
-                ? "Inspect assessment intelligence"
-                : "View customer experience"}
-            </button>
-          ))}
+        {run.view && run.status === "completed" && !result && !busy && (
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => void inspect()}
+          >
+            Open saved assessment
+          </button>
+        )}
       </div>
       {!run.source && (
         <p className="founder-library-notice">
@@ -358,344 +380,322 @@ function Inspection({ run }: { run: LibraryRun }) {
           the account owner’s permission.
         </p>
       )}
-      <p role="status">{message}</p>
-      {result &&
-        customer &&
-        (result.paid ? (
-          <PaidAssessmentReports
-            founderRecord
-            reviewId={run.review}
-            human={false}
-            reports={[
-              {
-                framework: run.framework,
-                tier: run.tier === "advanced" ? "advanced" : "ultimate",
-                status: "ready",
-                result: result.paid,
-                model: run.models[0] ?? null,
-                scores: result.scores,
-                orderId: run.run,
-              },
-            ]}
-          />
-        ) : (
-          result.free && (
-            <ReviewResults admin id={run.review} result={result.free} />
-          )
-        ))}
-      {result && !customer && (
+      <p role="status">
+        {message || (busy && !result ? "Opening the saved assessment…" : "")}
+      </p>
+      {result && (
         <>
-          {(result.free?.editorial?.verdict ||
-            result.paid?.designAudit?.editorial?.verdict ||
-            result.paid?.summary ||
-            result.free?.actions.summary) && (
-            <p className="founder-library-verdict">
-              {result.free?.editorial?.verdict ||
-                result.paid?.designAudit?.editorial?.verdict ||
-                result.paid?.summary ||
-                result.free?.actions.summary}
-            </p>
-          )}
-          <details open>
-            <summary>Criterion scores and evidence</summary>
-            {paidCriteria.map((c) => (
-              <article className="founder-library-criterion" key={c.id}>
-                <h4>
-                  {c.question} · {libraryScore(c.score)}/4
-                </h4>
-                <p>{c.rationale}</p>
-                <Evidence
-                  run={run}
-                  pages={c.visualPages}
-                  evidence={c.evidence}
-                />
-                <button
-                  className="text-link"
-                  type="button"
-                  onClick={() => {
-                    setCriterion(c.id);
-                    document
-                      .getElementById("qa-" + run.run)
-                      ?.scrollIntoView({ block: "center" });
-                  }}
-                >
-                  Comment on this criterion
-                </button>
-              </article>
-            ))}
-            {tests.map((c) => (
-              <article className="founder-library-criterion" key={c.id}>
-                <h4>
-                  {c.id} · {libraryScore(c.score)}/4
-                </h4>
-                <p>{c.explanation}</p>
-                {c.improvement && <p>{c.improvement}</p>}
-                <Evidence
-                  run={run}
-                  pages={c.visualPages ?? []}
-                  evidence={c.evidence ?? []}
-                />
-                <button
-                  className="text-link"
-                  type="button"
-                  onClick={() => {
-                    setCriterion(c.id);
-                    document
-                      .getElementById("qa-" + run.run)
-                      ?.scrollIntoView({ block: "center" });
-                  }}
-                >
-                  Comment on this criterion
-                </button>
-              </article>
-            ))}
-            {!tests.length && !paidCriteria.length && (
-              <p>Criterion details were unavailable in this saved result.</p>
-            )}
-          </details>
-          {!!result.paid?.sections.length && (
-            <details>
-              <summary>Findings and recommendations</summary>
-              {result.paid.sections.map((section) => (
-                <article key={section.principle}>
-                  <h4>{section.principle}</h4>
-                  <p>{section.finding}</p>
-                  <p>{section.action}</p>
-                  {section.example && <p>{section.example}</p>}
-                </article>
-              ))}
-            </details>
-          )}
-          {result.free && (
-            <details>
-              <summary>Read original findings and recommendations</summary>
-              <ReviewResults admin id={run.review} result={result.free} />
-            </details>
-          )}
-          {!!limitations?.length && (
-            <details>
-              <summary>Assessment limitations</summary>
-              <ul>
-                {limitations.map((l, i) => (
-                  <li key={i}>{l}</li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {!!evidence?.length && (
-            <details>
-              <summary>
-                Visual evidence · {evidence.length} page observations
-              </summary>
-              {evidence.map((e) => (
-                <article className="founder-library-criterion" key={e.page}>
-                  <h4>
-                    {run.source ? (
-                      <a href={sourceFor(run, e.page)}>PDF page {e.page}</a>
-                    ) : (
-                      `PDF page ${e.page}`
-                    )}
-                  </h4>
-                  <p>{e.description}</p>
-                  {run.owned && run.run !== run.review && run.pixels && (
-                    <a
-                      href={`/api/founder/assessments/${run.run}/pages/${e.page}`}
-                    >
-                      Open saved assessment image →
-                    </a>
-                  )}
-                </article>
-              ))}
-            </details>
-          )}
-          <details>
-            <summary>Run telemetry</summary>
-            <dl className="founder-library-facts">
-              <div>
-                <dt>Recorded provider events</dt>
-                <dd>{run.calls}</dd>
-              </div>
-              <div>
-                <dt>Input tokens</dt>
-                <dd>{run.tokens_in ?? process?.inputTokens ?? "Unknown"}</dd>
-              </div>
-              <div>
-                <dt>Output tokens</dt>
-                <dd>{run.tokens_out ?? process?.outputTokens ?? "Unknown"}</dd>
-              </div>
-              <div>
-                <dt>Reported model time</dt>
-                <dd>
-                  {libraryDuration(
-                    run.model_ms ??
-                      (process?.modelDurationMs != null
-                        ? String(process.modelDurationMs)
-                        : null),
-                  )}
-                </dd>
-              </div>
-              {run.scoring_reasoning &&
-                run.reasoning &&
-                run.reasoning.length > 1 && (
-                  <div>
-                    <dt>Reasoning across recorded attempts</dt>
-                    <dd>{run.reasoning.join(", ")}</dd>
-                  </div>
-                )}
-              {run.run !== run.review && run.duration && (
-                <div>
-                  <dt>Elapsed since order first ran</dt>
-                  <dd>{libraryDuration(run.duration)}</dd>
-                </div>
-              )}
-            </dl>
-            {!!run.stages?.length && <p>{run.stages.join(" · ")}</p>}
-          </details>
-          <section className="founder-library-qa" id={"qa-" + run.run}>
-            <h3>Human quality assurance</h3>
-            {result.notes.map((n) => (
-              <article key={n.id}>
-                <strong>
-                  {n.reviewer || "Founder"} · {flags[n.flag]}
-                </strong>
-                {n.score != null && (
-                  <p>
-                    Human {libraryScore(n.score)}/100
-                    {run.score != null &&
-                      ` · AI ${libraryScore(run.score)}/100 · Difference ${libraryScore(n.score - Number(run.score))} points`}
-                  </p>
-                )}
-                {n.criterion && <small>{n.criterion}</small>}
-                <p>{n.note}</p>
-              </article>
-            ))}
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const form = e.currentTarget,
-                  values = new FormData(form),
-                  score = String(values.get("score") ?? "");
-                setBusy(true);
-                setMessage("");
-                try {
-                  await api(path, {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({
-                      action: "note",
-                      framework: run.framework,
-                      note: {
-                        score: score === "" ? null : Number(score),
-                        criterion,
-                        flag: values.get("flag"),
-                        note: values.get("note"),
-                        reviewer: values.get("reviewer"),
-                      },
-                    }),
-                  });
-                  form.reset();
-                  setCriterion("");
-                  await inspect();
-                } catch (error) {
-                  setMessage(
-                    error instanceof Error
-                      ? error.message
-                      : "Unable to save feedback.",
-                  );
-                  setBusy(false);
-                }
-              }}
-            >
-              <label>
-                Practitioner name
-                <input name="reviewer" maxLength={120} placeholder="Founder" />
-              </label>
-              <label>
-                Independent score out of 100
-                <input
-                  name="score"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
-                />
-              </label>
-              <label>
-                Criterion
-                <select
-                  value={criterion}
-                  onChange={(e) => setCriterion(e.target.value)}
-                >
-                  <option value="">Whole assessment</option>
-                  {[...paidCriteria, ...tests].map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.id}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Judgement
-                <select name="flag">
-                  {Object.entries(flags).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="founder-library-qa-note">
-                Professional judgement
-                <textarea
-                  name="note"
-                  minLength={5}
-                  maxLength={4000}
-                  required
-                  rows={3}
-                />
-              </label>
-              <button className="button primary" disabled={busy}>
-                Save human judgement
+          <nav
+            className="founder-inspection-views"
+            aria-label="Assessment views"
+          >
+            {(
+              [
+                ["intelligence", "Founder Intelligence"],
+                ["customer", "Customer View"],
+                ["meeting", "Meeting Preparation"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={mode === key}
+                onClick={() => setMode(key)}
+              >
+                {label}
               </button>
-            </form>
-          </section>
+            ))}
+          </nav>
+          {mode === "customer" && (
+            <section className="founder-customer-view">
+              <h3>Customer View</h3>
+              {run.owned && (
+                <p>
+                  <Link href={reviewHref}>
+                    Open the original customer results →
+                  </Link>
+                </p>
+              )}
+              {result.paid ? (
+                <PaidAssessmentReports
+                  founderRecord
+                  reviewId={run.review}
+                  human={false}
+                  reports={[
+                    {
+                      framework: run.framework,
+                      tier: run.tier === "advanced" ? "advanced" : "ultimate",
+                      status: "ready",
+                      result: result.paid,
+                      model: run.models[0] ?? null,
+                      scores: result.scores,
+                      orderId: run.run,
+                      methodologyVersion: methodologyVersion(
+                        run.framework,
+                        run.methodology,
+                      ),
+                      completedAt: run.assessed,
+                    },
+                  ]}
+                />
+              ) : (
+                result.free &&
+                (run.tier === "free" ? (
+                  <>
+                    <SnapshotScores
+                      result={result.free}
+                      framework={run.framework}
+                      organisation={run.organisation}
+                      title={run.title}
+                    />
+                    {editorialNotes(result.free, run.framework).map((note) => (
+                      <article key={note.question}>
+                        <h4>{note.heading}</h4>
+                        <p>{note.detail}</p>
+                        <EvidenceCards
+                          source={source}
+                          evidence={note.evidence}
+                        />
+                      </article>
+                    ))}
+                  </>
+                ) : (
+                  <ReviewResults admin id={run.review} result={result.free} />
+                ))
+              )}
+            </section>
+          )}
+          {mode === "meeting" && (
+            <MeetingPreparation
+              run={run}
+              result={result}
+              source={source}
+              openCriterion={goToCriterion}
+            />
+          )}
+          {mode === "intelligence" && (
+            <>
+              <FounderInsight
+                run={run}
+                result={result}
+                source={source}
+                onNote={openNote}
+              />
+              <details>
+                <summary>Run telemetry</summary>
+                <dl className="founder-library-facts">
+                  <div>
+                    <dt>Recorded provider events</dt>
+                    <dd>{run.calls}</dd>
+                  </div>
+                  <div>
+                    <dt>Input tokens</dt>
+                    <dd>
+                      {run.tokens_in ?? process?.inputTokens ?? "Unknown"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Output tokens</dt>
+                    <dd>
+                      {run.tokens_out ?? process?.outputTokens ?? "Unknown"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Reported model time</dt>
+                    <dd>
+                      {libraryDuration(
+                        run.model_ms ??
+                          (process?.modelDurationMs != null
+                            ? String(process.modelDurationMs)
+                            : null),
+                      )}
+                    </dd>
+                  </div>
+                  {run.scoring_reasoning &&
+                    run.reasoning &&
+                    run.reasoning.length > 1 && (
+                      <div>
+                        <dt>Reasoning across recorded attempts</dt>
+                        <dd>{run.reasoning.join(", ")}</dd>
+                      </div>
+                    )}
+                  {run.run !== run.review && run.duration && (
+                    <div>
+                      <dt>Elapsed since order first ran</dt>
+                      <dd>{libraryDuration(run.duration)}</dd>
+                    </div>
+                  )}
+                </dl>
+                {!!run.stages?.length && <p>{run.stages.join(" · ")}</p>}
+              </details>
+            </>
+          )}
+          {mode !== "customer" && (
+            <section
+              className="founder-library-qa"
+              id={"qa-" + run.run + "-" + run.framework}
+            >
+              <h3>Private Founder notes</h3>
+              {result.notes.map((n) => (
+                <article key={n.id}>
+                  <strong>
+                    {n.reviewer || "Founder"} · {flags[n.flag]}
+                  </strong>
+                  {n.score != null && (
+                    <p>
+                      Human {libraryScore(n.score)}/100
+                      {run.score != null &&
+                        !n.criterion &&
+                        (!n.scope ||
+                          n.scope === "methodology" ||
+                          n.scope === "report") &&
+                        ` · AI ${libraryScore(run.score)}/100 · Difference ${libraryScore(n.score - Number(run.score))} points`}
+                    </p>
+                  )}
+                  <small>
+                    {n.scope ?? (n.criterion ? "criterion" : "methodology")}
+                    {n.category ? ` · ${n.category}` : ""}
+                    {n.criterion ? ` · ${n.criterion}` : ""}
+                  </small>
+                  <p>{n.note}</p>
+                </article>
+              ))}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget,
+                    values = new FormData(form),
+                    score = String(values.get("score") ?? "");
+                  setBusy(true);
+                  setMessage("");
+                  try {
+                    await api(path, {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({
+                        action: "note",
+                        framework: run.framework,
+                        note: {
+                          score: score === "" ? null : Number(score),
+                          criterion: noteScope === "criterion" ? criterion : "",
+                          scope: noteScope,
+                          category:
+                            noteScope === "category" ? category : undefined,
+                          flag: values.get("flag"),
+                          note: values.get("note"),
+                          reviewer: values.get("reviewer"),
+                        },
+                      }),
+                    });
+                    form.reset();
+                    setCriterion("");
+                    setCategory("");
+                    setNoteScope("methodology");
+                    await inspect();
+                  } catch (error) {
+                    setMessage(
+                      error instanceof Error
+                        ? error.message
+                        : "Unable to save feedback.",
+                    );
+                    setBusy(false);
+                  }
+                }}
+              >
+                <label>
+                  Practitioner name
+                  <input
+                    name="reviewer"
+                    maxLength={120}
+                    placeholder="Founder"
+                  />
+                </label>
+                <label>
+                  Independent score out of 100
+                  <input
+                    name="score"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                  />
+                </label>
+                <label>
+                  Note applies to
+                  <select
+                    value={noteScope}
+                    onChange={(e) =>
+                      setNoteScope(e.target.value as typeof noteScope)
+                    }
+                  >
+                    <option value="report">Report</option>
+                    <option value="methodology">Methodology</option>
+                    <option value="category">Category or pillar</option>
+                    <option value="criterion">Criterion</option>
+                  </select>
+                </label>
+                {noteScope === "category" && (
+                  <label>
+                    Category
+                    <select
+                      required
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                    >
+                      <option value="">Choose a category</option>
+                      {result.definition?.categories.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {noteScope === "criterion" && (
+                  <label>
+                    Criterion
+                    <select
+                      required
+                      value={criterion}
+                      onChange={(e) => setCriterion(e.target.value)}
+                    >
+                      <option value="">Choose a criterion</option>
+                      {[...paidCriteria, ...tests].map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.id}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  Judgement
+                  <select name="flag">
+                    {Object.entries(flags).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="founder-library-qa-note">
+                  Professional judgement
+                  <textarea
+                    name="note"
+                    minLength={5}
+                    maxLength={4000}
+                    required
+                    rows={3}
+                  />
+                </label>
+                <button className="button primary" disabled={busy}>
+                  Save human judgement
+                </button>
+              </form>
+            </section>
+          )}
         </>
       )}
     </section>
-  );
-}
-
-function Evidence({
-  run,
-  pages,
-  evidence,
-}: {
-  run: LibraryRun;
-  pages: number[];
-  evidence: { page: number; quote: string }[];
-}) {
-  return (
-    <>
-      {!!pages.length && (
-        <p>
-          Observed on{" "}
-          {pages.map((p, i) => (
-            <span key={p}>
-              {i > 0 ? ", " : ""}
-              {run.source ? (
-                <a href={sourceFor(run, p)}>page {p}</a>
-              ) : (
-                `page ${p}`
-              )}
-            </span>
-          ))}
-        </p>
-      )}
-      {evidence.map((e, i) => (
-        <blockquote key={i}>
-          {e.quote} <small>PDF page {e.page}</small>
-        </blockquote>
-      ))}
-    </>
   );
 }

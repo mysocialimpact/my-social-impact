@@ -71,6 +71,15 @@ const followUpSchema = (principles: string[], passageIds: string[]) =>
 
 export type PaidReport = {
   methodologyVersion?: string;
+  claimAnalysis?: {
+    claim: { page: number; quote: string };
+    criterionIds: string[];
+    support: { page: number; quote: string }[];
+    adequacy: "supported" | "partial" | "insufficient" | "contradicted";
+    proportionality: string;
+    limitation: string;
+    suggestion: string;
+  }[];
   quality?: { version: string; overall: number | null; coverage: number };
   headline?: string;
   strength?: string;
@@ -458,7 +467,7 @@ async function processBundleStep(
   type BundleJob = Parameters<typeof analyseBundleStep>[0] & {
     order_id: string;
     attempts: number;
-    intelligence_config: object | null;
+    intelligence_config: { protocol?: string } | null;
     generation: number;
     queue_ms: number;
   };
@@ -539,6 +548,9 @@ async function processBundleStep(
         {
           ...job,
           batch: job.attempts === 1,
+          retainClaimAnalysis:
+            intelligence.protocol === "paid-claims-evidence-1.1.0" &&
+            (job.generation === 1 || !!job.intelligence_config),
           loadPdf,
           loadImages: job.compact
             ? (pages) => loadPaidPageRenders(job.reportId!, pages, loadPdf)
@@ -648,13 +660,16 @@ async function processBundleStep(
     const saved = await client.query(
       `UPDATE director.paid_perspectives SET compact_checkpoint=$11,last_error=$8,attempts=CASE WHEN $12 THEN 5 WHEN $9 THEN attempts ELSE 0 END,
       next_attempt_at=now()+make_interval(secs=>CASE WHEN $9 AND attempts<5 THEN 60*attempts ELSE 0 END),model=coalesce($4,model),
-      sections=$5::jsonb,result=$6,methodology_version=coalesce(methodology_version,$7),visual_evidence=visual_evidence||$10::jsonb
+      sections=$5::jsonb,result=$6,methodology_version=coalesce(methodology_version,$7),visual_evidence=visual_evidence||$10::jsonb,
+      founder_claim_analysis=coalesce(founder_claim_analysis,$13::jsonb)
       WHERE order_id=$1 AND framework=$2 AND generation=$3 AND result IS NULL`,
       [
         ...key,
         usage?.model ?? null,
         JSON.stringify(completed.sections ?? job.sections),
-        completed.result ? JSON.stringify(completed.result) : null,
+        completed.result
+          ? JSON.stringify({ ...completed.result, claimAnalysis: undefined })
+          : null,
         job.methodology_version ??
           (job.framework === "report" ? ARCHIVED_DESIGN_VERSION : VERSION),
         completed.held
@@ -666,6 +681,9 @@ async function processBundleStep(
         JSON.stringify(completed.observations ?? []),
         completed.checkpoint ? JSON.stringify(completed.checkpoint) : null,
         !!completed.held,
+        completed.result?.claimAnalysis
+          ? JSON.stringify(completed.result.claimAnalysis)
+          : null,
       ],
     );
     if (saved.rowCount && completed.result)

@@ -7,6 +7,11 @@ import {
 } from "./assessment-entitlement-sql";
 import { paidAssessmentGenerationSQL } from "./paid-assessment-progress";
 import { AppError } from "./security";
+import type { Claim, Criterion } from "./assessment";
+import {
+  methodologyVersion,
+  recoverableMethodologies,
+} from "./methodology-definitions";
 import type { ReviewResult } from "./pipeline";
 import type { PaidReport } from "./paid-assessments";
 import type { Framework } from "./rubric";
@@ -356,6 +361,10 @@ export const findingNote = z
   .object({
     score: z.number().min(0).max(100).nullable(),
     criterion: z.string().max(100),
+    scope: z
+      .enum(["report", "methodology", "category", "criterion"])
+      .optional(),
+    category: z.string().max(120).optional(),
     flag: z.enum([
       "observation",
       "generous",
@@ -393,21 +402,29 @@ export async function inspectLibraryRun(
       review: string;
       paid: PaidReport | null;
       free: ReviewResult | null;
+      version: string | null;
+      privateFindings: Criterion[] | null;
+      claims: Claim[] | null;
       visual: { page: number; readable: boolean; description: string }[] | null;
     }>(
       `WITH allowed AS MATERIALIZED (
-        SELECT r.id report,v.id review,v.result free,NULL::jsonb paid,NULL::jsonb visual
+        SELECT r.id report,v.id review,v.result free,NULL::jsonb paid,NULL::jsonb visual,v.version,
+          private.criteria AS "privateFindings",CASE WHEN $3='claims' THEN coalesce(nullif(v.result->'claims','[]'::jsonb),r.understanding_claims) END claims
         FROM director.reviews v JOIN director.reports r ON r.id=v.report_id JOIN director.users owner ON owner.id=r.owner_id
+        LEFT JOIN director.review_founder_evidence private ON private.review_id=v.id
         WHERE v.id=$2 AND (v.framework=$3 OR (v.framework IS NULL AND v.result->'scores' ? $3))
         AND r.expires_at>now() AND (coalesce(owner.canonical_owner_id,owner.id)=$1 OR ${inspectionConsent})
         UNION ALL
-        SELECT r.id,o.review_id,NULL::jsonb,j.result,j.visual
+        SELECT r.id,o.review_id,NULL::jsonb,j.result,j.visual,j.version,NULL::jsonb,
+          CASE WHEN $3='claims' THEN r.understanding_claims END
         FROM director.assessment_orders o JOIN director.reports r ON r.id=o.report_id JOIN director.reviews v ON v.id=o.review_id
         JOIN director.users buyer ON buyer.id=o.owner_id JOIN director.users owner ON owner.id=r.owner_id
         CROSS JOIN LATERAL (
-          SELECT p.result,p.visual_evidence visual FROM director.paid_perspectives p
+          SELECT CASE WHEN p.founder_claim_analysis IS NOT NULL THEN
+            p.result || jsonb_build_object('claimAnalysis',p.founder_claim_analysis) ELSE p.result END result,
+            p.visual_evidence visual,p.methodology_version version FROM director.paid_perspectives p
           WHERE p.order_id=o.id AND p.framework=$3
-          UNION ALL SELECT p.result,NULL::jsonb FROM director.paid_assessments p WHERE p.order_id=o.id AND o.framework=$3
+          UNION ALL SELECT p.result,NULL::jsonb,v.version FROM director.paid_assessments p WHERE p.order_id=o.id AND o.framework=$3
         ) j
         WHERE o.id=$2 AND r.expires_at>now() AND ${earnedAssessmentOrder}
         AND (coalesce(buyer.canonical_owner_id,buyer.id)=$1 OR ${paidConsent.replace("OWNER", "coalesce(owner.canonical_owner_id,owner.id)")})
@@ -425,9 +442,23 @@ export async function inspectLibraryRun(
        VALUES($1,'inspect-assessment-library',$2,$3,jsonb_build_object('framework',$4::text,'report',$5::text))`,
       [actor, run, reason, framework, selected.report],
     );
+    const version = methodologyVersion(framework, selected.version);
+    const definition = recoverableMethodologies.find(
+      (method) => method.framework === framework && method.version === version,
+    );
     if (note) {
+      if (
+        note.scope === "category" &&
+        !definition?.categories.some(
+          (category) => category.name === note.category,
+        )
+      )
+        throw new AppError(400, "Select a category from this methodology.");
+      if (note.scope === "criterion" && !note.criterion)
+        throw new AppError(400, "Select a criterion from this assessment.");
       const knownCriteria =
         selected.paid?.sections.flatMap((section) => section.criteria ?? []) ??
+        selected.privateFindings ??
         selected.free?.scores[framework]?.principles.flatMap((p) => p.tests) ??
         [];
       if (note.criterion && !knownCriteria.some((c) => c.id === note.criterion))
@@ -441,7 +472,7 @@ export async function inspectLibraryRun(
         [selected.report, run, framework, actor, note],
       );
     }
-    return selected;
+    return { ...selected, definition };
   });
 }
 
@@ -449,13 +480,16 @@ export async function libraryNotes(
   report: string,
   run: string,
   framework: Framework,
+  actor?: string,
 ) {
   return query<RecordedNote>(
     `SELECT id,created_at,data->'score' score,data->>'criterion' criterion,
+         data->>'scope' scope,data->>'category' category,
          data->>'flag' flag,data->>'note' note,data->>'reviewer' reviewer
-       FROM director.assessment_human_notes WHERE report_id=$1 AND run_id=$2 AND framework=$3
+       FROM director.assessment_human_notes WHERE report_id=$1 AND ((run_id=$2 AND framework=$3)
+         OR (recorded_by=$4 AND data->>'scope'='report'))
        ORDER BY created_at DESC,id`,
-    [report, run, framework],
+    [report, run, framework, actor ?? null],
   );
 }
 export async function addLibraryNote(

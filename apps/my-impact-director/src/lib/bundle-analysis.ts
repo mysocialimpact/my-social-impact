@@ -83,6 +83,7 @@ export type CompactCheckpoint = {
   };
   audit?: PaidReport["designAudit"];
   independentReview?: z.infer<typeof independentReviewSchema>;
+  claimAnalysis?: PaidReport["claimAnalysis"];
   issues: string[];
   recoveredPages: number[];
 };
@@ -104,6 +105,7 @@ type BundleJob = {
   methodology_version?: string | null;
   batch?: boolean;
   previousError?: string;
+  retainClaimAnalysis?: boolean;
 };
 export type BundleStage = {
   name:
@@ -509,8 +511,33 @@ export async function analyseBundleStep(
       })
       .strict();
     const keys = tests.map((t) => t.id);
+    const needsClaimAnalysis =
+      job.framework === "claims" &&
+      job.retainClaimAnalysis &&
+      !previous?.claimAnalysis;
+    const claimAnalysisSchema = z
+      .array(
+        z
+          .object({
+            claimId: z.number().int().positive(),
+            criterionIds: z.array(z.string()).min(1).max(5),
+            supportIds: z.array(z.number().int().positive()).max(4),
+            adequacy: z.enum([
+              "supported",
+              "partial",
+              "insufficient",
+              "contradicted",
+            ]),
+            proportionality: narrative,
+            limitation: narrative,
+            suggestion: narrative,
+          })
+          .strict(),
+      )
+      .max(6);
     const schema = z
       .object({
+        ...(needsClaimAnalysis ? { claimAnalysis: claimAnalysisSchema } : {}),
         findings: keyed(keys, fields),
         sections: keyed(names, ultimateProse),
         summary: needsSummary ? plan : z.null(),
@@ -521,6 +548,9 @@ export async function analyseBundleStep(
     // Keep strict provider keys while recovering locally from a single
     // malformed value without throwing out the other 19 or 24 judgements.
     const parsedFields = schema.extend({
+      ...(needsClaimAnalysis
+        ? { claimAnalysis: claimAnalysisSchema.optional().catch(undefined) }
+        : {}),
       findings: keyed(keys, fields.nullable().catch(null)),
       sections: keyed(names, ultimateProse.nullable().catch(null)),
       summary: plan.nullable().catch(null),
@@ -554,6 +584,9 @@ export async function analyseBundleStep(
             : "") +
           (visualFirst
             ? " Use the independent visual judgement as evidence alongside the physical pages. Assess the exact anchors independently. Cite directly attached physical pages for criterion judgements. An independent editorial check follows scoring."
+            : "") +
+          (needsClaimAnalysis
+            ? " For claimAnalysis pick up to six important impact claims, each with an exact source passage and separate supporting passages. Name relevant criterion IDs. Explain whether the claim's wording is proportionate, what limits it and how to phrase it. Use contradicted only with a sourced contradiction inside the report. Insufficient evidence is not a contradiction or verification of impact."
             : "") +
           (repair
             ? " Repair only requested fields. Do not repeat accepted judgements."
@@ -600,6 +633,7 @@ export async function analyseBundleStep(
       summary: previous?.summary,
       audit: audited,
       independentReview: previous?.independentReview,
+      claimAnalysis: previous?.claimAnalysis,
       issues: [],
       recoveredPages: unique([
         ...(previous?.recoveredPages ?? []),
@@ -608,6 +642,38 @@ export async function analyseBundleStep(
         ),
       ]),
     };
+    if (needsClaimAnalysis && data && "claimAnalysis" in data) {
+      const savedIds = new Set(rubric.map((test) => test.id));
+      saved.claimAnalysis =
+        claimAnalysisSchema
+          .safeParse(data.claimAnalysis)
+          .data?.flatMap((item) => {
+            const claim = byId.get(item.claimId);
+            const support = unique(
+              item.supportIds.filter((id) => id !== item.claimId),
+            ).flatMap((id) => {
+              const source = byId.get(id);
+              return source ? [{ page: source.page, quote: source.quote }] : [];
+            });
+            if (
+              !claim ||
+              item.criterionIds.some((id) => !savedIds.has(id)) ||
+              (item.adequacy !== "insufficient" && !support.length)
+            )
+              return [];
+            return [
+              {
+                claim: { page: claim.page, quote: claim.quote },
+                criterionIds: unique(item.criterionIds),
+                support,
+                adequacy: item.adequacy,
+                proportionality: item.proportionality,
+                limitation: item.limitation,
+                suggestion: item.suggestion,
+              },
+            ];
+          }) ?? [];
+    }
     for (const name of names) {
       const item = data?.sections[name];
       if (
@@ -699,6 +765,7 @@ export async function analyseBundleStep(
     const result: PaidReport = {
       ...summary,
       methodologyVersion: design ? version : undefined,
+      claimAnalysis: saved.claimAnalysis,
       designAudit: saved.audit,
       sections: priorities.map((principle, i) => {
         const rows = rubric

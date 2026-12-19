@@ -1,7 +1,12 @@
 import { snapshotHighlights, snapshotPillars } from "./review-editorial";
 import { z } from "zod";
 import { AIError, structured } from "./ai";
-import { scoreFramework, validateFindings, type Page } from "./assessment";
+import {
+  scoreFramework,
+  validateFindings,
+  type Criterion,
+  type Page,
+} from "./assessment";
 import { sourcePassages } from "./passages";
 import type { ReviewResult } from "./pipeline";
 import { ANCHORS, criteria, LIMITATION } from "./rubric";
@@ -38,6 +43,7 @@ export function snapshotResult(
   framework: FreePerspective,
   version: string,
   title: string,
+  retainFindings?: (findings: Criterion[]) => void,
 ): ReviewResult {
   const passages = new Map(sourcePassages(pages).map((p) => [p.id, p]));
   if (response.observationEvidenceIds.some((id) => !passages.has(id))) {
@@ -69,6 +75,7 @@ export function snapshotResult(
     undefined,
     version,
   );
+  retainFindings?.(validated);
   const score = scoreFramework(validated, framework, undefined, version);
   // Select the strongest supported criterion or the clearest gap within
   // each pillar. Rank the pillars themselves before choosing the headlines.
@@ -224,10 +231,18 @@ export async function assessSnapshot(
             };
       }),
     };
-    return {
-      data: snapshotResult(snapshot, pages, framework, version, title),
-      usage: response.usage,
-    };
+    let privateFindings: Criterion[] = [];
+    const data = snapshotResult(
+      snapshot,
+      pages,
+      framework,
+      version,
+      title,
+      (findings) => {
+        privateFindings = findings;
+      },
+    );
+    return { data, privateFindings, usage: response.usage };
   } catch (error) {
     throw new AIError(
       "SNAPSHOT_VALIDATION_FAILED",

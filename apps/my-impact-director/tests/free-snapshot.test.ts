@@ -24,7 +24,7 @@ import {
   reserveSnapshot,
   type FreePerspective,
 } from "../src/lib/snapshot-choice";
-import type { Page } from "../src/lib/assessment";
+import type { Criterion, Page } from "../src/lib/assessment";
 
 const page: Page = {
   page: 1,
@@ -53,6 +53,7 @@ function answer(framework: FreePerspective) {
 test("a snapshot uses the established scoring anchors and withholds a total at insufficient coverage", () => {
   for (const framework of ["claims", "excellence"] as const) {
     const input = answer(framework);
+    let retained: Criterion[] = [];
     const make = (criteria: Parameters<typeof snapshotResult>[0]["criteria"]) =>
       snapshotResult(
         { ...input, criteria },
@@ -60,8 +61,13 @@ test("a snapshot uses the established scoring anchors and withholds a total at i
         framework,
         "1.0.0-snapshot-v1-" + framework,
         "example.pdf",
+        (findings) => {
+          retained = findings;
+        },
       );
     const result = make(input.criteria);
+    assert.equal(retained.length, 20);
+    assert.equal(retained[0].evidence[0].quote, page.text);
     assert.equal(result.scores[framework]?.overall, 50);
     assert.deepEqual(
       result.scores[framework]?.principles.map((p) => p.score),

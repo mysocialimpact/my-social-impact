@@ -308,6 +308,7 @@ async function processClaimedReview(job: Job, token: string) {
       next = job.stage + 1,
       cursor = job.visual_cursor;
     let engine = job.engine_state || {};
+    let snapshotFindings: Criterion[] | undefined;
     const art = job.framework === "report" && isArtDirector(job.version);
     const v2 = job.framework === "report" && isReportV2(job.version);
     const visualKind = v2 ? "report-visual-v2" : "report-visual-v1";
@@ -344,6 +345,7 @@ async function processClaimedReview(job: Job, token: string) {
       );
       usage = assessment.usage;
       result = assessment.data;
+      snapshotFindings = assessment.privateFindings;
       context = result.context;
       next = 15;
     } else if (art && job.stage === 16) {
@@ -883,6 +885,11 @@ async function processClaimedReview(job: Job, token: string) {
         ],
       );
       if (result) {
+        if (snapshotFindings)
+          await c.query(
+            "INSERT INTO director.review_founder_evidence(review_id,criteria) VALUES($1,$2) ON CONFLICT DO NOTHING",
+            [job.id, JSON.stringify(snapshotFindings)],
+          );
         if (snapshot && context)
           await c.query(
             "UPDATE director.reports SET organisation=$2,title=$3,reporting_period=$4,understanding_context=$5 WHERE id=$1",

@@ -227,3 +227,40 @@ export async function savedDesignComparison() {
     legacy: byKey["profit-legacy"] ?? null,
   };
 }
+
+export async function liveFounderDesignComparison(actor: string) {
+  const [run] = await query<{
+    id: string;
+    review: string;
+    version: string;
+    published: number | null;
+    complete: boolean;
+    cost: string | null;
+    unmetered: number;
+    pages: number;
+    marks: RawRun["marks"];
+  }>(
+    `SELECT o.id,o.review_id AS review,p.methodology_version AS version,
+       (p.result#>>'{quality,overall}')::float8 AS published,p.result IS NOT NULL AS complete,
+       o.processing_cost_usd AS cost,
+       (SELECT count(*)::int FROM director.report_ai_costs c WHERE c.order_id=o.id AND c.incomplete) AS unmetered,
+       jsonb_array_length(p.visual_evidence)::int AS pages,
+       (SELECT jsonb_agg(
+         (SELECT jsonb_agg(t->'score' ORDER BY t->>'id') FROM jsonb_array_elements(s->'criteria') t)
+         ORDER BY array_position($3::text[], s->>'principle'))
+        FROM jsonb_array_elements(p.result->'sections') s) AS marks
+     FROM director.assessment_orders o
+     JOIN director.reports r ON r.id=o.report_id AND r.expires_at>now()
+     JOIN director.paid_perspectives p ON p.order_id=o.id AND p.framework='report'
+     WHERE o.owner_id=$1 AND o.stripe_account='founder-test' AND NOT o.livemode AND NOT o.bundle
+       AND r.id=(SELECT report_id FROM director.assessment_orders WHERE id=$2)
+       AND EXISTS(SELECT 1 FROM director.audit a WHERE a.event_key='founder-design-review:'||o.id::text AND a.actor_id=$1)
+     ORDER BY o.created_at DESC LIMIT 1`,
+    [actor, orders[1], reportPillars],
+  );
+  if (!run) return null;
+  return {
+    ...run,
+    weighted: weightedDesignRun(run.marks, reportWeightsFor(run.version)),
+  };
+}
