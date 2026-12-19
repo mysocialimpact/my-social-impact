@@ -239,8 +239,10 @@ export function CommercialPolicyControls() {
                 (n) => setPolicy({ ...policy, humanCapacity: n ?? 0 }),
               )}
               <p>
-                Enabling Human bookings also requires a positive, documented
-                human delivery cost.
+                This limit covers paid professional reviews and Human
+                Intelligence packages. The £150 review is available after
+                Ultimate AI, subject to diary availability. Flexible package
+                pricing also requires documented delivery costs.
               </p>
               <label>
                 Contribution choices, in pence, separated by commas

@@ -1,3 +1,4 @@
+import { humanReviewPricePence } from "./founding-50-copy";
 import { z } from "zod";
 import { assessmentTiers, type AssessmentTier } from "./assessment-pricing";
 
@@ -81,6 +82,7 @@ export type BundlePriceTerms = {
   suggested: TierValues;
   minimum: TierValues;
   available: Record<AssessmentTier, boolean>;
+  professionalReviewAvailable: boolean;
   models: Record<AssessmentTier, string>;
 };
 const tierDefaults = (suggested: number, minimum: number) => ({
@@ -155,6 +157,9 @@ export function policyTerms(p: CommercialPolicy): BundlePriceTerms {
     suggested: { advanced: 0, ultimate: 0, human: 0 },
     minimum: { advanced: 0, ultimate: 0, human: 0 },
     available: { advanced: true, ultimate: true, human: false },
+    // The fixed-price appointment follows a completed Ultimate purchase.
+    // Only flexible package pricing needs an estimated delivery floor.
+    professionalReviewAvailable: p.humanCapacity > 0,
     models: {
       advanced: p.advancedModel,
       ultimate: p.ultimateModel,
@@ -170,5 +175,7 @@ export function policyTerms(p: CommercialPolicy): BundlePriceTerms {
       result.available.human =
         p.humanCapacity > 0 && floor !== null && (t.labour ?? 0) > 0;
   }
+  result.professionalReviewAvailable &&=
+    result.minimum.human <= humanReviewPricePence;
   return result;
 }

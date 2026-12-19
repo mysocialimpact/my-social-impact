@@ -385,6 +385,9 @@ test(
         quoteAssessmentOrder(user, professional, true),
         /paused/,
       );
+      // A fixed-price appointment is available with a positive cap even
+      // when the flexible package lacks a documented cost basis.
+      policy.tiers.human = structuredClone(defaultCommercialPolicy.tiers.human);
       policy.humanCapacity = 2;
       await query(
         "UPDATE director.commercial_policy SET settings=$1 WHERE singleton",

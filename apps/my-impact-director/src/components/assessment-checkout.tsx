@@ -684,7 +684,9 @@ export function AssessmentCheckout({
         founding={foundingSession}
         appointment={appointment}
         credit={access.credit}
-        available={!!(selling && access.booking && terms?.available.human)}
+        available={
+          !!(selling && access.booking && terms?.professionalReviewAvailable)
+        }
         refresh={refreshBooking}
       />
       {archive.length > 0 && (
