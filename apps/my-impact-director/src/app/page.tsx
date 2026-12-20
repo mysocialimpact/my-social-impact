@@ -10,7 +10,7 @@ import {
   publicEvidenceMilestone,
 } from "@/lib/impact-public";
 import { excellence } from "@/lib/impact-frameworks";
-import { publicPwcPath } from "@/lib/pwc-impact-cohort";
+import { BenchmarkFeature } from "./pwc-impact-reporting/feature";
 import {
   bespokeSolutionsPath,
   ongoingSupportPath,
@@ -93,7 +93,16 @@ const offers = [
     "The Ideas Shed",
   ],
 ];
-export default async function Home() {
+export default function Home() {
+  return (
+    <>
+      <BenchmarkFeature />
+      <Platform />
+    </>
+  );
+}
+
+async function Platform() {
   const impact = await publicImpactEvidence();
   const published =
     impact.status === "published"
@@ -107,12 +116,12 @@ export default async function Home() {
             <p className={s.signature}>
               <i aria-hidden="true" /> Human-led. AI-powered.
             </p>
-            <h1>
+            <h2>
               Imagine if every
               <br /> organisation had
               <br /> access to an
               <br /> <em>Impact Director.</em>
-            </h1>
+            </h2>
             <p className={s.amplify}>
               Strengthen the expertise you already have. Access the expertise
               you don’t.
@@ -121,17 +130,6 @@ export default async function Home() {
               <Start primary />
               <a href="#platform">Discover what we do ↓</a>
             </div>
-            <Link className={s.pwcHighlight} href={publicPwcPath}>
-              <span>
-                <strong>How do the UK’s best impact reports score?</strong>
-                <span>
-                  We’re benchmarking reports from the November 2026 PwC award
-                  recipients and the 2025 cohort across our three impact report
-                  assessment perspectives.
-                </span>
-                <b>Explore the PwC Impact Reporting Scores →</b>
-              </span>
-            </Link>
           </div>
           <div className={s.art}>
             <HumanIntention />

@@ -38,6 +38,7 @@ try {
     }
     for (const path of [
       "/",
+      "/pwc-impact-reporting",
       "/review",
       "/reviews",
       "/methodology",
@@ -131,6 +132,36 @@ try {
           path === "/review" ? 1 : 0,
           "The homepage leads directly to the anonymous uploader",
         );
+      }
+      if (path === "/") {
+        assert.equal(
+          await page
+            .getByRole("link", { name: "Explore the scores" })
+            .getAttribute("href"),
+          "/pwc-impact-reporting",
+        );
+      }
+      if (path === "/pwc-impact-reporting") {
+        const rows = page.locator("#results details");
+        assert.equal(await rows.count(), 12);
+        await page.getByRole("button", { name: "2025", exact: true }).click();
+        await page.getByLabel("Organisation type").selectOption("Charity");
+        assert.equal(await rows.count(), 3);
+        const search = page.getByLabel("Search organisations");
+        await search.fill("royal");
+        assert.equal(await rows.count(), 1);
+        await rows.locator("summary").press("Enter");
+        assert.ok(
+          await rows.getByText("Confirmed award submission.").isVisible(),
+        );
+        assert.match(
+          await rows.getByText("Open report").getAttribute("href"),
+          /royalsociety\.org/,
+        );
+        await search.fill("no matching organisation");
+        assert.equal(await rows.count(), 0);
+        await page.getByRole("button", { name: "Clear filters" }).click();
+        assert.equal(await rows.count(), 12);
       }
       if (width === 390 && path === "/") {
         await page.getByRole("button", { name: "Menu", exact: true }).click();
