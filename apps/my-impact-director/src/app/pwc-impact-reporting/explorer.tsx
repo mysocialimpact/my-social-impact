@@ -33,6 +33,12 @@ function ReportRow({ report: r }: { report: Report }) {
               "Highly commended"
             )}
           </span>
+          {r.edition === "web" && (
+            <span>
+              Web evidence ·{" "}
+              {r.key === "nimbus" ? "Bristol Old Vic case study" : "Our Impact"}
+            </span>
+          )}
         </span>
         {r.score === null ? (
           <span className={s.status}>{r.status}</span>
@@ -66,7 +72,7 @@ function ReportRow({ report: r }: { report: Report }) {
         ) : (
           <p className={s.reason}>
             {r.status === "Provisional"
-              ? "The report didn’t provide enough evidence across all five areas to publish an overall score."
+              ? "Too few checks had verified evidence for a final score."
               : r.edition === "unlocated"
                 ? "We’re still looking for the report submitted for this award."
                 : r.status === "Unavailable"
@@ -78,13 +84,16 @@ function ReportRow({ report: r }: { report: Report }) {
           <p>
             {r.edition === "confirmed"
               ? "Confirmed award submission."
-              : "We haven’t verified whether this edition was submitted for the award."}
+              : r.edition === "web"
+                ? "This score covers the linked online impact reporting. The award submission could not be verified."
+                : "We haven’t verified whether this edition was submitted for the award."}
           </p>
         )}
         <div className={s.sources}>
           {url && (
             <a href={url} target="_blank" rel="noreferrer">
-              Open report{r.pdf ? " (PDF)" : ""} <Arrow diagonal />
+              {r.edition === "web" ? "Open web evidence" : "Open report"}
+              {r.pdf ? " (PDF)" : ""} <Arrow diagonal />
             </a>
           )}
           <a href={r.source} target="_blank" rel="noreferrer">

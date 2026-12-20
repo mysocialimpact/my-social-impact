@@ -28,9 +28,29 @@ export async function publicPwcScores() {
       ORDER BY r.source_url,r.created_at ASC`,
       [FOUNDER_OWNER, pwcCohort.map((e) => e.source)],
     );
+    // Only explicitly published results for this exact public source and edition.
+    const published = await query<{
+      entry_key: string;
+      source_url: string;
+      document_url: string;
+      score: BenchmarkReview["score"];
+    }>(
+      `SELECT entry_key,source_url,document_url,score FROM director.pwc_public_assessments
+       WHERE published_at IS NOT NULL AND expires_at>now() AND failure IS NULL AND completed_at IS NOT NULL`,
+    ).catch(() => []);
     const scores = pwcCohort.map((entry) => {
       const row = rows.find((r) => r.source_url === entry.source);
-      const score = eligibleScore(row);
+      const supplement = published.find(
+        (p) =>
+          p.entry_key === entry.key &&
+          p.source_url === entry.source &&
+          p.document_url === (entry.pdf ?? entry.reportLink),
+      );
+      const result =
+        eligibleScore(row) === null && supplement
+          ? { status: "complete", score: supplement.score }
+          : row;
+      const score = eligibleScore(result);
       return {
         key: entry.key,
         score,
@@ -38,7 +58,7 @@ export async function publicPwcScores() {
         principles:
           score === null
             ? []
-            : (row?.score?.principles ?? [])
+            : (result?.score?.principles ?? [])
                 .filter(
                   (p) =>
                     p.score !== null &&

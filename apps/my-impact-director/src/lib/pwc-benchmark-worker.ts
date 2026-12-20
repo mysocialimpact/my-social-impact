@@ -1,3 +1,4 @@
+import { assessPublicSources } from "./pwc-reassessment";
 import { query } from "./db";
 import { FOUNDER_OWNER, approvedFounderEmail } from "./founder-policy";
 import type { Identity } from "./auth";
@@ -51,6 +52,11 @@ export async function runPwcBenchmark() {
     (await dailyUsageCost()) >= policy.dailyBudgetUsd
   )
     return "policy-paused";
+  if (await assessPublicSources(policy.snapshotModel, policy.dailyBudgetUsd))
+    return "public-source-review";
+  const staged = await query<{ entry_key: string }>(
+    "SELECT entry_key FROM director.pwc_public_assessments WHERE expires_at>now()",
+  );
   const [usage] = await query<{ used: number; active: number; total: number }>(
     `SELECT (SELECT count(DISTINCT sha256)::int FROM director.free_snapshot_choices
             WHERE owner_id=ANY($1::text[]) AND created_at>now()-interval '24 hours') AS used,
@@ -121,7 +127,11 @@ export async function runPwcBenchmark() {
       (priority.indexOf(b.key) < 0 ? 99 : priority.indexOf(b.key)),
   );
   for (const entry of candidates) {
-    if (!entry.pdf || reviews.some((r) => r.source_url === entry.source))
+    if (
+      !entry.pdf ||
+      staged.some((s) => s.entry_key === entry.key) ||
+      reviews.some((r) => r.source_url === entry.source)
+    )
       continue;
     const attemptKey = `pwc-benchmark-import-v2:${entry.key}:${currentDay}`;
     const attempts = audits.filter(

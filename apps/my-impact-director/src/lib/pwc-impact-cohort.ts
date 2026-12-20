@@ -18,7 +18,7 @@ export type CohortEntry = {
   alternatePdf?: string;
   reportLink?: string;
   evidence?: string;
-  edition: "confirmed" | "candidate" | "unlocated";
+  edition: "confirmed" | "candidate" | "unlocated" | "web";
 };
 export const pwcCohort: readonly CohortEntry[] = [
   {
@@ -39,8 +39,9 @@ export const pwcCohort: readonly CohortEntry[] = [
     name: "Breathe Arts Health Research",
     winner: false,
     source: "https://breatheahr.org/about-us/",
-    title: "Award submission not yet located",
-    edition: "unlocated",
+    title: "Our Impact · programme outcomes",
+    reportLink: "https://breatheahr.org/about-us/our-impact/",
+    edition: "web",
   },
   {
     key: "tutors",
@@ -115,7 +116,10 @@ export const pwcCohort: readonly CohortEntry[] = [
     name: "Leaders Plus CIC",
     winner: false,
     source: "https://www.leadersplus.org/our-impact/",
-    title: "Annual impact report — edition to verify",
+    title:
+      "Organisational Impact Report: Beyond the Individual · May 2024 cohort",
+    reportLink:
+      "https://144976199.fs1.hubspotusercontent-eu1.net/hubfs/144976199/Organisational%20Impact%20Report%202025.pdf",
     edition: "candidate",
   },
   {
@@ -126,8 +130,10 @@ export const pwcCohort: readonly CohortEntry[] = [
     winner: false,
     source:
       "https://www.nimbusdisability.com/news/2025-11-06-nimbus-disability-highly-commended-in-prestigious-pwc-building-trust-awards-for-social-impact/",
-    title: "Award submission not yet located",
-    edition: "unlocated",
+    title: "Access Card at Bristol Old Vic · impact case study",
+    reportLink:
+      "https://www.nimbusdisability.com/case-studies/bristol-old-vic/",
+    edition: "web",
   },
   {
     key: "royal-society",
