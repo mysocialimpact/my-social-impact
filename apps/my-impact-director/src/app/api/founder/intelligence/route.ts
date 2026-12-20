@@ -1,3 +1,4 @@
+import { mission, connect } from "@/lib/bi/mission-store";
 import { capture, dashboard } from "@/lib/bi/ledger";
 import { sheetId, sync } from "@/lib/bi/sheets";
 import { z } from "zod";
@@ -28,8 +29,15 @@ const json = (value: unknown) =>
   Response.json(value, { headers: { "cache-control": "private,no-store" } });
 export async function GET(req: Request) {
   try {
-    await founder(req);
+    const actor = (await founder(req)).id;
     const p = new URL(req.url).searchParams;
+    if (p.has("observations"))
+      return json(
+        await query(
+          "select observation,category,source,observed,confidence,facts from director.bi_observations where org=$1 order by observed desc,category",
+          [z.uuid().parse(p.get("observations"))],
+        ),
+      );
     if (p.has("history"))
       return json(
         await query(
@@ -52,6 +60,7 @@ export async function GET(req: Request) {
         ? {}
         : {
             ...(await dashboard()),
+            mission: await mission(actor),
             tokens: await query(
               "select id,label,expires from director.bi_tokens where expires>now()",
             ),
@@ -118,32 +127,51 @@ export async function POST(req: Request) {
         draft ? x.data.recipient : x.data.email,
         draft ? x.data.threadId : undefined,
       );
-      const event = events.find(
-        (e) => !draft || (e.incoming && e.time > x.data.sent),
+      const exchange = events.find(
+        (e) =>
+          e.incoming &&
+          events.some((out) => !out.incoming && out.thread === e.thread),
       );
+      const event = draft
+        ? events.find((e) => e.incoming && e.time > x.data.sent)
+        : exchange || events[0];
       if (!event) return json({ message: "No matching correspondence found" });
+      const mutual = !draft && !!exchange;
       if (draft)
-        await transaction((c) =>
-          patch(
+        await transaction(async (c) => {
+          await lock(c);
+          const current = await byId(c, x.id);
+          if (current.revision !== x.revision) bad("Reload the draft");
+          await patch(
             c,
             x,
             { replied: event.time, thread: event.thread, stage: "Replied" },
             actor,
             "reply",
-          ),
-        );
+          );
+          await capture(c, "Added · Gmail reply", x.id, x.person);
+        });
       else
         return json(
           await save(actor, {
             kind: "relationship",
             org: x.org,
             person: id,
-            request: "gmail-" + id + "-" + event.time.replace(/[^0-9]/g, ""),
+            request:
+              "gmail-" +
+              id +
+              "-" +
+              (mutual ? "mutual-" : "") +
+              event.time.replace(/[^0-9]/g, ""),
             source: event.thread,
             confidence: 100,
             data: {
-              type: "Email",
-              name: event.incoming ? "Incoming email" : "Sent email",
+              type: mutual ? "Mutual correspondence" : "Email",
+              name: mutual
+                ? "Gmail · sent and received"
+                : event.incoming
+                  ? "Incoming email"
+                  : "Sent email",
               thread: event.thread,
               lastContact: event.time.slice(0, 10),
             },
@@ -216,6 +244,17 @@ export async function POST(req: Request) {
     return json(
       await transaction(async (c) => {
         await lock(c);
+        if (action === "mission") return connect(c, actor, value);
+        if (action === "removeObservation") {
+          const obs = z.string().parse(value);
+          const result = await c.query(
+            "delete from director.bi_observations where org=$1 and observation=$2",
+            [id, obs],
+          );
+          if (!result.rowCount) bad("Observation not found");
+          await audit(c, actor, "Removed observation", id);
+          return { ok: true };
+        }
         if (action === "choose") {
           const x = await byId(c, id!);
           if (x.kind !== "organisation") bad("Select an organisation");
@@ -268,6 +307,7 @@ export async function POST(req: Request) {
               if (added.rowCount) {
                 count++;
                 await audit(c, actor, action, added.rows[0].id);
+                await capture(c, "Added · LinkedIn", added.rows[0].id, p.id);
               }
             }
           return { count };
@@ -322,13 +362,14 @@ export async function POST(req: Request) {
                 strengths: z.string().max(2000).optional(),
                 improvements: z.string().max(2000).optional(),
                 discussion: z.string().max(2000).optional(),
+                opener: z.string().max(2000).optional(),
               })
               .parse(value);
             if (
               v.reportId &&
               !(
                 await c.query(
-                  "select id from director.reports where id=$1 and owner_id=$2",
+                  "select id from director.reports where id=$1 and owner_id=$2 and origin='founder' and expires_at>now()",
                   [v.reportId, actor],
                 )
               ).rowCount
@@ -337,7 +378,11 @@ export async function POST(req: Request) {
             await patch(
               c,
               x,
-              { ...v, reviewStatus: v.reportId ? "Linked" : "Queued" },
+              {
+                ...v,
+                reviewStatus:
+                  v.reportId || x.data.reportId ? "Linked" : "Queued",
+              },
               actor,
               action,
             );

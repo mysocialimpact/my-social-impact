@@ -87,7 +87,9 @@ export function matches(o: O, q: Data) {
         return o.size[key] === value;
       case "relationship":
         return value === "Email"
-          ? o.rel.some((x) => x.data.type === "Email")
+          ? o.rel.some((x) =>
+              ["Email", "Mutual correspondence"].includes(x.data.type),
+            ) || o.replied
           : o.warm === (value === "Warm");
       case "linkedin":
         return o.people.some(

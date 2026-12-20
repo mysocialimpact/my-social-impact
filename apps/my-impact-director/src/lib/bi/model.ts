@@ -331,7 +331,7 @@ export function analyse(
           (p) =>
             usable(p) && p.data.email === policy.consentEmail?.toLowerCase(),
         ))) &&
-    latest.stage !== "Not currently interested";
+    !["Not currently interested", "Do not contact"].includes(latest.stage);
   const priority = config.priorities.find(
     (p) =>
       ({
@@ -344,23 +344,27 @@ export function analyse(
         Global: true,
       })[p],
   );
-  const next = org.blocked
-    ? "Do not contact"
-    : latest.nextAction ||
-      (recentlyCertified
-        ? "Review a congratulations note"
-        : d.certification === "Former"
-          ? "Explore what changed and what they learned"
-          : "") ||
-      (due
-        ? "Follow up"
-        : !people.some(route)
-          ? "Find a business contact route"
-          : !email
-            ? "Verify a professional email"
-            : !ready
-              ? "Review permission to contact"
-              : "Prepare an introduction");
+  const next = ["Not currently interested", "Do not contact"].includes(
+    latest.stage,
+  )
+    ? "Monitor only"
+    : org.blocked
+      ? "Do not contact"
+      : latest.nextAction ||
+        (recentlyCertified
+          ? "Review a congratulations note"
+          : d.certification === "Former"
+            ? "Explore what changed and what they learned"
+            : "") ||
+        (due
+          ? "Follow up"
+          : !people.some(route)
+            ? "Find a business contact route"
+            : !email
+              ? "Verify a professional email"
+              : !ready
+                ? "Review permission to contact"
+                : "Prepare an introduction");
   const stage = org.blocked
     ? "Do not contact"
     : of("draft").find((x) => !x.data.sent)?.data.stage ||

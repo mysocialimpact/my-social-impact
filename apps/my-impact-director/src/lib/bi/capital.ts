@@ -10,7 +10,24 @@ export type Change = {
 };
 const day = 86400000;
 export function capital(events: Item[], now = Date.now()) {
-  const facts = events
+  const replies: Item[] = events
+    .filter(
+      (x) =>
+        x.kind === "draft" &&
+        x.data.sent &&
+        x.data.replied > x.data.sent &&
+        Date.parse(x.data.replied) <= now,
+    )
+    .map((x) => ({
+      ...x,
+      kind: "relationship",
+      data: {
+        type: "Email",
+        stage: "Replied",
+        lastContact: x.data.replied.slice(0, 10),
+      },
+    }));
+  const facts = [...events, ...replies]
     .filter((x) => x.kind === "relationship")
     .sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
   const types = new Set(facts.map((x) => x.data.type));
@@ -18,6 +35,8 @@ export function capital(events: Item[], now = Date.now()) {
     facts.find((x) => x.data.linkedinStatus)?.data.linkedinStatus ===
     "Connected";
   const reply = facts.some((x) => x.data.stage === "Replied");
+  const mutual = types.has("Mutual correspondence");
+  const correspondence = mutual || reply;
   const substantive =
     types.has("Meeting") ||
     types.has("Collaboration") ||
@@ -37,6 +56,7 @@ export function capital(events: Item[], now = Date.now()) {
   const dates = facts
     .map((x) =>
       (!!x.data.type &&
+        x.data.type !== "Commitment missed" &&
         !["Email", "Other", "Proposal"].includes(x.data.type)) ||
       x.data.stage === "Replied"
         ? x.data.lastContact
@@ -54,8 +74,7 @@ export function capital(events: Item[], now = Date.now()) {
     40,
     (types.has("Existing") ? 18 : 0) +
       (connected ? 10 : 0) +
-      (reply ? 15 : 0) +
-      (types.has("Mutual correspondence") ? 12 : 0) +
+      (mutual ? 28 : reply ? 22 : 0) +
       (types.has("Meeting") ? 14 : 0) +
       (types.has("Interest") ? 8 : 0) +
       (types.has("Goodwill") ? 8 : 0) +
@@ -66,7 +85,8 @@ export function capital(events: Item[], now = Date.now()) {
     age === null ? 0 : age < 15 ? 20 : age < 45 ? 14 : age < 90 ? 7 : 0;
   const context = Math.min(
     20,
-    (types.has("Introduction") ? 8 : 0) +
+    (correspondence ? 12 : 0) +
+      (types.has("Introduction") ? 8 : 0) +
       (types.has("Collaboration") ? 12 : 0) +
       (types.has("Existing") ? 8 : 0) +
       (types.has("Meeting") ? 8 : 0) +
@@ -89,8 +109,10 @@ export function capital(events: Item[], now = Date.now()) {
     ) -
     (types.has("Commitment missed") ? 10 : 0) -
     (overdue ? 5 : 0);
-  const drift =
+  const inactivity =
     age === null ? 0 : age >= 365 ? -20 : age >= 180 ? -12 : age >= 90 ? -6 : 0;
+  // Dormancy affects recency without erasing established shared history.
+  const drift = Math.max(inactivity, -Math.floor(strength / 2));
   const dimensions = { strength, momentum, context, reliability, drift };
   return {
     score: known

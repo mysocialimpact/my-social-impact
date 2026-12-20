@@ -95,12 +95,22 @@ export async function mailbox() {
         const { messages } = await call(
           "threads/" +
             encodeURIComponent(id) +
-            "?format=metadata&metadataHeaders=From&metadataHeaders=To&fields=messages(internalDate,labelIds,payload(headers))",
+            "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Auto-Submitted&metadataHeaders=List-Id&metadataHeaders=Precedence&fields=messages(internalDate,labelIds,payload(headers))",
         );
         for (const msg of messages) {
           if (
             msg.labelIds?.some((v: string) =>
               ["DRAFT", "SPAM", "TRASH"].includes(v),
+            )
+          )
+            continue;
+          if (
+            msg.payload.headers.some(
+              (h: { name: string; value: string }) =>
+                /^list-id$/i.test(h.name) ||
+                (/^auto-submitted$/i.test(h.name) && !/^no$/i.test(h.value)) ||
+                (/^precedence$/i.test(h.name) &&
+                  /bulk|list|junk/i.test(h.value)),
             )
           )
             continue;

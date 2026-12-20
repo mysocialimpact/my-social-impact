@@ -69,3 +69,38 @@ test("former and recent certification drive distinct, non-presumptive messages",
   assert.match(certificationPrompt(former), /learned/);
   assert(!matches(former, { firstCertification: "Last 30 days" }));
 });
+
+test("historic correspondence survives drift and a declined proposal never means a cold relationship", () => {
+  const exchange = rel({
+    type: "Mutual correspondence",
+    stage: "Not currently interested",
+    lastContact: "2024-02-12",
+  });
+  const person = row("person", { name: "Person" });
+  const first = analyse(
+    row("organisation", { name: "Org" }),
+    [person, { ...exchange, person: person.id }],
+    undefined,
+    now,
+  );
+  assert.equal(first.capitalScore, 26);
+  assert(first.warm && !first.ready);
+  const changed = analyse(
+    row("organisation", { name: "Org", value: "High", need: "High" }),
+    [person, { ...exchange, person: person.id }],
+    undefined,
+    now,
+  );
+  assert.equal(changed.capitalScore, first.capitalScore);
+  assert.equal(first.next, "Monitor only");
+});
+test("tracked reply creates capital only after a real send, once regardless of repeats", () => {
+  const draft = row("draft", { sent: "2026-12-01", replied: "2026-12-10" });
+  const one = capital([draft], now);
+  assert.equal(one.score, 54);
+  assert.equal(one.score, capital([draft, draft], now).score);
+  assert.equal(
+    capital([row("draft", { replied: "2026-12-10" })], now).score,
+    null,
+  );
+});
