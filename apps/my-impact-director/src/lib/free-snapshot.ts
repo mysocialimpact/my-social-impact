@@ -168,16 +168,26 @@ export async function assessSnapshot(
   title: string,
   model: string,
   reportContext?: import("./report-context").ReportContext | null,
+  indexedReferences = false,
 ) {
   const passages = sourcePassages(pages);
   if (!passages.length) throw new AIError("SNAPSHOT_TEXT_UNREADABLE", false);
   const tests = criteria(framework, version);
+  // In long reports the model sometimes confuses physical page numbers with
+  // passage suffixes. Constrain its choices, then restore canonical IDs before
+  // the same source check, citation verification and scoring as any Snapshot.
+  const shortIds = new Map(passages.map(({ id }, i) => [String(i + 1), id]));
+  const reference = indexedReferences
+    ? z.string().regex(/^[1-9][0-9]{0,3}$/)
+    : z.string();
+  const itemSchema = snapshotCriterion.extend({
+    evidenceIds: z.array(reference).max(2),
+  });
   const providerSchema = snapshotSchema
     .extend({
+      observationEvidenceIds: z.array(reference).min(1).max(3),
       criteria: z
-        .object(
-          Object.fromEntries(tests.map(({ id }) => [id, snapshotCriterion])),
-        )
+        .object(Object.fromEntries(tests.map(({ id }) => [id, itemSchema])))
         .strict(),
     })
     .strict();
@@ -189,7 +199,9 @@ export async function assessSnapshot(
       criteria: tests,
       anchors: ANCHORS,
       ...(reportContext ? { authorContext: reportContext } : {}),
-      passages,
+      passages: indexedReferences
+        ? passages.map((p, i) => ({ ...p, id: String(i + 1) }))
+        : passages,
       unreadablePages: pages.filter((p) => !p.readable).map((p) => p.page),
     },
     undefined,
@@ -197,6 +209,13 @@ export async function assessSnapshot(
     { model, reasoningEffort: "low", maxOutputTokens: 5500 },
   );
   try {
+    if (indexedReferences) {
+      const restore = (id: string) => shortIds.get(id) ?? "";
+      response.data.observationEvidenceIds =
+        response.data.observationEvidenceIds.map(restore);
+      for (const item of Object.values(response.data.criteria))
+        item.evidenceIds = item.evidenceIds.map(restore);
+    }
     const validIds = new Set(passages.map((passage) => passage.id));
     const unreadable = pages.some((page) => !page.readable);
     const observationsVerified = response.data.observationEvidenceIds.every(

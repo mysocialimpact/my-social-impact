@@ -3,7 +3,7 @@ export default function Privacy() {
   return (
     <>
       <PageIntro
-        label="Privacy notice · Version 3.4 · 20 December 2026"
+        label="Privacy notice · Version 3.5 · 20 December 2026"
         title="Your report stays yours."
       />
       <section className="section">
@@ -18,24 +18,36 @@ export default function Privacy() {
           </p>
           <h2 id="challenge">The British and African Impact Challenges</h2>
           <p>
-            Joining is optional. A random visit reference links page views and
-            upload steps to a review. We count opens, return visits,
-            comparisons, findings, upgrade and sharing clicks. We don’t see who
-            you invite. We keep your organisation, website domain, country,
-            selected types, campaign, consent choice, methodology version,
+            When you upload through a Challenge, a random visit reference links
+            page views and upload steps to a review. We count opens, return
+            visits, comparisons, findings, upgrade and sharing clicks. We don’t
+            see who you invite. We check the organisation and website in your
+            report against our directory. If we can’t verify a match, you can
+            add details after signing in. We keep the organisation, website
+            domain, country, organisation types, campaign, methodology version,
             document fingerprint and report reference to check eligibility and
             prevent duplicates. The private campaign record is retained
-            separately from your PDF. We link it to our business directory,
-            outreach, purchases, confirmed meetings, feedback and processing
-            costs to evaluate each campaign.
+            separately from your uploaded report. We link it to our business
+            directory, outreach, purchases, confirmed meetings, feedback and
+            processing costs to evaluate each campaign.
           </p>
           <p>
-            We publish participation totals. Only if you say yes, verified
-            scores contribute to anonymous averages by organisation type,
-            country, region and internationally, in batches of five using the
-            same methodology. We keep the anonymous totals after reports expire.
-            Contact us above to withdraw. Scores already anonymised cannot be
-            separated from the totals.
+            If you choose to become a Christmas elf, we use your account or
+            guest session to count you once. We give you random gift links for
+            email, LinkedIn and copying. We record which option you use and
+            whether a visit through that link leads to a new organisation
+            completing its first challenge review. The links contain no names,
+            scores or private review details. You can also share the public
+            invitation without a referral link.
+          </p>
+          <p>
+            We publish participation totals. Eligible scores from new Challenge
+            entries automatically contribute after verification to anonymous
+            averages by organisation type, country, region and internationally,
+            in batches of five using the same methodology. We keep the anonymous
+            totals after reports expire. Earlier exclusions still apply. Contact
+            us above to withdraw. Scores already anonymised cannot be separated
+            from the totals.
           </p>
           <h2>Diagnostic Lite</h2>
           <p>
@@ -58,9 +70,10 @@ export default function Privacy() {
             What we process and why
           </h2>
           <p>
-            We store your report stage and optional priorities with the report
-            and send them to the assessment provider to focus your feedback.
-            Please leave personal or sensitive details out of this note.
+            If you supply a report stage or priorities, we store them with the
+            report and send them to the assessment provider to focus your
+            feedback. Please leave personal or sensitive details out of this
+            note.
           </p>
           <p>
             You can upload a report and read a private preview before signing
@@ -197,12 +210,13 @@ export default function Privacy() {
             Optional aggregate research
           </h2>
           <p>
-            You can choose whether an individual report’s scores and broad
-            organisation characteristics may contribute to anonymised research
-            and sector benchmarks. This permission is separate from marketing
-            and detailed report inspection. The free review is available either
-            way. Withdrawal excludes the report from future analysis. Previously
-            published, non-identifiable aggregates may remain.
+            Separately from the Challenge averages above, you can choose whether
+            an individual report’s scores and broad organisation characteristics
+            may contribute to anonymised research and sector benchmarks. This
+            permission is separate from marketing and detailed report
+            inspection. The free review is available either way. Withdrawal
+            excludes the report from future analysis. Previously published,
+            non-identifiable aggregates may remain.
           </p>
           <p>
             <a href="/account/research">Review your research permissions</a>

@@ -2,10 +2,17 @@ import { regionOf } from "@/lib/challenge-regions";
 import { benchmark } from "@/lib/challenge-store";
 import { z } from "zod";
 import { privateNetworkKey } from "@/lib/access";
+import { receivedGift } from "@/lib/challenge-gifts";
 import { visitor } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { visitEvents, resultEvents } from "@/lib/challenge-events";
-import { failure, sameOrigin, rateLimit, readJson } from "@/lib/security";
+import {
+  AppError,
+  failure,
+  sameOrigin,
+  rateLimit,
+  readJson,
+} from "@/lib/security";
 export async function GET(req: Request) {
   try {
     return Response.json(
@@ -23,6 +30,7 @@ const signal = z.union([
   z
     .object({
       visit: z.uuid(),
+      gift: z.uuid().optional(),
       event: z.enum(visitEvents),
       region: z.enum(["uk", "africa"]).default("uk"),
       group: z.enum(["bcorp", "enterprise", "charity"]),
@@ -36,6 +44,14 @@ export async function POST(req: Request) {
     const data = signal.parse(await readJson(req, 512));
     await rateLimit("campaign-activity:" + privateNetworkKey(req), 240, 3600);
     if ("visit" in data) {
+      let gift;
+      if (data.gift && data.event === "landed" && data.region === "uk") {
+        const recipient = await visitor(req).catch((e) => {
+          if (e instanceof AppError && e.status === 401) return undefined;
+          throw e;
+        });
+        gift = await receivedGift(data.gift, recipient);
+      }
       await query(
         `insert into director.audit(actor_id,action,event_key,resource_id,reason,metadata)
       values('gbic','gbic-page',$1,$2,$3,$4) on conflict(event_key) do nothing`,
@@ -43,7 +59,7 @@ export async function POST(req: Request) {
           "gbic-page:" + data.visit + ":" + data.event,
           data.visit,
           data.event,
-          { group: data.group, region: data.region },
+          { group: data.group, region: data.region, gift },
         ],
       );
     } else {
@@ -57,8 +73,9 @@ export async function POST(req: Request) {
        select 1 from director.audit where event_key='gbic-use:'||$1::text||':opened' and created_at<=now()-interval '30 minutes'
      ) then 'returned' else $2::text end as event
     from director.reviews v join director.reports r on r.id=v.report_id
-    join director.audit a on a.event_key='gbic-entry:'||v.id::text
-    where v.id=$1::text::uuid and v.status='complete' and r.owner_id=any($3::text[]) and r.expires_at>now()
+    where exists(select 1 from director.audit where event_key in ('gbic-start:'||v.id::text,'gbic-entry:'||v.id::text))
+    and v.id=$1::text::uuid and v.status='complete' and r.expires_at>now()
+    and (r.owner_id=any($3::text[]) or exists(select 1 from director.review_grants g join director.reviews gv on gv.id=g.review_id where g.owner_id=any($3::text[]) and gv.report_id=v.report_id))
    ) insert into director.audit(actor_id,action,event_key,resource_id,reason)
     select 'gbic','gbic-use','gbic-use:'||$1::text||':'||event,$1::text,event from eligible on conflict(event_key) do nothing`,
           [data.review, data.event, user.accessIds || [user.id]],

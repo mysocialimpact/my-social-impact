@@ -153,13 +153,18 @@ export async function createReview(
         sourceUrl,
         sha,
         bytes,
-        separate ? "privacy-3.0" : "privacy-2.0",
+        separate ? "privacy-3.5" : "privacy-2.0",
         qualityConsent,
         user.anonymous ? 7 : 180,
         origin,
         commercialModel,
         entryPlatform,
-        reportContext ?? null,
+        // Unspecified uploads must not inherit the legacy published default
+        // used by invitation and outreach checks.
+        reportContext ??
+          (snapshot && !sourceUrl && !user.founder
+            ? { stage: "unspecified", priorities: "" }
+            : null),
       ],
     );
     const {

@@ -1,3 +1,4 @@
+import { giftPerformance } from "./gift-performance";
 import { regions, type Region } from "../challenge-regions";
 import { query } from "../db";
 import type { Group } from "../challenge";
@@ -14,7 +15,7 @@ type Funnel = {
   explored: number;
 };
 type Activity = Record<ResultEvent | "returned", number> & {
-  cohort: Group | null;
+  cohort: Group | "pending" | null;
   received: number;
   completed: number;
   verified: number;
@@ -37,7 +38,7 @@ async function funnel(days: number, region: Region) {
  from director.audit l
  left join director.audit s on s.event_key='gbic-page:'||l.resource_id||':selected'
  left join director.audit t on t.event_key='gbic-page:'||l.resource_id||':started'
- left join director.audit e on e.action='gbic-entry' and e.metadata->>'visit'=l.resource_id and coalesce(e.metadata->>'region','uk')=$2
+ left join director.audit e on e.action in ('gbic-start','gbic-entry') and e.metadata->>'visit'=l.resource_id and coalesce(e.metadata->>'region','uk')=$2
  left join director.audit done on done.event_key='gbic-ready:'||e.resource_id
  left join director.audit op on op.event_key='gbic-use:'||e.resource_id||':opened'
  left join director.audit p on p.event_key='gbic-use:'||e.resource_id||':pillar'
@@ -57,17 +58,18 @@ async function activity(days: number, region: Region) {
     `with actions as (
  select resource_id,array_agg(reason) events from director.audit where action='gbic-use' group by resource_id
  ), entries as (
- select coalesce(e.metadata->>'group','bcorp') cohort,v.status,a.events,
+ select case when e.action='gbic-start' then 'pending' else coalesce(e.metadata->>'group','bcorp') end cohort,v.status,a.events,
  (v.status='complete' or done.id is not null or place.id is not null) completed,place.id is not null verified,
  purchase.paid upgraded,purchase.founding_place,purchase.booked,
  exists(select 1 from director.feedback f where f.review_id=v.id and f.created_at>=e.created_at) feedback
  from director.audit e
- left join director.reviews v on v.id=(case when e.action='gbic-entry' then e.resource_id::uuid end)
+ left join director.reviews v on v.id=(case when e.action in ('gbic-start','gbic-entry') then e.resource_id::uuid end)
  ${campaignPurchase}
  left join actions a on a.resource_id=e.resource_id
  left join director.audit done on done.event_key='gbic-ready:'||e.resource_id
  left join director.audit place on place.action='gbic-place' and place.resource_id=e.resource_id
- where e.action='gbic-entry' and coalesce(e.metadata->>'region','uk')=$2 and ($1::int=0 or e.created_at>=now()-make_interval(days=>$1::int))
+ where (e.action='gbic-entry' or (e.action='gbic-start' and not exists(select 1 from director.audit matched where matched.event_key='gbic-entry:'||e.resource_id)))
+ and coalesce(e.metadata->>'region','uk')=$2 and ($1::int=0 or e.created_at>=now()-make_interval(days=>$1::int))
  ) select cohort,count(*)::int received,
  count(*) filter(where completed)::int completed,count(*) filter(where verified)::int verified,
  count(*) filter(where status='failed')::int failed,
@@ -99,7 +101,7 @@ async function operations(region: Region, days: number) {
     partial: boolean;
   }>(
     `with invitations as (select * from director.bi_records where kind='draft' and data->>'campaign'=$1),
- costs as (select distinct e.metadata->>'report' report from director.audit e where e.action='gbic-entry' and coalesce(e.metadata->>'region','uk')=$2 and ($3::int=0 or e.created_at>=now()-make_interval(days=>$3::int))),
+ costs as (select distinct e.metadata->>'report' report from director.audit e where e.action in ('gbic-start','gbic-entry') and coalesce(e.metadata->>'region','uk')=$2 and ($3::int=0 or e.created_at>=now()-make_interval(days=>$3::int))),
  spend as (select sum((metadata->>'pence')::numeric)/100 acquisition from director.audit where action='gbic-spend' and metadata->>'region'=$2 and ($3::int=0 or created_at>=now()-make_interval(days=>$3::int)))
  select count(*)::int drafts,count(*) filter(where data?'approved' and data->>'stage'<>'Draft prepared')::int approved,count(*) filter(where data?'sent')::int sent,
  count(*) filter(where data?'replied' or data->>'positive'<>'')::int responses,count(*) filter(where data->>'positive'<>'')::int positive,
@@ -113,13 +115,15 @@ async function operations(region: Region, days: number) {
   return row;
 }
 export async function performanceReport(days = 0, region: Region = "uk") {
-  const [path, rows, ops] = await Promise.all([
+  const [path, rows, ops, gifts] = await Promise.all([
     funnel(days, region),
     activity(days, region),
     operations(region, days),
+    region === "uk" ? giftPerformance(days).catch(() => null) : null,
   ]);
   return {
     ops,
+    gifts,
     path,
     all: rows.find((row) => row.cohort === null)!,
     groups: rows.filter((row) => row.cohort !== null),

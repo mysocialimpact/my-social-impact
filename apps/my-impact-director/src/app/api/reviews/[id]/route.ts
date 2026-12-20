@@ -89,7 +89,7 @@ export async function GET(req: Request, ctx: Context) {
             timing: null,
           }
         : null;
-    if (newSnapshot && !full && user.anonymous) {
+    if (newSnapshot && !full && (user.anonymous || !user.emailVerified)) {
       const result = r.result as import("@/lib/pipeline").ReviewResult | null;
       const framework = result?.framework;
       const preview =

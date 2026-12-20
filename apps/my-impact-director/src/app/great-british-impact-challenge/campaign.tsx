@@ -85,8 +85,9 @@ export async function Campaign({
               </li>
             </ol>
             <p>
-              Opt in to help build the benchmark. Your report and scores stay
-              private unless you share them.
+              Verified scores automatically help build anonymous benchmarks.
+              Your PDF and individual results stay private unless you share
+              them.
             </p>
           </div>
           {festive ? (
@@ -140,7 +141,7 @@ export async function Campaign({
           </small>
         </div>
       </section>
-      <div className={s.relay}>
+      <div className={s.relay} id="pass-it-on">
         <PassItOn festive={festive} region={region} />
       </div>
       <footer className={s.note}>

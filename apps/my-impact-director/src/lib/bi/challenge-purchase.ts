@@ -10,6 +10,6 @@ export const campaignPurchase = `left join lateral (
  join director.reports r on r.id=o.report_id
  left join director.founding_50_places fp on fp.order_id=o.id
  left join director.enquiries cal on cal.calendar_founding_place=fp.place and cal.owner_id=o.owner_id
- where o.report_id=(case when e.action='gbic-entry' then (e.metadata->>'report')::uuid end)
+ where o.report_id=(case when e.action in ('gbic-start','gbic-entry') then (e.metadata->>'report')::uuid end)
  and o.paid_at>=e.created_at and ${qualifyingPurchase}
 ) purchase on true`;

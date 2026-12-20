@@ -59,10 +59,12 @@ export async function POST(req: Request) {
       true,
       "snapshot_v1",
       browserEntryPlatform(form.get("sourcePlatform")),
-      reportContextSchema.parse({
-        stage: form.get("stage"),
-        priorities: form.get("priorities") ?? "",
-      }),
+      form.has("stage")
+        ? reportContextSchema.parse({
+            stage: form.get("stage"),
+            priorities: form.get("priorities") ?? "",
+          })
+        : undefined,
     );
     const child = await startUploadSnapshot(user, review.id);
     after(async () => {

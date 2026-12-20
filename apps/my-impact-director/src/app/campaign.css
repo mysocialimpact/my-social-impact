@@ -297,22 +297,6 @@ select,
   margin: 8px 0 0;
   line-height: 1.4;
 }
-.upload-confirm {
-  margin: 12px 0;
-  padding: 16px;
-  background: #fff;
-}
-.upload-confirm .checkbox {
-  font-size: 14px;
-}
-.upload-confirm .optional-consent {
-  font-size: 12px;
-}
-.upload-studio .upload-confirm .button {
-  background: var(--navy);
-  color: #fff;
-  border-color: var(--navy);
-}
 .upload-studio .discovery {
   background: #fff;
   padding: 20px;
@@ -3765,5 +3749,7 @@ body:not(:has(.permanent-actions)) {
   color: #ffbca7;
 }
 .purchased-perspectives article[id^="paid-assessment-"] {
-  scroll-margin-top: calc(var(--header-height) + var(--workspace-height) + 1rem);
+  scroll-margin-top: calc(
+    var(--header-height) + var(--workspace-height) + 1rem
+  );
 }

@@ -53,7 +53,6 @@ export function StartDock() {
         <Link
           key={href}
           href={href}
-          aria-label={title + " · " + label}
           onNavigate={() => {
             if (path === href) window.scrollTo({ top: 0, behavior: "instant" });
           }}

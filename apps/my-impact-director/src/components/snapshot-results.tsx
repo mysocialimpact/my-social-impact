@@ -1,3 +1,4 @@
+import { ChallengeProfile } from "./challenge-profile";
 import { ChallengeWelcome } from "./challenge-welcome";
 import Image from "next/image";
 import { ExcellenceJourney, SnapshotEdition } from "./snapshot-edition";
@@ -138,17 +139,19 @@ export function SnapshotResults({
     bundle &&
     !!commerce &&
     ["advanced", "ultimate", "human"].includes(commerce.level);
-  const reportContext = review.full && review.report_context && (
-    <details className="reading-context">
-      <summary>
-        Your report context · {reportStages[review.report_context.stage]}
-      </summary>
-      <p>
-        {review.report_context.priorities ||
-          "No additional priorities supplied."}
-      </p>
-    </details>
-  );
+  const reportContext = review.full &&
+    review.report_context &&
+    review.report_context.stage !== "unspecified" && (
+      <details className="reading-context">
+        <summary>
+          Your report context · {reportStages[review.report_context.stage]}
+        </summary>
+        <p>
+          {review.report_context.priorities ||
+            "No additional priorities supplied."}
+        </p>
+      </details>
+    );
   const snapshot = (
     <section id="original-free-snapshot" aria-label="Original snapshot">
       <SnapshotScores
@@ -210,7 +213,17 @@ export function SnapshotResults({
     return (
       <SnapshotEdition
         extras={
-          review.challenge ? (
+          review.challenge?.pending ? (
+            review.full ? (
+              <ChallengeProfile
+                reviewId={review.id}
+                membership={review.challenge}
+                organisation={
+                  review.organisation || result.context.organisation
+                }
+              />
+            ) : undefined
+          ) : review.challenge ? (
             <ChallengeWelcome
               membership={review.challenge}
               reviewId={review.id}

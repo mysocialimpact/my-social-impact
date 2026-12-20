@@ -206,7 +206,7 @@ export function SnapshotEdition({
           alt="Social Impact Excellence"
         />
       </header>
-      {!archived && !festive && (
+      {!archived && !festive && findings && (
         <aside className="se-founding-intro" aria-label="Ultimate AI offer">
           <Image src="/brand/marcus-warry.jpg" alt="" width={80} height={80} />
           <div>
@@ -321,7 +321,7 @@ export function SnapshotEdition({
                     <strong>What the Snapshot observed</strong>
                     <p>{data.observations[area.name]}</p>
                     <a href="#save-progress">
-                      Save this Snapshot to explore its evidence ↓
+                      Sign in to explore the evidence ↓
                     </a>
                   </div>
                 ) : (
@@ -351,6 +351,7 @@ export function SnapshotEdition({
           )}
         </div>
       </section>
+      {account}
       {extras ?? (
         <aside className="se-compare">
           <div>
@@ -385,7 +386,6 @@ export function SnapshotEdition({
           </div>
         </aside>
       )}
-      {account}
       <div className="se-findings">
         {[findings ?? data.strengths, opportunities].map((notes, i) =>
           notes?.length ? (

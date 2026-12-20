@@ -10,6 +10,7 @@ import {
   eligibleScore,
   cohortComparison,
 } from "@/lib/pwc-impact-cohort";
+import { publicPwcScores } from "@/lib/pwc-public";
 import { pwcReviews } from "@/lib/pwc-impact-reviews";
 import { PwcQueue } from "@/components/pwc-queue";
 import "./pwc.css";
@@ -20,20 +21,31 @@ export const metadata = {
 };
 export default async function PwcImpactReporting() {
   const user = await requireFounderPage(pwcPath);
-  const reviews = await pwcReviews(user);
+  const [reviews, { scores }] = await Promise.all([
+    pwcReviews(user),
+    publicPwcScores(),
+  ]);
   const all = pwcCohort.map((entry) => ({
     ...entry,
+    published: scores.find((s) => s.key === entry.key && s.score !== null),
     review: reviews.find((r) => r.source_url === entry.source),
   }));
-  const complete = all.filter((e) => eligibleScore(e.review) !== null).length;
+  const assessed = all.filter(
+    (e) => e.published || eligibleScore(e.review) !== null,
+  );
   const summaries = [2026, 2025].map((y) =>
-    cohortComparison(all.filter((e) => e.year === y).map((e) => e.review)),
+    cohortComparison(
+      all
+        .filter((e) => e.year === y && e.edition !== "web")
+        .map((e) => e.review),
+    ),
   );
   const compare =
     summaries[0] &&
     summaries[1] &&
     summaries[0].version === summaries[1].version &&
     summaries[0].configuration === summaries[1].configuration;
+  const change = compare ? summaries[0]!.mean - summaries[1]!.mean : null;
   const scoreLabel = (n: number | null) =>
     n === null
       ? "—"
@@ -67,40 +79,66 @@ export default async function PwcImpactReporting() {
       </header>
       <div className="pwc-metrics">
         <div>
-          <small>Reports assessed</small>
+          <small>Organisations assessed</small>
           <strong>
-            {complete}
+            {assessed.length}
             <span> / 12</span>
           </strong>
         </div>
-        <div>
-          <small>2026 mean / 100</small>
-          <strong>{scoreLabel(summaries[0]?.mean ?? null)}</strong>
-        </div>
-        <div>
-          <small>2025 mean / 100</small>
-          <strong>{scoreLabel(summaries[1]?.mean ?? null)}</strong>
-        </div>
-        <div>
-          <small>Cohort change (points)</small>
-          <strong>
-            {compare
-              ? (summaries[0]!.mean - summaries[1]!.mean > 0 ? "+" : "") +
-                scoreLabel(summaries[0]!.mean - summaries[1]!.mean)
-              : "—"}
-          </strong>
-        </div>
+        {change !== null ? (
+          <>
+            <div>
+              <small>2026 mean / 100</small>
+              <strong>{scoreLabel(summaries[0]?.mean ?? null)}</strong>
+            </div>
+            <div>
+              <small>2025 mean / 100</small>
+              <strong>{scoreLabel(summaries[1]?.mean ?? null)}</strong>
+            </div>
+            <div>
+              <small>Cohort change (points)</small>
+              <strong>
+                {change > 0 ? "+" : ""}
+                {scoreLabel(change)}
+              </strong>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <small>Reports assessed</small>
+              <strong>
+                {
+                  assessed.filter(
+                    (e) =>
+                      e.edition === "confirmed" || e.edition === "candidate",
+                  ).length
+                }
+              </strong>
+            </div>
+            <div>
+              <small>Web pages assessed</small>
+              <strong>
+                {assessed.filter((e) => e.edition === "web").length}
+              </strong>
+            </div>
+            <div>
+              <small>Scores published</small>
+              <strong>{all.filter((e) => e.published).length}</strong>
+            </div>
+          </>
+        )}
       </div>
       <p className="pwc-note">
-        Only complete, non-provisional free SIE scores with the same saved model
-        configuration and methodology qualify for year comparisons. These are
-        different award cohorts, not evidence of sector-wide improvement.{" "}
+        Year comparisons require six final report assessments per year with
+        matching model settings and methodology. Web pages cover less evidence
+        than full reports and are excluded from these comparisons.{" "}
         <Link href={pwcPath}>Refresh scores ↻</Link>
       </p>
       {[2026, 2025].map((year) => (
         <section key={year} className="pwc-cohort">
           <header>
-            <h2>{year}</h2>
+            <h2>{year === 2026 ? "November 2026" : year}</h2>
             <a
               href={year === 2026 ? pwcAwards2026 : pwcAwards2025}
               target="_blank"
@@ -120,7 +158,12 @@ export default async function PwcImpactReporting() {
                 {all
                   .filter((e) => e.year === year && e.category === category)
                   .map((e) => {
-                    const score = eligibleScore(e.review),
+                    const score = e.published?.score ?? eligibleScore(e.review),
+                      pillars =
+                        e.published?.principles ??
+                        (e.review?.status === "complete"
+                          ? e.review.score?.principles
+                          : undefined),
                       pending =
                         e.review?.review_id &&
                         ["queued", "running"].includes(e.review.status);
@@ -157,7 +200,9 @@ export default async function PwcImpactReporting() {
                               ? "Award edition confirmed"
                               : e.edition === "candidate"
                                 ? "Edition needs verification"
-                                : "Submission not located"}
+                                : e.edition === "web"
+                                  ? "Web evidence only"
+                                  : "Submission not located"}
                           </span>
                           {e.evidence && (
                             <a
@@ -177,10 +222,9 @@ export default async function PwcImpactReporting() {
                             <div style={{ width: `${score}%` }} />
                           </div>
                         )}
-                        {e.review?.score?.principles?.length &&
-                        e.review.status === "complete" ? (
+                        {pillars?.length ? (
                           <div className="pwc-pillars">
-                            {e.review.score.principles.map((p) => (
+                            {pillars.map((p) => (
                               <div key={p.name}>
                                 <span>{p.name}</span>
                                 <b>
@@ -190,7 +234,7 @@ export default async function PwcImpactReporting() {
                             ))}
                           </div>
                         ) : null}
-                        {e.review?.score?.provisional && (
+                        {!e.published && e.review?.score?.provisional && (
                           <p className="pwc-note">
                             Provisional: insufficient evidence for an overall
                             score.
@@ -201,7 +245,7 @@ export default async function PwcImpactReporting() {
                             <Link
                               href={`/founder/assessments/${e.review.review_id}?run=${e.review.review_id}`}
                             >
-                              Open assessment &amp; founder review →
+                              Open original assessment →
                             </Link>
                             <Link
                               href={`/api/reviews/${e.review.review_id}/source`}
@@ -211,7 +255,13 @@ export default async function PwcImpactReporting() {
                             </Link>
                           </div>
                         )}
-                        {pending ? (
+                        {e.published ? (
+                          <div className="pwc-actions">
+                            <Link href={"/pwc-impact-reporting#" + e.key}>
+                              View published result →
+                            </Link>
+                          </div>
+                        ) : pending ? (
                           <p role="status">
                             Assessment {e.review!.status}; refresh for results.
                           </p>

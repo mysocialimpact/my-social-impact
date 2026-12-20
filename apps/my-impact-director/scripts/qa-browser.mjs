@@ -38,6 +38,7 @@ try {
     }
     for (const path of [
       "/",
+      "/pwc-impact-reporting",
       "/review",
       "/reviews",
       "/methodology",
@@ -131,6 +132,83 @@ try {
           path === "/review" ? 1 : 0,
           "The homepage leads directly to the anonymous uploader",
         );
+      }
+      if (path === "/") {
+        const feature = page.locator("#first-job + #pwc-scores");
+        assert.deepEqual(await feature.locator("h3").allTextContents(), [
+          "November 2026",
+          "2025",
+        ]);
+        const cards = feature.locator("a[data-winner]");
+        assert.deepEqual(
+          await cards.evaluateAll((links) =>
+            links.map((link) => [link.hash, link.dataset.winner]),
+          ),
+          [
+            ["#wwf", "true"],
+            ["#migrateful", "true"],
+            ["#national-trust", "false"],
+            ["#tutors", "false"],
+            ["#royal-society", "true"],
+            ["#breadwinners", "true"],
+            ["#macmillan", "false"],
+          ],
+        );
+        assert.equal(
+          await page
+            .locator('#first-job + #pwc-scores a[href="/pwc-impact-reporting"]')
+            .getAttribute("href"),
+          "/pwc-impact-reporting",
+        );
+      }
+      if (path === "/pwc-impact-reporting") {
+        const rows = page.locator("#results details[id]");
+        assert.deepEqual(
+          await page.locator("#results section h2").allTextContents(),
+          ["November 2026", "2025"],
+        );
+        const scored = rows.locator("summary meter");
+        const published = await scored.count();
+        if (published === 12) {
+          assert.equal(await rows.locator("div meter").count(), 60);
+          assert.equal(
+            await rows.getByText("Open web evidence", { exact: false }).count(),
+            2,
+          );
+        }
+        if (published > 0) {
+          assert.ok(
+            await page
+              .getByText(published + " of 12 scores published")
+              .isVisible(),
+          );
+          const first = rows
+            .filter({ has: page.locator("summary meter") })
+            .first();
+          await first.locator("summary").click();
+          assert.ok(await first.locator("h3").isVisible());
+          await first.locator("summary").click();
+        }
+        await page.getByText("Filter reports", { exact: true }).click();
+        assert.equal(await rows.count(), 12);
+        await page.getByRole("button", { name: "2025", exact: true }).click();
+        await page.getByLabel("Organisation type").selectOption("Charity");
+        assert.equal(await rows.count(), 3);
+        const search = page.getByLabel("Search organisations");
+        await search.fill("royal");
+        assert.equal(await rows.count(), 1);
+        await rows.locator("summary").press("Enter");
+        assert.ok(
+          await rows.getByText("Confirmed award submission.").isVisible(),
+        );
+        assert.match(
+          await rows.getByText("Open report").getAttribute("href"),
+          /royalsociety\.org/,
+        );
+        await search.fill("no matching organisation");
+        assert.equal(await rows.count(), 0);
+        await page.getByRole("button", { name: "Clear filters" }).click();
+        assert.equal(await rows.count(), 12);
       }
       if (width === 390 && path === "/") {
         await page.getByRole("button", { name: "Menu", exact: true }).click();

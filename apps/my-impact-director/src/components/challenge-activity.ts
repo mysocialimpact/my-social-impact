@@ -14,7 +14,7 @@ function send(payload: object) {
   }).catch(() => {});
 }
 
-// No cross-page identifier. Only a submitted challenge review carries this visit forward.
+// Keep a visit local to the page. An optional gift code identifies the invitation.
 export function useChallengeVisit(
   enabled: boolean,
   group: Group,
@@ -25,7 +25,18 @@ export function useChallengeVisit(
     if (!enabled || !crypto.randomUUID) return;
     if (!visit.current) {
       visit.current = crypto.randomUUID();
-      send({ visit: visit.current, event: "landed", group, region });
+      const code =
+        region === "uk"
+          ? new URLSearchParams(window.location.search).get("gift")
+          : null;
+      const gift =
+        code &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+          code,
+        )
+          ? code
+          : undefined;
+      send({ visit: visit.current, event: "landed", group, region, gift });
     }
     if (event !== "landed")
       send({ visit: visit.current, event, group, region });

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { regions, type Region } from "@/lib/challenge-regions";
 import { resultAction } from "./challenge-activity";
 import { useEffect, useState } from "react";
@@ -120,85 +121,189 @@ export function PassItOn({
 }) {
   const [group, choose] = useState<Group>("bcorp"),
     [copied, copy] = useState("");
-  const url =
+  type Channel = "email" | "linkedin" | "copied";
+  const [gifts, setGifts] = useState<Record<Channel, string> | null>(null);
+  const [mode, setMode] = useState<"initial" | "joining" | "ready" | "error">(
+    "initial",
+  );
+  const endpoint = "/api/great-british-impact-challenge/elf";
+  async function joinElf() {
+    setMode("joining");
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ join: true, review: reviewId }),
+      });
+      if (!response.ok) throw new Error();
+      const { gifts } = await response.json();
+      setGifts(gifts);
+      setMode("ready");
+    } catch {
+      setMode("error");
+    }
+  }
+  function share(channel: Channel) {
+    if (reviewId) resultAction(reviewId, channel);
+    if (gifts)
+      void fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shared: gifts[channel] }),
+        keepalive: true,
+      }).catch(() => {});
+  }
+  const url = (channel: Channel) =>
     "https://www.myimpactdirector.com" +
     regions[region].path +
     "?group=" +
-    group;
-  const subject = festive
+    group +
+    (gifts ? "&gift=" + gifts[channel] : "");
+  const elf = festive && region === "uk";
+  const subject = elf
     ? "A Christmas present for your impact team"
     : "A free review for your impact team";
   const invitation =
     (reviewId ? "We’ve joined " + regions[region].name + ". " : "") +
-    "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private digital review and help build the " +
+    (elf
+      ? "I’m on elf duty this Christmas and thought of your team. Take five minutes to submit your impact report for a free, private digital review. Verified scores help build the UK "
+      : "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private digital review and help build the ") +
     (region === "africa"
       ? "African " + groups[group].toLowerCase()
       : benchmarkNames[group]) +
     " benchmark.\n\n" +
-    url +
+    url("email") +
     "\n\nPass it on to one more organisation when you’re done!";
   return (
-    <div className={s.pass}>
-      <h2>{festive ? "Pass the present." : "Pass it on."}</h2>
-      <p>
-        Know a B Corp, social enterprise, NGO or charity that would find this
-        useful? Invite one. Each group builds its own benchmark.
-      </p>
-      <label>
-        Invite another organisation{" "}
-        <select
-          value={group}
-          onChange={(e) => {
-            choose(e.target.value as Group);
-            copy("");
-          }}
-        >
-          {Object.entries(groups).map(([key, name]) => (
-            <option key={key} value={key}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div>
-        <a
-          onClick={() => reviewId && resultAction(reviewId, "email")}
-          href={
-            "mailto:?subject=" +
-            encodeURIComponent(subject) +
-            "&body=" +
-            encodeURIComponent(invitation)
-          }
-        >
-          Invite by email →
-        </a>
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(url);
-              if (reviewId) resultAction(reviewId, "copied");
-              copy("Link copied");
-            } catch {
-              copy(url);
-            }
-          }}
-        >
-          Copy link
-        </button>
-        <a
-          onClick={() => reviewId && resultAction(reviewId, "linkedin")}
-          target="_blank"
-          rel="noreferrer"
-          href={
-            "https://www.linkedin.com/sharing/share-offsite/?url=" +
-            encodeURIComponent(url)
-          }
-        >
-          Share on LinkedIn →
-        </a>
-      </div>
-      <span role="status">{copied}</span>
+    <div className={s.pass} data-elf={elf || undefined}>
+      {elf && (
+        <div className={s.helper}>
+          <Image
+            src="/christmas-elf.webp"
+            alt="A grinning elf offering a red present with a golden bow"
+            width={1254}
+            height={1254}
+            sizes="(max-width: 700px) 45vw, (max-width: 1280px) 28vw, 390px"
+          />
+          <span>
+            {reviewId ? "I wrap. You deliver." : "Pointy ears optional."}
+          </span>
+        </div>
+      )}
+      <section>
+        <h2>
+          {!elf
+            ? "Pass it on."
+            : reviewId
+              ? "Your turn to play elf."
+              : "Fancy being one of our elves this Christmas?"}
+        </h2>
+        <p>
+          {!elf
+            ? "Know a B Corp, social enterprise, NGO or charity that would find this useful? Invite one. Each group builds its own benchmark."
+            : reviewId
+              ? "You’ve unwrapped your review. Give another team a free one of their own. Only the invitation is shared. Your score stays private."
+              : "Give a B Corp, social enterprise, NGO or charity a free digital review of their impact report. Who’s on your list?"}
+        </p>
+        {elf && mode !== "ready" ? (
+          <>
+            <div className={s.actions}>
+              <button
+                type="button"
+                className={s.join}
+                onClick={joinElf}
+                disabled={mode === "joining"}
+              >
+                {mode === "joining"
+                  ? "Finding your hat…"
+                  : mode === "error"
+                    ? "Try again →"
+                    : "Count me in as an elf →"}
+              </button>
+              <button
+                type="button"
+                disabled={mode === "joining"}
+                onClick={() => setMode("ready")}
+              >
+                Share without a referral link
+              </button>
+            </div>
+            <small className={s.notice}>
+              We count gift link visits and completed reviews. Your contacts
+              stay private. <a href="/privacy#challenge">How it works</a>
+            </small>
+            {mode === "error" && (
+              <p role="alert">
+                We couldn’t create your gift links. Try again or share the
+                public invitation.
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            {elf && (
+              <strong className={s.ready} role="status">
+                {gifts ? "You’re on elf duty!" : "Share the public invitation"}
+              </strong>
+            )}
+            <label>
+              Invite another organisation{" "}
+              <select
+                value={group}
+                onChange={(e) => {
+                  choose(e.target.value as Group);
+                  copy("");
+                }}
+              >
+                {Object.entries(groups).map(([key, name]) => (
+                  <option key={key} value={key}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className={s.actions}>
+              <a
+                onClick={() => share("email")}
+                href={
+                  "mailto:?subject=" +
+                  encodeURIComponent(subject) +
+                  "&body=" +
+                  encodeURIComponent(invitation)
+                }
+              >
+                {elf ? "Give a gift by email →" : "Invite by email →"}
+              </a>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(url("copied"));
+                    share("copied");
+                    copy("Link copied");
+                  } catch {
+                    copy(url("copied"));
+                  }
+                }}
+              >
+                Copy link
+              </button>
+              <a
+                onClick={() => share("linkedin")}
+                target="_blank"
+                rel="noreferrer"
+                href={
+                  "https://www.linkedin.com/sharing/share-offsite/?url=" +
+                  encodeURIComponent(url("linkedin"))
+                }
+              >
+                Share on LinkedIn →
+              </a>
+            </div>
+            <span role="status">{copied}</span>
+          </>
+        )}
+      </section>
     </div>
   );
 }

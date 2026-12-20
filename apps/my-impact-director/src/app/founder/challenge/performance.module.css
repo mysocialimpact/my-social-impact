@@ -192,3 +192,77 @@
     margin-top: 30px;
   }
 }
+.elves {
+  background: #fff3e7;
+  padding: clamp(16px, 3vw, 36px);
+  border-top: 4px solid var(--orange);
+  scroll-margin-top: 120px;
+}
+.elves header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.elves header img {
+  width: clamp(64px, 8vw, 92px);
+  height: auto;
+}
+.elves h2 {
+  margin: 0 0 6px;
+}
+.elves .metrics {
+  align-items: stretch;
+  margin: 18px 0;
+}
+.elves .metrics div {
+  background: white;
+}
+.elves .metrics div:last-child {
+  color: white;
+  background: var(--navy);
+}
+.elves summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+.channels {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.channels table {
+  border-collapse: collapse;
+  width: 100%;
+  background: white;
+}
+.channels :is(td, th) {
+  text-align: right;
+  padding: 10px;
+  border-bottom: 1px solid #dedede;
+}
+.channels th:first-child {
+  text-align: left;
+}
+.channels tr:nth-child(3) {
+  border-top: 3px solid var(--navy);
+}
+
+@media (max-width: 620px) {
+  .channels table {
+    font-size: 13px;
+    table-layout: fixed;
+  }
+  .channels th:first-child {
+    width: 30%;
+  }
+  .channels :is(td, th) {
+    padding: 10px 3px;
+    overflow-wrap: anywhere;
+  }
+  .elves .metrics {
+    gap: 8px;
+  }
+  .elves .metrics div {
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+}

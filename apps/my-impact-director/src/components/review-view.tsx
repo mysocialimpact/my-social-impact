@@ -1,6 +1,7 @@
 "use client";
 import type { Membership } from "@/lib/challenge";
 import { Unwrap } from "./challenge-journey";
+import { ChallengeProfile } from "./challenge-profile";
 import { ChallengeWelcome } from "./challenge-welcome";
 import { SnapshotEdition } from "./snapshot-edition";
 import { SnapshotOffers } from "./snapshot-offers";
@@ -303,7 +304,13 @@ export function ReviewView({
   const edition =
     review.commercial_model === "snapshot_v1" &&
     review.framework === "excellence";
-  const welcome = review.challenge ? (
+  const welcome = review.challenge?.pending ? (
+    <ChallengeProfile
+      membership={review.challenge}
+      reviewId={id}
+      organisation={review.organisation}
+    />
+  ) : review.challenge ? (
     <ChallengeWelcome
       membership={review.challenge}
       reviewId={id}
@@ -328,18 +335,20 @@ export function ReviewView({
           account={
             <div className="se-register" id="save-progress">
               <div>
-                <strong>Keep your snapshot for free.</strong>
+                <strong>Open your full digital report for free.</strong>
                 <p>
-                  Sign in to save your scores, read your opportunities and open
-                  the evidence in your original report. No payment needed.
+                  Sign in to see where you can improve and read the evidence
+                  behind your scores. Save your review in My Progress and return
+                  any time to explore the other features in your My Impact
+                  account.
                 </p>
               </div>
-              <Link href={login}>Save and open free findings →</Link>
+              <Link href={login}>Sign in to save and open my report →</Link>
             </div>
           }
           offers={
             <SnapshotOffers
-              hideDock={!!review.challenge}
+              hideDock
               review={id}
               login={login}
               remaining={foundingRemaining}

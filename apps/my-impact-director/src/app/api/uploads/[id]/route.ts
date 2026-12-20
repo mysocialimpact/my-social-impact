@@ -1,7 +1,7 @@
 import { browserEntryPlatform } from "@/lib/uploads";
 import { z } from "zod";
 import { after } from "next/server";
-import { registerChallenge } from "@/lib/challenge-store";
+import { startChallenge, registerChallenge } from "@/lib/challenge-store";
 import { visitor } from "@/lib/auth";
 import {
   sameOrigin,
@@ -96,6 +96,12 @@ export async function POST(req: Request, ctx: Context) {
       await drain(review.id);
       if (child) await drain(child.id);
     });
+    if (data.campaign && child && !user.founder && !user.founderInUserMode) {
+      await startChallenge(child.id, user.id, data.campaign).catch(() => {
+        // A campaign outage must never hide a successful review.
+        console.error("Unable to attach Challenge to uploaded review");
+      });
+    }
     if (data.challenge && child)
       await registerChallenge(child.id, user.id, data.challenge);
     return Response.json(child ?? review, {

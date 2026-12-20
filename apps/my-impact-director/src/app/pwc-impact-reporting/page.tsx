@@ -1,234 +1,166 @@
 import Link from "next/link";
-import Image from "next/image";
+import { Arrow } from "@/components/icons";
 import {
   pwcCohort,
   pwcAwards2025,
   pwcAwards2026,
 } from "@/lib/pwc-impact-cohort";
 import { publicPwcScores } from "@/lib/pwc-public";
+import { Explorer } from "./explorer";
+import { Trophy } from "./trophy";
 import s from "./style.module.css";
 
 export const revalidate = 60;
 export const metadata = {
-  title: "PwC Impact Reporting Scores | My Impact Director",
+  title: "PwC Impact Reporting Scores",
   description:
-    "Independent benchmarking of public reports from UK charities and social enterprises recognised in PwC's 2025 and 2026 Building Trust Awards.",
+    "Explore independent assessments of public reports from UK charities and social enterprises recognised in PwC’s 2025 and 2026 Building Trust Awards.",
 };
+
 const perspectives = [
   {
     name: "Social Impact Excellence",
-    description: "Impact maturity and management",
+    question:
+      "How does the organisation measure impact and use what it learns to improve its work?",
     path: "/social-impact-excellence",
   },
   {
     name: "Social Impact Claims Code",
-    description: "Credibility of impact claims",
+    question:
+      "Does the evidence support the claims the report makes about what changed?",
     path: "/social-impact-claims-code",
   },
   {
     name: "The Impact Design Review",
-    description: "Clarity and communication",
+    question:
+      "Can readers find, understand and interpret the evidence in the report?",
     path: "/impact-design-review",
   },
 ];
 
+function Ribbon() {
+  return (
+    <svg
+      className={s.ribbon}
+      viewBox="0 0 500 360"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="copper" x2=".8" y2=".6">
+          <stop stopColor="#ff4500" />
+          <stop offset=".5" stopColor="#ffab52" />
+          <stop offset="1" stopColor="#ff4b13" />
+        </linearGradient>
+      </defs>
+      <g stroke="url(#copper)" strokeWidth="1.1">
+        {Array.from({ length: 64 }, (_, i) => (
+          <path
+            key={i}
+            d={`M0 ${340 + i * 2} C180 ${400 + i},230 ${-180 + i * 3},${332 + i} ${85 + i * 3} S${25 - i} ${70 - i},${125 + i} ${230 + i * 2} S450 ${70 - i * 2},550 ${172 - i * 2}`}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 export default async function Page() {
   const { scores, assessed } = await publicPwcScores();
-  const label = (value: number) => Number(value.toFixed(2)).toString();
+  // Keep the founder data and scoring logic on the server.
+  const reports = pwcCohort.map((entry) => {
+    const result = scores.find((row) => row.key === entry.key);
+    return {
+      ...entry,
+      score: result?.score ?? null,
+      status: result?.status ?? "Unavailable",
+      principles: result?.principles ?? [],
+    };
+  });
   return (
-    <main className={s.page}>
+    <div className={s.page}>
       <header className={s.hero}>
         <div className={s.wrap}>
+          <Ribbon />
           <div className={s.intro}>
-            <p className={s.kicker}>Independent impact reporting research</p>
+            <p className={s.kicker}>
+              <Trophy /> Independent benchmark · Building Trust Awards
+            </p>
             <h1>
-              What does excellent impact reporting <em>look like?</em>
+              PwC Impact Reporting <em>Scores</em>
             </h1>
             <p>
-              We are benchmarking public reports from the UK charities and
-              social enterprises recognised in PwC’s November 2026 Building
-              Trust Awards, alongside the 2025 cohort, against our three impact
-              report assessment perspectives.
+              We scored public reporting from organisations recognised in
+              November 2026 and 2025. PwC does not produce or endorse these
+              scores. <a href="#method">How we score ↓</a>
             </p>
-            <a className={s.heroLink} href="#results">
-              Explore the scores ↓
-            </a>
           </div>
-          <aside className={s.award}>
-            <Image
-              src="/brands/pwc.svg"
-              width={108}
-              height={82}
-              alt="PwC"
-              unoptimized
-            />
-            <p>
-              Building Trust Awards
-              <br />
-              <strong>2026 + 2025</strong>
-            </p>
-            <div className={s.bigNumber}>
-              {assessed}
-              <span> / 12</span>
-            </div>
-            <p>Social Impact Excellence scores completed</p>
-            <small>
-              Independent My Impact Director research. Not an award, endorsement
-              or partnership with PwC.
-            </small>
-          </aside>
         </div>
       </header>
       <section
-        className={s.wrap + " " + s.method}
-        aria-labelledby="perspectives"
+        id="results"
+        className={s.wrap + " " + s.results}
+        aria-labelledby="reports"
       >
-        <h2 id="perspectives">
-          Three perspectives. <em>One purpose.</em>
+        <h2 id="reports" className={s.srOnly}>
+          Social Impact Excellence scores
         </h2>
-        <div className={s.perspectives}>
-          {perspectives.map((p, index) => (
-            <Link key={p.path} href={p.path}>
-              <span className={s.stage}>
-                {index === 0 ? "First assessment" : "Planned"}
-              </span>
-              <h3>
-                {p.name} <span aria-hidden="true">↗</span>
-              </h3>
-              <p>{p.description}</p>
-            </Link>
-          ))}
-        </div>
-        <p className={s.small}>
-          We start with the free Social Impact Excellence Snapshot. Scores for
-          claims and design will appear after those assessments are completed. A
-          score is based on the evidence in the reviewed public report, not a
-          judgement on the organisation’s overall impact.
-        </p>
+        <Explorer
+          reports={reports}
+          assessed={assessed}
+          available={scores.length > 0}
+          awards={{ 2026: pwcAwards2026, 2025: pwcAwards2025 }}
+        />
       </section>
-      <section id="results" className={s.wrap + " " + s.results}>
-        <header className={s.resultsHeader}>
-          <div>
-            <p className={s.kicker}>The benchmark</p>
-            <h2>12 organisations.</h2>
-          </div>
+      <section id="method" className={s.method}>
+        <div className={s.wrap}>
+          <h2>
+            How we <em>score</em>
+          </h2>
           <p>
-            {assessed === 12
-              ? "All twelve SIE scores completed."
-              : assessed
-                ? "Scores are being added as assessments complete."
-                : "Assessment underway. Scores will be added when available."}
+            Our first assessment uses the free Social Impact Excellence
+            Snapshot. We publish a score out of 100 once the review is complete
+            and the result is final. It reflects what the report demonstrates. A
+            higher score alone doesn’t mean an organisation has greater impact.
           </p>
-        </header>
-        {([2026, 2025] as const).map((year) => (
-          <section className={s.cohort} key={year}>
-            <header>
-              <h3>{year}</h3>
-              <a
-                href={year === 2026 ? pwcAwards2026 : pwcAwards2025}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Award results ↗
-              </a>
-            </header>
-            {(["Social enterprise", "Charity"] as const).map((category) => (
-              <div className={s.category} key={category}>
-                <h4>
-                  {category === "Charity"
-                    ? "Reporting in Charities"
-                    : "Impact in Social Enterprise"}
-                </h4>
-                <div className={s.grid}>
-                  {pwcCohort
-                    .filter((e) => e.year === year && e.category === category)
-                    .map((entry) => {
-                      const result = scores.find((r) => r.key === entry.key);
-                      const score = result?.score ?? null;
-                      return (
-                        <article className={s.report} key={entry.key}>
-                          <p className={s.recognition}>
-                            {entry.winner ? "Award winner" : "Highly commended"}
-                          </p>
-                          <h5>{entry.name}</h5>
-                          <p className={s.reportTitle}>{entry.title}</p>
-                          <a
-                            href={entry.pdf ?? entry.reportLink ?? entry.source}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Public report / source ↗
-                          </a>
-                          <p className={s.edition}>
-                            {entry.edition === "confirmed"
-                              ? "Award edition confirmed"
-                              : entry.edition === "candidate"
-                                ? "Public report; award submission edition unconfirmed"
-                                : "Report still to be located"}
-                          </p>
-                          <div className={s.score}>
-                            <span>Social Impact Excellence</span>
-                            {score !== null ? (
-                              <strong>
-                                {label(score)}
-                                <small>/100</small>
-                              </strong>
-                            ) : (
-                              <strong className={s.pending}>
-                                {result?.status ?? "Pending"}
-                              </strong>
-                            )}
-                          </div>
-                          {score !== null && (
-                            <div
-                              className={s.track}
-                              role="meter"
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={score}
-                              aria-label="Social Impact Excellence score"
-                            >
-                              <i style={{ width: `${score}%` }} />
-                            </div>
-                          )}
-                          <dl className={s.other}>
-                            <div>
-                              <dt>Claims Code</dt>
-                              <dd>Not assessed</dd>
-                            </div>
-                            <div>
-                              <dt>Design Review</dt>
-                              <dd>Not assessed</dd>
-                            </div>
-                          </dl>
-                        </article>
-                      );
-                    })}
-                </div>
-              </div>
+          <div className={s.perspectives}>
+            {perspectives.map((p, i) => (
+              <Link href={p.path} key={p.path}>
+                <span>
+                  0{i + 1} / {i === 0 ? "Snapshot" : "Planned"}{" "}
+                  <Arrow diagonal />
+                </span>
+                <h3>{p.name}</h3>
+                <p>{p.question}</p>
+              </Link>
             ))}
-          </section>
-        ))}
-        <p className={s.small}>
-          The cohorts contain different organisations. Comparisons are not
-          evidence of year-on-year improvement by individual organisations or
-          the whole UK sector. Only completed, non-provisional scores from the
-          independent assessment are displayed.
-        </p>
+          </div>
+          <p className={s.note}>
+            The award year identifies the cohort. The source for each score is
+            linked in its breakdown. Where the submission could not be verified,
+            we reviewed a public edition. For Breathe we assessed its Our Impact
+            page and for Nimbus the Bristol Old Vic case study. These narrower
+            sources cover less than a full annual report. Scores across
+            different sources and years can’t establish a trend for the sector.
+          </p>
+        </div>
       </section>
       <section className={s.cta}>
         <div className={s.wrap}>
-          <h2>
-            Let’s make impact reporting <em>better for everyone.</em>
-          </h2>
-          <p>
-            Our mission is to help organisations define, measure and report
-            social impact more effectively. Start with your own free Social
-            Impact Excellence Snapshot.
-          </p>
-          <Link href="/review">Get your free review →</Link>
+          <div>
+            <h2>
+              How does <em>your report</em> score?
+            </h2>
+            <p>
+              Try the same free Snapshot with your own draft or published
+              report.
+            </p>
+          </div>
+          <Link className={s.button} href="/review">
+            Review my report <Arrow />
+          </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

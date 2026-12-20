@@ -32,7 +32,7 @@ const schema = z.discriminatedUnion("action", [
       expires: z.number(),
       consent: z.boolean(),
       qualityConsent: z.boolean(),
-      reportContext: reportContextSchema,
+      reportContext: reportContextSchema.optional(),
       sourcePlatform: z.enum(["mid", "sorp2026"]).optional(),
     })
     .strict(),
