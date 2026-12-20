@@ -2,6 +2,7 @@ import { offer, challengePath } from "@/lib/challenge";
 import Link from "next/link";
 import { Intake } from "@/components/intake";
 import { ready } from "@/lib/reviews";
+import { MAX_FILE_LABEL, MAX_PAGES } from "@/lib/file-limits";
 import "./first-review.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Review your impact report for free" };
@@ -32,7 +33,7 @@ export default async function Review({
           in.
         </p>
         <div className="first-review-file">
-          One PDF · Up to 50 MB and 100 pages
+          One PDF · Up to {MAX_FILE_LABEL} and {MAX_PAGES} pages
         </div>
         <p className="first-review-privacy">
           Your report stays private. Using it for research is optional.{" "}

@@ -13,7 +13,7 @@ import {
   readJson,
 } from "@/lib/security";
 import { discoverReports, verifyCandidate } from "@/lib/discovery";
-import { publicFetch } from "@/lib/public-fetch";
+import { fetchReportPdf } from "@/lib/public-fetch";
 import { createReview, ready, startUploadSnapshot } from "@/lib/reviews";
 import { drain } from "@/lib/pipeline";
 export const maxDuration = 300;
@@ -59,12 +59,7 @@ export async function POST(req: Request) {
     verifyCandidate(user.id, input);
     await protectUpload(req, user);
     await rateLimit(`retrieve:${user.id}`, 10, 3600);
-    const f = await publicFetch(input.url);
-    if (f.status !== 200)
-      throw new AppError(
-        422,
-        "This report cannot currently be retrieved. Please upload it instead.",
-      );
+    const f = await fetchReportPdf(input.url);
     const r = await createReview(
       user,
       f.bytes,

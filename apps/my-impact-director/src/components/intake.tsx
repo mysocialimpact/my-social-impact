@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { reviewJourneyPath } from "@/lib/funder-journey";
-import { MAX_FILE, MAX_FILE_LABEL } from "@/lib/file-limits";
+import { MAX_FILE, MAX_FILE_LABEL, MAX_PAGES } from "@/lib/file-limits";
 import {
   prepareTransfer,
   transferFile,
@@ -324,7 +324,9 @@ export function Intake({
             onChange={(e) => choose(e.target.files?.[0])}
           />
           {(!challenge || !file) && (
-            <small>PDF · Up to {MAX_FILE_LABEL} · Up to 100 pages</small>
+            <small>
+              PDF · Up to {MAX_FILE_LABEL} · Up to {MAX_PAGES} pages
+            </small>
           )}
         </label>
       ) : (

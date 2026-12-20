@@ -6,10 +6,11 @@ import { z } from "zod";
 import { AIError, structured, type AssessmentAIConfig } from "./ai";
 import { type Page, pageSchema } from "./assessment";
 import { AppError } from "./security";
-import { MAX_FILE, MAX_FILE_LABEL } from "./file-limits";
-export { MAX_FILE } from "./file-limits";
-export const MAX_PAGES = 100,
-  MAX_TEXT = 240000;
+import { MAX_FILE, MAX_FILE_LABEL, MAX_PAGES } from "./file-limits";
+export { MAX_FILE, MAX_PAGES } from "./file-limits";
+// Retain the legacy detailed-review cap; snapshots can process whole long annual reports.
+export const MAX_TEXT = 240000;
+export const MAX_SNAPSHOT_TEXT = 600000;
 export async function validatePdf(bytes: Buffer, name: string) {
   if (!/\.pdf$/i.test(name) || bytes.length > MAX_FILE || bytes.length < 40)
     throw new AppError(
@@ -38,6 +39,7 @@ export async function validatePdf(bytes: Buffer, name: string) {
     throw new AppError(
       400,
       `Please use a report with at most ${MAX_PAGES} pages.`,
+      "PDF_PAGE_LIMIT",
     );
   // Inspect parsed names and dictionaries. Compressed image/content bytes may
   // contain arbitrary /JS-like sequences and must never be scanned as PDF syntax.
@@ -78,7 +80,10 @@ export async function validatePdf(bytes: Buffer, name: string) {
   for (const [, object] of document.context.enumerateIndirectObjects())
     inspect(object);
 }
-export async function extractPages(bytes: Buffer): Promise<Page[]> {
+export async function extractPages(
+  bytes: Buffer,
+  snapshot = true,
+): Promise<Page[]> {
   await validatePdf(bytes, "report.pdf");
   const pdf = await getDocumentProxy(new Uint8Array(bytes), {
     isEvalSupported: false,
@@ -89,6 +94,7 @@ export async function extractPages(bytes: Buffer): Promise<Page[]> {
       throw new AppError(
         400,
         `Please use a report with at most ${MAX_PAGES} pages.`,
+        "PDF_PAGE_LIMIT",
       );
     const { text } = await extractText(pdf, { mergePages: false });
     const pages = text.map((text, i) => ({
@@ -99,11 +105,13 @@ export async function extractPages(bytes: Buffer): Promise<Page[]> {
     }));
     if (
       pages.some((p) => p.text.length > 40000) ||
-      pages.reduce((n, p) => n + p.text.length, 0) > MAX_TEXT
+      pages.reduce((n, p) => n + p.text.length, 0) >
+        (snapshot ? MAX_SNAPSHOT_TEXT : MAX_TEXT)
     )
       throw new AppError(
         400,
-        "This report exceeds the processing limit. Please upload a shorter report.",
+        "This PDF contains more text than this assessment can safely review. Please upload the impact reporting section as a smaller PDF, or contact us for help.",
+        "PDF_TEXT_LIMIT",
       );
     return pages;
   } finally {

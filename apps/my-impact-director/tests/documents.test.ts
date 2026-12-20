@@ -175,3 +175,33 @@ test("JSON body limit counts streamed UTF-8 bytes before parsing", async () => {
     /check the information/,
   );
 });
+
+test("snapshot accepts a long annual report without dropping physical pages or text", async () => {
+  const d = await PDFDocument.create();
+  const font = await d.embedFont(StandardFonts.Helvetica);
+  for (let i = 1; i <= 172; i++) {
+    const page = d.addPage();
+    const line =
+      `Page ${i} evidence: ` +
+      "We measured outcomes and published evidence. ".repeat(2);
+    for (let j = 0; j < 32; j++)
+      page.drawText(line, { font, size: 8, x: 10, y: 750 - j * 20 });
+  }
+  const bytes = Buffer.from(await d.save());
+  const pages = await extractPages(bytes);
+  assert.equal(pages.length, 172);
+  assert.match(pages[171].text, /Page 172 evidence/);
+  assert.ok(pages.reduce((n, p) => n + p.text.length, 0) > 240000);
+  await assert.rejects(() => extractPages(bytes, false), {
+    code: "PDF_TEXT_LIMIT",
+  });
+});
+
+test("report beyond the public page limit receives a specific rejection", async () => {
+  const d = await PDFDocument.create();
+  for (let i = 0; i < 251; i++) d.addPage();
+  const bytes = Buffer.from(await d.save());
+  await assert.rejects(() => validatePdf(bytes, "long.pdf"), {
+    code: "PDF_PAGE_LIMIT",
+  });
+});
