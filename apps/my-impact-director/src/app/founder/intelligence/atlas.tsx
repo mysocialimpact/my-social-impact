@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { africa, east, type Opportunity as O } from "@/lib/bi/model";
+import { linkedin, africa, east, type Opportunity as O } from "@/lib/bi/model";
 const views: Record<string, [number, number, number]> = {
   World: [22, 6, 1.35],
   Africa: [1, 16, 2.95],
@@ -11,8 +11,14 @@ const views: Record<string, [number, number, number]> = {
   "South West": [50.99, -3.3, 7.35],
 };
 type Mode =
-  "Relationships" | "Opportunity" | "Research" | "Certification" | "Readiness";
+  | "LinkedIn"
+  | "Relationships"
+  | "Opportunity"
+  | "Research"
+  | "Certification"
+  | "Readiness";
 const legends: Record<Mode, string[]> = {
+  LinkedIn: ["Connected", "Other relationship", "Unchecked", "Not connected"],
   Relationships: ["Strong · 60+", "Developing", "Unknown", "Timely lead"],
   Opportunity: ["50 to 74", "25 to 49", "Below 25", "75+"],
   Research: ["Complete", "70% or more", "Below 70%", ""],
@@ -21,6 +27,15 @@ const legends: Record<Mode, string[]> = {
 };
 const colours = ["#59f8ab", "#ffc264", "#c6cdd0", "#ff7fac"];
 function colour(o: O, m: Mode) {
+  if (m === "LinkedIn")
+    return o.linked
+      ? 0
+      : o.warm
+        ? 1
+        : o.people.length &&
+            o.people.every((p) => linkedin(o.rel, p.id) === "Not connected")
+          ? 3
+          : 2;
   if (m === "Certification")
     return o.recentlyCertified
       ? 3
@@ -414,7 +429,10 @@ export default function Atlas({
                 {selected.org.data.industry} ·{" "}
                 {selected.org.data.certification || "Uncertain"}
               </p>
-              <p className="kicker">{legends[mode][colour(selected, mode)]}</p>
+              <p className="kicker">
+                {selected.linked ? "LinkedIn confirmed · " : ""}
+                {legends[mode][colour(selected, mode)]}
+              </p>
               <button
                 className="explore-link"
                 onClick={() => open(selected.org.id)}

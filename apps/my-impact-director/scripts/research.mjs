@@ -28,7 +28,7 @@ if (process.argv[2] === "submit") {
   for await (const line of createInterface({ input: process.stdin })) {
     if (!line.trim()) continue;
     const input = JSON.parse(line);
-    const result = await call("", input);
+    const result = await call(input.stream ? "/work" : "", input);
     console.log(JSON.stringify({ request: input.request, ...result }));
   }
 } else {

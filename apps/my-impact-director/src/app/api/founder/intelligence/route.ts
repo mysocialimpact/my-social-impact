@@ -1,3 +1,9 @@
+import {
+  activity,
+  importContacts,
+  network,
+  resolve,
+} from "@/lib/bi/network-store";
 import { mission, connect } from "@/lib/bi/mission-store";
 import { capture, dashboard } from "@/lib/bi/ledger";
 import { sheetId, sync } from "@/lib/bi/sheets";
@@ -31,6 +37,14 @@ export async function GET(req: Request) {
   try {
     const actor = (await founder(req)).id;
     const p = new URL(req.url).searchParams;
+    if (p.has("network")) return json(await network(p.get("after")));
+    if (p.has("work"))
+      return json(
+        await query(
+          "select stream,status,checked,detail from director.bi_work where org=$1 order by stream",
+          [z.uuid().parse(p.get("work"))],
+        ),
+      );
     if (p.has("observations"))
       return json(
         await query(
@@ -61,6 +75,7 @@ export async function GET(req: Request) {
         : {
             ...(await dashboard()),
             mission: await mission(actor),
+            activity: await activity(),
             tokens: await query(
               "select id,label,expires from director.bi_tokens where expires>now()",
             ),
@@ -100,7 +115,7 @@ export async function POST(req: Request) {
     const actor = (await founder(req)).id;
     await rateLimit("bi:" + actor, 120, 60);
     const { action, id, revision, value } = command.parse(
-      await readJson(req, 48000),
+      await readJson(req, 100000),
     );
     if (action === "sync") {
       await rateLimit("bi-sheet:" + actor, 3, 60);
@@ -204,7 +219,7 @@ export async function POST(req: Request) {
           x,
           {
             stage: "Sending",
-            temperature: o.warm ? "Warm" : "Cold",
+            temperature: o.warm ? "Warm" : "Unconfirmed",
             proposition: o.proposition,
             geography: o.org.data.country || "Unknown",
             size: o.size.employees,
@@ -244,6 +259,8 @@ export async function POST(req: Request) {
     return json(
       await transaction(async (c) => {
         await lock(c);
+        if (action === "network") return importContacts(c, actor, value);
+        if (action === "resolve") return resolve(c, actor, value);
         if (action === "mission") return connect(c, actor, value);
         if (action === "removeObservation") {
           const obs = z.string().parse(value);
@@ -274,43 +291,6 @@ export async function POST(req: Request) {
           await c.query("delete from director.bi_tokens where id=$1", [
             z.uuid().parse(id),
           ]);
-        } else if (action === "linkedin") {
-          const urls = z.array(z.url().max(500)).max(200).parse(value);
-          const normal = (s: string) =>
-            new URL(s).pathname.replace(/\/$/, "").toLowerCase();
-          const profiles = new Set(
-            urls
-              .filter((s) =>
-                /^https:\/\/([a-z]+\.)?linkedin\.com\/in\//i.test(s),
-              )
-              .map(normal),
-          );
-          const contacts = (
-            await c.query(
-              "select * from director.bi_records where kind='person' and data->>'linkedin' ~* '^https://([a-z]+\\.)?linkedin\\.com/in/'",
-            )
-          ).rows;
-          let count = 0;
-          for (const p of contacts)
-            if (profiles.has(normal(p.data.linkedin))) {
-              const added = await c.query(
-                "insert into director.bi_records(kind,org,person,data) select 'relationship',$1,$2,$3 where (select data->>'linkedinStatus' from director.bi_records where person=$2 and kind='relationship' and data?'linkedinStatus' order by created desc limit 1) is distinct from 'Connected' returning id",
-                [
-                  p.org,
-                  p.id,
-                  {
-                    name: "LinkedIn connections export",
-                    linkedinStatus: "Connected",
-                  },
-                ],
-              );
-              if (added.rowCount) {
-                count++;
-                await audit(c, actor, action, added.rows[0].id);
-                await capture(c, "Added · LinkedIn", added.rows[0].id, p.id);
-              }
-            }
-          return { count };
         } else {
           const x = await byId(c, id!);
           if (x.revision !== revision)
@@ -330,6 +310,20 @@ export async function POST(req: Request) {
               "update director.bi_history set source=null where record=$1 or record in (select id from director.bi_records where org=$1 or person=$1)",
               [id],
             );
+            if (x.kind === "person" || x.kind === "organisation")
+              await c.query(
+                "delete from director.bi_network where org=$1 or person=$1",
+                [id],
+              );
+            if (x.data.networkId)
+              await c.query("delete from director.bi_network where id=$1", [
+                x.data.networkId,
+              ]);
+            if (x.kind === "person" || x.data.professionalEmail)
+              await c.query(
+                "update director.bi_work set detail=detail-'references',status='Partial' where org=$1 and stream='Gmail' and detail?'references'",
+                [x.org],
+              );
             await c.query("delete from director.bi_records where id=$1", [id]);
             if (x.person) await capture(c, "Evidence removed", id, x.person);
           } else if (

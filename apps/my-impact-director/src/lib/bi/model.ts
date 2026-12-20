@@ -61,12 +61,12 @@ export const fields: Record<string, string> = {
     "name tradingName legalName categories description industry sector website linkedin social headquarters country operations region county town africaCountries connection certification directory certifiedSince score previousScores recertification communities checked registration registry companyStatus incorporated directors ownership accounts accountsUrl turnover profit employees currency period yearEnd size turnoverStatus profitStatus employeesStatus rateToGBP conversionDate methodology impactTeam commitments maturity need value businessEmail contactUrl",
   person:
     "name title seniority relevance linkedin email emailStatus emailSource phone whatsapp contactUrl verified ended",
-  report: "name url type published frequency methodology",
+  report: "name url type period published frequency methodology",
   trigger:
     "name url category published relevance opener read urgency expires used",
   progress: "name status blocker nextAction researchCostGBP",
   relationship:
-    "name type linkedinStatus shared thread lastContact nextAction stage followUp outcome revenueGBP outreachCostGBP",
+    "name type hold linkedinStatus shared thread lastContact nextAction stage followUp outcome revenueGBP outreachCostGBP",
   policy:
     "proposition subscriber basis consent consentEmail permission retainUntil",
   draft: "subject body followUp",
@@ -77,8 +77,9 @@ export const options: Data = {
   employeesStatus: certainty,
   profitStatus: certainty,
   turnoverStatus: certainty,
-  emailStatus: "Verified public|Unverified|Inferred",
-  linkedinStatus: "Connected|Not connected|Unknown",
+  emailStatus:
+    "Verified public|Unverified|Inferred|Correspondence|LinkedIn export",
+  linkedinStatus: "Connected|Historical|Not connected|Unknown",
   relevance: "Decision-maker|Influencer|Other",
   urgency: "High|Medium|Low",
   read: "Yes",
@@ -155,13 +156,12 @@ export function analyse(
   );
   const latest: Data = {
       ...rel[0]?.data,
+      lastContact: rel.find((x) => x.data.lastContact)?.data.lastContact || "",
       stage: rel.find((x) => x.data.stage)?.data.stage || "",
     },
     policy = of("policy")[0]?.data || {},
     reports = of("report");
-  const connected = (id?: string) =>
-    rel.find((r) => r.person === id && r.data.linkedinStatus)?.data
-      .linkedinStatus === "Connected";
+  const connected = (id?: string) => linkedin(rel, id) === "Connected";
   const rank = (p: Item) =>
     Number(usable(p)) * 8 +
     Number(route(p)) * 4 +
@@ -318,7 +318,9 @@ export function analyse(
     !people.some((p) => p.data.verified && route(p)) && "Verify route",
     !d.checked && "Certification check",
   ].filter(Boolean);
+  const held = rel.some((x) => x.data.hold);
   const ready =
+    !held &&
     !org.blocked &&
     email &&
     (!policy.retainUntil || policy.retainUntil >= today) &&
@@ -344,27 +346,27 @@ export function analyse(
         Global: true,
       })[p],
   );
-  const next = ["Not currently interested", "Do not contact"].includes(
-    latest.stage,
-  )
-    ? "Monitor only"
-    : org.blocked
-      ? "Do not contact"
-      : latest.nextAction ||
-        (recentlyCertified
-          ? "Review a congratulations note"
-          : d.certification === "Former"
-            ? "Explore what changed and what they learned"
-            : "") ||
-        (due
-          ? "Follow up"
-          : !people.some(route)
-            ? "Find a business contact route"
-            : !email
-              ? "Verify a professional email"
-              : !ready
-                ? "Review permission to contact"
-                : "Prepare an introduction");
+  const next =
+    held ||
+    ["Not currently interested", "Do not contact"].includes(latest.stage)
+      ? "Monitor only"
+      : org.blocked
+        ? "Do not contact"
+        : latest.nextAction ||
+          (recentlyCertified
+            ? "Review a congratulations note"
+            : d.certification === "Former"
+              ? "Explore what changed and what they learned"
+              : "") ||
+          (due
+            ? "Follow up"
+            : !people.some(route)
+              ? "Find a business contact route"
+              : !email
+                ? "Verify a professional email"
+                : !ready
+                  ? "Review permission to contact"
+                  : "Prepare an introduction");
   const stage = org.blocked
     ? "Do not contact"
     : of("draft").find((x) => !x.data.sent)?.data.stage ||
@@ -375,6 +377,7 @@ export function analyse(
     org,
     individual,
     capitalScore,
+    held,
     recentlyCertified,
     children,
     rel,
@@ -457,5 +460,62 @@ export function introduction(o: Opportunity, p: Item) {
       "\n\nWould a short conversation about how My Impact Director could help " +
       o.proposition +
       " be useful?\n\nMarcus Warry\nThe Ideas Shed · My Impact Director\nIf you’d prefer no further messages, please reply to let me know.",
+  };
+}
+
+// Older founder imports can predate the explicit privacy marker.
+export function privateEvidence(x: Item) {
+  return (
+    !!x.data.privateContact ||
+    ["LinkedIn export", "Correspondence"].includes(x.data.emailStatus) ||
+    Object.values(x.data).some(
+      (v) => typeof v === "string" && /https?:\/\/mail\.google\.com\//i.test(v),
+    ) ||
+    Object.values(x.evidence || {}).some((e) =>
+      /https?:\/\/mail\.google\.com\//i.test(e.source),
+    )
+  );
+}
+export function linkedin(events: Item[], person?: string) {
+  return (
+    events
+      .filter(
+        (x) =>
+          x.person === person &&
+          x.data.linkedinStatus &&
+          x.data.linkedinStatus !== "Unknown",
+      )
+      .sort((a, b) => String(b.created).localeCompare(String(a.created)))[0]
+      ?.data.linkedinStatus || "Unknown"
+  );
+}
+export function channel(o: Opportunity, p?: Item) {
+  const history =
+    p &&
+    o.rel.find((x) => x.person === p.id && x.data.professionalEmail)?.data
+      .professionalEmail;
+  if (p && usable(p))
+    return { email: p.data.email, label: "Verified public", direct: true };
+  if (history)
+    return { email: history, label: "Previous correspondence", direct: true };
+  if (p?.data.email)
+    return {
+      email: p.data.email,
+      label: p.data.emailStatus || "Unverified",
+      direct: false,
+    };
+  if (o.org.data.businessEmail)
+    return {
+      email: o.org.data.businessEmail,
+      label: "General inbox",
+      direct: false,
+    };
+  return {
+    email: "",
+    label:
+      o.org.data.contactUrl || (p && route(p))
+        ? "Alternative route"
+        : "No email recorded",
+    direct: false,
   };
 }

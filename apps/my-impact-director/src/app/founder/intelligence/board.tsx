@@ -1,5 +1,14 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import {
+  Brief,
+  ActivityBoard,
+  Network,
+  PeopleTable,
+  RecordLog,
+} from "./activity";
+import type { Activity } from "@/lib/bi/network";
+import { privateEvidence, channel, linkedin } from "@/lib/bi/model";
 import { Target, Pipeline, Work } from "./mission";
 import { lead, missionNote, type Mission } from "@/lib/bi/mission";
 import { changes, type Change } from "@/lib/bi/capital";
@@ -40,8 +49,11 @@ const tabs = [
   "Former B Corps",
   "New B Corps",
   "Saved & dismissed",
+  "Intelligence Activity",
+  "My LinkedIn Network",
 ];
 type State = {
+  activity: Activity;
   mission: Mission;
   history: Change[];
   choices: { org: string; choice: string }[];
@@ -223,6 +235,9 @@ export default function Board() {
     void run(async () => {
       await refresh();
       V(JSON.parse(localStorage.getItem("mid-bi-views") || "{}"));
+      const tab = new URLSearchParams(location.search).get("view");
+      if (tab === "activity") T(15);
+      if (tab === "network") T(16);
       P(location.hash.slice(1));
     });
   }, []);
@@ -265,7 +280,9 @@ export default function Board() {
     window.history.replaceState(
       null,
       "",
-      location.pathname + (id ? "#" + id : ""),
+      location.pathname +
+        (next === 15 ? "?view=activity" : next === 16 ? "?view=network" : "") +
+        (id ? "#" + id : ""),
     );
     window.scrollTo(0, 0);
   }
@@ -353,7 +370,7 @@ export default function Board() {
     [0, 1].includes(tab)
       ? !choices.has(r.org.id) &&
         !r.org.blocked &&
-        r.stage !== "Not currently interested" &&
+        !lead(r).paused &&
         (!["Former", "Uncertain"].includes(r.org.data.certification) ||
           r.warm ||
           r.due)
@@ -452,15 +469,10 @@ export default function Board() {
         {x.kind === "person" && (
           <p>
             LinkedIn ·{" "}
-            {all
-              .filter(
-                (y) =>
-                  y.kind === "relationship" &&
-                  y.person === x.id &&
-                  y.data.linkedinStatus,
-              )
-              .sort((a, b) => b.created.localeCompare(a.created))[0]?.data
-              .linkedinStatus || "Unknown"}
+            {linkedin(
+              all.filter((y) => y.kind === "relationship"),
+              x.id,
+            )}
           </p>
         )}
         <dl>
@@ -633,8 +645,8 @@ export default function Board() {
             <button onClick={() => open(person.id)}>{person.data.name}</button>{" "}
             · {person.data.title}
             <br />
-            {person.data.email || d.businessEmail}{" "}
-            {person.data.email && !usable(person) && " · Unverified"}
+            {channel(r, person).email} {channel(r, person).label} · LinkedIn{" "}
+            {linkedin(r.rel, person.id)}
           </p>
         ) : (
           <p>
@@ -778,9 +790,9 @@ export default function Board() {
         {kind === "draft" && (
           <p>
             To {find(e.person)?.data.name} ·{" "}
-            {find(e.person)?.data.email || "Email needed"}. Verify the opening
-            against your sources. Saving removes any previous approval.{" "}
-            {state?.send ? "" : "Sending is off."}
+            {x?.data.recipient || find(e.person)?.data.email || "Email needed"}.
+            Verify the opening against your sources. Saving removes any previous
+            approval. {state?.send ? "" : "Sending is off."}
           </p>
         )}
         {kind === "policy" && (
@@ -971,7 +983,12 @@ export default function Board() {
                 run(async () => {
                   const rows = filtered.flatMap((r) =>
                     [r.org, ...r.children]
-                      .filter((x) => x.kind === kind)
+                      .filter(
+                        (x) =>
+                          x.kind === kind &&
+                          !privateEvidence(x) &&
+                          !(x.person && find(x.person)?.data.privateContact),
+                      )
                       .map((x) => ({
                         id: x.id,
                         organisation: r.org.data.name,
@@ -1013,44 +1030,9 @@ export default function Board() {
             </button>
           ))}
         </div>
-        <label>
-          Import LinkedIn Connections.csv by exact profile URL
-          <input
-            type="file"
-            accept=".csv"
-            onChange={(ev) => {
-              const file = ev.target.files?.[0];
-              if (file)
-                void run(async () => {
-                  const csv = Papa.parse<string[]>(await file.text(), {
-                    skipEmptyLines: true,
-                  }).data;
-                  const head = csv.findIndex((r) => r.includes("URL"));
-                  if (head < 0) throw Error("Missing URL column");
-                  const column = csv[head].indexOf("URL");
-                  const urls = csv
-                    .slice(head + 1)
-                    .map((r) => r[column])
-                    .filter((s) =>
-                      /^https:\/\/([a-z]+\.)?linkedin\.com\/in\//i.test(s),
-                    );
-                  let count = 0;
-                  for (let i = 0; i < urls.length; i += 150)
-                    count += (
-                      await request("", {
-                        action: "linkedin",
-                        value: urls.slice(i, i + 150),
-                      })
-                    ).count;
-                  await refresh();
-                  M(
-                    count +
-                      " confirmed connections added. Unmatched contacts unchanged.",
-                  );
-                });
-            }}
-          />
-        </label>
+        <button onClick={() => open("", 16)}>
+          Import LinkedIn Connections.csv →
+        </button>
         <label>
           Import sourced research JSON array
           <input
@@ -1259,6 +1241,14 @@ export default function Board() {
               </button>
             ))}
         </div>
+        <p className={r.linked ? "linked" : ""}>
+          {person
+            ? "LinkedIn · " + linkedin(r.rel, x.id)
+            : r.linked
+              ? "LinkedIn connection confirmed"
+              : "No confirmed LinkedIn connection"}
+        </p>
+        <RecordLog key={r.org.id} id={r.org.id} request={request} />
         <Health o={r} id={person ? x.id : undefined} />
         {!person && state && (
           <Work o={r} mission={state.mission} actions={actions} />
@@ -1445,7 +1435,7 @@ export default function Board() {
       </header>
       <div className="bi-shell">
         <nav>
-          {[0, 4, 6, 8, 2, 3, 1, 11, 5, 13, 12, 7, 14, 9, 10].map(
+          {[0, 15, 16, 4, 6, 8, 2, 3, 1, 11, 5, 13, 12, 7, 14, 9, 10].map(
             (i, position) => (
               <button
                 key={i}
@@ -1480,6 +1470,23 @@ export default function Board() {
               <p>Loading private workspace…</p>
             ) : o && selected ? (
               details(o, selected)
+            ) : tab === 15 ? (
+              <ActivityBoard
+                rows={rows}
+                a={state.activity}
+                open={open}
+                mission={state.mission}
+                actions={actions}
+                limit={limit}
+                more={() => L(limit + 30)}
+              />
+            ) : tab === 16 ? (
+              <Network
+                rows={rows}
+                open={open}
+                refresh={refresh}
+                request={request}
+              />
             ) : tab === 10 ? (
               settings()
             ) : (
@@ -1491,6 +1498,7 @@ export default function Board() {
                       rows={rows}
                       actions={actions}
                     />
+                    <Brief rows={rows} open={open} a={state.activity} />
                     <details className="receipts">
                       <summary>
                         Relationship capital ·{" "}
@@ -1676,7 +1684,8 @@ export default function Board() {
                     </p>
                   </>
                 )}
-                {listing && tab !== 6 && (
+                {tab === 3 && <PeopleTable rows={visible} open={open} />}
+                {listing && tab !== 3 && tab !== 6 && (
                   <>
                     <div className="bi-grid">
                       {listing

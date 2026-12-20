@@ -1,5 +1,10 @@
 import { useState, useMemo, Fragment, type ReactNode } from "react";
-import type { Opportunity as O, Item } from "@/lib/bi/model";
+import {
+  channel,
+  linkedin,
+  type Opportunity as O,
+  type Item,
+} from "@/lib/bi/model";
 import {
   lead,
   totals,
@@ -349,7 +354,9 @@ export function Work({
     o,
     m.places.find((p) => p.org === o.org.id),
   );
-  const thread = o.rel.find((x) => x.data.thread);
+  const thread =
+    o.rel.find((x) => x.data.thread && !x.data.networkId) ||
+    o.rel.find((x) => x.data.thread);
   const count = m.observations.find((x) => x.org === o.org.id)?.n || 0;
   const [contact, set] = useState(person?.id || "");
   const recipient = o.people.find((p) => p.id === contact) || person;
@@ -390,8 +397,9 @@ export function Work({
                 {recipient.data.title || "Open contact"} →
               </button>
               <p>
-                {recipient.data.email || "No email"} ·{" "}
-                {recipient.data.emailStatus || "Check route"}
+                {channel(o, recipient).email || "No email"} ·{" "}
+                {channel(o, recipient).label} · LinkedIn{" "}
+                {linkedin(o.rel, recipient.id)}
               </p>
               {recipient.data.linkedin && (
                 <a
@@ -420,6 +428,7 @@ export function Work({
             .filter((x) => !x.person || x.person === recipient?.id)
             .map((x) => (
               <p key={x.id}>
+                {x.data.firstContact && x.data.firstContact + " → "}
                 {x.data.lastContact} · {x.data.name}{" "}
                 {x.data.thread && (
                   <a target="_blank" rel="noreferrer" href={x.data.thread}>
@@ -450,7 +459,7 @@ export function Work({
           {o.reports.map((r) => (
             <div className="workreport" key={r.id}>
               <a target="_blank" rel="noreferrer" href={r.data.url}>
-                {r.data.name} ↗
+                {r.data.name} {r.data.period && " · " + r.data.period} ↗
               </a>
               <p>{r.data.methodology}</p>
               <strong>{r.data.reviewStatus || "Check source"} · Private</strong>
@@ -513,7 +522,12 @@ export function Work({
                   : "Awaiting booking"}
             </p>
           ) : paused ? (
-            <p>On hold · {o.latest.nextAction || o.stage}</p>
+            <p>
+              On hold ·{" "}
+              {o.rel.find((x) => x.data.hold)?.data.hold ||
+                o.latest.nextAction ||
+                o.stage}
+            </p>
           ) : (
             <>
               <p>{o.latest.nextAction || o.next}</p>
@@ -679,7 +693,9 @@ export function Pipeline({
               .slice(0, limit)
               .map(({ o, person: p, report: r, stage: s, action, paused }) => {
                 const id = o.org.id,
-                  thread = o.rel.find((x) => x.data.thread),
+                  thread =
+                    o.rel.find((x) => x.data.thread && x.person === p?.id) ||
+                    o.rel.find((x) => x.data.thread),
                   expanded = id === active;
                 const toggle = () => pick(expanded ? "" : id);
                 return (
@@ -704,13 +720,7 @@ export function Pipeline({
                           "Unassigned"
                         )}
                         <small>
-                          {p
-                            ? "in · " +
-                              (o.rel.find(
-                                (x) =>
-                                  x.person === p.id && x.data.linkedinStatus,
-                              )?.data.linkedinStatus || "Unknown")
-                            : "Find contact"}
+                          {p ? "in · " + linkedin(o.rel, p.id) : "Find contact"}
                         </small>
                       </td>
                       <td>
@@ -760,12 +770,7 @@ export function Pipeline({
                         >
                           {s}
                         </span>
-                        <small>
-                          {p?.data.emailStatus ||
-                            (o.org.data.businessEmail
-                              ? "General inbox"
-                              : "No email")}
-                        </small>
+                        <small>{channel(o, p).label}</small>
                       </td>
                       <td>
                         <button onClick={toggle}>

@@ -32,8 +32,11 @@ export function capital(events: Item[], now = Date.now()) {
     .sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
   const types = new Set(facts.map((x) => x.data.type));
   const connected =
-    facts.find((x) => x.data.linkedinStatus)?.data.linkedinStatus ===
-    "Connected";
+    facts.find(
+      (x) => x.data.linkedinStatus && x.data.linkedinStatus !== "Unknown",
+    )?.data.linkedinStatus === "Connected";
+  if (facts.some((x) => x.data.introduction === "Confirmed"))
+    types.add("Introduction");
   const reply = facts.some((x) => x.data.stage === "Replied");
   const mutual = types.has("Mutual correspondence");
   const correspondence = mutual || reply;
@@ -44,7 +47,11 @@ export function capital(events: Item[], now = Date.now()) {
     types.has("Introduction") ||
     types.has("Interest") ||
     types.has("Goodwill");
+  const pastConnection = facts.some(
+    (x) => x.data.linkedinStatus === "Historical",
+  );
   const known =
+    pastConnection ||
     connected ||
     reply ||
     substantive ||
@@ -73,7 +80,7 @@ export function capital(events: Item[], now = Date.now()) {
   const strength = Math.min(
     40,
     (types.has("Existing") ? 18 : 0) +
-      (connected ? 10 : 0) +
+      (connected ? 10 : pastConnection ? 8 : 0) +
       (mutual ? 28 : reply ? 22 : 0) +
       (types.has("Meeting") ? 14 : 0) +
       (types.has("Interest") ? 8 : 0) +
@@ -128,7 +135,11 @@ export function capital(events: Item[], now = Date.now()) {
     reason: [
       ...new Set([
         ...types,
-        connected ? "LinkedIn" : "",
+        connected
+          ? "LinkedIn"
+          : pastConnection
+            ? "Historical LinkedIn connection"
+            : "",
         reply ? "Reply" : "",
         overdue ? "Overdue follow-up" : "",
       ]),

@@ -1,4 +1,5 @@
 import {
+  linkedin,
   type Opportunity as O,
   type Data,
   regions,
@@ -19,9 +20,9 @@ export const filters: Record<string, string[]> = {
   certification: ["Certified", "Former", "Uncertain"],
   africaCountries: [],
   connections: ["UK–Africa"],
-  relationship: ["Warm", "Cold", "Email"],
-  linkedin: ["Connected", "Not connected", "Unknown"],
-  email: ["Verified", "Decision-maker", "General", "Missing"],
+  relationship: ["Warm", "Unconfirmed", "Email"],
+  linkedin: ["Connected", "Historical", "Not connected", "Unknown"],
+  email: ["Correspondence", "Verified", "Decision-maker", "General", "Missing"],
   reports: ["Available", "Last 30 days", "Queued", "Reviewed", "Missing"],
   news: ["Active", "Last 30 days"],
   minimumScore: [],
@@ -64,6 +65,7 @@ export function matches(o: O, q: Data) {
         return (
           !!(
             o.email ||
+            o.rel.some((x) => x.data.professionalEmail) ||
             d.businessEmail ||
             d.contactUrl ||
             o.people.some(
@@ -92,26 +94,27 @@ export function matches(o: O, q: Data) {
             ) || o.replied
           : o.warm === (value === "Warm");
       case "linkedin":
-        return o.people.some(
-          (p) =>
-            (o.rel.find((x) => x.person === p.id && x.data.linkedinStatus)?.data
-              .linkedinStatus || "Unknown") === value,
+        return (
+          (!o.people.length && value === "Unknown") ||
+          o.people.some((p) => linkedin(o.rel, p.id) === value)
         );
       case "email":
-        return value === "General"
-          ? !!d.businessEmail
-          : value === "Decision-maker"
-            ? o.people.some(
-                (x) =>
-                  x.data.relevance === "Decision-maker" &&
-                  x.data.emailStatus === "Verified public" &&
-                  x.data.email &&
-                  x.data.verified &&
-                  x.data.emailSource,
-              )
-            : value === "Verified"
-              ? o.email
-              : !o.email;
+        return value === "Correspondence"
+          ? o.rel.some((x) => !!x.data.professionalEmail)
+          : value === "General"
+            ? !!d.businessEmail
+            : value === "Decision-maker"
+              ? o.people.some(
+                  (x) =>
+                    x.data.relevance === "Decision-maker" &&
+                    x.data.emailStatus === "Verified public" &&
+                    x.data.email &&
+                    x.data.verified &&
+                    x.data.emailSource,
+                )
+              : value === "Verified"
+                ? o.email
+                : !o.email;
       case "reports":
         return value === "Available"
           ? !!o.reports.length
