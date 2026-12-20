@@ -1,4 +1,5 @@
 export const pwcPath = "/founder/pwc-impact-reporting";
+export const publicPwcPath = "/pwc-impact-reporting";
 export const pwcAwards2026 =
   "https://www.pwc.co.uk/who-we-are/pwc-building-trust-awards.html";
 export const pwcAwards2025 =
@@ -14,6 +15,7 @@ export type CohortEntry = {
   source: string;
   title: string;
   pdf?: string;
+  reportLink?: string;
   evidence?: string;
   edition: "confirmed" | "candidate" | "unlocated";
 };
@@ -71,6 +73,7 @@ export const pwcCohort: readonly CohortEntry[] = [
     source:
       "https://docs.nationaltrust.org.uk/national-trust-annual-report-2024-25",
     title: "Annual Report 2024–25",
+    pdf: "https://nt.global.ssl.fastly.net/binaries/content/assets/website/national/pdf/annual-report-2024-25.pdf",
     edition: "candidate",
   },
   {
@@ -95,6 +98,10 @@ export const pwcCohort: readonly CohortEntry[] = [
       "https://www.breadwinners.org.uk/blog/2025/7/22/participatory-action-research-environmental-impact-20242025",
     title:
       "Participatory Action Research and Environmental Impact Report 2024/25",
+    reportLink:
+      "https://drive.google.com/file/d/1zCZZiBxWn1sDeSOLQqjoKC_wRyUOg1eb/view?usp=drive_link",
+    evidence:
+      "https://www.breadwinners.org.uk/blog/2025/11/10/breadwinners-announced-winner-of-the-impact-in-social-enterprise-202-award-at-the-pwc-building-trust-awards",
     edition: "candidate",
   },
   {
@@ -204,7 +211,9 @@ export type BenchmarkReview = {
   configuration: string | null;
   cost: string | null;
 };
-export function eligibleScore(r: BenchmarkReview | undefined) {
+export function eligibleScore(
+  r: Pick<BenchmarkReview, "status" | "score"> | undefined,
+) {
   if (
     !r ||
     r.status !== "complete" ||

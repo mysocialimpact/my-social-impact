@@ -46,6 +46,8 @@ export default async function PwcImpactReporting() {
       <Link className="pwc-back" href="/founder">
         ← Founder Dashboard
       </Link>
+      {" · "}
+      <Link href="/pwc-impact-reporting">View public benchmark ↗</Link>
       <header className="pwc-hero">
         <div>
           <p className="pwc-eyebrow">Building Trust Awards · 2025 &amp; 2026</p>
@@ -144,7 +146,7 @@ export default async function PwcImpactReporting() {
                         </p>
                         <div className="pwc-source">
                           <a
-                            href={e.pdf ?? e.source}
+                            href={e.pdf ?? e.reportLink ?? e.source}
                             target="_blank"
                             rel="noreferrer"
                           >

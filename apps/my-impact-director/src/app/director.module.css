@@ -1255,3 +1255,37 @@
     margin-top: 1rem;
   }
 }
+
+/* Independent report benchmark featured directly inside the homepage hero. */
+.home .pwcHighlight {
+  display: block;
+  max-width: min(560px, 100%);
+  border-left: 3px solid var(--orange);
+  background: rgba(15, 15, 15, 0.94);
+  padding: 14px 18px;
+  margin-top: 25px;
+  font-size: clamp(13px, 1.1vw, 16px);
+  line-height: 1.42;
+  color: white;
+}
+.pwcHighlight strong,
+.pwcHighlight b,
+.pwcHighlight span span {
+  display: block;
+}
+.pwcHighlight strong {
+  font-size: clamp(17px, 1.5vw, 22px);
+  letter-spacing: -0.035em;
+  margin-bottom: 5px;
+}
+.pwcHighlight span span {
+  color: #e0dfdb;
+  max-width: 550px;
+}
+.pwcHighlight b {
+  color: #ff865d;
+  margin-top: 8px;
+}
+.pwcHighlight:hover b {
+  text-decoration: underline;
+}

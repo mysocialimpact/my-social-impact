@@ -1,0 +1,52 @@
+import { query } from "./db";
+import { FOUNDER_OWNER } from "./founder-policy";
+import {
+  eligibleScore,
+  pwcCohort,
+  type BenchmarkReview,
+} from "./pwc-impact-cohort";
+
+// Public projection only. Never serialize the founder's review, IDs, notes,
+// cost, account data, unpublished uploads or private AI-generated evidence.
+export async function publicPwcScores() {
+  try {
+    const rows = await query<
+      Pick<BenchmarkReview, "source_url" | "status" | "score">
+    >(
+      `SELECT DISTINCT ON(r.source_url) r.source_url,
+      CASE WHEN d.status='failed' THEN 'failed' WHEN v.id IS NULL THEN d.status ELSE v.status END AS status,
+      v.result->'scores'->'excellence' AS score
+      FROM director.reports r
+      JOIN director.reviews d ON d.report_id=r.id AND d.framework='document'
+      JOIN director.audit a ON a.resource_id=d.id::text AND a.actor_id=$1
+        AND a.action='pwc-public-benchmark-authorised'
+      LEFT JOIN LATERAL (SELECT x.status,x.id,x.result FROM director.reviews x
+       WHERE x.report_id=r.id AND x.framework='excellence'
+       AND x.version LIKE '%-snapshot-v1-excellence' ORDER BY x.created_at ASC LIMIT 1) v ON true
+      WHERE r.owner_id=$1 AND r.origin='founder' AND r.commercial_model='snapshot_v1'
+      AND r.source_url=ANY($2::text[]) AND r.expires_at>now()
+      ORDER BY r.source_url,r.created_at ASC`,
+      [FOUNDER_OWNER, pwcCohort.map((e) => e.source)],
+    );
+    const scores = pwcCohort.map((entry) => {
+      const row = rows.find((r) => r.source_url === entry.source);
+      const score = eligibleScore(row);
+      return {
+        key: entry.key,
+        score,
+        status:
+          score !== null
+            ? "Assessed"
+            : row?.status === "complete"
+              ? "Awaiting score"
+              : row?.status === "queued" || row?.status === "running"
+                ? "In progress"
+                : "Pending",
+      };
+    });
+    return { scores, assessed: scores.filter((r) => r.score !== null).length };
+  } catch {
+    // A database outage must not take down the homepage or invent a result.
+    return { scores: [], assessed: 0 };
+  }
+}
