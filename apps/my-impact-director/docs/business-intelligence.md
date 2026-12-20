@@ -2,6 +2,8 @@
 
 Open [Business Intelligence](https://www.myimpactdirector.com/founder/intelligence) through the existing Founder Dashboard in founder mode. Customer accounts, assessments, grants, payment records and the separate [funder prospect list](/founder/people?segment=funders) keep their existing ownership and permissions. A prospect record grants no account or assessment access. There is no automatic customer matching. Check the existing directories before creating a prospect.
 
+See the [Relationship Explorer runbook](relationship-explorer.md) for certification checks, map updates, catalogue access and scoring.
+
 ## Daily research workstream
 
 1. A founder issues a separate 90-day key per researcher under Settings → Research access. Copy once into the scheduler's secret store as MID_RESEARCH_KEY. Revoke compromised keys immediately. Never put a key in a task prompt, log, spreadsheet, URL or repository. Never give a workstream founder cookies or a database connection.

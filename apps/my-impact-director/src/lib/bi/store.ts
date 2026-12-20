@@ -1,3 +1,4 @@
+import { capture } from "./ledger";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { query, transaction, type PoolClient } from "../db";
@@ -67,13 +68,13 @@ export async function configuration() {
     )[0]?.data || defaults
   );
 }
-export async function agent(req: Request) {
+export async function agent(req: Request, bulk = false) {
   const token = req.headers.get("authorization") || "";
   if (!/^Bearer [a-f0-9]{64}$/.test(token))
     throw new AppError(401, "Research key required");
   const [row] = await query<{ id: string }>(
-    "select id from director.bi_tokens where digest=$1 and expires>now()",
-    [hash(token.slice(7))],
+    "select id from director.bi_tokens where digest=$1 and expires>now() and (not $2 or catalogue)",
+    [hash(token.slice(7)), bulk],
   );
   if (!row) throw new AppError(401, "Invalid or expired key");
   await rateLimit("research:" + row.id, 60, 60);
@@ -90,12 +91,12 @@ export async function audit(
     [actor, action, id],
   );
 }
-export async function key(c: PoolClient, label: string) {
+export async function key(c: PoolClient, label: string, bulk = false) {
   const token = randomBytes(32).toString("hex");
-  await c.query("insert into director.bi_tokens(label,digest) values($1,$2)", [
-    z.string().trim().min(1).max(80).parse(label),
-    hash(token),
-  ]);
+  await c.query(
+    "insert into director.bi_tokens(label,digest,catalogue) values($1,$2,$3)",
+    [z.string().trim().min(1).max(80).parse(label), hash(token), bulk],
+  );
   return { token };
 }
 const suppressKeys = (x: Item) =>
@@ -138,7 +139,7 @@ export async function byId(c: PoolClient, id: string): Promise<Item> {
   if (!row) throw new AppError(404, "Record unavailable");
   return row;
 }
-function validate(kind: string, d: Data) {
+export function validate(kind: string, d: Data) {
   for (const [k, v] of Object.entries(d)) {
     if (links.includes(k)) url.parse(v);
     if (dates.includes(k)) z.iso.date().parse(v);
@@ -231,6 +232,11 @@ function validate(kind: string, d: Data) {
     bad(
       "Supply source, category, relevance, urgency and dates. Read the source before adding an opener.",
     );
+  if (
+    kind === "relationship" &&
+    d.lastContact > new Date().toISOString().slice(0, 10)
+  )
+    bad("Last contact cannot be in the future");
   if (kind === "draft" && (!d.subject || !d.body || /[\r\n]/.test(d.subject)))
     bad("Check subject and message");
 }
@@ -403,6 +409,9 @@ export async function save(actor: string, raw: unknown) {
       d.recipient = contact!.data.email || "";
     }
     validate(kind, d);
+    if (old?.data.labId)
+      for (const k of ["domain", "identity"])
+        if (old.data[k] === d[k] + ":" + old.data.labId) d[k] = old.data[k];
     if (
       kind === "progress" &&
       d.status === "Complete" &&
@@ -475,16 +484,29 @@ export async function save(actor: string, raw: unknown) {
         digest,
       ],
     );
+    if (kind === "relationship" && person)
+      await capture(
+        c,
+        (old ? "Corrected" : "Added") +
+          " · " +
+          (d.type || d.stage || d.linkedinStatus || "Evidence"),
+        item.id,
+        person,
+      );
     return { id: item.id, revision: item.revision };
   });
 }
-export async function snapshot(after: string | null, research = false) {
+export async function snapshot(
+  after: string | null,
+  research = false,
+  compact = false,
+) {
   const config = await configuration();
   const items = await transaction(async (c) => {
     const items: Item[] = (
       await c.query(
-        `with page as (select id from director.bi_records where kind='organisation' and ($1::uuid is null or id>$1) order by id limit 100)
- select r.* from director.bi_records r join page p on coalesce(r.org,r.id)=p.id order by p.id,r.created desc`,
+        `with page as (select id from director.bi_records where kind='organisation' and ($1::uuid is null or id>$1) order by id limit ${compact ? 500 : 100})
+ select ${compact ? "r.id,r.org,r.kind,r.person,r.data,r.revision,r.created,r.updated,case when kind='organisation' then '{}'::jsonb else evidence end as evidence" : "r.*"} from director.bi_records r join page p on coalesce(r.org,r.id)=p.id order by p.id,r.created desc`,
         [after ? uuid.parse(after) : null],
       )
     ).rows;
@@ -492,7 +514,7 @@ export async function snapshot(after: string | null, research = false) {
     return JSON.parse(JSON.stringify(items)) as Item[];
   });
   const orgs = items.filter((i) => i.kind === "organisation");
-  const cursor = orgs.length === 100 ? orgs.at(-1)?.id : null;
+  const cursor = orgs.length === (compact ? 500 : 100) ? orgs.at(-1)?.id : null;
   if (research) {
     const queue = orgs
       .filter((x) => !x.blocked)

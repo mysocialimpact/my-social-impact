@@ -1,5 +1,9 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { changes, type Change } from "@/lib/bi/capital";
+import { Morning, Discovery, Deck, Health } from "./morning";
+import Atlas from "./atlas";
+import "./explorer.css";
 import Papa from "papaparse";
 import {
   analyse,
@@ -30,8 +34,15 @@ const tabs = [
   "Outreach & Follow-ups",
   "Research Progress",
   "Settings",
+  "Intelligence Map",
+  "Former B Corps",
+  "New B Corps",
+  "Saved & dismissed",
 ];
 type State = {
+  history: Change[];
+  choices: { org: string; choice: string }[];
+  run?: { started: string; status: string; summary: Record<string, number> };
   items: Item[];
   tokens: { label: string; id: string; expires: string }[];
   config: typeof defaults;
@@ -75,7 +86,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const show = (v: string) =>
   /^https:\/\//i.test(v) ? (
     <a href={v} target="_blank" rel="noreferrer">
-      {URL.canParse(v) ? new URL(v).hostname : "Invalid URL"} ↗
+      {URL.canParse(v) ? new URL(v).hostname : "Invalid URL"} →
     </a>
   ) : (
     v
@@ -174,6 +185,11 @@ export default function Board() {
     [dimension, D] = useState("geography"),
     [conf, W] = useState(defaults),
     [limit, L] = useState(30);
+  const [sources, sourceSet] = useState<{
+    id: string;
+    evidence: Item["evidence"];
+  }>();
+  const [mapArea, setArea] = useState("World");
   async function run(fn: () => Promise<void>) {
     B(true);
     E("");
@@ -196,6 +212,7 @@ export default function Board() {
     }
     set(s);
     W(s.config);
+    return s.history as Change[];
   }
   useEffect(() => {
     void run(async () => {
@@ -204,6 +221,12 @@ export default function Board() {
       P(location.hash.slice(1));
     });
   }, []);
+  useEffect(() => {
+    if (profile && state)
+      request("?sources=" + profile)
+        .then((x) => sourceSet({ id: profile, evidence: x?.evidence || {} }))
+        .catch((e) => E(e.message));
+  }, [profile, state]);
   useEffect(() => {
     H([]);
     if (profile && state)
@@ -272,7 +295,16 @@ export default function Board() {
         revision: x?.revision,
         value,
       });
-      await refresh();
+      const latest = await refresh();
+      const gained = changes(latest)
+        .filter(
+          (x) =>
+            !state?.history.some((y) => y.id === x.id) &&
+            x.delta > 0 &&
+            x.reason.startsWith("Added"),
+        )
+        .reduce((s, x) => s + x.delta, 0);
+      if (gained) res.message = "+" + gained + " Relationship Capital";
       A(undefined);
       if (after !== undefined) open(after || res.id || "");
       M(
@@ -282,24 +314,56 @@ export default function Board() {
       );
     });
   }
-  const filtered = rows.filter((r) => matches(r, q)),
+  const choices = new Map((state?.choices || []).map((x) => [x.org, x.choice]));
+  const choose = (id: string, choice: string) =>
+    run(async () => {
+      await request("", { action: "choose", id, value: choice });
+      set((v) =>
+        v
+          ? {
+              ...v,
+              choices: [
+                ...v.choices.filter((x) => x.org !== id),
+                ...(choice === "Open" ? [] : [{ org: id, choice }]),
+              ],
+            }
+          : v,
+      );
+      M(
+        choice === "Open"
+          ? "Restored to opportunities"
+          : choice + " · View under Saved & dismissed",
+      );
+    });
+  const filtered = useMemo(() => rows.filter((r) => matches(r, q)), [rows, q]),
     stats = metrics(filtered);
   const visible = filtered.filter((r) =>
     [0, 1].includes(tab)
-      ? !r.org.blocked && r.stage !== "Not currently interested"
-      : tab === 4
-        ? r.warm
-        : tab === 5
-          ? r.africa
-          : tab === 6
-            ? r.reports.length
-            : tab === 7
-              ? r.children.some((x) => x.kind === "trigger")
-              : tab === 8
-                ? r.due ||
-                  r.rel.length ||
-                  r.children.some((x) => x.kind === "draft")
-                : true,
+      ? !choices.has(r.org.id) &&
+        !r.org.blocked &&
+        r.stage !== "Not currently interested" &&
+        (!["Former", "Uncertain"].includes(r.org.data.certification) ||
+          r.warm ||
+          r.due)
+      : tab === 12
+        ? r.org.data.certification === "Former"
+        : tab === 13
+          ? r.recentlyCertified
+          : tab === 14
+            ? choices.has(r.org.id)
+            : tab === 4
+              ? r.warm
+              : tab === 5
+                ? r.africa
+                : tab === 6
+                  ? r.reports.length
+                  : tab === 7
+                    ? r.children.some((x) => x.kind === "trigger")
+                    : tab === 8
+                      ? r.due ||
+                        r.rel.length ||
+                        r.children.some((x) => x.kind === "draft")
+                      : true,
   );
   if (tab === 9)
     visible.sort(
@@ -341,7 +405,7 @@ export default function Board() {
           </small>
           {parent && (
             <button onClick={() => open(parent.id)}>
-              {parent.data.name} ↗
+              {parent.data.name} →
             </button>
           )}
         </div>
@@ -354,6 +418,14 @@ export default function Board() {
         </h3>
         {person && (
           <button onClick={() => open(person.id)}>{person.data.name}</button>
+        )}
+        {x.kind === "person" && (
+          <p>
+            Relationship capital ·{" "}
+            {rows
+              .find((r) => r.org.id === x.org)
+              ?.individual.find((p) => p.p.id === x.id)?.score ?? "Unknown"}
+          </p>
         )}
         {x.kind === "person" && (
           <p>
@@ -373,7 +445,7 @@ export default function Board() {
           {Object.entries(d)
             .filter(
               ([k, v]) =>
-                v && !["name", "subject", "identity", "domain"].includes(k),
+                v && !["name", "subject", "identity", "domain","stagedFields"].includes(k),
             )
             .map(([k, v]) => (
               <div key={k}>
@@ -417,7 +489,7 @@ export default function Board() {
                 </button>
               )}
               <a href="/review" target="_blank" rel="noreferrer">
-                Review workspace ↗
+                Review workspace →
               </a>
               <button onClick={() => editor("review", x.org, x)}>
                 Link review & notes
@@ -485,7 +557,9 @@ export default function Board() {
           <p>
             {x.id} · v{x.revision}
           </p>
-          {Object.entries(x.evidence).map(([k, v]) => (
+          {Object.entries(
+            sources?.id === x.id ? sources.evidence : x.evidence,
+          ).map(([k, v]) => (
             <p key={k}>
               {label(k)} · {v.confidence}% · {show(v.source)} ·{" "}
               {v.at.slice(0, 10)}
@@ -517,8 +591,13 @@ export default function Board() {
             <span> / 100</span>
           </b>
         </div>
+        {choices.has(org.id) && (
+          <button onClick={() => choose(org.id, "Open")}>
+            {choices.get(org.id)} · Restore →
+          </button>
+        )}
         <h2>
-          <button onClick={() => open(org.id)}>{d.name} ↗</button>
+          <button onClick={() => open(org.id)}>{d.name} →</button>
         </h2>
         {person ? (
           <p>
@@ -538,7 +617,7 @@ export default function Board() {
         {trigger && (
           <p className="bi-hook">
             <a href={trigger.data.url} target="_blank" rel="noreferrer">
-              {trigger.data.name} ↗
+              {trigger.data.name} →
             </a>
             <br />
             {trigger.data.relevance}
@@ -555,7 +634,7 @@ export default function Board() {
             {latest.name}{" "}
             {latest.thread && (
               <a href={latest.thread} rel="noreferrer" target="_blank">
-                Thread ↗
+                Thread →
               </a>
             )}
           </p>
@@ -728,6 +807,11 @@ export default function Board() {
                 ? []
                 : kind === "relationship" && k === "type"
                   ? [
+                      "Mutual correspondence",
+                      "Commitment kept",
+                      "Commitment missed",
+                      "Collaboration",
+                      "Goodwill",
                       "Existing",
                       "Email",
                       "Introduction",
@@ -797,7 +881,7 @@ export default function Board() {
                 "/edit"
               }
             >
-              Private working view ↗
+              Private working view →
             </a>
             {state.sync ? (
               <button
@@ -1043,6 +1127,14 @@ export default function Board() {
           >
             Issue key
           </button>
+          <button
+            onClick={() => {
+              const v = prompt("Catalogue workstream name (bulk access)");
+              if (v) act("catalogueKey", undefined, "Catalogue · " + v);
+            }}
+          >
+            Issue catalogue key
+          </button>
           {state?.tokens.map((t) => (
             <p key={t.id}>
               {t.label} · expires {t.expires.slice(0, 10)}{" "}
@@ -1108,6 +1200,7 @@ export default function Board() {
               </button>
             ))}
         </div>
+        <Health o={r} id={person ? x.id : undefined} />
         {!person && card(r)}
         {item(x)}
         {person &&
@@ -1268,10 +1361,10 @@ export default function Board() {
   );
   return (
     <main className="bi">
-      <header>
+      <header className="terminal">
         <a href="/founder">← Founder Dashboard</a>
         <h1>
-          Business <em>Intelligence</em>
+          Business Intelligence<span className="cursor">_</span>
         </h1>
         <p>
           {new Date().toLocaleDateString("en-GB", {
@@ -1285,17 +1378,27 @@ export default function Board() {
       </header>
       <div className="bi-shell">
         <nav>
-          {tabs.map((v, i) => (
-            <button
-              key={v}
-              aria-current={tab === i ? "page" : undefined}
-              onClick={() => open("", i)}
-            >
-              <span>{String(i + 1).padStart(2, "0")}</span>
-              {v}
-            </button>
-          ))}
-          <button onClick={() => run(refresh)}>↻ Refresh</button>
+          {[0, 1, 11, 2, 3, 4, 5, 13, 12, 6, 7, 8, 14, 9, 10].map(
+            (i, position) => (
+              <button
+                key={i}
+                aria-current={tab === i ? "page" : undefined}
+                onClick={() => open("", i)}
+              >
+                <span>{String(position + 1).padStart(2, "0")}</span>
+                {tabs[i]}
+              </button>
+            ),
+          )}
+          <button
+            onClick={() =>
+              run(async () => {
+                await refresh();
+              })
+            }
+          >
+            ↻ Refresh
+          </button>
         </nav>
         <section className="bi-main">
           {(error || message || busy) && (
@@ -1314,8 +1417,22 @@ export default function Board() {
               settings()
             ) : (
               <>
-                <div className="bi-row">
-                  <h2>{tab < 2 ? "Who should I contact today?" : tabs[tab]}</h2>
+                {tab === 0 && (
+                  <Morning
+                    rows={rows}
+                    history={state.history}
+                    open={open}
+                    go={(t) => open("", t)}
+                  />
+                )}
+                <div className="bi-row mission">
+                  <h2>
+                    {tab === 0
+                      ? "Explore your network"
+                      : tab === 1
+                        ? "Who should I contact today?"
+                        : tabs[tab]}
+                  </h2>
                   <button
                     className="bi-primary"
                     onClick={() => editor("organisation")}
@@ -1367,7 +1484,74 @@ export default function Board() {
                     Save view
                   </button>
                 </details>
-                {tab < 2 && overview()}
+                {(tab === 0 || tab === 11) && (
+                  <>
+                    <Atlas
+                      full={tab === 11}
+                      initial={tab === 11 ? mapArea : "World"}
+                      rows={filtered}
+                      open={open}
+                    />
+                    <Discovery
+                      rows={rows}
+                      zoom={(k) => {
+                        setArea(k);
+                        open("", 11);
+                      }}
+                    />
+                  </>
+                )}
+                {tab === 12 && (
+                  <p>
+                    Formerly certified in B Lab’s data. Check the latest
+                    evidence before asking what changed. A listing alone does
+                    not explain the decision.
+                  </p>
+                )}
+                {tab === 13 && (
+                  <p>
+                    First certified within the past 30 days. Verify the B Lab
+                    profile and personalise each congratulations note.
+                  </p>
+                )}
+                {tab === 9 && (
+                  <div className="bi-panel">
+                    Monday · 05:30 UTC · B Lab public data
+                    <p>
+                      {state.run
+                        ? state.run.started.slice(0, 10) +
+                          " · " +
+                          state.run.status +
+                          " · " +
+                          Object.entries(state.run.summary)
+                            .map(([k, v]) => label(k) + " " + v)
+                            .join(" · ")
+                        : "First scheduled check pending"}
+                    </p>
+                  </div>
+                )}
+                {(tab < 2 || [12, 13, 14].includes(tab)) && (
+                  <>
+                    <h3>
+                      {tab < 2 ? "Today’s opportunities" : tabs[tab]} ·{" "}
+                      {tab < 2 ? Math.min(10, visible.length) : visible.length}
+                    </h3>
+                    <Deck
+                      key={tab}
+                      rows={tab < 2 ? visible.slice(0, 10) : visible}
+                      choices={choices}
+                      choose={choose}
+                      open={open}
+                      draft={draft}
+                    />
+                  </>
+                )}
+                {tab === 0 && (
+                  <details className="bi-panel">
+                    <summary>Detailed metrics & activity</summary>
+                    {overview()}
+                  </details>
+                )}
                 {tab === 9 && (
                   <>
                     {files()}
@@ -1394,24 +1578,25 @@ export default function Board() {
                     {visible.filter((r) => r.due || r.rel.length).map(card)}
                   </>
                 )}
-                {tab < 2 && (
-                  <h3>Top opportunities · {Math.min(10, visible.length)}</h3>
+                {tab >= 2 && tab !== 11 && (
+                  <>
+                    <div className="bi-grid">
+                      {listing
+                        ? listed.slice(0, limit).map(item)
+                        : visible.slice(0, tab < 2 ? 10 : limit).map(card)}
+                    </div>
+                    {!(listing ? listed.length : visible.length) && (
+                      <p className="bi-panel">
+                        No matching {listing || "organisation"} records. Open an
+                        organisation to add people, reports and research.
+                      </p>
+                    )}
+                    {tab >= 2 &&
+                      (listing ? listed.length : visible.length) > limit && (
+                        <button onClick={() => L(limit + 30)}>Show more</button>
+                      )}
+                  </>
                 )}
-                <div className="bi-grid">
-                  {listing
-                    ? listed.slice(0, limit).map(item)
-                    : visible.slice(0, tab < 2 ? 10 : limit).map(card)}
-                </div>
-                {!(listing ? listed.length : visible.length) && (
-                  <p className="bi-panel">
-                    No matching {listing || "organisation"} records. Open an
-                    organisation to add people, reports and research.
-                  </p>
-                )}
-                {tab >= 2 &&
-                  (listing ? listed.length : visible.length) > limit && (
-                    <button onClick={() => L(limit + 30)}>Show more</button>
-                  )}
               </>
             )}
           </fieldset>

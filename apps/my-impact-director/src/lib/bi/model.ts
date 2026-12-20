@@ -1,3 +1,8 @@
+import { capital } from "./capital";
+export const africa =
+  "Algeria|Angola|Benin|Botswana|Burkina Faso|Burundi|Cabo Verde|Cameroon|Central African Republic|Chad|Comoros|Congo|Cote D Ivoire|Ivory Coast|Democratic Republic of the Congo|Djibouti|Egypt|Equatorial Guinea|Eritrea|Eswatini|Ethiopia|Gabon|Gambia|Ghana|Guinea|Guinea-Bissau|Kenya|Lesotho|Liberia|Libya|Madagascar|Malawi|Mali|Mauritania|Mauritius|Morocco|Mozambique|Namibia|Niger|Nigeria|Rwanda|Sao Tome and Principe|Senegal|Seychelles|Sierra Leone|Somalia|South Africa|South Sudan|Sudan|Tanzania|Togo|Tunisia|Uganda|Zambia|Zimbabwe".split(
+    "|",
+  );
 export type Data = Record<string, string>;
 export type Item = {
   id: string;
@@ -37,17 +42,6 @@ export const east = [
   "Ethiopia",
   "Burundi",
   "South Sudan",
-  "Somalia",
-  "Djibouti",
-  "Eritrea",
-  "Comoros",
-  "Seychelles",
-  "Mauritius",
-  "Madagascar",
-  "Malawi",
-  "Mozambique",
-  "Zambia",
-  "Zimbabwe",
 ];
 export const bands = ["1–9", "10–49", "50–249", "250–999", "1,000+", "Unknown"];
 export const money = [
@@ -190,7 +184,7 @@ export function analyse(
   const warm =
     linked ||
     known("Existing") ||
-    known("Email") ||
+    known("Mutual correspondence") ||
     known("Introduction") ||
     known("Meeting") ||
     known("Interest") ||
@@ -229,6 +223,10 @@ export function analyse(
     ea = east.includes(d.country),
     sw = d.region === "South West",
     size = sizes(d);
+  if (size.employees === "Unknown" && d.size) {
+    const band = d.size.replace("-", "–").replace("1000+", "1,000+");
+    if (bands.includes(band) || band === "0") size.employees = band;
+  }
   const proposition =
     policy.proposition ||
     (/investor|funder|foundation/i.test(d.categories)
@@ -247,16 +245,25 @@ export function analyse(
   const recent = (s: string) =>
     Date.parse(s) <= now && now - Date.parse(s) < 30 * day;
   const recentReport = reports.some((r) => recent(r.data.published));
+  const recentlyCertified =
+    d.certification === "Certified" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(d.certifiedSince) &&
+    recent(d.certifiedSince);
+  const individual = of("person").map((p) => ({
+    p,
+    ...capital(
+      children.filter((x) => x.person === p.id),
+      now,
+    ),
+  }));
+  const strongest = individual
+    .filter((x) => !x.p.data.ended && x.score !== null)
+    .sort((a, b) => b.score! - a.score!)[0];
+  const capitalScore = strongest?.score ?? null;
   const factors = {
     relationship: {
-      "Existing relationship": known("Existing") ? 65 : 0,
-      "Email history": known("Email") || replied ? 55 : 0,
-      LinkedIn: linked ? 45 : 0,
-      "Shared connections": rel.some((r) => r.data.shared) ? 10 : 0,
-      Introduction: known("Introduction") ? 50 : 0,
-      "Previous interest": known("Interest") ? 60 : 0,
-      Meeting: meeting || known("Meeting") ? 65 : 0,
-      Customer: customer ? 80 : 0,
+      ["Strongest current relationship · " +
+      (strongest?.p.data.name || "Unknown")]: capitalScore ?? 0,
     },
     commercial: {
       "Priority geography": ea || sw ? 18 : 0,
@@ -276,6 +283,7 @@ export function analyse(
         d.value === "High" ? 10 : d.value === "Medium" ? 5 : 0,
     },
     timing: {
+      "First certification in 30 days": recentlyCertified ? 85 : 0,
       ["News · " + (trigger?.data.name || "None")]: trigger ? heat(trigger) : 0,
       "Follow-up due": due ? 85 : 0,
       "Recent report": recentReport ? 70 : 0,
@@ -339,6 +347,11 @@ export function analyse(
   const next = org.blocked
     ? "Do not contact"
     : latest.nextAction ||
+      (recentlyCertified
+        ? "Review a congratulations note"
+        : d.certification === "Former"
+          ? "Explore what changed and what they learned"
+          : "") ||
       (due
         ? "Follow up"
         : !people.some(route)
@@ -356,6 +369,9 @@ export function analyse(
       (ready ? "Ready for outreach" : "Identified");
   return {
     org,
+    individual,
+    capitalScore,
+    recentlyCertified,
     children,
     rel,
     latest,
@@ -367,7 +383,7 @@ export function analyse(
     replied,
     meeting,
     customer,
-    warm,
+    warm: warm || individual.some((x) => x.score !== null),
     due,
     active,
     trigger,
@@ -393,7 +409,37 @@ export function analyse(
   };
 }
 export type Opportunity = ReturnType<typeof analyse>;
+export function certificationPrompt(o: Opportunity) {
+  const name = o.org.data.name;
+  if (o.recentlyCertified)
+    return (
+      "Congratulations on " +
+      name +
+      "’s B Corp certification. Which part of the process has been most useful to your team so far?"
+    );
+  if (o.org.data.certification === "Former")
+    return (
+      "I’m interested in how organisations’ impact practices evolve after B Corp certification. Would you be open to sharing what changed for your team at " +
+      name +
+      " and what you learned along the way?"
+    );
+  return "";
+}
 export function introduction(o: Opportunity, p: Item) {
+  const prompt = certificationPrompt(o);
+  if (prompt)
+    return {
+      subject: o.recentlyCertified
+        ? "Congratulations on your B Corp certification"
+        : "Learning from " + o.org.data.name + "’s B Corp experience",
+      body:
+        "Hi " +
+        p.data.name.split(" ")[0] +
+        ",\n\n" +
+        prompt +
+        "\n\nMarcus Warry\nThe Ideas Shed · My Impact Director\nIf you’d prefer no further messages, please reply to let me know.",
+    };
+
   const hook = o.active.find(
     (t) => t.data.read === "Yes" && (!t.person || t.person === p.id),
   )?.data.opener;

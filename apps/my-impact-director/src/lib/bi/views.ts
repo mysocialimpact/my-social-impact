@@ -28,6 +28,13 @@ export const filters: Record<string, string[]> = {
   stage: [...stages.split("|"), "Draft prepared", "Approved"],
   research: ["Incomplete", "Complete", "Blocked"],
   inactiveDays: [],
+  capital: ["Unknown", "Developing", "Strong", "Needs attention"],
+  readiness: ["Ready", "Needs work"],
+  customers: ["Customers"],
+  minCommercial: [],
+  minResearch: [],
+  contactRoute: ["Available", "Missing"],
+  firstCertification: ["Last 30 days"],
 };
 export function matches(o: O, q: Data) {
   const d = o.org.data;
@@ -36,6 +43,39 @@ export function matches(o: O, q: Data) {
     const contains = (s: string) =>
       s?.toLowerCase().includes(value.toLowerCase());
     switch (key) {
+      case "capital":
+        return value === "Unknown"
+          ? o.capitalScore === null
+          : value === "Needs attention"
+            ? o.individual.some((x) => x.attention)
+            : o.capitalScore !== null &&
+              o.capitalScore >= 60 === (value === "Strong");
+      case "readiness":
+        return o.ready === (value === "Ready");
+      case "customers":
+        return o.customer;
+      case "firstCertification":
+        return o.recentlyCertified;
+      case "minCommercial":
+        return o.commercial >= +value;
+      case "minResearch":
+        return o.completeness >= +value;
+      case "contactRoute":
+        return (
+          !!(
+            o.email ||
+            d.businessEmail ||
+            d.contactUrl ||
+            o.people.some(
+              (x) => x.data.phone || x.data.contactUrl || x.data.whatsapp,
+            )
+          ) ===
+          (value === "Available")
+        );
+      case "county":
+        return contains(d.county) || contains(d.headquarters);
+      case "size":
+        return contains(d.size) || contains(o.size.employees);
       case "search":
         return [o.org, ...o.children.filter((x) => x.kind !== "draft")].some(
           (x) => Object.values(x.data).some(contains),

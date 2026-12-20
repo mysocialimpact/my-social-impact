@@ -1,0 +1,589 @@
+.bi {
+  --navy: #13221e;
+  --orange: #62efab;
+  --mono: "Courier New", Courier, monospace;
+  --green: #68f0ab;
+  background: #f6f4ec;
+  color: #15261f;
+}
+.bi .terminal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 30px;
+  background: #101512;
+  color: #f4f3e9;
+}
+.bi .terminal:after {
+  display: none;
+}
+.bi .terminal h1 {
+  margin: 0;
+  font: 700 clamp(20px, 2.25vw, 35px)/1.2 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.bi .terminal a,
+.bi .terminal p {
+  margin: 0;
+  font: 13px var(--mono);
+}
+.bi .cursor {
+  color: var(--green);
+  animation: blink 1.35s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.28;
+  }
+}
+.bi nav {
+  padding: 20px 10px;
+}
+.bi nav button {
+  font: 600 14px var(--sans);
+  border-radius: 5px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+}
+.bi nav button:hover {
+  background: #e4e8dc;
+  text-decoration: none;
+}
+.bi nav button[aria-current] {
+  background: #13221e;
+}
+.bi nav span,
+.bi .kicker,
+.bi .mission button,
+.bi .bi-primary,
+.bi .deck-actions button,
+.bi .bi-status {
+  font: 700 12px/1.5 var(--mono);
+  letter-spacing: 0.045em;
+}
+.bi nav span {
+  color: #21764b;
+}
+.bi .bi-primary {
+  background: #137446;
+  padding: 11px 14px;
+  color: white;
+}
+.bi .bi-primary:hover {
+  background: #0b6037;
+}
+.bi .kicker {
+  text-transform: uppercase;
+}
+.bi-main .capital {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 0.85fr;
+  gap: clamp(12px, 2.6vw, 36px);
+  color: #f8f6ec;
+  position: relative;
+  background-color: #111b18;
+  background-image:
+    linear-gradient(#a2ffcc09 1px, transparent 1px),
+    linear-gradient(90deg, #a2ffcc09 1px, transparent 1px);
+  background-size: 24px 24px;
+  padding: clamp(18px, 2vw, 32px);
+  border-radius: 12px 12px 0 0;
+}
+.bi .capital-title .kicker,
+.bi .atlas .kicker,
+.bi .trend svg,
+.bi .wins b,
+.bi .delta button[aria-pressed="true"] strong {
+  color: var(--green);
+}
+.bi .total {
+  font: bold clamp(54px, 5.2vw, 76px)/1 var(--mono);
+  letter-spacing: -0.06em;
+  margin: 10px 0;
+}
+.bi .capital p,
+.bi .capital details,
+.bi .capital .wins {
+  font-size: 13px;
+  margin: 0;
+}
+.bi .capital details p {
+  margin: 8px 0;
+  color: #c5d3c9;
+}
+.bi .delta,
+.bi .deck-actions,
+.bi .deck-head,
+.bi .lead,
+.bi .places,
+.bi .atlas-top,
+.bi .legend,
+.bi .health-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bi .delta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.bi .delta button {
+  font: 12px var(--mono);
+  padding: 9px 6px;
+  text-align: center;
+  border: 1px solid #385046;
+  border-radius: 6px;
+}
+.bi .delta strong {
+  display: block;
+  font-size: 24px;
+  margin-top: 3px;
+}
+.bi .delta button[aria-pressed="true"] {
+  border-color: #65c499;
+  background: #1d382b;
+}
+.bi .capital .baseline {
+  font-size: 12px;
+  color: #b8c8bf;
+  margin: 10px 0;
+}
+.bi .wins {
+  border-left: 1px solid #40504a;
+  padding-left: 18px;
+  display: grid;
+  align-content: center;
+  gap: 11px;
+}
+.bi .wins b {
+  font: 700 19px var(--mono);
+  margin-right: 6px;
+}
+.bi .trend svg {
+  display: block;
+  max-height: 60px;
+  width: 100%;
+  margin: 6px 0;
+}
+.bi .briefing {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin-bottom: 22px;
+  border: 1px solid #d6dcd2;
+  border-radius: 0 0 10px 10px;
+  background: #fffef8;
+}
+.bi .briefing details {
+  padding: 12px 14px;
+  border-right: 1px solid #e5e8df;
+  min-width: 0;
+}
+.bi .briefing summary {
+  font: 500 13px var(--sans);
+  color: #425049;
+  list-style: none;
+}
+.bi .briefing strong {
+  display: block;
+  font: bold 24px var(--mono);
+  color: #112619;
+}
+.bi .briefing summary:hover,
+.bi .discovery button:hover {
+  color: #157144;
+}
+.bi .mission h2 {
+  font:
+    600 clamp(23px, 2vw, 32px)/1.12 Lora,
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.bi .bi-search {
+  margin-bottom: 6px;
+}
+.bi .bi-search input,
+.bi .bi-search select {
+  background: #fffef9;
+}
+.bi .atlas {
+  background: #111b18;
+  border-radius: 12px;
+  color: #f8f5e9;
+  overflow: hidden;
+  isolation: isolate;
+}
+.bi .atlas-top,
+.bi .deck-head,
+.bi .lead {
+  justify-content: space-between;
+}
+.bi .atlas-top,
+.bi .places,
+.bi .legend {
+  padding: 12px 18px;
+}
+.bi .atlas-top strong,
+.bi .atlas small,
+.bi .atlas .legend {
+  color: #c6d0c9;
+}
+.bi .atlas select,
+.bi .places input {
+  width: auto;
+  max-width: 100%;
+  padding: 8px 10px;
+  background: #1b2923;
+  color: white;
+  border-color: #40574c;
+  font: 14px var(--mono);
+}
+.bi .places input {
+  flex: 1 1 190px;
+}
+.bi .places input::placeholder {
+  color: #c2d1c8;
+}
+.bi .places {
+  gap: 6px;
+  padding-top: 0;
+}
+.bi .places button {
+  padding: 8px 12px;
+  color: #faf8ec;
+  font: 600 13px var(--mono);
+  border-radius: 5px;
+  border: 1px solid #44574f;
+}
+.bi .places button[aria-pressed="true"],
+.bi .atlas .explore-link {
+  background: var(--green);
+  color: #101b16;
+}
+.bi .atlas-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 26%);
+  border-block: 1px solid #405047;
+}
+.bi .map-frame {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.bi .geo {
+  height: 100%;
+  min-height: 400px;
+  width: 100%;
+  background-color: #0f1917;
+  background-image:
+    linear-gradient(#66978415 1px, transparent 1px),
+    linear-gradient(90deg, #66978415 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.bi .expanded .geo {
+  min-height: 550px;
+}
+.bi .atlas .geo-credit,
+.bi .atlas-loading {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  background: #101b17d9;
+  font: 11px var(--mono);
+  z-index: 500;
+  color: #d4e6db;
+  max-width: 75%;
+  pointer-events: none;
+}
+.bi .atlas-loading {
+  top: 40%;
+  right: 30%;
+  bottom: auto;
+  padding: 10px;
+}
+.bi .map-inspector {
+  padding: 22px 18px;
+  align-self: center;
+  min-width: 0;
+}
+.bi .map-inspector h3 {
+  font:
+    600 clamp(18px, 1.6vw, 25px)/1.25 Lora,
+    Georgia,
+    serif;
+}
+.bi .map-inspector p {
+  font-size: 14px;
+  margin: 12px 0;
+}
+.bi .map-inspector .explore-link {
+  padding: 10px 14px;
+  border-radius: 5px;
+  margin: 8px 0;
+}
+.bi .deck-actions button {
+  padding: 9px 12px;
+  border-radius: 5px;
+  border: 1px solid #9eada4;
+}
+.bi button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bi .deck-actions {
+  gap: 7px;
+}
+.bi .legend {
+  font-size: 12px;
+  gap: 14px;
+}
+.bi .legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.bi .orbit {
+  height: 100%;
+  width: 100%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 0 0 5px #91ffc01c,
+    0 3px 12px #0007;
+  transition: transform 0.2s;
+}
+.bi .orbit b {
+  display: grid;
+  place-items: center;
+  height: calc(100% - 7px);
+  width: calc(100% - 7px);
+  border-radius: 50%;
+  background: #11261e;
+  color: white;
+  font: bold 12px var(--mono);
+}
+.bi .orbit.single b {
+  background: #173b2a;
+  width: 5px;
+  height: 5px;
+}
+.bi .signal:hover .orbit,
+.bi .signal:focus .orbit {
+  transform: scale(1.18);
+}
+.bi .geo-name {
+  background: #0c1713cc;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 5px;
+  color: #e2eee6;
+  font: 11px var(--mono);
+  max-width: 155px;
+  overflow: hidden;
+}
+.bi .geo-name:before {
+  display: none;
+}
+.bi .geo .leaflet-control a {
+  background: #13271f;
+  color: var(--green);
+  font: 700 21px/30px var(--mono);
+}
+.bi .discovery,
+.bi .opportunity {
+  margin: 16px 0;
+  padding: clamp(16px, 2vw, 28px);
+  border: 1px solid #d9ddd3;
+  background: #fffef8;
+  border-radius: 12px;
+}
+.bi .discovery > div:nth-child(2),
+.bi .measures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 16px 0;
+}
+.bi .discovery button {
+  border-left: 2px solid #298458;
+  padding-left: 12px;
+}
+.bi .discovery b,
+.bi .measures strong {
+  font: bold 26px var(--mono);
+  display: block;
+}
+.bi .discovery small {
+  display: block;
+  text-transform: none;
+}
+.bi .discovery p {
+  font-size: 13px;
+  color: #51625a;
+}
+.bi .opportunity {
+  border-top: 4px solid #167747;
+  animation: arrive 0.35s ease-out;
+  box-shadow:
+    0 6px 0 -2px #e1e5da,
+    0 10px 0 -3px #f2efe6;
+}
+.bi .opportunity .reason {
+  padding: 14px;
+  background: #ebf4e9;
+  border-left: 3px solid #17935b;
+}
+.bi .lead h2 {
+  font:
+    600 clamp(24px, 2.7vw, 38px) Lora,
+    serif;
+}
+.bi .lead > div:first-child {
+  flex: 1 1 180px;
+}
+.bi .ring,
+.bi .ring b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 78px;
+  width: 78px;
+}
+.bi .ring b {
+  height: 66px;
+  width: 66px;
+  background: #fffef8;
+  font: bold 26px var(--mono);
+}
+.bi .health-row progress {
+  width: 45%;
+  margin-left: auto;
+}
+.bi .health-row {
+  margin: 7px 0;
+}
+.bi .health-row b {
+  font-family: var(--mono);
+  min-width: 30px;
+}
+.bi .bi-status {
+  background: #d4f4df;
+  border-color: #198751;
+  animation: arrive 0.35s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.45;
+    transform: translateY(6px);
+  }
+}
+@media (max-width: 1130px) {
+  .bi .capital {
+    grid-template-columns: 1fr 1.5fr;
+  }
+  .bi .wins {
+    border: 0;
+    grid-column: 1/-1;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 0;
+  }
+}
+@media (max-width: 900px) {
+  .bi nav {
+    padding: 9px;
+  }
+  .bi .terminal {
+    padding: 16px;
+  }
+  .bi .terminal h1 {
+    order: 3;
+    width: 100%;
+  }
+  .bi .terminal p {
+    font-size: 11px;
+  }
+}
+@media (max-width: 720px) {
+  .bi .capital,
+  .bi .atlas-split {
+    grid-template-columns: 1fr;
+  }
+  .bi .briefing {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .bi .briefing details:last-child {
+    grid-column: 1/-1;
+  }
+  .bi .wins {
+    gap: 7px 14px;
+  }
+  .bi .measures,
+  .bi .discovery > div:nth-child(2) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bi .map-inspector {
+    padding: 16px;
+  }
+  .bi .map-inspector h3 {
+    margin: 9px 0;
+  }
+  .bi .geo,
+  .bi .expanded .geo {
+    min-height: 330px;
+  }
+  .bi .places button {
+    padding: 8px;
+  }
+  .bi .places input {
+    flex-basis: 100%;
+  }
+  .bi .delta button {
+    font-size: 11px;
+  }
+  .bi .atlas-top,
+  .bi .places,
+  .bi .legend {
+    padding-inline: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bi * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (min-width: 901px) {
+  .bi header.terminal {
+    padding-right: 170px;
+  }
+  .bi header.terminal p {
+    font-size: 12px;
+  }
+}
+.bi .bi-main .bi-primary {
+  background: #167347;
+}
+.bi .atlas .map-inspector button.explore-link {
+  color: #101b16;
+}
+.bi .atlas .orbit b {
+  padding: 0;
+}
+.bi .bi-main .opportunity .ring b {
+  color: #15261f;
+}
+.bi .bi-main .bi-status {
+  background: #d4f4df;
+  border-color: #198751;
+}

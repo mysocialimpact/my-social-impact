@@ -1,3 +1,4 @@
+import { capture, dashboard } from "@/lib/bi/ledger";
 import { sheetId, sync } from "@/lib/bi/sheets";
 import { z } from "zod";
 import { founder } from "@/lib/auth";
@@ -36,12 +37,21 @@ export async function GET(req: Request) {
           [z.uuid().parse(p.get("history"))],
         ),
       );
+    if (p.has("sources"))
+      return json(
+        (
+          await query("select evidence from director.bi_records where id=$1", [
+            z.uuid().parse(p.get("sources")),
+          ])
+        )[0],
+      );
     const after = p.get("after");
     return json({
-      ...(await snapshot(after)),
+      ...(await snapshot(after, false, true)),
       ...(after
         ? {}
         : {
+            ...(await dashboard()),
             tokens: await query(
               "select id,label,expires from director.bi_tokens where expires>now()",
             ),
@@ -206,14 +216,21 @@ export async function POST(req: Request) {
     return json(
       await transaction(async (c) => {
         await lock(c);
-        if (action === "settings") {
+        if (action === "choose") {
+          const x = await byId(c, id!);
+          if (x.kind !== "organisation") bad("Select an organisation");
+          await c.query(
+            "insert into director.bi_choices(org,choice) values($1,$2) on conflict(org) do update set choice=excluded.choice,changed=now()",
+            [id, z.enum(["Open", "Saved", "Dismissed"]).parse(value)],
+          );
+        } else if (action === "settings") {
           await c.query(
             "insert into director.bi_settings values(true,$1) on conflict(id) do update set data=excluded.data",
             [settings.parse(value)],
           );
-        } else if (action === "key") {
+        } else if (action === "key" || action === "catalogueKey") {
           await audit(c, actor, "issue");
-          return key(c, z.string().parse(value));
+          return key(c, z.string().parse(value), action === "catalogueKey");
         } else if (action === "revoke") {
           await c.query("delete from director.bi_tokens where id=$1", [
             z.uuid().parse(id),
@@ -274,6 +291,7 @@ export async function POST(req: Request) {
               [id],
             );
             await c.query("delete from director.bi_records where id=$1", [id]);
+            if (x.person) await capture(c, "Evidence removed", id, x.person);
           } else if (
             action === "suppress" &&
             ["organisation", "person"].includes(x.kind)
