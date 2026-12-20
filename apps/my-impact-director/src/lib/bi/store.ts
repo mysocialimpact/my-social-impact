@@ -5,6 +5,7 @@ import { query, transaction, type PoolClient } from "../db";
 import { AppError, rateLimit } from "../security";
 import {
   analyse,
+  privateEvidence,
   defaults,
   fields,
   options,
@@ -247,6 +248,8 @@ export async function save(actor: string, raw: unknown) {
   if (!Object.hasOwn(fields, kind) || (research && !publicKinds.includes(kind)))
     throw new AppError(403, "Unsupported record");
   if (research) {
+    if (["Correspondence", "LinkedIn export"].includes(a.data.emailStatus))
+      bad("Public sources only");
     url.parse(a.source);
     if (new URL(a.source).hostname === "mail.google.com")
       bad("Public sources only");
@@ -293,10 +296,16 @@ export async function save(actor: string, raw: unknown) {
       bad("Check organisation and person");
     if (research && parent) {
       await mark(c, [parent, ...(contact ? [contact] : [])]);
-      if (parent.blocked || contact?.blocked)
+      if (
+        parent.blocked ||
+        contact?.blocked ||
+        (contact && privateEvidence(contact))
+      )
         throw new AppError(403, "Suppressed");
     }
     const old = a.id ? await byId(c, a.id) : undefined;
+    if (research && old && privateEvidence(old))
+      throw new AppError(403, "Restricted");
     if (
       old &&
       (old.kind !== kind ||
@@ -406,7 +415,15 @@ export async function save(actor: string, raw: unknown) {
         delete d.triggerId;
         delete d.trigger;
       }
-      d.recipient = contact!.data.email || "";
+      const previous = (
+        await c.query(
+          "select data->>'professionalEmail' address from director.bi_records where person=$1 and kind='relationship' and data?'professionalEmail' order by created desc limit 1",
+          [person],
+        )
+      ).rows[0]?.address;
+      d.recipient = usable(contact!)
+        ? contact!.data.email
+        : previous || contact!.data.email || "";
     }
     validate(kind, d);
     if (old?.data.labId)
@@ -484,6 +501,27 @@ export async function save(actor: string, raw: unknown) {
         digest,
       ],
     );
+    const stream =
+      kind === "report"
+        ? "Reports"
+        : kind === "trigger" && d.read === "Yes"
+          ? "News"
+          : kind === "person" && route(item)
+            ? "Contacts"
+            : kind === "organisation" && d.labId
+              ? "Company"
+              : kind === "relationship" &&
+                  d.type === "Mutual correspondence" &&
+                  d.thread
+                ? "Gmail"
+                : kind === "relationship" && d.linkedinStatus === "Connected"
+                  ? "LinkedIn"
+                  : undefined;
+    if (stream)
+      await c.query(
+        "update director.bi_work set status='Found',checked=now() where org=$1 and stream=$2",
+        [org || item.id, stream],
+      );
     if (kind === "relationship" && person)
       await capture(
         c,
@@ -516,18 +554,31 @@ export async function snapshot(
   const orgs = items.filter((i) => i.kind === "organisation");
   const cursor = orgs.length === (compact ? 500 : 100) ? orgs.at(-1)?.id : null;
   if (research) {
+    const checks = await query(
+      "select org,jsonb_object_agg(stream,jsonb_build_object('status',status,'checked',checked)) work from director.bi_work where org=any($1::uuid[]) and stream not in ('Gmail','LinkedIn') group by org",
+      [orgs.map((o) => o.id)],
+    );
+    const hidden = new Set(
+      items.filter((i) => privateEvidence(i) || i.blocked).map((i) => i.id),
+    );
     const queue = orgs
-      .filter((x) => !x.blocked)
+      .filter((x) => !x.blocked && !hidden.has(x.id))
       .map((org) => {
         const children = items.filter((i) => i.org === org.id && !i.blocked);
         const o = analyse(org, children, config);
         return {
           id: org.id,
+          work: checks.find((x) => x.org === org.id)?.work,
           priority: o.priority,
           gaps: o.gaps,
           records: [
             org,
-            ...children.filter((i) => publicKinds.includes(i.kind)),
+            ...children.filter(
+              (i) =>
+                publicKinds.includes(i.kind) &&
+                !hidden.has(i.id) &&
+                !(i.person && hidden.has(i.person)),
+            ),
           ].map(
             ({ id, kind, org, person, data, revision, updated, evidence }) => ({
               id,

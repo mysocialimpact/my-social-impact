@@ -1,0 +1,237 @@
+.bi .dispatch {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 20px;
+  background: #10271f;
+  color: #ebfff4;
+  padding: clamp(16px, 2vw, 28px);
+  border-left: 5px solid #62efab;
+  margin: 14px 0 22px;
+}
+.bi .dispatch h3 {
+  font: 500 clamp(21px, 2vw, 28px)/1.25 var(--sans);
+  margin: 10px 0 16px;
+  letter-spacing: -0.025em;
+  color: inherit;
+}
+.bi .dispatch p,
+.bi .dispatch label {
+  color: inherit;
+}
+.bi .dispatch a,
+.bi .dispatch .eyeline {
+  color: #76f1b0;
+}
+.bi .dispatch button {
+  background: #244536;
+  border: 1px solid #517565;
+  color: white;
+  font-size: 14px;
+}
+.bi .dispatch .bi-row button:first-child,
+.bi .dispatch button:hover {
+  background: #75efb2;
+  color: #10271f;
+}
+.bi .shortlist {
+  display: grid;
+  align-content: center;
+}
+.bi .shortlist button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #486354;
+  border-radius: 0;
+  background: none;
+  padding: 10px;
+}
+.bi .shortlist small {
+  font: 12px var(--mono);
+}
+.bi .eyeline {
+  font: bold 13px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #25644c;
+}
+.bi .activity h2 {
+  margin: 6px 0 20px;
+}
+.bi .streamgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr));
+  gap: 14px;
+}
+.bi .streamgrid article,
+.bi .checklog {
+  padding: 18px;
+  border: 1px solid #ced9d0;
+  background: #fffef9;
+  min-width: 0;
+}
+.bi .streamgrid p,
+.bi .activity p {
+  font-size: 14px;
+  margin: 12px 0;
+}
+.bi .line {
+  display: flex;
+  justify-content: space-between;
+  font: 14px var(--mono);
+  gap: 8px;
+  align-items: center;
+}
+.bi .line strong {
+  font: 700 19px var(--sans);
+}
+.bi .line b {
+  font-size: 18px;
+  color: #126141;
+}
+.bi .strip {
+  margin: 10px 0;
+  display: flex;
+  height: 10px;
+  background: #e0e5de;
+}
+.bi .strip span {
+  background: var(--ink);
+}
+.bi .Found,
+.bi .level0 {
+  --ink: #279968;
+}
+.bi .Partial,
+.bi .level1 {
+  --ink: #4486dc;
+}
+.bi .Waiting,
+.bi .level2 {
+  --ink: #d7ddd8;
+}
+.bi .Empty,
+.bi .level3 {
+  --ink: #e59940;
+}
+.bi .Blocked,
+.bi .level4 {
+  --ink: #b45647;
+}
+.bi .breakdown,
+.bi .levelbar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 14px 0 0;
+}
+.bi .levelbar {
+  grid-template-columns: repeat(auto-fit, minmax(119px, 1fr));
+}
+.bi .breakdown button,
+.bi .levelbar button {
+  padding: 8px 2px;
+  border-radius: 2px;
+  background: #f1f1ea;
+  border: 1px solid #e1e2d9;
+  border-top: 3px solid var(--ink, #87978e);
+  color: #14271d;
+  font: 13px var(--sans);
+}
+.bi .levelbar button {
+  background: white;
+  padding: 12px;
+}
+.bi .levelbar b,
+.bi .breakdown b {
+  display: block;
+  font: bold 18px var(--mono);
+  margin-bottom: 3px;
+}
+.bi .levelbar b {
+  font-size: 23px;
+}
+.bi .activity button[aria-pressed="true"],
+.bi .activity button:hover {
+  color: #71f4af;
+  background: #13221e;
+}
+.bi .feedline {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 2fr 2fr 1fr;
+  gap: 8px;
+  border-bottom: 1px solid #e1e2d9;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.bi .feedline time {
+  font: 12px var(--mono);
+}
+.bi .rolodex {
+  overflow: auto;
+  max-height: 74vh;
+  margin: 14px 0;
+}
+.bi .rolodex table {
+  font-size: 14px;
+  width: 100%;
+  min-width: 950px;
+  border-collapse: collapse;
+  background: #fffef9;
+  overflow-wrap: normal;
+}
+.bi .rolodex td,
+.bi .rolodex th {
+  padding: 10px 8px;
+  border-bottom: 1px solid #e1e2d9;
+  text-align: left;
+}
+.bi .rolodex th {
+  font: 13px var(--mono);
+  background: #13221e;
+  color: #dcffe9;
+  position: sticky;
+  top: 0;
+}
+.bi .rolodex button,
+.bi .feedline button {
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  padding: 2px;
+  font: 600 14px var(--sans);
+}
+.bi .rolodex tr:hover {
+  background: #edf8ef;
+}
+.bi .rolodex small {
+  display: block;
+  font: 12px var(--mono);
+  margin-top: 4px;
+}
+.bi .linked {
+  color: #145fa7;
+  font-weight: bold;
+}
+@media (max-width: 740px) {
+  .bi .dispatch {
+    grid-template-columns: 1fr;
+  }
+  .bi .feedline {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bi .breakdown button {
+    font-size: 11px;
+  }
+  .bi .breakdown b {
+    font-size: 14px;
+  }
+  .bi .streamgrid article {
+    padding: 11px;
+  }
+}

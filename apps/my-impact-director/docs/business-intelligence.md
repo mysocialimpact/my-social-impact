@@ -6,6 +6,14 @@ Start with the [Mission 50 pipeline](mission-50.md) for report discovery, paid p
 
 See the [Relationship Explorer runbook](relationship-explorer.md) for certification checks, map updates, catalogue access and scoring.
 
+## Contact and report queue
+
+Open [Intelligence Activity](https://www.myimpactdirector.com/founder/intelligence?view=activity) to inspect any count. Each new organisation receives six bi_work rows. The research API returns the public Contacts, Reports, Company and News statuses and check dates in queue[].work. Only founders can see the private logs, bi_network, relationship references and correspondence-derived contacts. Check the [Mission 50](mission-50.md) workflow for private review and approval rules.
+
+**Daily job** — start with the warm companies in the priority queue, then continue the geographic sequence below. For each, prioritise an evidenced named professional route and latest report. A general route can mark the website check Found while a direct email gap remains. Recheck Partial and Waiting, retry transient failures with backoff and respect restrictions. Save the sourced person, report or read trigger through the existing submit command. For unsuccessful checks submit a separate JSON line with request, org, source (public HTTPS), stream, status (Partial, Empty or Blocked) and note (4–500 characters describing scope or failure). The CLI routes this line to POST /api/research/work. Use a stable key per check, replay identical content on interrupted delivery and confirm the next GET. A successful record takes precedence. Never use Empty for a capped result or an inaccessible page. Write only public evidence to the existing staging sheet if the job lacks its key. Report verified writes separately from staged rows.
+
+**Private checks** — the founder should inspect mailbox threads for introductions, declines, suppressions and current roles. First and last dates describe the evidence observed in the search. A historical address is a research lead and cannot authorise a send. Verified public addresses, reviewed permissions and separate founder approval remain required. Refresh the network using LinkedIn’s official English Connections.csv. Identity uses profile URL, email or fallback row identity. Ambiguous employers and changed roles need founder review. Historical acceptance dates describe notifications and carry eight capital points independently from sales, compared with ten for a confirmed connection. These signals do not stack. Only a fresh export or explicit confirmation establishes current status. Review obsolete employment records after removing an association. Neither linked Gmail access in chat nor importing a file grants the deployed app persistent mailbox access.
+
 ## Daily research workstream
 
 1. A founder issues a separate 90-day key per researcher under Settings → Research access. Copy once into the scheduler's secret store as MID_RESEARCH_KEY. Revoke compromised keys immediately. Never put a key in a task prompt, log, spreadsheet, URL or repository. Never give a workstream founder cookies or a database connection.
@@ -37,7 +45,7 @@ The additive migration is migrations/20261225_business_intelligence.sql. The dir
 
 - **person** — name, title, seniority, relevance, linkedin, email, emailStatus, emailSource, phone, whatsapp, contactUrl, verified, ended
 
-- **report** — name, url, type, published, frequency, methodology
+- **report** — name, url, type, period, published, frequency, methodology
 
 - **trigger** — name, url, category, published, relevance, opener, read, urgency, expires, used
 
@@ -86,7 +94,7 @@ A person represents an employment. End a role with ended and create a new row at
 ## Connections and limitations
 
 - Gmail uses a dedicated founder OAuth grant with BI_GOOGLE_CLIENT, BI_GOOGLE_SECRET, BI_GOOGLE_REFRESH and BI_GOOGLE_EMAIL. Request gmail.readonly for search and thread metadata. Only add gmail.send after appropriate approval. Existing sign-in and ChatGPT connections are separate. Check Gmail inspects up to five matching threads per address and records the latest reference. Check for reply is manual and uses the sender and tracked thread. No full mailbox copy, background polling or automatic opt-out interpretation. BI_ENABLE_SEND must remain unset until explicitly enabled for production. Delivery also requires a saved approved version and a separate founder send action.
-- LinkedIn uses the official Connections.csv export under Research Progress. Only matching profile URLs are submitted. Nonmatches remain unchanged. No browser session or automatic platform access is required.
+- Use My LinkedIn Network for Connections.csv. The private roster retains unmatched rows for manual resolution. No browser session or automatic platform access is required.
 - Set COMPANIES_HOUSE_KEY server-side for registry lookup. Check complex groups, long officer lists, filing corrections and accounts manually.
 - BI_SHEET_ID selects the dedicated owner-private Google Sheet. Configure BI_SHEETS_REFRESH with the OAuth client above, spreadsheets and Drive metadata read access. Refresh Google Sheets replaces managed ranges in all eight named tabs in one batch and fails closed on shared files. Only the database is authoritative. Never edit those tabs as input. Until authorised, the Sheet is a snapshot. Use the dashboard CSV buttons for independent restricted exports (column layouts differ and can include business contacts). Import reviewed data in research JSON array form with the same stable request keys. Later imports stop on errors and report the accepted count. Do not share exports publicly.
 - The queue does not itself schedule research. Issue scoped keys to authorised external jobs. Keep raw correspondence and secrets out of source control. Public research is readable by all scoped researchers. The founder dashboard loads paged results into memory for filtering. Monitor latency and payload sizes as coverage grows.

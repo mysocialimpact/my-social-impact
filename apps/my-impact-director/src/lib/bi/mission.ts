@@ -1,4 +1,4 @@
-import type { Opportunity, Item } from "./model";
+import { channel, type Opportunity, type Item } from "./model";
 export type Place = {
   place: number;
   organisation: string;
@@ -43,6 +43,7 @@ export function totals(places: Place[]) {
 }
 export function lead(o: Opportunity, place?: Place) {
   const paused =
+    o.held ||
     o.org.blocked ||
     ["Do not contact", "Not currently interested"].includes(o.latest.stage);
   const pending = o.children.find((x) => x.kind === "draft" && !x.data.sent);
@@ -50,7 +51,11 @@ export function lead(o: Opportunity, place?: Place) {
     o.people.find((p) => p.id === (place?.person || pending?.person)) ||
     o.individual
       .filter((i) => o.people.includes(i.p) && i.score !== null)
-      .sort((a, b) => b.score! - a.score!)[0]?.p ||
+      .sort(
+        (a, b) =>
+          Number(channel(o, b.p).direct) - Number(channel(o, a.p).direct) ||
+          b.score! - a.score!,
+      )[0]?.p ||
     o.person;
   const report =
     o.reports.find((x) => x.id === place?.report) ||
@@ -119,6 +124,8 @@ export function lead(o: Opportunity, place?: Place) {
       (paused ? -100000 : 0) +
       (place ? 20000 : 0) +
       (o.warm ? 10000 : 0) +
+      (o.linked ? 250 : 0) +
+      (o.warm && report && person && channel(o, person).direct ? 3500 : 0) +
       (o.due ? 3000 : 0) +
       (o.replied ? 2000 : 0) +
       (pending ? 1000 : 0) +

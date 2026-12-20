@@ -1,4 +1,4 @@
-import { analyse, defaults, type Item } from "./model";
+import { privateEvidence, analyse, defaults, type Item } from "./model";
 import { metrics } from "./views";
 import { snapshot, bad } from "./store";
 import { AppError } from "../security";
@@ -65,14 +65,16 @@ export function tables(items: Item[], config = defaults) {
         "Verified",
       ],
       rows.flatMap((o) =>
-        o.people.map((p) => [
-          p.id,
-          o.org.data.name,
-          p.data.title,
-          p.data.seniority,
-          p.data.emailStatus,
-          p.data.verified,
-        ]),
+        o.people
+          .filter((p) => !privateEvidence(p))
+          .map((p) => [
+            p.id,
+            o.org.data.name,
+            p.data.title,
+            p.data.seniority,
+            p.data.emailStatus,
+            p.data.verified,
+          ]),
       ),
     ),
     Relationships: table(

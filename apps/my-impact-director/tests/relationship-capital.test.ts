@@ -104,3 +104,68 @@ test("tracked reply creates capital only after a real send, once regardless of r
     null,
   );
 });
+
+import { privateEvidence, channel, linkedin } from "../src/lib/bi/model";
+import { health, indexCompanies, readConnections } from "../src/lib/bi/network";
+import { lead } from "../src/lib/bi/mission";
+
+test("a declined proposal keeps the history separate from outreach", () => {
+  const p = row("person", { name: "Contact" });
+  const r = {
+    ...rel({
+      type: "Mutual correspondence",
+      lastContact: "2026-06-15",
+      stage: "Not currently interested",
+      professionalEmail: "contact@example.org",
+    }),
+    person: p.id,
+  };
+  const o = analyse(
+    row("organisation", { name: "Business" }),
+    [r, p],
+    undefined,
+    now,
+  );
+  assert.equal(o.capitalScore, 28);
+  assert.equal(lead(o).stage, "On hold");
+  assert.equal(channel(o, p).label, "Previous correspondence");
+  assert.equal(o.ready, false);
+  assert.equal(health(false, false), "Not yet assessed");
+  assert(
+    privateEvidence(
+      row("person", {
+        emailSource: "https://mail.google.com/mail/u/0/#all/test",
+      }),
+    ),
+  );
+});
+test("historical notices and unknown checks never imply a current connection", () => {
+  const old = rel({ linkedinStatus: "Historical" });
+  const unknown = rel({ linkedinStatus: "Unknown" });
+  assert.equal(linkedin([unknown, old]), "Historical");
+  assert.equal(capital([old], now).score, 8);
+  assert.equal(
+    capital([unknown, rel({ linkedinStatus: "Connected" })], now).score,
+    10,
+  );
+});
+test("official export parsing and employer matching fail closed on ambiguity", () => {
+  const [x] = readConnections(
+    'Notes:\n\nFirst Name,Last Name,URL,Email Address,Company,Position,Connected On\nA,B,https://www.linkedin.com/in/test,,Example Ltd,"Partner, Impact",12 Dec 2025',
+  );
+  const company = {
+    id: "org",
+    data: { name: "Example Ltd", domain: "example.org" },
+  };
+  assert.equal(x.title, "Partner, Impact");
+  assert.equal(indexCompanies([company])(x), "org");
+  assert.equal(
+    indexCompanies([company, { ...company, id: "other" }])(x),
+    undefined,
+  );
+  assert.equal(
+    indexCompanies([company])({ ...x, company: "Example" }),
+    undefined,
+  );
+  assert.throws(() => readConnections("name,email"));
+});
