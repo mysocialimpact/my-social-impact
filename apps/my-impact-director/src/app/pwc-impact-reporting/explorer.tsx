@@ -23,6 +23,9 @@ function ReportRow({ report: r }: { report: Report }) {
           ) : (
             <strong>{r.name}</strong>
           )}
+          {r.key === "breadwinners" && r.score !== null && (
+            <strong>Breadwinners</strong>
+          )}
           <span>
             {r.category} ·{" "}
             {r.winner ? (
@@ -35,7 +38,7 @@ function ReportRow({ report: r }: { report: Report }) {
           </span>
           {r.edition === "web" && (
             <span>
-              Web evidence ·{" "}
+              Webpage score ·{" "}
               {r.key === "nimbus" ? "Bristol Old Vic case study" : "Our Impact"}
             </span>
           )}

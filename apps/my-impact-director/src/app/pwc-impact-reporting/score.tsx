@@ -1,9 +1,14 @@
 import Image from "next/image";
 import s from "./score.module.css";
 
-// Organisation marks sourced from their public websites.
+// Publisher marks from their sites, plus National Trust and Royal Society marks from Wikimedia.
 const marks: Record<string, string> = {
   wwf: "wwf.svg",
+  migrateful: "migrateful.svg",
+  "national-trust": "national-trust.svg",
+  "royal-society": "royal-society.png",
+  breadwinners: "breadwinners.webp",
+  macmillan: "macmillan.svg",
   tutors: "tutors.png",
   nuffield: "nuffield.svg",
 };

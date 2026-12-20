@@ -90,10 +90,9 @@ export default async function Page() {
               PwC Impact Reporting <em>Scores</em>
             </h1>
             <p>
-              My Impact Director’s Social Impact Excellence scores for reports
-              from the November 2026 awards and the 2025 cohort. PwC does not
-              produce or endorse these scores.{" "}
-              <a href="#method">How we score ↓</a>
+              We scored public reporting from organisations recognised in
+              November 2026 and 2025. PwC does not produce or endorse these
+              scores. <a href="#method">How we score ↓</a>
             </p>
           </div>
         </div>
@@ -137,10 +136,12 @@ export default async function Page() {
             ))}
           </div>
           <p className={s.note}>
-            The award recognises the organisation’s submission. Where we
-            couldn’t verify the exact edition, we identify the public report
-            separately. Each year features different organisations, so a
-            difference between years can’t establish a trend across the sector.
+            The award year identifies the cohort. The source for each score is
+            linked in its breakdown. Where the submission could not be verified,
+            we reviewed a public edition. For Breathe we assessed its Our Impact
+            page and for Nimbus the Bristol Old Vic case study. These narrower
+            sources cover less than a full annual report. Scores across
+            different sources and years can’t establish a trend for the sector.
           </p>
         </div>
       </section>

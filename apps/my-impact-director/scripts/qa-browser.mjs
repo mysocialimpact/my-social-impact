@@ -134,6 +134,26 @@ try {
         );
       }
       if (path === "/") {
+        const feature = page.locator("#first-job + #pwc-scores");
+        assert.deepEqual(await feature.locator("h3").allTextContents(), [
+          "November 2026",
+          "2025",
+        ]);
+        const cards = feature.locator("a[data-winner]");
+        assert.deepEqual(
+          await cards.evaluateAll((links) =>
+            links.map((link) => [link.hash, link.dataset.winner]),
+          ),
+          [
+            ["#wwf", "true"],
+            ["#migrateful", "true"],
+            ["#national-trust", "false"],
+            ["#tutors", "false"],
+            ["#royal-society", "true"],
+            ["#breadwinners", "true"],
+            ["#macmillan", "false"],
+          ],
+        );
         assert.equal(
           await page
             .locator('#first-job + #pwc-scores a[href="/pwc-impact-reporting"]')
@@ -149,6 +169,13 @@ try {
         );
         const scored = rows.locator("summary meter");
         const published = await scored.count();
+        if (published === 12) {
+          assert.equal(await rows.locator("div meter").count(), 60);
+          assert.equal(
+            await rows.getByText("Open web evidence", { exact: false }).count(),
+            2,
+          );
+        }
         if (published > 0) {
           assert.ok(
             await page

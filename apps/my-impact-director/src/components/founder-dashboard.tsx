@@ -270,7 +270,7 @@ export function FounderDashboard({
         />
         <div>
           <h2>PwC Impact Reporting Scores</h2>
-          <p>12 reports · Building Trust Awards 2026 and 2025</p>
+          <p>12 organisations · Building Trust Awards 2026 and 2025</p>
         </div>
         <div>
           <Link className="button primary" href="/founder/pwc-impact-reporting">

@@ -52,3 +52,11 @@
 .score meter::-moz-meter-bar {
   background: #fa5423;
 }
+.mark[data-brand="macmillan"] {
+  background: #007a3d;
+  padding: 6px;
+}
+.mark[data-brand="migrateful"] {
+  background: #672980;
+  padding: 10px;
+}
