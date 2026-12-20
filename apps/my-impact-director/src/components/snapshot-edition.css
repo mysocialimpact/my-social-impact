@@ -782,8 +782,8 @@
     align-self: center;
     display: block;
   }
-  .se-document h2 {
-    font-size: clamp(1.6rem, 6vw, 2.45rem);
+  .se .se-document h2 {
+    font-size: clamp(1.1rem, 5.6vw, 2.45rem);
     margin-bottom: 6px;
   }
   .se-document > span {

@@ -254,7 +254,7 @@ export function SnapshotResults({
             {review.full && user?.emailVerified ? (
               <div className="se-saved">
                 ✓ Saved to your reporting history{" "}
-                <Link href="/reviews">My Progress →</Link>
+                <Link href="/reviews#saved-reports">My Progress →</Link>
               </div>
             ) : null}
             {save}
