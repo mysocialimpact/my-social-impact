@@ -6,6 +6,7 @@ import {
   states,
   streams,
   readConnections,
+  historicalConnection,
   normal,
   decision,
   type Connection,
@@ -573,6 +574,7 @@ export function Network({
   const [items, I] = useState<Connection[]>([]),
     [notice, N] = useState(""),
     [busy, B] = useState(false),
+    [archiveDate, setArchiveDate] = useState(""),
     [filter, F] = useState("All"),
     [find, Q] = useState(""),
     [limit, L] = useState(40);
@@ -608,7 +610,7 @@ export function Network({
     const labels = [
       "All",
       x.person && x.method !== "Check employer" ? "Matched" : "Needs review",
-      x.data.notice && !x.data.confirmedByExport ? "Historical" : "Export",
+      historicalConnection(x.data) ? "Historical" : "Export",
       o?.org.data.certification === "Certified" && "B Corps",
       o?.ea && "East Africa",
       o?.sw && "South West",
@@ -648,13 +650,10 @@ export function Network({
               : "Bring your network into view"}
           </h3>
           <p>
-            {
-              items.filter((x) => x.data.notice && !x.data.confirmedByExport)
-                .length
-            }{" "}
-            historical records come from LinkedIn acceptance emails. Dates and
-            roles reflect those notices. Confirm current connections with a
-            fresh export. Request your connections from{" "}
+            {items.filter((x) => historicalConnection(x.data)).length}{" "}
+            historical records come from dated archives or acceptance emails.
+            Confirm current connections with a fresh export. Request your
+            connections from{" "}
             <a
               href="https://www.linkedin.com/mypreferences/d/download-my-data"
               target="_blank"
@@ -666,45 +665,57 @@ export function Network({
             connections. Absence from a later file does not remove evidence.
           </p>
         </div>
-        <label>
-          Official English CSV
-          <input
-            type="file"
-            accept=".csv"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file)
-                void run(async () => {
-                  const contacts = readConnections(await file.text());
-                  if (!contacts.length) throw Error("No connections found.");
-                  let added = 0,
-                    matched = 0;
-                  for (let i = 0; i < contacts.length; i += 40) {
-                    N(
-                      "Matching " +
-                        (i + 1) +
-                        "–" +
-                        Math.min(contacts.length, i + 40) +
-                        " of " +
-                        contacts.length,
-                    );
-                    const result = await request("", {
-                      action: "network",
-                      value: {
-                        contacts: contacts.slice(i, i + 40),
-                        last: i + 40 >= contacts.length,
-                      },
-                    });
-                    added += result.added;
-                    matched += result.matched;
-                  }
-                  N(added + " added · " + matched + " newly matched");
-                });
-            }}
-          />
-        </label>
+        <div>
+          <label>
+            Historical archive date (leave blank for a fresh export)
+            <input
+              type="date"
+              value={archiveDate}
+              disabled={busy}
+              onChange={(e) => setArchiveDate(e.target.value)}
+            />
+          </label>
+          <label>
+            Import {archiveDate ? "historical" : "fresh"} Connections.csv
+            <input
+              type="file"
+              accept=".csv"
+              disabled={busy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file)
+                  void run(async () => {
+                    const contacts = readConnections(await file.text());
+                    if (!contacts.length) throw Error("No connections found.");
+                    let added = 0,
+                      matched = 0;
+                    for (let i = 0; i < contacts.length; i += 40) {
+                      N(
+                        "Matching " +
+                          (i + 1) +
+                          "–" +
+                          Math.min(contacts.length, i + 40) +
+                          " of " +
+                          contacts.length,
+                      );
+                      const result = await request("", {
+                        action: "network",
+                        value: {
+                          contacts: contacts.slice(i, i + 40),
+                          last: i + 40 >= contacts.length,
+                          archiveDate: archiveDate || undefined,
+                        },
+                      });
+                      added += result.added;
+                      matched += result.matched;
+                    }
+                    N(added + " added · " + matched + " newly matched");
+                  });
+              }}
+            />
+          </label>
+        </div>
       </div>
       <p role="status">{notice}</p>
       <div className="levelbar">
@@ -774,10 +785,13 @@ export function Network({
                     )}
                     <small>
                       {link(x.data.url, "LinkedIn")} {x.data.connected}
+                      {x.data.archiveDate && (
+                        <> · Archive {x.data.archiveDate}</>
+                      )}
                       {x.data.notice && (
                         <>
                           {link(x.data.notice, "Notice")} {x.data.observed} ·{" "}
-                          {x.data.confirmedByExport
+                          {!historicalConnection(x.data)
                             ? "Export checked"
                             : "Historical"}
                         </>

@@ -106,7 +106,13 @@ test("tracked reply creates capital only after a real send, once regardless of r
 });
 
 import { privateEvidence, channel, linkedin } from "../src/lib/bi/model";
-import { health, indexCompanies, readConnections } from "../src/lib/bi/network";
+import {
+  health,
+  historicalConnection,
+  indexCompanies,
+  readConnections,
+  retainConnectionDetails,
+} from "../src/lib/bi/network";
 import { lead } from "../src/lib/bi/mission";
 
 test("a declined proposal keeps the history separate from outreach", () => {
@@ -168,4 +174,30 @@ test("official export parsing and employer matching fail closed on ambiguity", (
     undefined,
   );
   assert.throws(() => readConnections("name,email"));
+});
+test("a reduced LinkedIn export preserves earlier role evidence", () => {
+  const [fresh] = readConnections(
+    "First Name,Last Name,URL,Connected On\nA,B,https://www.linkedin.com/in/test,12 Dec 2025",
+  );
+  const past = {
+    ...fresh,
+    company: "Example Ltd",
+    title: "Director",
+    email: "impact@example.org",
+    archiveDate: "2026-10-26",
+  };
+  assert.equal(fresh.company, "");
+  assert.equal(historicalConnection(past), true);
+  assert.equal(
+    historicalConnection({ ...past, confirmedByExport: true }),
+    false,
+  );
+  const reconciled = retainConnectionDetails(fresh, past);
+  assert.equal(reconciled.company, "Example Ltd");
+  assert.equal(reconciled.title, "Director");
+  assert.equal(reconciled.email, "impact@example.org");
+  assert.equal(
+    retainConnectionDetails({ ...fresh, company: "New employer" }, past).email,
+    "",
+  );
 });
