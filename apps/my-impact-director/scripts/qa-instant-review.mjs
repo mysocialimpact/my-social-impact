@@ -67,6 +67,14 @@ try {
         function reply(json) {
           return r.fulfill({ json });
         }
+        if (url === "/api/assessment-checkout/status")
+          return reply({
+            level: "everyday",
+            reports: [],
+            ownedTiers: [],
+            bundle: true,
+            customerLevel: "everyday",
+          });
         if (url === "/api/account/options") return reply({ email: true });
         if (url === "/api/save" && r.request().method() === "POST") {
           signedIn =
