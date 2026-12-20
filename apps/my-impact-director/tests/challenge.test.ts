@@ -5,11 +5,13 @@ import {
   percentages,
   invitation,
   challengeUrl,
+  groupOf,
 } from "../src/lib/challenge";
 import {
   challengeConsent,
   completeChallenge,
 } from "../src/lib/challenge-store";
+import { festiveChallenge } from "../src/lib/challenge-season";
 import { transaction } from "../src/lib/db";
 import { campaignAction } from "../src/lib/bi/challenge";
 import { randomUUID } from "node:crypto";
@@ -50,6 +52,30 @@ test("challenge requires affirmative consent and one canonical business domain",
       invitation.includes("No purchase needed"),
   );
 });
+test("each invited group requires matching consent and unknown links default to UK B Corp", () => {
+  for (const group of ["charity", "enterprise"]) {
+    const data = { domain: "fixture.test", group };
+    assert.equal(groupOf(group), group);
+    assert.equal(
+      challengeConsent.parse({ ...data, contribute: true }).group,
+      group,
+    );
+    assert.equal(
+      challengeConsent.safeParse({ ...data, ukBCorp: true }).success,
+      false,
+    );
+  }
+  assert.equal(groupOf("other"), "bcorp");
+  assert.equal(
+    challengeConsent.safeParse({
+      domain: "fixture.test",
+      group: "bcorp",
+      contribute: true,
+    }).success,
+    false,
+  );
+  assert.equal(festiveChallenge(Date.parse("2027-01-06T00:00:00Z")), false);
+});
 test(
   "campaign allocation is unique, batches private, bookings separate and capped",
   { skip: !process.env.DATABASE_URL?.endsWith("/mid_browser_synthetic") },
@@ -63,7 +89,8 @@ test(
           "insert into director.users(id,name,email) values($1,'Local','test@example.invalid')",
           [user],
         );
-        for (let i = 1; i <= 51; i++) {
+        for (let i = 1; i <= 61; i++) {
+          const group = i <= 51 ? "bcorp" : i <= 56 ? "charity" : "enterprise";
           const id = randomUUID(),
             domain = id + ".test";
           const {
@@ -82,7 +109,7 @@ test(
           );
           await c.query(
             "insert into director.audit(actor_id,action,event_key,resource_id,metadata) values($1,'gbic-entry','gbic-entry:'||$2,$2,$3)",
-            [user, id, { domain }],
+            [user, id, i <= 51 ? { domain } : { domain, group }],
           );
           await completeChallenge(c, id);
           assert.equal(
@@ -102,6 +129,33 @@ test(
             "select count(*)::int n from director.audit where action='gbic-place'",
           );
           assert.equal(row.n, i);
+          if (i > 51) {
+            const {
+              rows: [totals],
+            } = await c.query(
+              "select count(*)::int n from director.audit where action='gbic-place' and coalesce(metadata->>'group','bcorp')='bcorp'",
+            );
+            assert.equal(totals.n, 51);
+            await assert.rejects(
+              campaignAction(c, user, {
+                type: "booking",
+                id,
+                slot: new Date().toISOString(),
+              }),
+              /Outside/,
+            );
+            const {
+              rows: [batch],
+            } = await c.query(
+              "select metadata from director.audit where action='gbic-batch' and metadata->>'group'=$1 order by id desc limit 1",
+              [group],
+            );
+            assert.equal(
+              batch?.metadata.sample ?? 0,
+              i === 56 || i === 61 ? 5 : 0,
+            );
+            continue;
+          }
           const {
             rows: [last],
           } = await c.query(

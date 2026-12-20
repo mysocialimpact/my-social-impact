@@ -308,7 +308,7 @@ export function SnapshotOffers({
                 </strong>
                 {!full && (
                   <small>
-                    At no extra cost for the first 50 eligible organisations.
+                    Paid Founding 50 · First 50 eligible £29 upgrades.
                   </small>
                 )}
               </span>

@@ -6,6 +6,7 @@ import { qualifyingPurchase } from "../founding-50";
 import { bad } from "./store";
 
 export type Entry = {
+  cohort: import("../challenge").Group;
   id: string;
   domain: string;
   organisation: string | null;
@@ -18,7 +19,7 @@ export type Entry = {
   feedback: { rating: number | null; comment: string }[] | null;
 };
 export async function campaignEntries() {
-  return query<Entry>(`select e.resource_id id,e.metadata->>'domain' domain,r.organisation,v.status,(p.metadata->>'place')::int place,
+  return query<Entry>(`select coalesce(e.metadata->>'group','bcorp') cohort,e.resource_id id,e.metadata->>'domain' domain,r.organisation,v.status,(p.metadata->>'place')::int place,
  (select metadata->>'slot' from director.audit where action='gbic-booking' and resource_id=e.resource_id order by id desc limit 1) booking,
  exists(select 1 from director.assessment_orders o join director.users u on u.id=o.owner_id where o.report_id=(e.metadata->>'report')::uuid and o.paid_at>=e.created_at and ${qualifyingPurchase}) paid,
  costs.cost,costs.partial,
@@ -67,7 +68,11 @@ export async function campaignAction(
       bad(
         "Check for a duplicate report or organisation, or an incomplete review.",
       );
-    if (a.type === "booking" && p.metadata.place > consultationLimit)
+    if (
+      a.type === "booking" &&
+      ((p.metadata.group ?? "bcorp") !== "bcorp" ||
+        p.metadata.place > consultationLimit)
+    )
       bad("Outside the campaign allocation");
   }
   await c.query(

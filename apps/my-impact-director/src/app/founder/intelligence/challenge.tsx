@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  groups,
   campaignName,
   challengePath,
   consultationLimit,
@@ -133,6 +134,7 @@ export function Campaign({
             {d.data.positive ? " · Positive response" : ""} ·{" "}
             {entries?.some(
               (e) =>
+                e.cohort === "bcorp" &&
                 e.place &&
                 e.domain ===
                   rows.find((r) => r.org.id === d.org)?.org.data.domain,
@@ -177,7 +179,8 @@ export function Campaign({
           {entries.map((e) => (
             <article key={e.id} className="bi-item">
               <h4>
-                {e.organisation || "Organisation pending"} · {e.domain}
+                {e.organisation || "Organisation pending"} · {e.domain} ·{" "}
+                {groups[e.cohort]}
               </h4>
               <p>
                 {e.place
@@ -191,43 +194,45 @@ export function Campaign({
                 <button
                   onClick={() =>
                     confirm(
-                      "Checked this organisation’s UK certification, website, report and eligibility for a single entry?",
+                      "Checked the organisation type, UK B Corp certification if applicable, website, report and eligibility for one entry?",
                     ) && update({ type: "verify", id: e.id })
                   }
                 >
-                  Verify UK B Corp
+                  Verify {groups[e.cohort]}
                 </button>
               )}
-              {e.place && e.place <= consultationLimit && (
-                <form
-                  onSubmit={(ev) => {
-                    ev.preventDefault();
-                    const slot = new FormData(ev.currentTarget).get("slot");
-                    update({
-                      type: "booking",
-                      id: e.id,
-                      slot: new Date(String(slot)).toISOString(),
-                    });
-                  }}
-                >
-                  <label>
-                    Complimentary consultation · local time{" "}
-                    {e.booking && new Date(e.booking).toLocaleString("en-GB")}
-                    <input name="slot" type="datetime-local" required />
-                  </label>
-                  <button>Record confirmed booking</button>
-                  {e.booking && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        update({ type: "booking", id: e.id, slot: null })
-                      }
-                    >
-                      Clear booking
-                    </button>
-                  )}
-                </form>
-              )}
+              {e.cohort === "bcorp" &&
+                e.place &&
+                e.place <= consultationLimit && (
+                  <form
+                    onSubmit={(ev) => {
+                      ev.preventDefault();
+                      const slot = new FormData(ev.currentTarget).get("slot");
+                      update({
+                        type: "booking",
+                        id: e.id,
+                        slot: new Date(String(slot)).toISOString(),
+                      });
+                    }}
+                  >
+                    <label>
+                      Complimentary consultation · local time{" "}
+                      {e.booking && new Date(e.booking).toLocaleString("en-GB")}
+                      <input name="slot" type="datetime-local" required />
+                    </label>
+                    <button>Record confirmed booking</button>
+                    {e.booking && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update({ type: "booking", id: e.id, slot: null })
+                        }
+                      >
+                        Clear booking
+                      </button>
+                    )}
+                  </form>
+                )}
               {e.feedback?.map((f, i) => (
                 <p key={i}>
                   Feedback {f.rating && f.rating + "/5"} · {f.comment}

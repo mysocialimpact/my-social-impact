@@ -41,6 +41,7 @@ export function selectReviewView(view: "learning" | "results") {
 }
 
 export type ExperienceReview = {
+  challenge?: import("@/lib/challenge").Membership;
   can_invite?: boolean;
   report_context?: import("@/lib/report-context").ReportContext | null;
   commercial_model?: "snapshot_v1" | "legacy";

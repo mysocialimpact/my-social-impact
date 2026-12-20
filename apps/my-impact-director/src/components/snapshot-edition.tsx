@@ -118,6 +118,8 @@ function ScoreDial({
 }
 
 export function SnapshotEdition({
+  extras,
+  festive = false,
   reviewId,
   organisation,
   title,
@@ -132,6 +134,8 @@ export function SnapshotEdition({
   archived = false,
   foundingFullyAllocated = false,
 }: {
+  extras?: ReactNode;
+  festive?: boolean;
   reviewId: string;
   organisation: string;
   title: string;
@@ -156,7 +160,25 @@ export function SnapshotEdition({
     <article className="snapshot-reader se" id="original-free-snapshot">
       <header className="se-welcome">
         <div>
-          {archived ? (
+          {festive ? (
+            <>
+              <h1
+                style={{
+                  fontFamily: "var(--sans)",
+                  fontStyle: "normal",
+                  fontWeight: 800,
+                }}
+              >
+                Merry Christmas!
+                <br />
+                Here you go.
+              </h1>
+              <p>
+                Your free Social Impact Excellence review from My Impact
+                Director · The Great British Impact Challenge.
+              </p>
+            </>
+          ) : archived ? (
             <h2>
               Your original <em>free snapshot.</em>
             </h2>
@@ -183,7 +205,7 @@ export function SnapshotEdition({
           alt="Social Impact Excellence"
         />
       </header>
-      {!archived && (
+      {!archived && !festive && (
         <aside className="se-founding-intro" aria-label="Ultimate AI offer">
           <Image src="/brand/marcus-warry.jpg" alt="" width={80} height={80} />
           <div>
@@ -324,37 +346,40 @@ export function SnapshotEdition({
           )}
         </div>
       </section>
-      <aside className="se-compare">
-        <div>
-          <h3>How do you compare?</h3>
-          <p>
-            We assess against a deliberately demanding standard of excellence.
-            Your score reflects what the report demonstrates. Strong practices
-            may go undocumented, and the findings can help you decide what to
-            show more clearly.
-          </p>
-        </div>
-        <div>
-          <p>
-            For our wider reporting benchmark, we’re working towards our first{" "}
-            <strong>50 eligible reports</strong> across all organisations. We’ll
-            publish those comparisons once we have enough evidence to make them
-            reliable. <Link href="/impact#evidence">See our progress →</Link>
-          </p>
-          <details>
-            <summary>How to read your scores</summary>
+      {extras ?? (
+        <aside className="se-compare">
+          <div>
+            <h3>How do you compare?</h3>
             <p>
-              Each pillar shows the share of available points earned, rounded to
-              the nearest whole number. The overall score uses the underlying
-              points. Organisational maturity and outcomes need separate
-              evidence.
+              We assess against a deliberately demanding standard of excellence.
+              Your score reflects what the report demonstrates. Strong practices
+              may go undocumented, and the findings can help you decide what to
+              show more clearly.
             </p>
-            {limitations?.map((l) => (
-              <p key={l}>{l}</p>
-            ))}
-          </details>
-        </div>
-      </aside>
+          </div>
+          <div>
+            <p>
+              For our wider reporting benchmark, we’re working towards our first{" "}
+              <strong>50 eligible reports</strong> across all organisations.
+              We’ll publish those comparisons once we have enough evidence to
+              make them reliable.{" "}
+              <Link href="/impact#evidence">See our progress →</Link>
+            </p>
+            <details>
+              <summary>How to read your scores</summary>
+              <p>
+                Each pillar shows the share of available points earned, rounded
+                to the nearest whole number. The overall score uses the
+                underlying points. Organisational maturity and outcomes need
+                separate evidence.
+              </p>
+              {limitations?.map((l) => (
+                <p key={l}>{l}</p>
+              ))}
+            </details>
+          </div>
+        </aside>
+      )}
       {account}
       <div className="se-findings">
         {[findings ?? data.strengths, opportunities].map((notes, i) =>

@@ -1,3 +1,4 @@
+import { ChallengeWelcome } from "./challenge-welcome";
 import Image from "next/image";
 import { ExcellenceJourney, SnapshotEdition } from "./snapshot-edition";
 import { SnapshotOffers } from "./snapshot-offers";
@@ -208,6 +209,16 @@ export function SnapshotResults({
     const notes = review.full ? editorialNotes(result, framework) : [];
     return (
       <SnapshotEdition
+        extras={
+          review.challenge ? (
+            <ChallengeWelcome
+              membership={review.challenge}
+              reviewId={review.id}
+              score={result.scores.excellence}
+            />
+          ) : undefined
+        }
+        festive={review.challenge?.festive}
         archived={paid}
         foundingFullyAllocated={
           commerce?.foundingFullyAllocated ?? foundingRemaining === 0
@@ -239,6 +250,7 @@ export function SnapshotResults({
         offers={
           checkout || (
             <SnapshotOffers
+              hideDock={!!review.challenge}
               review={review.id}
               remaining={foundingRemaining}
               login={!user?.emailVerified ? "#keep-review" : undefined}

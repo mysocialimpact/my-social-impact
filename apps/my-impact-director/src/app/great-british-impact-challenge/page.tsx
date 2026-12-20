@@ -1,5 +1,11 @@
+import { Intake } from "@/components/intake";
+import { Snow } from "@/components/challenge-gift";
+import { ready } from "@/lib/reviews";
+import { festiveChallenge } from "@/lib/challenge-season";
+
+import { PassItOn } from "@/components/challenge-journey";
 import Image from "next/image";
-import { challengePath, campaignName, offer } from "@/lib/challenge";
+import { groupOf, groups, challengePath, campaignName } from "@/lib/challenge";
 import { benchmark } from "@/lib/challenge-store";
 import { Dashboard } from "./dashboard";
 import s from "./style.module.css";
@@ -8,112 +14,195 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: campaignName,
   description:
-    "Five minutes. Everyone wins. A free Social Impact Excellence review for every UK B Corp. Help build an open benchmark for better impact reporting.",
+    "Five minutes. Everyone wins. A free Social Impact Excellence review for UK B Corps, social enterprises and charities. Help build a benchmark for your peers.",
   alternates: { canonical: challengePath },
 };
-const join = (
-  <a className={s.join} href="/review?from=gbic">
-    Join the challenge <span aria-hidden>→</span>
-  </a>
-);
-export default async function Challenge() {
-  const festive =
-    process.env.GBIC_FESTIVE !== "off" &&
-    Date.now() < Date.parse("2027-01-06T00:00:00Z");
-  const data = await benchmark().catch(() => null);
+export default async function Challenge({
+  searchParams,
+}: {
+  searchParams: Promise<{ group?: string }>;
+}) {
+  const group = groupOf((await searchParams).group);
+  const festive = festiveChallenge();
+  const data = await benchmark(group).catch(() => null);
   return (
     <article className={s.page}>
       <header className={s.hero}>
-        <div>
-          <div className={s.label}>An invitation to every UK B Corp</div>
-          <h1>
-            The Great British
-            <br />
-            <em>Impact Challenge</em>
-          </h1>
-          <h2>Five minutes. Everyone wins.</h2>
-          <p>
-            Get a free Social Impact Excellence review of your impact report.
-            Help build a UK benchmark, one B Corp at a time.
-          </p>
-          <div className={s.actions}>
-            {join}
-            <a href="#benchmark">See live progress ↓</a>
+        {festive && <Snow />}
+        <div className={s.inside}>
+          <div className={s.lead}>
+            <div className={s.label}>
+              {group === "bcorp"
+                ? festive
+                  ? "A Christmas gift for every UK B Corp"
+                  : "For every UK B Corp"
+                : "Passed to you · " + groups[group]}
+            </div>
+            <h1>
+              The Great
+              <br />
+              British Impact
+              <br />
+              <span>Challenge.</span>
+            </h1>
+            <h2>Five minutes. Everyone wins.</h2>
+            <p>
+              Get a free Social Impact Excellence review. Help build the{" "}
+              {group === "bcorp" ? "UK B Corp" : groups[group].toLowerCase()}{" "}
+              benchmark.
+            </p>
+            <a className={s.down} href="#benchmark">
+              See live progress ↓
+            </a>
           </div>
+          <div className={s.intake}>
+            <Intake
+              challenge
+              initialGroup={group}
+              festive={festive}
+              hero
+              enabled={ready()}
+            />
+            <p>
+              Private by default. <a href="/review">Review without joining</a>
+            </p>
+          </div>
+        </div>
+      </header>
+      <section className={s.story}>
+        <div>
+          <div className={s.label}>Your free AI review</div>
+          <h2>{festive ? "What’s inside?" : "What you get."}</h2>
+          <ol>
+            <li>Your score across five pillars.</li>
+            <li>Practical ways to improve.</li>
+            <li>A comparison with your peers as the benchmark grows.</li>
+          </ol>
+          <p>
+            Only anonymous averages go public. Your PDF and score stay private
+            unless you choose to share them.
+          </p>
         </div>
         {festive ? (
           <figure>
             <Image
-              priority
               src="/father-christmas.webp"
-              alt="Father Christmas winks and presents a gift-wrapped impact report."
+              alt="Father Christmas with your gift-wrapped impact report"
               width={1254}
               height={1254}
-              sizes="(max-width:760px) 72vw, 38vw"
+              sizes="(max-width:760px) 70vw, 33vw"
             />
-            <figcaption>“I’ve checked it twice.”</figcaption>
+            <figcaption>Yes, I’ve checked it twice.</figcaption>
           </figure>
         ) : (
-          <aside>
-            <strong>3,000</strong> UK B Corps. One shared ambition.
-          </aside>
+          <strong>
+            5 pillars.
+            <br />
+            One PDF.
+          </strong>
         )}
-      </header>
-      <Dashboard initial={data} />
-      <section className={s.story}>
+      </section>
+      <Dashboard group={group} initial={data} />
+      <section className={s.bonus}>
         <div>
-          <div className={s.label}>For you</div>
-          <h2>
-            What’s working?
-            <br />
-            <em>What’s missing?</em>
-          </h2>
-          <p>
-            Upload your PDF for a private AI review. See what your evidence
-            supports, where your reporting could improve and how you compare
-            with other participants.
-          </p>
-        </div>
-        <div>
-          <div className={s.label}>For everyone</div>
-          <h2>
-            Better reporting
-            <br />
-            <em>starts together.</em>
-          </h2>
-          <p>
-            Throughout 2027 we’ll share open insights into how UK B Corps
-            define, measure, manage and report social impact.{" "}
-            {festive
-              ? "Joining before the end of 2026 helps us meet our social impact goals under"
-              : "This work supports"}{" "}
-            SDG 17, Partnerships for the Goals.
-          </p>
+          {festive && (
+            <figure>
+              <Image
+                src="/carols.webp"
+                alt="Rudolf, the red-nosed reindeer, singing from his carol book"
+                width={1254}
+                height={1254}
+                sizes="(max-width:760px) 72vw, 33vw"
+              />
+              <figcaption>Deck the halls with boughs of holly!</figcaption>
+              <b aria-hidden>♫</b>
+              <b aria-hidden>♪</b>
+            </figure>
+          )}
+          <div>
+            {group === "bcorp" ? (
+              <>
+                <div className={s.label}>UK B Corps only</div>
+                <h2>
+                  First 50 in.
+                  <br />
+                  30 minutes free.
+                </h2>
+                <p>
+                  The first 50 verified UK B Corps to complete a review get a
+                  consultation with Marcus Warry ACA. One per organisation. No
+                  purchase needed.
+                </p>
+                <a href="#upload" className={s.join}>
+                  Join the challenge ↑
+                </a>
+                <small>
+                  Separate from the{" "}
+                  <a href="/founding-50">paid Founding 50 offer</a>.
+                </small>
+              </>
+            ) : (
+              <>
+                <div className={s.label}>One invitation at a time</div>
+                <h2>
+                  One report.
+                  <br />
+                  One more invite.
+                </h2>
+                <p>
+                  Know a charity, social enterprise or UK B Corp that could use
+                  a second pair of eyes? Pass the free review on. Each group
+                  gets its own benchmark.
+                </p>
+                <a href="#upload" className={s.join}>
+                  Join the challenge ↑
+                </a>
+              </>
+            )}
+          </div>
         </div>
       </section>
-      <section className={s.gift}>
+      <section className={s.goals}>
+        <Image
+          src="/impact/un-sdg-17.jpg"
+          width={466}
+          height={466}
+          unoptimized
+          alt="SDG 17 — Partnerships for the Goals"
+        />
         <div>
+          <div className={s.label}>SDG 17 · Partnerships for the Goals</div>
           <h2>
-            {festive
-              ? "A little extra Christmas present…"
-              : "Half an hour with Marcus."}
+            {festive ? "Here’s to 2027." : "Our goal for 2027."}
+            <br />
+            Better impact, together.
           </h2>
+          {festive && (
+            <p>
+              Our New Year’s resolution? Show the difference we make, and how we
+              know.
+            </p>
+          )}
           <p>
-            {offer} No purchase needed. This is separate from the{" "}
-            <a href="/founding-50">paid Founding 50 offer</a>.
+            We’re transparent about our impact goals. Each review helps us work
+            towards SDG 17. In 2027 we’ll publish open insights on how UK
+            organisations define, measure, manage and report social impact.
           </p>
-          <p>
-            Only anonymised averages are public. We count one review per
-            organisation, in the order UK B Corp eligibility is confirmed. Your
-            report and score stay private unless you choose to share them.
-          </p>
+          <a href="/impact#partnerships">Explore our goals and progress →</a>
+          <small>
+            The content of this publication has not been approved by the United
+            Nations and does not reflect the views of the United Nations or its
+            officials or Member States.
+          </small>
         </div>
-        {join}
       </section>
-      <p className={s.note}>
-        An independent My Impact Director initiative. No affiliation with or
-        endorsement by B Lab.
-      </p>
+      <div className={s.relay}>
+        <PassItOn festive={festive} />
+      </div>
+      <footer className={s.note}>
+        An independent My Impact Director initiative supporting SDG 17. No B Lab
+        endorsement.
+      </footer>
     </article>
   );
 }

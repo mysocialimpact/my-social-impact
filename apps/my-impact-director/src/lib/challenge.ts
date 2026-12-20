@@ -1,4 +1,13 @@
 import { rubrics } from "./rubric";
+export const groups = {
+  bcorp: "UK B Corp",
+  enterprise: "Social enterprise",
+  charity: "Charity",
+} as const;
+export type Group = keyof typeof groups;
+export function groupOf(value: unknown): Group {
+  return value === "charity" || value === "enterprise" ? value : "bcorp";
+}
 export const challengePath = "/great-british-impact-challenge";
 export const challengeUrl = "https://www.myimpactdirector.com" + challengePath;
 export const campaignName = "The Great British Impact Challenge";
@@ -27,6 +36,8 @@ export type Benchmark = {
   averages: number[] | null;
 };
 export type Membership = {
+  group: Group;
+  festive: boolean;
   place: number | null;
   duplicate: boolean;
   benchmark: Benchmark;

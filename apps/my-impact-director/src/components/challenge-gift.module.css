@@ -1,0 +1,175 @@
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fff;
+  opacity: 0.65;
+}
+.snow i {
+  font-family: Arial, sans-serif;
+  font-style: normal;
+  position: absolute;
+  animation: drift 9s infinite linear;
+}
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate(-20px, -110px);
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(25px, 95px);
+  }
+}
+.present {
+  display: block;
+  width: min(100%, 320px);
+  margin: auto;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 10px #12031824);
+}
+.parcel,
+.lid,
+.pdf {
+  transform-origin: 180px 130px;
+}
+.parcel {
+  transform: rotate(-6deg);
+}
+.pdf {
+  transform: translateY(92px) scale(0.64);
+}
+.spark {
+  opacity: 0;
+}
+.present[data-gift="idle"] .parcel {
+  animation: bob 3.4s ease-in-out infinite;
+}
+.present[data-gift="idle"] .lid {
+  animation: peek 3.4s ease-in-out infinite;
+}
+.present[data-gift="wrap"] .pdf {
+  animation: dropIn 0.85s ease-in both;
+}
+.present[data-gift="wrap"] .lid {
+  animation: closeBox 1.25s both;
+}
+.present[data-gift="wrap"] .parcel {
+  animation: thump 1.6s both;
+}
+.present[data-gift="waiting"] .parcel {
+  animation: wiggle 2s ease-in-out infinite;
+}
+.present:is([data-gift="open"], [data-gift="revealed"]) .pdf {
+  transform: translateY(-22px) rotate(8deg);
+}
+.present:is([data-gift="open"], [data-gift="revealed"]) .lid {
+  transform: translate(-103px, -58px) rotate(-30deg) scale(0.62);
+}
+.present[data-gift="open"] .lid {
+  animation: lift 0.75s cubic-bezier(0.18, 0.8, 0.3, 1) both;
+}
+.present[data-gift="open"] .pdf {
+  animation: rise 0.8s 0.2s cubic-bezier(0.2, 0.92, 0.4, 1.4) both;
+}
+.present[data-gift="open"] .spark,
+.present[data-gift="wrap"] .spark {
+  animation: pop 0.95s ease-out both;
+}
+@keyframes lift {
+  from {
+    transform: none;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(92px) scale(0.64);
+  }
+}
+@keyframes closeBox {
+  0%,
+  60% {
+    transform: translate(-125px, -58px) rotate(-30deg) scale(0.62);
+  }
+  85% {
+    transform: translateY(3px);
+  }
+  92% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes dropIn {
+  from {
+    transform: translate(50px, -58px) rotate(20deg);
+  }
+}
+@keyframes thump {
+  65% {
+    transform: rotate(-6deg);
+  }
+  72% {
+    transform: scale(1.09, 0.87);
+  }
+  84% {
+    transform: scale(0.96, 1.08);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-10px) rotate(-2deg);
+  }
+}
+@keyframes peek {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  72%,
+  81% {
+    transform: translateY(-20px) rotate(5deg);
+  }
+}
+@keyframes wiggle {
+  0%,
+  30%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  6%,
+  18% {
+    transform: rotate(6deg);
+  }
+  12%,
+  24% {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-66px) scale(0.3);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-194px) scale(0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .present.present[data-gift] *,
+  .snow i {
+    animation: none;
+  }
+}

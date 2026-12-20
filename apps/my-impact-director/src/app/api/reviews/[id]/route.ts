@@ -63,7 +63,7 @@ export async function GET(req: Request, ctx: Context) {
       : [];
     const framework = r.framework;
     const challenge =
-      newSnapshot && framework === "excellence" && r.status === "complete"
+      newSnapshot && framework === "excellence"
         ? await membership(id)
         : undefined;
     const processing =

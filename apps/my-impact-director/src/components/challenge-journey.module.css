@@ -1,0 +1,181 @@
+.scene {
+  background: radial-gradient(ellipse at top, #263f7a, #080f23 78%);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  color: white;
+  padding: clamp(30px, 4vw, 66px) 5%;
+  font: 500 17px/1.4 var(--sans);
+}
+.station {
+  position: relative;
+  max-width: 760px;
+  margin: auto;
+}
+.kicker {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+}
+.scene svg {
+  width: min(60%, 285px);
+}
+.scene h1 {
+  font: 800 clamp(35px, 5vw, 74px)/0.98 var(--sans);
+  letter-spacing: -0.06em;
+  margin: 10px auto 24px;
+  color: white;
+}
+.scene .steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 25px auto;
+  max-width: 560px;
+}
+.steps li {
+  font-size: 14px;
+  color: #bac5e1;
+  border-top: 6px solid #ffffff44;
+  padding-top: 8px;
+}
+.steps li[data-done="true"] {
+  color: white;
+  border-color: var(--orange);
+}
+.scene .open,
+.pass a:first-child {
+  background: var(--orange);
+  color: var(--navy);
+  padding: 16px 24px;
+  font: 800 18px var(--sans);
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+.scene .open:hover,
+.pass a:first-child:hover {
+  background: #ff9263;
+}
+.game {
+  margin-top: 32px;
+  border-top: 1px solid #ffffff55;
+  padding-top: 20px;
+}
+.game h2,
+.game p {
+  color: white;
+  margin: 0 0 8px;
+  font: 700 18px/1.2 var(--sans);
+}
+.game > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.game button {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font: 700 14px var(--sans);
+  cursor: pointer;
+}
+.game button span {
+  display: block;
+  font-size: 39px;
+  color: #7187af;
+}
+.game button:disabled span {
+  color: gold;
+  filter: drop-shadow(0 0 8px orange);
+}
+.game button:enabled:hover span {
+  color: #fff;
+}
+.pass,
+.details {
+  padding: clamp(20px, 3vw, 42px);
+  font: 500 17px/1.45 var(--sans);
+  background: #fff4ea;
+  color: var(--navy);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pass h2,
+.details h2 {
+  font: 800 clamp(29px, 3.6vw, 55px)/1.04 var(--sans);
+  letter-spacing: -0.05em;
+  margin: 0;
+  color: var(--navy);
+}
+.pass p,
+.details p {
+  margin: 12px 0;
+}
+.pass select {
+  padding: 9px;
+  margin: 4px;
+  border: 1px solid;
+  background: white;
+  color: var(--navy);
+  max-width: 100%;
+}
+.pass > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin-top: 12px;
+}
+.pass a,
+.pass button {
+  font: 700 16px var(--sans);
+  color: var(--navy);
+}
+.pass button {
+  background: none;
+  padding: 8px 0;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.details {
+  background: var(--soft);
+}
+.details summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+.details td,
+.details th {
+  padding-block: 5px;
+  border-bottom: 1px solid #1112;
+}
+@media (max-width: 600px) {
+  .steps li {
+    font-size: 12px;
+  }
+  .scene {
+    padding: 22px 14px;
+  }
+  .scene svg {
+    width: min(50%, 150px);
+  }
+  .scene .steps {
+    margin: 16px auto;
+  }
+  .game {
+    margin-top: 20px;
+    padding-top: 14px;
+  }
+  .game button span {
+    font-size: 30px;
+  }
+  .game button {
+    font-size: 12px;
+  }
+}

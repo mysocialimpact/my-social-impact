@@ -1,5 +1,6 @@
 "use client";
 import type { Membership } from "@/lib/challenge";
+import { Unwrap } from "./challenge-journey";
 import { ChallengeWelcome } from "./challenge-welcome";
 import { SnapshotEdition } from "./snapshot-edition";
 import { SnapshotOffers } from "./snapshot-offers";
@@ -160,6 +161,7 @@ export function ReviewView({
   }, [user, id, busy, sourcePage]);
   useEffect(() => {
     if (
+      review?.challenge?.festive ||
       review?.preview ||
       (review?.result && user?.founder && audience === "visitor")
     )
@@ -208,7 +210,8 @@ export function ReviewView({
   if (
     review?.id === id &&
     sourcePage === undefined &&
-    reading === id &&
+    (reading === id ||
+      (review.challenge?.festive && searchParams.get("unwrap") === "1")) &&
     !(review.status === "complete" && searchParams.get("results") === "1") &&
     review.framework &&
     review.framework !== "document"
@@ -217,6 +220,19 @@ export function ReviewView({
       review.status === "failed" || review.ingestion?.status === "failed";
     const ready =
       review.status === "complete" && !!(review.preview || review.result);
+    if (review.challenge?.festive && !failed)
+      return (
+        <Unwrap
+          ready={ready}
+          read={review.ingestion?.status === "complete"}
+          message={error || review.processing?.message}
+          onOpen={() => {
+            selectReviewView("results");
+            setReading(null);
+            window.scrollTo(0, 0);
+          }}
+        />
+      );
     return (
       <div className="two-review immersive-review">
         <div className="review-stage">
@@ -301,8 +317,9 @@ export function ReviewView({
       : "/login?next=" + encodeURIComponent("/reviews/" + id + "?results=1");
     return (
       <>
-        {welcome}
         <SnapshotEdition
+          extras={welcome}
+          festive={review.challenge?.festive}
           reviewId={id}
           data={preview}
           foundingFullyAllocated={foundingRemaining === 0}
@@ -322,6 +339,7 @@ export function ReviewView({
           }
           offers={
             <SnapshotOffers
+              hideDock={!!review.challenge}
               review={id}
               login={login}
               remaining={foundingRemaining}
@@ -379,7 +397,7 @@ export function ReviewView({
       : experienceReview;
     const experience = (panel?: React.ReactNode) => (
       <>
-        {welcome}
+        {!edition && welcome}
         <ReviewExperience
           key={review.id}
           review={readerReview}

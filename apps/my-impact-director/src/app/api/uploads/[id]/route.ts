@@ -97,7 +97,12 @@ export async function POST(req: Request, ctx: Context) {
       if (child) await drain(child.id);
     });
     if (data.challenge && child)
-      await registerChallenge(child.id, user.id, data.challenge.domain);
+      await registerChallenge(
+        child.id,
+        user.id,
+        data.challenge.domain,
+        data.challenge.group,
+      );
     return Response.json(child ?? review, {
       status: 201,
       headers: { "cache-control": "no-store" },

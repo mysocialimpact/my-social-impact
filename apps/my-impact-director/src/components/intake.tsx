@@ -1,4 +1,6 @@
 "use client";
+import { groups, type Group } from "@/lib/challenge";
+import { Gift } from "./challenge-gift";
 import { reportStages, type ReportContext } from "@/lib/report-context";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -30,17 +32,22 @@ export function UploadShortcut() {
 }
 export function Intake({
   challenge = false,
+  festive = false,
+  initialGroup = "bcorp",
   enabled,
   hero = false,
   fromFunders = false,
   sourcePlatform = "mid",
 }: {
   challenge?: boolean;
+  festive?: boolean;
+  initialGroup?: Group;
   enabled: boolean;
   hero?: boolean;
   fromFunders?: boolean;
   sourcePlatform?: "mid" | "sorp2026";
 }) {
+  const [group, setGroup] = useState<Group>(initialGroup);
   const [domain, website] = useState(""),
     [join, agree] = useState(false);
   const { user } = useSession();
@@ -83,6 +90,7 @@ export function Intake({
     setError("");
     setSelection(null);
     setConsent(false);
+    agree(false);
     if (!value.name.toLowerCase().endsWith(".pdf") || value.size < 40) {
       setFile(null);
       setError(
@@ -105,12 +113,15 @@ export function Intake({
     setProgress(0);
     setFile(value);
     if (hero)
-      document.getElementById("upload")?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-        block: "start",
-      });
+      requestAnimationFrame(() =>
+        document.getElementById("upload")?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "instant"
+            : "smooth",
+          block: "start",
+        }),
+      );
   }
   async function upload() {
     if (!file || !stage || !consent || !enabled || busy) return;
@@ -140,10 +151,17 @@ export function Intake({
           qualityConsent: quality,
           reportContext: { stage, priorities },
           sourcePlatform: challenge ? "mid" : entryPlatform,
-          challenge: challenge ? { domain, ukBCorp: join } : undefined,
+          challenge: challenge
+            ? group === "bcorp"
+              ? { domain, ukBCorp: join }
+              : { domain, group, contribute: join }
+            : undefined,
         }),
       });
-      window.location.assign(reviewJourneyPath(review.id, fromFunders));
+      window.location.assign(
+        reviewJourneyPath(review.id, fromFunders) +
+          (festive ? "?unwrap=1" : ""),
+      );
     } catch (e) {
       setError(
         e instanceof Error
@@ -212,10 +230,12 @@ export function Intake({
           expert help.
         </p>
       )}
-      <div className="upload-topline">
-        <span>Your draft or finished report</span>
-        {user?.email && <span>Signed in as {user.email}</span>}
-      </div>
+      {!challenge && (
+        <div className="upload-topline">
+          <span>Your draft or finished report</span>
+          {user?.email && <span>Signed in as {user.email}</span>}
+        </div>
+      )}
       {!find ? (
         <label
           className={
@@ -232,20 +252,50 @@ export function Intake({
             choose(e.dataTransfer.files[0]);
           }}
         >
-          <strong>{file ? file.name : "Drop your PDF here"}</strong>
-          <span>
-            {file
-              ? `${(file.size / 1_000_000).toFixed(2)} MB · Ready when you are`
-              : "or choose a PDF from your device"}
-          </span>
-          <span className="choose-file">
-            {file
-              ? "Choose a different file"
-              : hero
-                ? "Let’s get started — free"
-                : "Choose a PDF"}
-            <Arrow />
-          </span>
+          {challenge ? (
+            <>
+              {festive && (
+                <Gift
+                  key={file?.name ?? "empty"}
+                  state={busy ? "waiting" : file ? "wrap" : "idle"}
+                />
+              )}
+              <strong>
+                {busy
+                  ? "Sending your report…"
+                  : file
+                    ? festive
+                      ? "All wrapped up!"
+                      : "PDF selected"
+                    : drag
+                      ? "Drop it right here!"
+                      : "Drop your report here"}
+              </strong>
+              {file && <span>{file.name}</span>}
+              {!busy && (
+                <span className="choose-file">
+                  {file ? "Change PDF" : "Choose a PDF"} <Arrow />
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <strong>{file ? file.name : "Drop your PDF here"}</strong>
+              <span>
+                {file
+                  ? `${(file.size / 1_000_000).toFixed(2)} MB · Ready when you are`
+                  : "or choose a PDF from your device"}
+              </span>
+              <span className="choose-file">
+                {file
+                  ? "Choose a different file"
+                  : hero
+                    ? "Let’s get started — free"
+                    : "Choose a PDF"}
+                <Arrow />
+              </span>
+            </>
+          )}
           <input
             id={hero ? "hero-report-file" : "report-file"}
             aria-label="Choose a PDF report"
@@ -254,7 +304,9 @@ export function Intake({
             disabled={!enabled || busy}
             onChange={(e) => choose(e.target.files?.[0])}
           />
-          <small>PDF · Up to {MAX_FILE_LABEL} · Up to 100 pages</small>
+          {(!challenge || !file) && (
+            <small>PDF · Up to {MAX_FILE_LABEL} · Up to 100 pages</small>
+          )}
         </label>
       ) : (
         <div className="discovery">
@@ -313,7 +365,26 @@ export function Intake({
         </div>
       )}
       {((file && !find) || (selection && find)) && (
-        <div className="upload-confirm">
+        <div className="upload-confirm" hidden={challenge && busy}>
+          {challenge && (
+            <label>
+              Benchmark group
+              <select
+                value={group}
+                disabled={busy}
+                onChange={(e) => {
+                  setGroup(e.target.value as Group);
+                  agree(false);
+                }}
+              >
+                {Object.entries(groups).map(([key, name]) => (
+                  <option key={key} value={key}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <fieldset className="upload-stage" disabled={busy}>
             <legend>What stage is your report at?</legend>
             {Object.entries(reportStages).map(([key, label]) => (
@@ -329,25 +400,29 @@ export function Intake({
               </label>
             ))}
           </fieldset>
-          <label className="upload-priorities">
-            Anything you’d like us to know? <small>Optional</small>
-            <textarea
-              value={priorities}
-              disabled={busy}
-              maxLength={1000}
-              rows={3}
-              placeholder="For example, we’d like help explaining what changed for participants."
-              onChange={(e) => setPriorities(e.target.value)}
-            />
-          </label>
-          <p className="fine-print">
-            We use this context to focus your feedback. Reopening the same PDF
-            keeps its original review and context.
-          </p>
-          <p className="intake-privacy">
-            Your PDF and review are private by default. Sharing your digital
-            review leaves the PDF private.
-          </p>
+          {!challenge && (
+            <>
+              <label className="upload-priorities">
+                Anything you’d like us to know? <small>Optional</small>
+                <textarea
+                  value={priorities}
+                  disabled={busy}
+                  maxLength={1000}
+                  rows={3}
+                  placeholder="For example, we’d like help explaining what changed for participants."
+                  onChange={(e) => setPriorities(e.target.value)}
+                />
+              </label>
+              <p className="fine-print">
+                We use this context to focus your feedback. Reopening the same
+                PDF keeps its original review and context.
+              </p>
+              <p className="intake-privacy">
+                Your PDF and review are private by default. Sharing your digital
+                review leaves the PDF private.
+              </p>
+            </>
+          )}
           <label className="checkbox">
             <input
               type="checkbox"
@@ -362,7 +437,7 @@ export function Intake({
           {challenge && (
             <>
               <label className="upload-priorities">
-                Your B Corp’s website
+                Your organisation’s website
                 <input
                   type="text"
                   autoComplete="url"
@@ -387,28 +462,35 @@ export function Intake({
                   onChange={(e) => agree(e.target.checked)}
                 />
                 <span>
-                  I represent a certified UK B Corp. Count our review and
-                  include our scores in anonymous averages. We’ll verify your
-                  organisation using its website and report name.{" "}
+                  {group === "bcorp"
+                    ? "I represent a certified UK B Corp."
+                    : group === "charity"
+                      ? "I represent a charity."
+                      : "I represent a social enterprise."}{" "}
+                  Include our review in this group’s anonymous averages after
+                  checking our website and report name.{" "}
                   <a href="/privacy#challenge">How it works</a>
                 </span>
               </label>
             </>
           )}
-          <details className="optional-consent">
-            <summary>Optional research participation</summary>
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={quality}
-                onChange={(e) => setQuality(e.target.checked)}
-              />
-              <span>
-                Allow My Social Impact to inspect my detailed review to improve
-                the service. You can decline and still get the same review.
-              </span>
-            </label>
-          </details>
+          {!challenge && (
+            <details className="optional-consent">
+              <summary>Optional research participation</summary>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={quality}
+                  onChange={(e) => setQuality(e.target.checked)}
+                />
+                <span>
+                  Allow My Social Impact to inspect my detailed review to
+                  improve the service. You can decline and still get the same
+                  review.
+                </span>
+              </label>
+            </details>
+          )}
           <button
             className="button primary full"
             disabled={
@@ -456,29 +538,33 @@ export function Intake({
           </p>
         </section>
       )}
-      <div className="upload-foot">
-        {!challenge && user && !user.anonymous && (
-          <button
-            className="subtle-button"
-            disabled={busy}
-            onClick={() => {
-              setFind(!find);
-              setConsent(false);
-              setError("");
-            }}
-          >
-            {find ? "Upload a PDF instead" : "Find a published report"}
-          </button>
-        )}
-      </div>
-      <p className="review-disclosure">
-        Your free Social Impact Excellence review starts automatically.
-      </p>
-      <p className="upload-privacy">
-        {user && !user.anonymous
-          ? "Each report displays its retention date."
-          : "Your private preview is available in this browser for seven days. Sign in to save the review."}
-      </p>
+      {!challenge && (
+        <>
+          <div className="upload-foot">
+            {!challenge && user && !user.anonymous && (
+              <button
+                className="subtle-button"
+                disabled={busy}
+                onClick={() => {
+                  setFind(!find);
+                  setConsent(false);
+                  setError("");
+                }}
+              >
+                {find ? "Upload a PDF instead" : "Find a published report"}
+              </button>
+            )}
+          </div>
+          <p className="review-disclosure">
+            Your free Social Impact Excellence review starts automatically.
+          </p>
+          <p className="upload-privacy">
+            {user && !user.anonymous
+              ? "Each report displays its retention date."
+              : "Your private preview is available in this browser for seven days. Sign in to save the review."}
+          </p>
+        </>
+      )}
     </div>
   );
 }
