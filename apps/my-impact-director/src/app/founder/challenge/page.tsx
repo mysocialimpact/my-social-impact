@@ -43,7 +43,7 @@ export default async function Page({
         </p>
       </section>
     );
-  const { path, all, ops } = data;
+  const { path, all, ops, gifts } = data;
   const stages = [
     ["Landing page viewed", path.visits],
     ["Report selected", path.selected],
@@ -133,6 +133,105 @@ export default async function Page({
             No landing page visits recorded for this period yet. Rates appear
             once there’s a sample.
           </p>
+        )}
+        {region === "uk" && (
+          <section className={s.elves} id="elves">
+            <header>
+              <Image src="/christmas-elf.webp" width={92} height={92} alt="" />
+              <div>
+                <h2>Christmas elves</h2>
+                <span>
+                  Gift links created{" "}
+                  {days
+                    ? "in the last " + days + " days"
+                    : "since tracking began"}
+                </span>
+              </div>
+            </header>
+            {gifts ? (
+              <>
+                <div className={s.metrics}>
+                  {(
+                    [
+                      ["Became elves", gifts.all.elves],
+                      ["Started sharing", gifts.all.sharers],
+                      ["Elves whose gift was opened", gifts.all.reached],
+                      ["New organisations reviewed", gifts.all.completed],
+                    ] as const
+                  ).map(([label, n]) => (
+                    <div key={label}>
+                      <b>{value(n)}</b>
+                      {label}
+                    </div>
+                  ))}
+                </div>
+                <p>
+                  <strong>
+                    {value(gifts.all.verified)} of {value(gifts.all.completed)}{" "}
+                    new organisations verified.
+                  </strong>{" "}
+                  We count a new UK organisation once, by website domain, when
+                  it completes its first free review through the gift link.
+                  Opening a share tool doesn’t confirm delivery.
+                </p>
+                <details>
+                  <summary>Where gifts came from and how we count them</summary>
+                  <div className={s.channels}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Source</th>
+                          <th>Sharers</th>
+                          <th>Opened</th>
+                          <th>Reviews</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(
+                          [
+                            ["Landing page", "page"],
+                            ["After the score", "result"],
+                            ["Email", "email"],
+                            ["LinkedIn", "linkedin"],
+                            ["Copied link", "copied"],
+                          ] as const
+                        ).map(([label, key]) => {
+                          const stats =
+                            gifts.sources.find((x) => x.source === key) ??
+                            gifts.channels.find((x) => x.channel === key);
+                          return (
+                            <tr key={key}>
+                              <th scope="row">{label}</th>
+                              <td>{value(stats?.sharers ?? 0)}</td>
+                              <td>{value(stats?.opened ?? 0)}</td>
+                              <td>{value(stats?.completed ?? 0)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p>
+                    One elf per account or guest session that selects “Count me
+                    in”. Separate devices can count twice. Sharing means opening
+                    email or LinkedIn, copying a link or getting a visit through
+                    it. Clicks alone don’t confirm delivery.
+                  </p>
+                  <p>
+                    Opened · {value(gifts.all.opened)} distinct gift links. Each
+                    link counts once when opened outside the sender’s known
+                    session. An elf can use multiple channels. The same gift
+                    appears under its source and its channel. Untracked
+                    invitations and earlier shares are excluded.
+                  </p>
+                </details>
+              </>
+            ) : (
+              <p role="alert">
+                Gift figures are unavailable. <a href={link(days)}>Try again</a>
+              </p>
+            )}
+          </section>
         )}
         <div className={s.split}>
           <section>

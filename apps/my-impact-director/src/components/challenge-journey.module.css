@@ -47,7 +47,8 @@
   border-color: var(--orange);
 }
 .scene .open,
-.pass a:first-child {
+.actions a:first-child,
+.pass .join {
   background: var(--orange);
   color: var(--navy);
   padding: 16px 24px;
@@ -57,7 +58,8 @@
   text-decoration: none;
 }
 .scene .open:hover,
-.pass a:first-child:hover {
+.actions a:first-child:hover,
+.pass .join:hover {
   background: #ff9263;
 }
 .game {
@@ -267,4 +269,24 @@
   .pass[data-elf] .actions {
     gap: 10px 16px;
   }
+}
+
+.pass .notice {
+  display: block;
+  margin-top: 16px;
+  font-size: 14px;
+  max-width: 48ch;
+}
+.pass .notice a {
+  font: inherit;
+  font-weight: 700;
+}
+.pass .join:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+.pass .ready {
+  display: block;
+  margin: 12px 0;
+  font-size: 20px;
 }

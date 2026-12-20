@@ -220,7 +220,9 @@ export function FounderDashboard({
           />
           <span>
             <strong>Impact Challenges</strong>
-            UK &amp; Africa · Performance and outreach →
+            {festive
+              ? "UK elf referrals · Performance and outreach →"
+              : "UK & Africa · Performance and outreach →"}
           </span>
         </Link>
         <div>

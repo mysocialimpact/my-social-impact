@@ -25,9 +25,18 @@ export default function Privacy() {
             selected types, campaign, consent choice, methodology version,
             document fingerprint and report reference to check eligibility and
             prevent duplicates. The private campaign record is retained
-            separately from your PDF. We link it to our business directory,
-            outreach, purchases, confirmed meetings, feedback and processing
-            costs to evaluate each campaign.
+            separately from your uploaded report. We link it to our business
+            directory, outreach, purchases, confirmed meetings, feedback and
+            processing costs to evaluate each campaign.
+          </p>
+          <p>
+            If you choose to become a Christmas elf, we use your account or
+            guest session to count you once. We give you random gift links for
+            email, LinkedIn and copying. We record which option you use and
+            whether a visit through that link leads to a new organisation
+            completing its first challenge review. The links contain no names,
+            scores or private review details. You can also share the public
+            invitation without a referral link.
           </p>
           <p>
             We publish participation totals. Only if you say yes, verified

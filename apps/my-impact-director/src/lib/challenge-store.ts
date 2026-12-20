@@ -67,7 +67,7 @@ export async function registerChallenge(
     const {
       rows: [row],
     } = await c.query(
-      `select r.id,r.owner_id,v.status,v.version from director.reviews v join director.reports r on r.id=v.report_id
+      `select r.id,r.owner_id,r.created_at,r.sha256,v.status,v.version from director.reviews v join director.reports r on r.id=v.report_id
  where v.id=$1 and v.framework='excellence' and r.commercial_model='snapshot_v1' and r.free_perspective='excellence'
  and r.origin not in ('test','founder') and v.origin not in ('test','founder') for update of v`,
       [id],
@@ -99,6 +99,8 @@ export async function registerChallenge(
           joined: true,
           version: row.version,
           report: row.id,
+          uploaded: row.created_at,
+          fingerprint: row.sha256,
           visit,
         },
       ],

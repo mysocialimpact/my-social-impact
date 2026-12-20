@@ -2,10 +2,17 @@ import { regionOf } from "@/lib/challenge-regions";
 import { benchmark } from "@/lib/challenge-store";
 import { z } from "zod";
 import { privateNetworkKey } from "@/lib/access";
+import { receivedGift } from "@/lib/challenge-gifts";
 import { visitor } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { visitEvents, resultEvents } from "@/lib/challenge-events";
-import { failure, sameOrigin, rateLimit, readJson } from "@/lib/security";
+import {
+  AppError,
+  failure,
+  sameOrigin,
+  rateLimit,
+  readJson,
+} from "@/lib/security";
 export async function GET(req: Request) {
   try {
     return Response.json(
@@ -23,6 +30,7 @@ const signal = z.union([
   z
     .object({
       visit: z.uuid(),
+      gift: z.uuid().optional(),
       event: z.enum(visitEvents),
       region: z.enum(["uk", "africa"]).default("uk"),
       group: z.enum(["bcorp", "enterprise", "charity"]),
@@ -36,6 +44,14 @@ export async function POST(req: Request) {
     const data = signal.parse(await readJson(req, 512));
     await rateLimit("campaign-activity:" + privateNetworkKey(req), 240, 3600);
     if ("visit" in data) {
+      let gift;
+      if (data.gift && data.event === "landed" && data.region === "uk") {
+        const recipient = await visitor(req).catch((e) => {
+          if (e instanceof AppError && e.status === 401) return undefined;
+          throw e;
+        });
+        gift = await receivedGift(data.gift, recipient);
+      }
       await query(
         `insert into director.audit(actor_id,action,event_key,resource_id,reason,metadata)
       values('gbic','gbic-page',$1,$2,$3,$4) on conflict(event_key) do nothing`,
@@ -43,7 +59,7 @@ export async function POST(req: Request) {
           "gbic-page:" + data.visit + ":" + data.event,
           data.visit,
           data.event,
-          { group: data.group, region: data.region },
+          { group: data.group, region: data.region, gift },
         ],
       );
     } else {
