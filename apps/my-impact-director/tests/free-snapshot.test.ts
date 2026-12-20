@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { defaultCommercialPolicy } from "../src/lib/commercial-policy-types";
-import { snapshotOcrPages, snapshotResult } from "../src/lib/free-snapshot";
+import {
+  assessSnapshot,
+  snapshotOcrPages,
+  snapshotResult,
+} from "../src/lib/free-snapshot";
 import {
   editorialNotes,
   reviewPreview,
@@ -49,6 +53,69 @@ function answer(framework: FreePerspective) {
     })),
   };
 }
+
+test("Snapshot checks numbered evidence against the original passages, independently of page numbers", async (t) => {
+  const previous = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = "synthetic-contract-only";
+  t.after(() => {
+    if (previous === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previous;
+  });
+  const pages = [
+    { ...page, text: page.text.repeat(20) },
+    { ...page, page: 2 },
+  ];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: string, init: RequestInit) => {
+      const request = JSON.parse(String(init.body));
+      const input = JSON.parse(request.messages[1].content[0].text);
+      assert.deepEqual(
+        input.passages.map((p: { id: string; page: number }) => [p.id, p.page]),
+        [
+          ["1", 1],
+          ["2", 1],
+          ["3", 2],
+        ],
+      );
+      const fixture = answer("excellence");
+      const output = {
+        ...fixture,
+        observationEvidenceIds: ["3"],
+        criteria: Object.fromEntries(
+          fixture.criteria.map(({ id, ...item }, i) => [
+            id,
+            { ...item, evidenceIds: [i === 0 ? "999" : "3"] },
+          ]),
+        ),
+      };
+      return Response.json({
+        id: "fixture",
+        model: request.model,
+        usage: { prompt_tokens: 100, completion_tokens: 200 },
+        choices: [
+          {
+            finish_reason: "stop",
+            message: { content: JSON.stringify(output) },
+          },
+        ],
+      });
+    },
+  );
+  const { data, privateFindings } = await assessSnapshot(
+    pages,
+    "excellence",
+    "1.0.0-snapshot-v1-excellence",
+    "example.pdf",
+    "openai/gpt-5.4-mini",
+  );
+  assert.equal(privateFindings[0].status, "unassessable");
+  assert.deepEqual(privateFindings[1].evidence, [
+    { page: 2, quote: page.text },
+  ]);
+  assert.equal(data.scores.excellence?.coverage, 19);
+});
 
 test("a snapshot uses the established scoring anchors and withholds a total at insufficient coverage", () => {
   for (const framework of ["claims", "excellence"] as const) {
@@ -227,13 +294,15 @@ test(
         stage: "draft",
         priorities: "Help readers understand attendance figures.",
       });
-      assert.equal(prompt.passages[0].id, "P1.1");
+      assert.equal(prompt.passages[0].id, "1");
       requests++;
       const fixture = answer(prompt.framework);
+      fixture.observationEvidenceIds = ["1"];
+      for (const item of fixture.criteria) item.evidenceIds = ["1"];
       const keyed = Object.fromEntries(
         fixture.criteria.map(({ id, ...criterion }) => [id, criterion]),
       );
-      keyed[fixture.criteria[0].id].evidenceIds = ["P999.1"];
+      keyed[fixture.criteria[0].id].evidenceIds = ["999"];
       return Response.json({
         id: "fixture",
         model: "gpt-fixture-recorded",

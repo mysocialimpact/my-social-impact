@@ -87,15 +87,7 @@ export async function assessPublicSources(model: string, dailyLimit: number) {
           },
         },
         () =>
-          assessSnapshot(
-            pages,
-            "excellence",
-            version,
-            entry.title,
-            model,
-            null,
-            true,
-          ),
+          assessSnapshot(pages, "excellence", version, entry.title, model),
       );
       const findings = resolveFindings(
         pages,

@@ -151,7 +151,7 @@ test(
                     reportingPeriod: null,
                     observation:
                       "The report documents attendance at local workshops.",
-                    observationEvidenceIds: ["P1.1"],
+                    observationEvidenceIds: [input.passages[0].id],
                     criteria: Object.fromEntries(
                       criteria("claims").map(({ id }) => [
                         id,
@@ -159,7 +159,7 @@ test(
                           status: "assessed",
                           score: 2,
                           reason: "The text supplies partial support.",
-                          evidenceIds: ["P1.1"],
+                          evidenceIds: [input.passages[0].id],
                         },
                       ]),
                     ),
