@@ -1,3 +1,4 @@
+import { membership } from "@/lib/challenge-store";
 import { reviewStage } from "@/lib/review-timing";
 import { reviewPreview } from "@/lib/review-editorial";
 import { availableFreePerspectives } from "@/lib/snapshot-choice";
@@ -61,6 +62,10 @@ export async function GET(req: Request, ctx: Context) {
         )
       : [];
     const framework = r.framework;
+    const challenge =
+      newSnapshot && framework === "excellence" && r.status === "complete"
+        ? await membership(id)
+        : undefined;
     const processing =
       (framework === "report" ||
         framework === "claims" ||
@@ -109,6 +114,7 @@ export async function GET(req: Request, ctx: Context) {
           siblings,
           ingestion,
           preview,
+          challenge,
         },
         { headers: { "cache-control": "private, no-store" } },
       );
@@ -170,6 +176,7 @@ export async function GET(req: Request, ctx: Context) {
     return Response.json(
       {
         ...safe,
+        challenge,
         processing,
         available_free_perspectives: available,
         full,

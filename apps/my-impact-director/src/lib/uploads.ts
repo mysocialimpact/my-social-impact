@@ -1,3 +1,4 @@
+import { challengeConsent } from "./challenge-store";
 import { reportContextSchema } from "./report-context";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -27,6 +28,7 @@ export const finishSchema = z
   .object({
     consent: z.literal(true),
     qualityConsent: z.boolean(),
+    challenge: challengeConsent.optional(),
     reportContext: reportContextSchema,
     sourcePlatform: z.enum(["mid", "sorp2026"]).optional(),
   })

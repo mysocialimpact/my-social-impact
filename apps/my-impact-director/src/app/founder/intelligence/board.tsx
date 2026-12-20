@@ -1,4 +1,6 @@
 "use client";
+import { Campaign } from "./challenge";
+import { invitation, campaignName } from "@/lib/challenge";
 import { useEffect, useState, useMemo } from "react";
 import {
   Brief,
@@ -51,6 +53,7 @@ const tabs = [
   "Saved & dismissed",
   "Intelligence Activity",
   "My LinkedIn Network",
+  campaignName,
 ];
 type State = {
   activity: Activity;
@@ -236,6 +239,7 @@ export default function Board() {
       await refresh();
       V(JSON.parse(localStorage.getItem("mid-bi-views") || "{}"));
       const tab = new URLSearchParams(location.search).get("view");
+      if (tab === "challenge") T(17);
       if (tab === "activity") T(15);
       if (tab === "network") T(16);
       P(location.hash.slice(1));
@@ -281,7 +285,13 @@ export default function Board() {
       null,
       "",
       location.pathname +
-        (next === 15 ? "?view=activity" : next === 16 ? "?view=network" : "") +
+        (next === 17
+          ? "?view=challenge"
+          : next === 15
+            ? "?view=activity"
+            : next === 16
+              ? "?view=network"
+              : "") +
         (id ? "#" + id : ""),
     );
     window.scrollTo(0, 0);
@@ -780,7 +790,7 @@ export default function Board() {
               confidence,
               request: crypto.randomUUID(),
             },
-            e.org || x?.id || "",
+            tab === 17 && kind === "draft" ? undefined : e.org || x?.id || "",
           );
         }}
       >
@@ -1435,7 +1445,7 @@ export default function Board() {
       </header>
       <div className="bi-shell">
         <nav>
-          {[0, 15, 16, 4, 6, 8, 2, 3, 1, 11, 5, 13, 12, 7, 14, 9, 10].map(
+          {[0, 17, 15, 16, 4, 6, 8, 2, 3, 1, 11, 5, 13, 12, 7, 14, 9, 10].map(
             (i, position) => (
               <button
                 key={i}
@@ -1470,6 +1480,19 @@ export default function Board() {
               <p>Loading private workspace…</p>
             ) : o && selected ? (
               details(o, selected)
+            ) : tab === 17 ? (
+              <Campaign
+                rows={rows}
+                request={request}
+                render={item}
+                update={(value) => act("challenge", undefined, value)}
+                prepare={(org, p, intro) =>
+                  editor("draft", org.id, undefined, p.id, {
+                    subject: campaignName,
+                    body: intro + "\n\n" + invitation,
+                  })
+                }
+              />
             ) : tab === 15 ? (
               <ActivityBoard
                 rows={rows}

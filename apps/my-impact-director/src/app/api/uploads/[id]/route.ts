@@ -1,6 +1,7 @@
 import { browserEntryPlatform } from "@/lib/uploads";
 import { z } from "zod";
 import { after } from "next/server";
+import { registerChallenge } from "@/lib/challenge-store";
 import { visitor } from "@/lib/auth";
 import {
   sameOrigin,
@@ -90,10 +91,13 @@ export async function POST(req: Request, ctx: Context) {
       sourcePlatform: browserEntryPlatform(data.sourcePlatform),
     });
     const child = await startUploadSnapshot(user, review.id);
+
     after(async () => {
       await drain(review.id);
       if (child) await drain(child.id);
     });
+    if (data.challenge && child)
+      await registerChallenge(child.id, user.id, data.challenge.domain);
     return Response.json(child ?? review, {
       status: 201,
       headers: { "cache-control": "no-store" },

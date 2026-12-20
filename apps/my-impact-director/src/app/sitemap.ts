@@ -1,4 +1,9 @@
-import { aiReadyPath, bespokeSolutionsPath, designReviewPath, ongoingSupportPath } from "@/lib/service-journeys";
+import {
+  aiReadyPath,
+  bespokeSolutionsPath,
+  designReviewPath,
+  ongoingSupportPath,
+} from "@/lib/service-journeys";
 import type { MetadataRoute } from "next";
 import { impactFrameworks, starterPath } from "@/lib/impact-frameworks";
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -16,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/impact",
     "/for-funders",
     "/for-b-corps",
+    "/great-british-impact-challenge",
     "/pricing",
     "/methodology",
     "/methodology/impact-report-excellence",

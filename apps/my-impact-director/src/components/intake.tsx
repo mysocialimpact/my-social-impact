@@ -29,16 +29,20 @@ export function UploadShortcut() {
   );
 }
 export function Intake({
+  challenge = false,
   enabled,
   hero = false,
   fromFunders = false,
   sourcePlatform = "mid",
 }: {
+  challenge?: boolean;
   enabled: boolean;
   hero?: boolean;
   fromFunders?: boolean;
   sourcePlatform?: "mid" | "sorp2026";
 }) {
+  const [domain, website] = useState(""),
+    [join, agree] = useState(false);
   const { user } = useSession();
   const [entryPlatform, setEntryPlatform] = useState(sourcePlatform);
   useEffect(() => {
@@ -110,6 +114,17 @@ export function Intake({
   }
   async function upload() {
     if (!file || !stage || !consent || !enabled || busy) return;
+    if (
+      challenge &&
+      !/^(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\/?$/i.test(
+        domain.trim(),
+      )
+    ) {
+      setError(
+        "Enter your organisation’s website domain, for example yourcompany.co.uk. Leave out page names.",
+      );
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -124,7 +139,8 @@ export function Intake({
           consent,
           qualityConsent: quality,
           reportContext: { stage, priorities },
-          sourcePlatform: entryPlatform,
+          sourcePlatform: challenge ? "mid" : entryPlatform,
+          challenge: challenge ? { domain, ukBCorp: join } : undefined,
         }),
       });
       window.location.assign(reviewJourneyPath(review.id, fromFunders));
@@ -343,6 +359,42 @@ export function Intake({
               explained in the <a href="/privacy">privacy notice</a>.
             </span>
           </label>
+          {challenge && (
+            <>
+              <label className="upload-priorities">
+                Your B Corp’s website
+                <input
+                  type="text"
+                  autoComplete="url"
+                  inputMode="url"
+                  placeholder="yourcompany.co.uk"
+                  value={domain}
+                  onChange={(e) => website(e.target.value)}
+                  disabled={busy}
+                  style={{
+                    width: "100%",
+                    padding: 12,
+                    background: "white",
+                    color: "black",
+                    border: "1px solid",
+                  }}
+                />
+              </label>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={join}
+                  onChange={(e) => agree(e.target.checked)}
+                />
+                <span>
+                  I represent a certified UK B Corp. Count our review and
+                  include our scores in anonymous averages. We’ll verify your
+                  organisation using its website and report name.{" "}
+                  <a href="/privacy#challenge">How it works</a>
+                </span>
+              </label>
+            </>
+          )}
           <details className="optional-consent">
             <summary>Optional research participation</summary>
             <label className="checkbox">
@@ -359,7 +411,13 @@ export function Intake({
           </details>
           <button
             className="button primary full"
-            disabled={!stage || !consent || !enabled || busy}
+            disabled={
+              (challenge && (!domain.trim() || !join)) ||
+              !stage ||
+              !consent ||
+              !enabled ||
+              busy
+            }
             onClick={find ? confirm : upload}
           >
             {busy ? "Preparing your review…" : "Start my free review"}
@@ -399,7 +457,7 @@ export function Intake({
         </section>
       )}
       <div className="upload-foot">
-        {user && !user.anonymous && (
+        {!challenge && user && !user.anonymous && (
           <button
             className="subtle-button"
             disabled={busy}

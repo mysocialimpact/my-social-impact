@@ -1,3 +1,4 @@
+import { offer, challengePath } from "@/lib/challenge";
 import Link from "next/link";
 import { Intake } from "@/components/intake";
 import { ready } from "@/lib/reviews";
@@ -10,6 +11,7 @@ export default async function Review({
   searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const { from } = await searchParams;
+  const challenge = from === "gbic";
   const fromFunders = from === "funders";
   return (
     <section
@@ -18,6 +20,9 @@ export default async function Review({
       aria-labelledby="first-review-title"
     >
       <header className="first-review-intro">
+        {challenge && (
+          <a href={challengePath}>The Great British Impact Challenge</a>
+        )}
         <h1 id="first-review-title">
           Review your <span>impact report.</span>
         </h1>
@@ -33,7 +38,13 @@ export default async function Review({
           Your report stays private. Using it for research is optional.{" "}
           <a href="/privacy">Privacy notice</a>
         </p>
-        {from !== "sorp2026" && (
+        {challenge && (
+          <p>
+            {offer} No purchase needed.{" "}
+            <a href="/review">Review without joining →</a>
+          </p>
+        )}
+        {!challenge && from !== "sorp2026" && (
           <>
             <p>
               Ultimate AI (£29) reviews your report across all three
@@ -48,6 +59,7 @@ export default async function Review({
       </header>
       <div className="first-review-form">
         <Intake
+          challenge={challenge}
           enabled={ready()}
           hero
           fromFunders={fromFunders}

@@ -3,7 +3,7 @@ export default function Privacy() {
   return (
     <>
       <PageIntro
-        label="Privacy notice · Version 3.3 · 17 December 2026"
+        label="Privacy notice · Version 3.4 · 20 December 2026"
         title="Your report stays yours."
       />
       <section className="section">
@@ -15,6 +15,19 @@ export default function Privacy() {
               marcus@mysocialimpact.org
             </a>{" "}
             for privacy questions, access requests or deletion support.
+          </p>
+          <h2 id="challenge">The Great British Impact Challenge</h2>
+          <p>
+            Joining is optional. We record your website domain, report
+            reference, document fingerprint and participation to check UK B Corp
+            eligibility, prevent duplicate entries and allocate free
+            consultations. We link participation to our business directory,
+            invitations, bookings, feedback, processing costs and purchases to
+            evaluate the campaign. We retain this campaign record separately
+            from the PDF. Only combined statistics are public. We add eligible
+            scores in groups of five and keep the anonymous totals after reports
+            expire. Contact us above to withdraw. We can’t separate your score
+            from results already anonymised.
           </p>
           <h2>Diagnostic Lite</h2>
           <p>

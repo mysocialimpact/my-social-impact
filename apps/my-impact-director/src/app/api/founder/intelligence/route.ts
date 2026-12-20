@@ -1,3 +1,4 @@
+import { campaignAction, campaignEntries } from "@/lib/bi/challenge";
 import {
   activity,
   importContacts,
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
   try {
     const actor = (await founder(req)).id;
     const p = new URL(req.url).searchParams;
+    if (p.has("challenge")) return json(await campaignEntries());
     if (p.has("network")) return json(await network(p.get("after")));
     if (p.has("work"))
       return json(
@@ -259,6 +261,7 @@ export async function POST(req: Request) {
     return json(
       await transaction(async (c) => {
         await lock(c);
+        if (action === "challenge") return campaignAction(c, actor, value);
         if (action === "network") return importContacts(c, actor, value);
         if (action === "resolve") return resolve(c, actor, value);
         if (action === "mission") return connect(c, actor, value);

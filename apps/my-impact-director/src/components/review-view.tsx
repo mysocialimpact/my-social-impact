@@ -1,4 +1,6 @@
 "use client";
+import type { Membership } from "@/lib/challenge";
+import { ChallengeWelcome } from "./challenge-welcome";
 import { SnapshotEdition } from "./snapshot-edition";
 import { SnapshotOffers } from "./snapshot-offers";
 import { ReviewPreview } from "./review-preview";
@@ -27,6 +29,7 @@ import { ReviewResults } from "./review-results";
 import type { ReviewResult } from "@/lib/pipeline";
 import type { Page } from "@/lib/assessment";
 type Review = {
+  challenge?: Membership;
   version?: string;
   commercial_model?: string;
   processing?: Processing;
@@ -284,12 +287,21 @@ export function ReviewView({
   const edition =
     review.commercial_model === "snapshot_v1" &&
     review.framework === "excellence";
+  const welcome = review.challenge ? (
+    <ChallengeWelcome
+      membership={review.challenge}
+      reviewId={id}
+      preview={preview}
+      score={review.result?.scores.excellence}
+    />
+  ) : null;
   if (edition && preview) {
     const login = visitorPreview
       ? "/reviews/" + id + "?audience=customer"
       : "/login?next=" + encodeURIComponent("/reviews/" + id + "?results=1");
     return (
       <>
+        {welcome}
         <SnapshotEdition
           reviewId={id}
           data={preview}
@@ -367,6 +379,7 @@ export function ReviewView({
       : experienceReview;
     const experience = (panel?: React.ReactNode) => (
       <>
+        {welcome}
         <ReviewExperience
           key={review.id}
           review={readerReview}

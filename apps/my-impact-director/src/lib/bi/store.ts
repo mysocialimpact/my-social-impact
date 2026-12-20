@@ -1,3 +1,4 @@
+import { challengePath, invitation } from "../challenge";
 import { capture } from "./ledger";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -399,6 +400,29 @@ export async function save(actor: string, raw: unknown) {
       bad("Use B Lab evidence");
     if (kind === "draft") {
       if (!contact) bad("Select a contact");
+      if (old?.data.campaign === "gbic" || d.body?.includes(challengePath)) {
+        if (
+          parent?.data.country !== "United Kingdom" ||
+          parent.data.certification !== "Certified"
+        )
+          bad("Choose a certified UK B Corp");
+        if (
+          !d.body?.endsWith(invitation) ||
+          !d.body.slice(0, -invitation.length).trim()
+        )
+          bad(
+            "Personalise the introduction and keep the challenge invitation unchanged.",
+          );
+        const pilot = await c.query(
+          "select org from director.bi_records where kind='draft' and data->>'campaign'='gbic' and id is distinct from $1",
+          [old?.id],
+        );
+        if (pilot.rows.some((x) => x.org === org) || pilot.rows.length >= 10)
+          bad(
+            "The pilot allows one draft per organisation and ten organisations in total.",
+          );
+        d.campaign = "gbic";
+      }
       delete d.approved;
       delete d.sender;
       d.stage = "Draft prepared";

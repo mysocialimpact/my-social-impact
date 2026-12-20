@@ -336,10 +336,10 @@ export function SnapshotEdition({
         </div>
         <div>
           <p>
-            We’re working towards our first <strong>50 eligible reports</strong>{" "}
-            for initial benchmarking. We’ll publish comparisons once we have
-            enough evidence to make them reliable.{" "}
-            <Link href="/impact#evidence">See our progress →</Link>
+            For our wider reporting benchmark, we’re working towards our first{" "}
+            <strong>50 eligible reports</strong> across all organisations. We’ll
+            publish those comparisons once we have enough evidence to make them
+            reliable. <Link href="/impact#evidence">See our progress →</Link>
           </p>
           <details>
             <summary>How to read your scores</summary>

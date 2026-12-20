@@ -58,7 +58,7 @@ export default function ForBCorps() {
             ))}
           </ul>
           <p>
-            B Lab Africa reports a community of more than 100 B Corps. That\n
+            B Lab Africa reports a community of more than 100 B Corps. That
             gives us a growing group to learn with. We want to build on that
             spirit by helping teams get better at defining, making, measuring
             and reporting their impact.
@@ -98,11 +98,9 @@ export default function ForBCorps() {
             the same outcomes to learn from one another.
           </p>
           <p>
-            With enough organisations taking part and choosing to contribute,
-            we’d like to build an anonymous peer benchmark and run webinars
-            where teams share practical examples of what worked. The benchmark
-            is about reporting quality; it isn’t a certification score or a
-            ranking of who does the most good.
+            UK B Corps can contribute to an anonymous peer benchmark through The
+            Great British Impact Challenge. It measures reporting quality and is
+            independent of B Lab certification.
           </p>
         </div>
       </section>
@@ -116,6 +114,12 @@ export default function ForBCorps() {
             share for a free Social Impact Excellence Snapshot. Tell us what
             helped and what we missed. We’re using that feedback to improve the
             tool before we roll it out more widely.
+          </p>
+          <p>
+            Certified in the UK?{" "}
+            <Link href="/great-british-impact-challenge">
+              Join The Great British Impact Challenge →
+            </Link>
           </p>
           <Link href="/review" className={styles.reviewButton}>
             Review my report for free <span aria-hidden="true">↗</span>
