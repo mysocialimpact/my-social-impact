@@ -23,7 +23,7 @@ export function foundingOrganisationKey(name: string | null | undefined) {
     : null;
 }
 
-const qualifyingPurchase = `
+export const qualifyingPurchase = `
   o.livemode AND o.bundle AND o.tier='ultimate'
   AND o.list_pence=${ultimatePricePence} AND o.amount_pence=${ultimatePricePence}
   AND o.paid_pence=${ultimatePricePence} AND o.refunded_pence=0 AND o.blocked_pence=0

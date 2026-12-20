@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { transaction } from "../src/lib/db";
+import { placesSQL, connect } from "../src/lib/bi/mission-store";
+import { totals, type Place } from "../src/lib/bi/mission";
 import { awardFounding50 } from "../src/lib/founding-50";
 
 test(
@@ -75,6 +77,41 @@ test(
             (row) => row.order_id !== duplicate && row.order_id !== tooLate,
           ),
         );
+        const places = async () => (await client.query<Place>(placesSQL)).rows;
+        assert.deepEqual(totals(await places()), {
+          paid: 50,
+          revenue: 1450,
+          booked: 0,
+          held: 0,
+        });
+        const link = {
+          place: 1,
+          revision: 0,
+          org: null,
+          report: null,
+          person: null,
+          held: new Date().toISOString().slice(0, 10),
+        };
+        await assert.rejects(connect(client, "test", link), /meeting/);
+        await client.query(
+          "insert into director.enquiries(owner_id,review_id,service,message,share_review,contact_name,contact_email,calendar_founding_place) select owner_id,review_id,'discussion','Founding 50 · Calendar booking confirmed for 2026-01-01 08:00:00 UTC.',false,'Test','test@example.invalid',1 from director.assessment_orders where id=$1",
+          [first],
+        );
+        const [booked] = await places();
+        assert.equal(booked.slot, "2026-01-01 08:00:00 UTC");
+        await connect(client, "test", link);
+        await assert.rejects(connect(client, "test", link), /Reload/);
+        assert.deepEqual(totals(await places()), {
+          paid: 50,
+          revenue: 1450,
+          booked: 1,
+          held: 1,
+        });
+        await client.query(
+          "update director.assessment_orders set refunded_pence=2900 where id=$1",
+          [first],
+        );
+        assert.equal((await places()).length, 49);
         throw rollback;
       }),
       (error) => error === rollback,

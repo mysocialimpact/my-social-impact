@@ -67,7 +67,9 @@ export function Health({ o, id }: { o: O; id?: string }) {
           adds up to 20 for context. Reliability adds 10 for each distinct day
           with a kept commitment, up to 20. A missed commitment costs 10 and an
           overdue follow-up costs 5. Drift deducts 6, 12 or 20 after 90, 180 or
-          365 days.
+          365 days, capped at half of strength. Two-way correspondence adds 28
+          for strength and 12 for context. A confirmed reply alone adds 22 and
+          12. These do not stack.
         </p>
         <p>
           Correct the underlying relationship event below. Research, drafts and

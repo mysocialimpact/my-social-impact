@@ -2,6 +2,8 @@
 
 Open [Business Intelligence](https://www.myimpactdirector.com/founder/intelligence) through the existing Founder Dashboard in founder mode. Customer accounts, assessments, grants, payment records and the separate [funder prospect list](/founder/people?segment=funders) keep their existing ownership and permissions. A prospect record grants no account or assessment access. There is no automatic customer matching. Check the existing directories before creating a prospect.
 
+Start with the [Mission 50 pipeline](mission-50.md) for report discovery, paid places and founder meetings.
+
 See the [Relationship Explorer runbook](relationship-explorer.md) for certification checks, map updates, catalogue access and scoring.
 
 ## Daily research workstream

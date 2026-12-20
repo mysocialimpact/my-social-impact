@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { Target, Pipeline, Work } from "./mission";
+import { lead, missionNote, type Mission } from "@/lib/bi/mission";
 import { changes, type Change } from "@/lib/bi/capital";
 import { Morning, Discovery, Deck, Health } from "./morning";
 import Atlas from "./atlas";
@@ -23,7 +25,7 @@ import {
 import { metrics, filters, matches, analytics } from "@/lib/bi/views";
 const api = "/api/founder/intelligence";
 const tabs = [
-  "Overview",
+  "Mission 50",
   "Today’s Opportunities",
   "Organisations",
   "People",
@@ -40,6 +42,7 @@ const tabs = [
   "Saved & dismissed",
 ];
 type State = {
+  mission: Mission;
   history: Change[];
   choices: { org: string; choice: string }[];
   run?: { started: string; status: string; summary: Record<string, number> };
@@ -110,6 +113,8 @@ const names: Data = {
   categories: "Organisation types",
   status: "Research status",
   accounts: "Accounts notes",
+  discussion: "Private discussion notes",
+  opener: "Verified conversation opener for draft",
   registration: "Registration number",
   period: "Reporting period",
   value: "Commercial potential",
@@ -244,7 +249,7 @@ export default function Board() {
     return (state?.items || [])
       .filter((x) => x.kind === "organisation")
       .map((org) => analyse(org, groups.get(org.id) || [], state?.config))
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => Number(b.warm) - Number(a.warm) || b.score - a.score);
   }, [state]);
   const all = state?.items || [],
     find = (id?: string) => all.find((x) => x.id === id);
@@ -289,12 +294,19 @@ export default function Board() {
   }
   function act(action: string, x?: Item, value?: unknown, after?: string) {
     void run(async () => {
-      const res = await request("", {
-        action,
-        id: x?.id,
-        revision: x?.revision,
-        value,
-      });
+      const res =
+        action === "snapshot"
+          ? await request("/snapshot", {
+              id: x?.id,
+              revision: x?.revision,
+              consent: value,
+            })
+          : await request("", {
+              action,
+              id: x?.id,
+              revision: x?.revision,
+              value,
+            });
       const latest = await refresh();
       const gained = changes(latest)
         .filter(
@@ -371,8 +383,18 @@ export default function Board() {
         conf.priorities.indexOf(a.priority!) -
         conf.priorities.indexOf(b.priority!),
     );
+  function missionIntro(r: O, p: Item) {
+    const deal = lead(r);
+    return deal.report && deal.reviewed && !deal.paused && !deal.place
+      ? missionNote(r, p, deal.report)
+      : introduction(r, p);
+  }
   function draft(r: O, p = r.person) {
     if (p) {
+      if (lead(r).paused || p.blocked) {
+        E("Outreach is on hold for this contact.");
+        return;
+      }
       const existing = r.children.find(
         (x) => x.kind === "draft" && x.person === p.id && !x.data.sent,
       );
@@ -388,7 +410,7 @@ export default function Board() {
         r.org.id,
         existing,
         p.id,
-        existing ? {} : introduction(r, p),
+        existing ? {} : missionIntro(r, p),
       );
     }
   }
@@ -445,7 +467,14 @@ export default function Board() {
           {Object.entries(d)
             .filter(
               ([k, v]) =>
-                v && !["name", "subject", "identity", "domain","stagedFields"].includes(k),
+                v &&
+                ![
+                  "name",
+                  "subject",
+                  "identity",
+                  "domain",
+                  "stagedFields",
+                ].includes(k),
             )
             .map(([k, v]) => (
               <div key={k}>
@@ -702,7 +731,9 @@ export default function Board() {
     const { kind, data, item: x } = e,
       review = kind === "review";
     const keys = (
-      review ? "reportId strengths improvements discussion" : fields[kind]
+      review
+        ? "reportId strengths improvements discussion opener"
+        : fields[kind]
     ).split(" ");
     const changes = () =>
       Object.fromEntries(
@@ -798,43 +829,63 @@ export default function Board() {
               </select>
             </label>
           )}
-          {keys.map((k) =>
-            control(
-              k,
-              data[k],
-              (v) => A({ ...e, data: { ...data, [k]: v } }),
-              kind === "trigger" && k === "relevance"
-                ? []
-                : kind === "relationship" && k === "type"
-                  ? [
-                      "Mutual correspondence",
-                      "Commitment kept",
-                      "Commitment missed",
-                      "Collaboration",
-                      "Goodwill",
-                      "Existing",
-                      "Email",
-                      "Introduction",
-                      "Meeting",
-                      "Interest",
-                      "Proposal",
-                      "Other",
-                    ]
-                  : options[k]?.split("|").filter(Boolean),
-              [
-                "body",
-                "description",
-                "opener",
-                "connection",
-                "discussion",
-                "basis",
-                "improvements",
-                "strengths",
-                "proposition",
-                "subject",
-              ].includes(k),
-            ),
+          {review && (
+            <label>
+              Private founder report
+              <select
+                value={data.reportId || ""}
+                onChange={(ev) =>
+                  A({ ...e, data: { ...data, reportId: ev.target.value } })
+                }
+              >
+                <option value="">Select matching report</option>
+                {state?.mission.library.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.organisation} · {r.title} · {r.reporting_period}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
+          {keys
+            .filter((k) => k !== "reportId")
+            .map((k) =>
+              control(
+                k,
+                data[k],
+                (v) => A({ ...e, data: { ...data, [k]: v } }),
+                kind === "trigger" && k === "relevance"
+                  ? []
+                  : kind === "relationship" && k === "type"
+                    ? [
+                        "Mutual correspondence",
+                        "Commitment kept",
+                        "Commitment missed",
+                        "Collaboration",
+                        "Goodwill",
+                        "Existing",
+                        "Email",
+                        "Introduction",
+                        "Meeting",
+                        "Interest",
+                        "Proposal",
+                        "Other",
+                      ]
+                    : options[k]?.split("|").filter(Boolean),
+                [
+                  "body",
+                  "description",
+                  "opener",
+                  "connection",
+                  "discussion",
+                  "basis",
+                  "improvements",
+                  "strengths",
+                  "proposition",
+                  "subject",
+                ].includes(k),
+              ),
+            )}
           {!review && (
             <>
               <label>
@@ -1167,6 +1218,14 @@ export default function Board() {
       </>
     );
   }
+  const actions = {
+    open,
+    act,
+    editor,
+    draft,
+    load: (org: string) => request("?observations=" + org),
+    render: item,
+  };
   function details(r: O, x: Item) {
     const person = x.kind === "person";
     return (
@@ -1201,7 +1260,15 @@ export default function Board() {
             ))}
         </div>
         <Health o={r} id={person ? x.id : undefined} />
-        {!person && card(r)}
+        {!person && state && (
+          <Work o={r} mission={state.mission} actions={actions} />
+        )}
+        {!person && (
+          <details>
+            <summary>Opportunity score & reasons</summary>
+            {card(r)}
+          </details>
+        )}
         {item(x)}
         {person &&
           x.data.linkedin &&
@@ -1378,7 +1445,7 @@ export default function Board() {
       </header>
       <div className="bi-shell">
         <nav>
-          {[0, 1, 11, 2, 3, 4, 5, 13, 12, 6, 7, 8, 14, 9, 10].map(
+          {[0, 4, 6, 8, 2, 3, 1, 11, 5, 13, 12, 7, 14, 9, 10].map(
             (i, position) => (
               <button
                 key={i}
@@ -1418,17 +1485,33 @@ export default function Board() {
             ) : (
               <>
                 {tab === 0 && (
-                  <Morning
-                    rows={rows}
-                    history={state.history}
-                    open={open}
-                    go={(t) => open("", t)}
-                  />
+                  <>
+                    <Target
+                      mission={state.mission}
+                      rows={rows}
+                      actions={actions}
+                    />
+                    <details className="receipts">
+                      <summary>
+                        Relationship capital ·{" "}
+                        {rows
+                          .flatMap((o) => o.individual)
+                          .reduce((sum, p) => sum + (p.score || 0), 0)}{" "}
+                        points · Open daily briefing
+                      </summary>
+                      <Morning
+                        rows={rows}
+                        history={state.history}
+                        open={open}
+                        go={(t) => open("", t)}
+                      />
+                    </details>
+                  </>
                 )}
                 <div className="bi-row mission">
                   <h2>
                     {tab === 0
-                      ? "Explore your network"
+                      ? "Commercial pipeline"
                       : tab === 1
                         ? "Who should I contact today?"
                         : tabs[tab]}
@@ -1484,7 +1567,7 @@ export default function Board() {
                     Save view
                   </button>
                 </details>
-                {(tab === 0 || tab === 11) && (
+                {tab === 11 && (
                   <>
                     <Atlas
                       full={tab === 11}
@@ -1530,7 +1613,7 @@ export default function Board() {
                     </p>
                   </div>
                 )}
-                {(tab < 2 || [12, 13, 14].includes(tab)) && (
+                {(tab === 1 || [12, 13, 14].includes(tab)) && (
                   <>
                     <h3>
                       {tab < 2 ? "Today’s opportunities" : tabs[tab]} ·{" "}
@@ -1545,6 +1628,22 @@ export default function Board() {
                       draft={draft}
                     />
                   </>
+                )}
+                {[0, 2, 4, 5, 6, 8, 9, 12, 13, 14].includes(tab) && (
+                  <Pipeline
+                    key={tab}
+                    rows={
+                      tab === 0
+                        ? filtered.filter(
+                            (x) => choices.get(x.org.id) !== "Dismissed",
+                          )
+                        : visible
+                    }
+                    mission={state.mission}
+                    actions={actions}
+                    limit={limit}
+                    more={() => L(limit + 30)}
+                  />
                 )}
                 {tab === 0 && (
                   <details className="bi-panel">
@@ -1575,10 +1674,9 @@ export default function Board() {
                         : "is disabled"}
                       . Follow-ups are reminders only.
                     </p>
-                    {visible.filter((r) => r.due || r.rel.length).map(card)}
                   </>
                 )}
-                {tab >= 2 && tab !== 11 && (
+                {listing && tab !== 6 && (
                   <>
                     <div className="bi-grid">
                       {listing
