@@ -1,0 +1,304 @@
+.pwc-benchmark {
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(24px, 5vw, 72px) clamp(16px, 4vw, 56px);
+  color: #202321;
+}
+.pwc-back,
+.pwc-benchmark a {
+  color: #174c46;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pwc-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  border-top: 5px solid #e36a15;
+  padding: 32px 0 28px;
+  margin-top: 24px;
+}
+.pwc-eyebrow {
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: #a14915;
+}
+.pwc-hero h1 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(48px, 7vw, 90px);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  margin: 16px 0;
+}
+.pwc-hero h1 em {
+  color: #184c46;
+}
+.pwc-hero p:last-child {
+  max-width: 620px;
+  line-height: 1.55;
+  font-size: 18px;
+}
+.pwc-hero img {
+  object-fit: contain;
+  max-width: 23vw;
+}
+.pwc-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: #e0ded6;
+  border: 1px solid #e0ded6;
+}
+.pwc-metrics div {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: #faf8f2;
+  gap: 8px;
+}
+.pwc-metrics small {
+  font-weight: 600;
+  color: #61635c;
+}
+.pwc-metrics strong {
+  font-size: clamp(26px, 4vw, 46px);
+  color: #184c46;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pwc-metrics strong span {
+  font-size: 0.55em;
+  color: #878981;
+}
+.pwc-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #62645e;
+}
+.pwc-note a {
+  white-space: nowrap;
+}
+.pwc-cohort {
+  margin: 44px 0;
+}
+.pwc-cohort > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid #b9b8ae;
+  padding-bottom: 12px;
+  gap: 16px;
+}
+.pwc-cohort h2,
+.pwc-contacts h2 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 48px;
+  font-weight: 400;
+  margin: 0;
+}
+.pwc-categories {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+  margin-top: 20px;
+}
+.pwc-category > h3 {
+  font-weight: 650;
+  font-size: 17px;
+  border-bottom: 3px solid #e36a15;
+  padding-bottom: 12px;
+  margin: 0;
+}
+.pwc-report {
+  padding: 20px 0;
+  border-bottom: 1px solid #dadbd2;
+  min-width: 0;
+}
+.pwc-report-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+.pwc-report-top > div:first-child {
+  min-width: 0;
+}
+.pwc-report-top small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #666;
+  font-weight: 650;
+}
+.pwc-report-top .pwc-winner {
+  color: #9b4211;
+}
+.pwc-report h4 {
+  font-size: 21px;
+  line-height: 1.2;
+  margin: 6px 0;
+  letter-spacing: -0.02em;
+}
+.pwc-score {
+  font-size: 30px;
+  color: #184c46;
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pwc-score small {
+  font-size: 12px;
+  color: #777;
+}
+.pwc-report > p {
+  margin: 6px 0;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.pwc-source,
+.pwc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 10px 0;
+}
+.pwc-source span {
+  color: #777;
+}
+.pwc-progress {
+  height: 5px;
+  background: #deded7;
+  margin: 14px 0;
+}
+.pwc-progress div {
+  background: #184c46;
+  height: 100%;
+}
+.pwc-pillars {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.pwc-pillars div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pwc-pillars b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.pwc-queue {
+  margin-top: 12px;
+  background: #f5f4ef;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.pwc-queue summary {
+  cursor: pointer;
+  color: #184c46;
+  font-weight: 650;
+}
+.pwc-queue label {
+  display: block;
+  margin: 10px 0;
+  line-height: 1.5;
+}
+.pwc-queue input[type="file"] {
+  max-width: 100%;
+  display: block;
+  margin-top: 5px;
+}
+.pwc-queue .pwc-confirm {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+}
+.pwc-confirm input {
+  margin-top: 3px;
+}
+.pwc-queue button {
+  border: 0;
+  background: #184c46;
+  color: white;
+  padding: 10px 15px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.pwc-queue button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pwc-contacts {
+  background: #faf8f2;
+  padding: clamp(20px, 3vw, 36px);
+  border-top: 4px solid #e36a15;
+}
+.pwc-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+.pwc-contact-grid article {
+  border-top: 1px solid #c9c8bc;
+  padding: 14px 0;
+}
+.pwc-contact-grid h3 {
+  font-size: 19px;
+  margin: 0 0 8px;
+}
+.pwc-contact-grid p {
+  margin: 4px 0;
+}
+.pwc-contact-grid small {
+  color: #686a61;
+}
+.pwc-contact-grid article div {
+  display: flex;
+  gap: 15px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.pwc-benchmark footer {
+  font-size: 12px;
+  color: #666;
+  margin-top: 24px;
+}
+@media (max-width: 650px) {
+  .pwc-metrics,
+  .pwc-contact-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pwc-categories {
+    grid-template-columns: 1fr;
+  }
+  .pwc-hero {
+    gap: 12px;
+  }
+  .pwc-hero h1 {
+    font-size: clamp(38px, 10vw, 55px);
+  }
+  .pwc-hero img {
+    width: 72px;
+    height: auto;
+  }
+  .pwc-hero p:last-child {
+    font-size: 15px;
+  }
+  .pwc-metrics div {
+    padding: 12px;
+  }
+  .pwc-category > h3 {
+    margin-top: 8px;
+  }
+  .pwc-contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
