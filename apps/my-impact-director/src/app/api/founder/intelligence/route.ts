@@ -1,0 +1,340 @@
+import { sheetId, sync } from "@/lib/bi/sheets";
+import { z } from "zod";
+import { founder } from "@/lib/auth";
+import { query, transaction, type PoolClient } from "@/lib/db";
+import {
+  sameOrigin,
+  readJson,
+  failure,
+  AppError,
+  rateLimit,
+} from "@/lib/security";
+import {
+  save,
+  snapshot,
+  settings,
+  bad,
+  key,
+  lock,
+  audit,
+  byId,
+  block,
+  current,
+} from "@/lib/bi/store";
+import { mailbox, company, gmailReady, sending } from "@/lib/bi/google";
+import type { Item, Data } from "@/lib/bi/model";
+const json = (value: unknown) =>
+  Response.json(value, { headers: { "cache-control": "private,no-store" } });
+export async function GET(req: Request) {
+  try {
+    await founder(req);
+    const p = new URL(req.url).searchParams;
+    if (p.has("history"))
+      return json(
+        await query(
+          "select actor,action,record,at,source,fields,confidence from director.bi_history where record=$1 or record in (select id from director.bi_records where org=$1) order by at desc limit 100",
+          [z.uuid().parse(p.get("history"))],
+        ),
+      );
+    const after = p.get("after");
+    return json({
+      ...(await snapshot(after)),
+      ...(after
+        ? {}
+        : {
+            tokens: await query(
+              "select id,label,expires from director.bi_tokens where expires>now()",
+            ),
+            gmail: gmailReady(),
+            sheet: sheetId(),
+            sync: !!process.env.BI_SHEETS_REFRESH,
+            send: sending(),
+            companies: !!process.env.COMPANIES_HOUSE_KEY,
+          }),
+    });
+  } catch (e) {
+    return failure(e);
+  }
+}
+async function patch(
+  c: PoolClient,
+  x: Item,
+  data: Data,
+  actor: string,
+  action: string,
+) {
+  await c.query(
+    "update director.bi_records set data=data||$2::jsonb, revision=revision+1,updated=now() where id=$1",
+    [x.id, data],
+  );
+  await audit(c, actor, action, x.id);
+}
+const command = z.object({
+  action: z.string(),
+  id: z.uuid().optional(),
+  revision: z.number().optional(),
+  value: z.unknown(),
+});
+export async function POST(req: Request) {
+  try {
+    sameOrigin(req);
+    const actor = (await founder(req)).id;
+    await rateLimit("bi:" + actor, 120, 60);
+    const { action, id, revision, value } = command.parse(
+      await readJson(req, 48000),
+    );
+    if (action === "sync") {
+      await rateLimit("bi-sheet:" + actor, 3, 60);
+      const result = await sync();
+      await transaction((c) => audit(c, actor, "sync"));
+      return json(result);
+    }
+    if (action === "save") return json(await save(actor, value));
+    if (action === "company")
+      return json(await company(z.string().parse(value)));
+    if (action === "gmail") {
+      const x = await transaction((c) => byId(c, id!));
+      if (x.kind !== "person" && x.kind !== "draft")
+        bad("Select a contact or sent draft");
+      const draft = x.kind === "draft";
+      if (
+        draft &&
+        (!x.data.sent || x.data.sender !== process.env.BI_GOOGLE_EMAIL)
+      )
+        bad("Check sending account");
+      const events = await (
+        await mailbox()
+      ).lookup(
+        draft ? x.data.recipient : x.data.email,
+        draft ? x.data.threadId : undefined,
+      );
+      const event = events.find(
+        (e) => !draft || (e.incoming && e.time > x.data.sent),
+      );
+      if (!event) return json({ message: "No matching correspondence found" });
+      if (draft)
+        await transaction((c) =>
+          patch(
+            c,
+            x,
+            { replied: event.time, thread: event.thread, stage: "Replied" },
+            actor,
+            "reply",
+          ),
+        );
+      else
+        return json(
+          await save(actor, {
+            kind: "relationship",
+            org: x.org,
+            person: id,
+            request: "gmail-" + id + "-" + event.time.replace(/[^0-9]/g, ""),
+            source: event.thread,
+            confidence: 100,
+            data: {
+              type: "Email",
+              name: event.incoming ? "Incoming email" : "Sent email",
+              thread: event.thread,
+              lastContact: event.time.slice(0, 10),
+            },
+          }),
+        );
+      return json({ message: "Reply found" });
+    }
+    if (action === "send") {
+      if (!sending()) bad("Sending disabled");
+      const account = await mailbox();
+      const x = await transaction(async (c) => {
+        await lock(c);
+        const x = await byId(c, id!);
+        if (
+          x.kind !== "draft" ||
+          x.data.stage !== "Approved" ||
+          revision !== x.revision ||
+          x.data.sender !== process.env.BI_GOOGLE_EMAIL
+        )
+          bad("Review and approve this version first");
+        const { o, person } = await current(c, x);
+        const duplicates = await c.query(
+          "select id from director.bi_records where kind='draft' and id<>$1 and data->>'recipient'=$2 and (data->>'stage' in ('Sending','Check Gmail') or (data ? 'sent' and (data->>'body'=$3 or (data->>'sent')::timestamptz>now()-interval '24 hours')))",
+          [x.id, x.data.recipient, x.data.body],
+        );
+        if (duplicates.rowCount)
+          bad("Duplicate or recent delivery. Check Gmail.");
+        await patch(
+          c,
+          x,
+          {
+            stage: "Sending",
+            temperature: o.warm ? "Warm" : "Cold",
+            proposition: o.proposition,
+            geography: o.org.data.country || "Unknown",
+            size: o.size.employees,
+            seniority: person.data.seniority || "Unknown",
+            trigger: x.data.trigger || "None",
+          },
+          actor,
+          "sending",
+        );
+        return x;
+      });
+      try {
+        const sent = await account.send(x);
+        await transaction(async (c) => {
+          await lock(c);
+          if (x.data.triggerId)
+            await c.query(
+              "update director.bi_records set data=data||jsonb_build_object('used','Yes'),revision=revision+1,updated=now() where id=$1 and kind='trigger'",
+              [x.data.triggerId],
+            );
+          await patch(
+            c,
+            x,
+            { ...sent, sent: new Date().toISOString(), stage: "Contacted" },
+            actor,
+            "sent",
+          );
+        });
+      } catch {
+        await transaction((c) =>
+          patch(c, x, { stage: "Check Gmail" }, actor, "uncertain"),
+        );
+        bad("Delivery uncertain. Check Gmail before any further action.");
+      }
+      return json({ ok: true });
+    }
+    return json(
+      await transaction(async (c) => {
+        await lock(c);
+        if (action === "settings") {
+          await c.query(
+            "insert into director.bi_settings values(true,$1) on conflict(id) do update set data=excluded.data",
+            [settings.parse(value)],
+          );
+        } else if (action === "key") {
+          await audit(c, actor, "issue");
+          return key(c, z.string().parse(value));
+        } else if (action === "revoke") {
+          await c.query("delete from director.bi_tokens where id=$1", [
+            z.uuid().parse(id),
+          ]);
+        } else if (action === "linkedin") {
+          const urls = z.array(z.url().max(500)).max(200).parse(value);
+          const normal = (s: string) =>
+            new URL(s).pathname.replace(/\/$/, "").toLowerCase();
+          const profiles = new Set(
+            urls
+              .filter((s) =>
+                /^https:\/\/([a-z]+\.)?linkedin\.com\/in\//i.test(s),
+              )
+              .map(normal),
+          );
+          const contacts = (
+            await c.query(
+              "select * from director.bi_records where kind='person' and data->>'linkedin' ~* '^https://([a-z]+\\.)?linkedin\\.com/in/'",
+            )
+          ).rows;
+          let count = 0;
+          for (const p of contacts)
+            if (profiles.has(normal(p.data.linkedin))) {
+              const added = await c.query(
+                "insert into director.bi_records(kind,org,person,data) select 'relationship',$1,$2,$3 where (select data->>'linkedinStatus' from director.bi_records where person=$2 and kind='relationship' and data?'linkedinStatus' order by created desc limit 1) is distinct from 'Connected' returning id",
+                [
+                  p.org,
+                  p.id,
+                  {
+                    name: "LinkedIn connections export",
+                    linkedinStatus: "Connected",
+                  },
+                ],
+              );
+              if (added.rowCount) {
+                count++;
+                await audit(c, actor, action, added.rows[0].id);
+              }
+            }
+          return { count };
+        } else {
+          const x = await byId(c, id!);
+          if (x.revision !== revision)
+            throw new AppError(409, "Reload before continuing");
+          if (action === "delete") {
+            if (
+              x.data.stage === "Sending" ||
+              (
+                await c.query(
+                  "select id from director.bi_records where (org=$1 or person=$1) and data->>'stage'='Sending'",
+                  [id],
+                )
+              ).rowCount
+            )
+              bad("Delivery in progress");
+            await c.query(
+              "update director.bi_history set source=null where record=$1 or record in (select id from director.bi_records where org=$1 or person=$1)",
+              [id],
+            );
+            await c.query("delete from director.bi_records where id=$1", [id]);
+          } else if (
+            action === "suppress" &&
+            ["organisation", "person"].includes(x.kind)
+          )
+            await block(c, x);
+          else if (
+            action === "approve" &&
+            x.kind === "draft" &&
+            x.data.stage === "Draft prepared"
+          ) {
+            await current(c, x);
+            await patch(
+              c,
+              x,
+              {
+                stage: "Approved",
+                sender: process.env.BI_GOOGLE_EMAIL || "",
+                approved: new Date().toISOString(),
+              },
+              actor,
+              action,
+            );
+            return { ok: true };
+          } else if (action === "review" && x.kind === "report") {
+            const v = z
+              .object({
+                reportId: z.uuid().optional(),
+                strengths: z.string().max(2000).optional(),
+                improvements: z.string().max(2000).optional(),
+                discussion: z.string().max(2000).optional(),
+              })
+              .parse(value);
+            if (
+              v.reportId &&
+              !(
+                await c.query(
+                  "select id from director.reports where id=$1 and owner_id=$2",
+                  [v.reportId, actor],
+                )
+              ).rowCount
+            )
+              bad("Select a private report owned by this founder");
+            await patch(
+              c,
+              x,
+              { ...v, reviewStatus: v.reportId ? "Linked" : "Queued" },
+              actor,
+              action,
+            );
+            return { ok: true };
+          } else bad("Unsupported action");
+        }
+        await audit(c, actor, action, id);
+        return { ok: true };
+      }),
+    );
+  } catch (e) {
+    return failure(
+      (e as { code?: string }).code === "23505"
+        ? new AppError(409, "Duplicate or pending draft")
+        : e,
+    );
+  }
+}
