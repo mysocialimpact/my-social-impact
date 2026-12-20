@@ -15,6 +15,7 @@ export type CohortEntry = {
   source: string;
   title: string;
   pdf?: string;
+  alternatePdf?: string;
   reportLink?: string;
   evidence?: string;
   edition: "confirmed" | "candidate" | "unlocated";
@@ -74,6 +75,9 @@ export const pwcCohort: readonly CohortEntry[] = [
       "https://docs.nationaltrust.org.uk/national-trust-annual-report-2024-25",
     title: "Annual Report 2024–25",
     pdf: "https://nt.global.ssl.fastly.net/binaries/content/assets/website/national/pdf/annual-report-2024-25.pdf",
+    // Same annual report on the Charity Commission's public register.
+    alternatePdf:
+      "https://register-of-charities.charitycommission.gov.uk/en/charity-search?_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_objectiveId=A17998999&_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_priv_r_p_mvcRenderCommandName=%2Faccounts-and-annual-returns&_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_priv_r_p_organisationNumber=205846&p_p_cacheability=cacheLevelPage&p_p_id=uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet&p_p_lifecycle=2&p_p_mode=view&p_p_resource_id=%2Faccounts-resource&p_p_state=maximized",
     edition: "candidate",
   },
   {

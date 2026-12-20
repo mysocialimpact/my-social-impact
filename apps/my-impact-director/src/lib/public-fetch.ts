@@ -1,5 +1,6 @@
 // Adapted from SORP2026's public-fetch safeguards; no cookies or credentials forwarded.
-import { MAX_FILE } from "./file-limits";
+import { MAX_FILE, MAX_FILE_LABEL } from "./file-limits";
+import { AppError } from "./security";
 import { request } from "node:https";
 import { lookup } from "node:dns/promises";
 import ipaddr from "ipaddr.js";
@@ -16,12 +17,20 @@ export function publicUrl(input: string) {
     u.hostname.endsWith(".local") ||
     u.hostname === "localhost"
   )
-    throw new Error("Only public HTTPS documents can be retrieved.");
+    throw new AppError(
+      400,
+      "Only public HTTPS documents can be retrieved.",
+      "SOURCE_URL_INVALID",
+    );
   return u;
 }
 export function assertPublicAddress(ip: string) {
   if (!ipaddr.isValid(ip) || ipaddr.process(ip).range() !== "unicast")
-    throw new Error("Private or reserved addresses are blocked.");
+    throw new AppError(
+      400,
+      "Private or reserved source addresses are blocked.",
+      "SOURCE_URL_INVALID",
+    );
 }
 export async function publicFetch(
   input: string,
@@ -66,7 +75,13 @@ export async function publicFetch(
         res.on("data", (c: Buffer) => {
           size += c.length;
           if (size > maxBytes) {
-            res.destroy(new Error("Document exceeds size limit."));
+            res.destroy(
+              new AppError(
+                422,
+                `The source document exceeds our ${MAX_FILE_LABEL} limit. Please upload a smaller PDF.`,
+                "SOURCE_FILE_LIMIT",
+              ),
+            );
             return;
           }
           chunks.push(c);
@@ -92,7 +107,12 @@ export async function publicFetch(
     req.end();
   });
   if (result.status >= 300 && result.status < 400 && result.location) {
-    if (redirects >= 3) throw new Error("Too many redirects.");
+    if (redirects >= 3)
+      throw new AppError(
+        422,
+        "The report link redirects too many times. Please upload the PDF instead.",
+        "SOURCE_REDIRECT_LIMIT",
+      );
     return publicFetch(
       new URL(result.location, url).href,
       maxBytes,
@@ -102,6 +122,40 @@ export async function publicFetch(
     );
   }
   return { ...result, url: url.href };
+}
+// Retrieval failures are separate from assessment failures. Retry temporary
+// connection/host errors once; never bypass a site's access controls.
+export async function fetchReportPdf(input: string, maxBytes = MAX_FILE) {
+  const signal = AbortSignal.timeout(90000);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const result = await publicFetch(input, maxBytes, 0, true, signal);
+      if ([408, 500, 502, 503, 504].includes(result.status))
+        throw new Error("Temporary source error");
+      if (result.status !== 200)
+        throw new AppError(
+          422,
+          "This source is not currently allowing the report to be downloaded. Please download it yourself and upload the PDF here.",
+          "SOURCE_UNAVAILABLE",
+        );
+      if (!result.bytes.subarray(0, 5).equals(Buffer.from("%PDF-")))
+        throw new AppError(
+          422,
+          "The source returned a web page instead of a PDF. Please upload the report file directly.",
+          "SOURCE_NOT_PDF",
+        );
+      return result;
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      if (attempt >= 1 || signal.aborted)
+        throw new AppError(
+          422,
+          "The report’s website could not be reached after retrying. Please upload the PDF directly; your assessment can still continue.",
+          "SOURCE_NETWORK_FAILED",
+        );
+      await new Promise((resolve) => setTimeout(resolve, 750));
+    }
+  }
 }
 export async function checkRobots(input: string, signal?: AbortSignal) {
   const u = publicUrl(input);
@@ -117,12 +171,20 @@ export async function checkRobots(input: string, signal?: AbortSignal) {
     r.status !== 200 ||
     /captcha|cf-chl-|access denied/i.test(r.bytes.toString())
   )
-    throw new Error("The source website restricts automated access.");
+    throw new AppError(
+      422,
+      "The source website restricts automated retrieval. Please download the PDF yourself and upload it here.",
+      "SOURCE_ACCESS_RESTRICTED",
+    );
   if (
     robotsParser(new URL("/robots.txt", u).href, r.bytes.toString()).isAllowed(
       input,
       AGENT,
     ) === false
   )
-    throw new Error("The source website does not permit automated retrieval.");
+    throw new AppError(
+      422,
+      "The source website does not permit automated retrieval. Please download the PDF yourself and upload it here.",
+      "SOURCE_ACCESS_RESTRICTED",
+    );
 }

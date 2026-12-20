@@ -1,4 +1,5 @@
 import { PageIntro } from "@/components/shell";
+import { MAX_FILE_LABEL, MAX_PAGES } from "@/lib/file-limits";
 export default function Terms() {
   return (
     <>
@@ -36,10 +37,11 @@ export default function Terms() {
             service limits to new snapshots. If you already hold a review, you
             can reopen it in My Progress while it is retained. Existing paid
             entitlements follow their original purchase terms. PDFs may be up to
-            50 MB and 100 pages; unusually complex or lengthy content may exceed
-            processing limits. Searches and retries also have fair-use limits.
-            We may pause processing when capacity or safety checks require it.
-            We do not invent results for failed jobs.
+            {MAX_FILE_LABEL} and {MAX_PAGES} pages for the free snapshot;
+            unusually complex or lengthy content may exceed processing limits.
+            Searches and retries also have fair-use limits. We may pause
+            processing when capacity or safety checks require it. We do not
+            invent results for failed jobs.
           </p>
           <h2 id="services" data-chapter="Services">
             Professional services

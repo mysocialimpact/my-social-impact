@@ -3,6 +3,8 @@ import type { Identity } from "./auth";
 import { readCommercialPolicy } from "./commercial-policy";
 import type { Framework } from "./rubric";
 import { AppError } from "./security";
+import { FOUNDER_OWNER } from "./founder-policy";
+import { pwcCohort } from "./pwc-impact-cohort";
 
 export type FreePerspective = "claims" | "excellence";
 
@@ -80,7 +82,23 @@ export async function reserveSnapshot(
       "SELECT count(DISTINCT sha256)::int AS used FROM director.free_snapshot_choices WHERE owner_id=ANY($1::text[]) AND created_at>now()-interval '24 hours'",
       [owners],
     );
-    if (usage.used >= policy.freeReports)
+    const benchmark =
+      framework === "excellence" &&
+      user.id === FOUNDER_OWNER &&
+      user.founder &&
+      user.emailVerified &&
+      policy.freeReports > 0 &&
+      (
+        await client.query(
+          `SELECT 1 FROM director.reports r JOIN director.reviews d ON d.report_id=r.id
+         JOIN director.audit a ON a.resource_id=d.id::text
+         WHERE r.id=$1 AND r.owner_id=$2 AND r.origin='founder' AND r.commercial_model='snapshot_v1'
+         AND r.source_url=ANY($3::text[]) AND d.framework='document'
+         AND a.actor_id=$2 AND a.action='pwc-public-benchmark-authorised'`,
+          [reportId, FOUNDER_OWNER, pwcCohort.map((entry) => entry.source)],
+        )
+      ).rows.length > 0;
+    if (usage.used >= policy.freeReports && !benchmark)
       throw new AppError(
         429,
         "Your free snapshot allowance for the last 24 hours has been used. Your saved results are available in My Reports.",

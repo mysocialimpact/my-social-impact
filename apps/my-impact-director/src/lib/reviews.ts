@@ -269,12 +269,25 @@ export async function recordedAssessmentModels(
 }
 
 export async function retryReview(user: Identity, id: string) {
-  await getReview(user, id);
+  const review = await getReview(user, id);
   await rateLimit(`retry:${user.id}`, 3, 86400);
-  await query(
-    `UPDATE director.reviews SET status='queued',stage_attempts=0,next_attempt_at=now(),error_message=NULL,error_code=NULL,updated_at=now() WHERE id=$1 AND status='failed' AND attempts<50`,
-    [id],
-  );
+  await transaction(async (c) => {
+    // A snapshot cannot restart if its saved document preparation is still failed.
+    // Only reset failed jobs and their dependency failures; never completed work.
+    await c.query(
+      `UPDATE director.reviews SET status='queued',stage_attempts=0,next_attempt_at=now(),
+       error_message=NULL,error_code=NULL,updated_at=now()
+       WHERE report_id=$1 AND framework='document' AND status='failed' AND attempts<50`,
+      [review.report_id],
+    );
+    await c.query(
+      `UPDATE director.reviews SET status='queued',stage_attempts=0,next_attempt_at=now(),
+       error_message=NULL,error_code=NULL,updated_at=now()
+       WHERE report_id=$1 AND (id=$2 OR error_code='DOCUMENT_PREPARATION_FAILED')
+       AND status='failed' AND attempts<50`,
+      [review.report_id, id],
+    );
+  });
 }
 export async function deleteReview(user: Identity, id: string) {
   const review = await getReview(user, id);

@@ -221,6 +221,16 @@ export async function processOne(id?: string, latestArtStart?: number) {
     await c.query(
       `UPDATE director.reviews SET status='failed',error_code='INTERRUPTED',error_message='Processing was interrupted repeatedly. Please retry or contact us.',lease_until=NULL WHERE status='running' AND lease_until<now() AND stage_attempts>=3`,
     );
+    // Terminal preparation failures must reach waiting dependent reviews.
+    await c.query(
+      `UPDATE director.reviews v SET status='failed',error_code='DOCUMENT_PREPARATION_FAILED',
+       error_message=coalesce(d.error_message,'We could not prepare this PDF. Please retry or contact us.'),
+       lease_until=NULL,lease_token=NULL,updated_at=now()
+       FROM director.reviews d, director.reports r
+       WHERE d.report_id=v.report_id AND r.id=v.report_id AND NOT r.understanding_ready
+       AND d.framework='document' AND d.status='failed'
+       AND v.framework<>'document' AND v.status='queued'`,
+    );
     const {
       rows: [j],
     } = await c.query<Job>(
@@ -397,7 +407,7 @@ async function processClaimedReview(job: Job, token: string) {
       );
       next = 15;
     } else if (job.stage === 0) {
-      pages = await extractPages(doc.file_bytes);
+      pages = await extractPages(doc.file_bytes, snapshot);
       if (snapshot) next = 4;
     } else if (job.stage === 1) {
       const r = await readVisualPages(doc.file_bytes, pages!, cursor);
@@ -941,40 +951,44 @@ async function processClaimedReview(job: Job, token: string) {
     const code =
       e instanceof AIError
         ? e.code
-        : e instanceof Error && e.name === "ZodError"
-          ? "OUTPUT_INVALID"
-          : e instanceof Error && e.message.startsWith("Unverified quotation")
-            ? "UNVERIFIED_QUOTATION"
-            : e instanceof Error &&
-                e.message === "Missing or duplicated criteria."
-              ? "INVALID_CRITERION_IDS"
-              : e instanceof Error && e.message === "Unknown claim reference."
-                ? "UNKNOWN_CLAIM_REFERENCE"
-                : e instanceof Error &&
-                    e.message ===
-                      "Missing content prevents reliable absence judgements."
-                  ? "UNREADABLE_SOURCE_ABSENCE"
+        : e instanceof AppError
+          ? e.code
+          : e instanceof Error && e.name === "ZodError"
+            ? "OUTPUT_INVALID"
+            : e instanceof Error && e.message.startsWith("Unverified quotation")
+              ? "UNVERIFIED_QUOTATION"
+              : e instanceof Error &&
+                  e.message === "Missing or duplicated criteria."
+                ? "INVALID_CRITERION_IDS"
+                : e instanceof Error && e.message === "Unknown claim reference."
+                  ? "UNKNOWN_CLAIM_REFERENCE"
                   : e instanceof Error &&
-                      e.message === "Uninspected visual page reference"
-                    ? "UNINSPECTED_VISUAL_PAGE"
+                      e.message ===
+                        "Missing content prevents reliable absence judgements."
+                    ? "UNREADABLE_SOURCE_ABSENCE"
                     : e instanceof Error &&
-                        e.message === "Visual evidence required"
-                      ? "VISUAL_EVIDENCE_REQUIRED"
+                        e.message === "Uninspected visual page reference"
+                      ? "UNINSPECTED_VISUAL_PAGE"
                       : e instanceof Error &&
-                          e.message ===
-                            "A positive score requires verified evidence."
-                        ? "FINDING_EVIDENCE_REQUIRED"
+                          e.message === "Visual evidence required"
+                        ? "VISUAL_EVIDENCE_REQUIRED"
                         : e instanceof Error &&
-                            e.message === "An excluded test needs a limitation."
-                          ? "EXCLUSION_LIMITATION_REQUIRED"
+                            e.message ===
+                              "A positive score requires verified evidence."
+                          ? "FINDING_EVIDENCE_REQUIRED"
                           : e instanceof Error &&
-                              e.message === "Not demonstrated must score zero."
-                            ? "ZERO_STATUS_MISMATCH"
+                              e.message ===
+                                "An excluded test needs a limitation."
+                            ? "EXCLUSION_LIMITATION_REQUIRED"
                             : e instanceof Error &&
                                 e.message ===
-                                  "Excluded tests cannot have scores."
-                              ? "EXCLUDED_SCORE_INVALID"
-                              : "STAGE_VALIDATION_FAILED";
+                                  "Not demonstrated must score zero."
+                              ? "ZERO_STATUS_MISMATCH"
+                              : e instanceof Error &&
+                                  e.message ===
+                                    "Excluded tests cannot have scores."
+                                ? "EXCLUDED_SCORE_INVALID"
+                                : "STAGE_VALIDATION_FAILED";
     const safeEvidenceReasons = [
       "Art director must inspect each supplied physical page exactly once",
       "Art director cited an uninspected or unreadable page",
@@ -991,31 +1005,46 @@ async function processClaimedReview(job: Job, token: string) {
         responseId: usage?.responseId,
       });
     const providerWait = e instanceof AIError ? e.retryAfterSeconds : undefined;
+    const capacityWait =
+      e instanceof AppError && e.status === 429
+        ? e.retryAfterSeconds || 60
+        : undefined;
     if (providerWait)
       await query(
         "INSERT INTO director.rate_limits(key,count,reset_at) VALUES('ai-provider-backoff',1,now()+make_interval(secs=>$1)) ON CONFLICT(key) DO UPDATE SET reset_at=GREATEST(rate_limits.reset_at,EXCLUDED.reset_at)",
         [providerWait],
       );
     const retry =
-      (e instanceof AIError ? e.retryable : !(e instanceof AppError)) &&
-      (providerWait ? job.attempts < 80 : job.stage_attempts < 3);
+      (e instanceof AIError
+        ? e.retryable
+        : !!capacityWait || !(e instanceof AppError)) &&
+      (providerWait || capacityWait
+        ? job.attempts < 80
+        : job.stage_attempts < 3);
     await query(
       `UPDATE director.reviews SET status=$3,lease_token=NULL,lease_until=NULL,next_attempt_at=now()+make_interval(secs=>$4),error_code=$5,error_message=$6,cost_usd=cost_usd+$7,stage_attempts=GREATEST(0,stage_attempts-$8),updated_at=now() WHERE id=$1 AND lease_token=$2`,
       [
         job.id,
         token,
         retry ? "queued" : "failed",
-        retry ? providerWait || 30 * 2 ** job.stage_attempts : 0,
+        retry
+          ? providerWait || capacityWait || 30 * 2 ** job.stage_attempts
+          : 0,
         code,
         retry
           ? "A processing stage needs another attempt. We’ll retry automatically."
-          : code === "SNAPSHOT_TEXT_UNREADABLE"
-            ? "We couldn’t read enough text to assess this report. Please upload a PDF with selectable text, or contact us for help."
-            : code === "ART_VISUAL_EVIDENCE_REQUIRED"
-              ? "We couldn’t inspect the PDF pages reliably. No editorial scores have been published. Please retry with a readable PDF or contact us for help."
-              : "We couldn’t safely complete this review. No scores have been published. Retry or contact us for help.",
+          : e instanceof AppError &&
+              ["PDF_PAGE_LIMIT", "PDF_TEXT_LIMIT"].includes(e.code)
+            ? e.message
+            : code === "ASSESSMENT_COST_LIMIT"
+              ? "This report reached the free assessment processing budget. Your original PDF is saved. Please contact us for help or submit its impact reporting section as a shorter PDF."
+              : code === "SNAPSHOT_TEXT_UNREADABLE"
+                ? "We couldn’t read enough text to assess this report. Please upload a PDF with selectable text, or contact us for help."
+                : code === "ART_VISUAL_EVIDENCE_REQUIRED"
+                  ? "We couldn’t inspect the PDF pages reliably. No editorial scores have been published. Please retry with a readable PDF or contact us for help."
+                  : "We couldn’t safely complete this review. No scores have been published. Retry or contact us for help.",
         usage?.cost || 0,
-        providerWait ? 1 : 0,
+        providerWait || capacityWait ? 1 : 0,
       ],
     );
     await query(

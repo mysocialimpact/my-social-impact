@@ -3,8 +3,8 @@ import { FOUNDER_OWNER, approvedFounderEmail } from "./founder-policy";
 import type { Identity } from "./auth";
 import { pwcCohort } from "./pwc-impact-cohort";
 import { pwcReviews, associatePwcReview } from "./pwc-impact-reviews";
-import { createReview, ready, startFramework } from "./reviews";
-import { publicFetch } from "./public-fetch";
+import { createReview, ready, startFramework, retryReview } from "./reviews";
+import { fetchReportPdf } from "./public-fetch";
 import { MAX_FILE } from "./file-limits";
 import { readCommercialPolicy } from "./commercial-policy";
 import { dailyUsageCost, AppError } from "./security";
@@ -59,12 +59,7 @@ export async function runPwcBenchmark() {
       FROM director.reports r WHERE r.owner_id=ANY($1::text[]) AND r.expires_at>now()`,
     [user.accessIds],
   );
-  if (
-    usage.used >= policy.freeReports ||
-    usage.active >= 3 ||
-    usage.total >= 20
-  )
-    return "allowance-or-storage";
+  if (usage.active >= 3 || usage.total >= 20) return "allowance-or-storage";
   const reviews = await pwcReviews(user);
   const audits = await query<{
     action: string;
@@ -74,6 +69,26 @@ export async function runPwcBenchmark() {
     "SELECT action,resource_id,event_key FROM director.audit WHERE actor_id=$1 AND action IN ($2,$3)",
     [actor, authorisationAction, attemptAction],
   );
+  // One recovery attempt per imported document after the reader upgrade.
+  for (const linked of reviews) {
+    if (
+      linked.status !== "failed" ||
+      !audits.some(
+        (a) =>
+          a.action === authorisationAction &&
+          a.resource_id === linked.document_id,
+      )
+    )
+      continue;
+    const eventKey = "pwc-benchmark-reader-recovery-v2:" + linked.document_id;
+    const recovered = await query(
+      "INSERT INTO director.audit(actor_id,action,resource_id,event_key) VALUES($1,$2,$3,$4) ON CONFLICT(event_key) DO NOTHING RETURNING id",
+      [actor, "pwc-benchmark-reader-recovery", linked.document_id, eventKey],
+    );
+    if (!recovered.length) continue;
+    await retryReview(user, linked.review_id || linked.document_id);
+    return "retrying-saved-document";
+  }
   // Resume an already imported document first, without duplicating preparation.
   for (const entry of pwcCohort) {
     const linked = reviews.find((r) => r.source_url === entry.source);
@@ -108,7 +123,7 @@ export async function runPwcBenchmark() {
   for (const entry of candidates) {
     if (!entry.pdf || reviews.some((r) => r.source_url === entry.source))
       continue;
-    const attemptKey = `pwc-benchmark-import:${entry.key}:${currentDay}`;
+    const attemptKey = `pwc-benchmark-import-v2:${entry.key}:${currentDay}`;
     const attempts = audits.filter(
       (a) => a.action === attemptAction && a.resource_id === entry.key,
     );
@@ -123,12 +138,12 @@ export async function runPwcBenchmark() {
     );
     if (!reserved.length) return "already-claimed";
     try {
-      const downloaded = await publicFetch(entry.pdf, MAX_FILE);
-      if (
-        downloaded.status !== 200 ||
-        !downloaded.bytes.subarray(0, 5).equals(Buffer.from("%PDF-"))
-      )
-        throw new Error("Source did not return a PDF.");
+      const downloaded = await fetchReportPdf(entry.pdf, MAX_FILE).catch(
+        (error) => {
+          if (!entry.alternatePdf) throw error;
+          return fetchReportPdf(entry.alternatePdf, MAX_FILE);
+        },
+      );
       const doc = await createReview(
         user,
         downloaded.bytes,

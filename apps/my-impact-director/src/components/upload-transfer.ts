@@ -5,6 +5,18 @@ export type Transfer = {
   chunkSize: number;
   completed: Set<number>;
 };
+class TransferError extends Error {
+  constructor(
+    message: string,
+    public retryable: boolean,
+    public retryAfterMs = 0,
+  ) {
+    super(message);
+  }
+}
+export function transientUploadStatus(status: number) {
+  return status === 0 || status === 408 || status === 429 || status >= 500;
+}
 function sendPart(
   id: string,
   part: number,
@@ -28,12 +40,22 @@ function sendPart(
       try {
         message = JSON.parse(xhr.responseText).error || message;
       } catch {}
-      reject(new Error(message));
+      const retryAfter = Number(xhr.getResponseHeader("retry-after") || 0);
+      reject(
+        new TransferError(
+          message,
+          transientUploadStatus(xhr.status),
+          Number.isFinite(retryAfter)
+            ? Math.min(10000, Math.max(0, retryAfter * 1000))
+            : 0,
+        ),
+      );
     };
     xhr.onerror = xhr.ontimeout = () =>
       reject(
-        new Error(
+        new TransferError(
           "The connection was interrupted. Please try again — we’ve kept your selected report.",
+          true,
         ),
       );
     xhr.send(blob);
@@ -52,14 +74,29 @@ export async function transferFile(
       Math.min(offset + transfer.chunkSize, transfer.file.size),
     );
     // A repeated part is verified by its hash and never appended twice on the server.
-    await sendPart(transfer.id, part, blob, (loaded) =>
-      progress(
-        Math.min(
-          99,
-          Math.round(((offset + loaded) / transfer.file.size) * 100),
-        ),
-      ),
-    );
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await sendPart(transfer.id, part, blob, (loaded) =>
+          progress(
+            Math.min(
+              99,
+              Math.round(((offset + loaded) / transfer.file.size) * 100),
+            ),
+          ),
+        );
+        break;
+      } catch (error) {
+        if (
+          !(error instanceof TransferError) ||
+          !error.retryable ||
+          attempt >= 2
+        )
+          throw error;
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.max(error.retryAfterMs, 500 * 2 ** attempt)),
+        );
+      }
+    }
     transfer.completed.add(part);
   }
   progress(100);
