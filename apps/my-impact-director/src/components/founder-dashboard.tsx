@@ -205,6 +205,7 @@ export function FounderDashboard({
           <h1>
             The whole <em>picture.</em>
           </h1>
+          <Link className="button primary" href="/founder/intelligence">Business Intelligence</Link>
           <Link className="button primary" href="/founder/engagement">
             Needs attention →
           </Link>{" "}

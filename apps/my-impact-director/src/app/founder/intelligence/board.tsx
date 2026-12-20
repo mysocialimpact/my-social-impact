@@ -1,0 +1,1422 @@
+"use client";
+import { useEffect, useState, useMemo } from "react";
+import Papa from "papaparse";
+import {
+  analyse,
+  defaults,
+  fields,
+  introduction,
+  label,
+  options,
+  links,
+  numbers,
+  dates,
+  usable,
+  type Data,
+  type Item,
+  type Opportunity as O,
+} from "@/lib/bi/model";
+import { metrics, filters, matches, analytics } from "@/lib/bi/views";
+const api = "/api/founder/intelligence";
+const tabs = [
+  "Overview",
+  "Today’s Opportunities",
+  "Organisations",
+  "People",
+  "Warm Relationships",
+  "UK–Africa Connections",
+  "Impact Reports",
+  "News & Outreach Triggers",
+  "Outreach & Follow-ups",
+  "Research Progress",
+  "Settings",
+];
+type State = {
+  items: Item[];
+  tokens: { label: string; id: string; expires: string }[];
+  config: typeof defaults;
+  gmail: boolean;
+  send: boolean;
+  companies: boolean;
+  sheet?: string;
+  sync?: boolean;
+};
+type Editor = {
+  kind: string;
+  item?: Item;
+  org?: string;
+  person?: string;
+  data: Data;
+};
+type History = {
+  source: string;
+  at: string;
+  action: string;
+  actor: string;
+  fields: string[];
+  confidence: number;
+};
+async function request(path = "", body?: unknown) {
+  const res = await fetch(
+    api + path,
+    body
+      ? {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : { cache: "no-store" },
+  );
+  const result = await res.json();
+  if (!res.ok) throw Error(result.error || "Could not save");
+  return result;
+}
+const today = () => new Date().toISOString().slice(0, 10);
+const show = (v: string) =>
+  /^https:\/\//i.test(v) ? (
+    <a href={v} target="_blank" rel="noreferrer">
+      {URL.canParse(v) ? new URL(v).hostname : "Invalid URL"} ↗
+    </a>
+  ) : (
+    v
+  );
+const names: Data = {
+  name: "Name or headline",
+  type: "Type",
+  checked: "B Lab checked",
+  score: "B Impact score",
+  businessEmail: "General inbox",
+  read: "Source read in full",
+  permission: "Local law & opt-out checks",
+  consent: "Individual consent evidence",
+  basis: "Lawful basis & evidence",
+  ended: "Employment ended",
+  url: "Source URL",
+  connection: "Nature of UK–Africa link",
+  verified: "Last verified",
+  rateToGBP: "GBP per original unit",
+  stage: "Relationship stage",
+  categories: "Organisation types",
+  status: "Research status",
+  accounts: "Accounts notes",
+  registration: "Registration number",
+  period: "Reporting period",
+  value: "Commercial potential",
+};
+function control(
+  k: string,
+  v: string,
+  set: (v: string) => void,
+  choices?: string[],
+  large = false,
+) {
+  const props = {
+    value: v || "",
+    onChange: (e: { target: { value: string } }) => set(e.target.value),
+  };
+  return (
+    <label key={k} className={large ? "wide" : ""}>
+      {names[k] || label(k)}
+      {choices?.length ? (
+        <select {...props}>
+          <option value="">—</option>
+          {choices.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      ) : large ? (
+        <textarea {...props} rows={k === "body" ? 10 : 3} />
+      ) : (
+        <input
+          {...props}
+          type={
+            dates.includes(k)
+              ? "date"
+              : numbers.includes(k) ||
+                  ["inactiveDays", "minimumScore"].includes(k)
+                ? "number"
+                : links.includes(k)
+                  ? "url"
+                  : "text"
+          }
+          step="any"
+        />
+      )}
+    </label>
+  );
+}
+function download(name: string, rows: object[]) {
+  if (!rows.length) throw Error("No matching records to export");
+  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const blob = new Blob(
+    ["\ufeff" + Papa.unparse(rows, { columns, escapeFormulae: true })],
+    { type: "text/csv;charset=utf-8" },
+  );
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name + "-" + today() + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+export default function Board() {
+  const [state, set] = useState<State>(),
+    [tab, T] = useState(0),
+    [profile, P] = useState(""),
+    [q, Q] = useState<Data>({}),
+    [views, V] = useState<Record<string, Data>>({}),
+    [error, E] = useState(""),
+    [busy, B] = useState(false),
+    [edit, A] = useState<Editor>(),
+    [source, S] = useState(""),
+    [confidence, C] = useState(100),
+    [message, M] = useState(""),
+    [history, H] = useState<History[]>([]),
+    [dimension, D] = useState("geography"),
+    [conf, W] = useState(defaults),
+    [limit, L] = useState(30);
+  async function run(fn: () => Promise<void>) {
+    B(true);
+    E("");
+    M("");
+    try {
+      await fn();
+    } catch (e) {
+      E((e as Error).message);
+      window.scrollTo(0, 0);
+    } finally {
+      B(false);
+    }
+  }
+  async function refresh() {
+    const s = await request();
+    while (s.cursor) {
+      const page = await request("?after=" + s.cursor);
+      s.items.push(...page.items);
+      s.cursor = page.cursor;
+    }
+    set(s);
+    W(s.config);
+  }
+  useEffect(() => {
+    void run(async () => {
+      await refresh();
+      V(JSON.parse(localStorage.getItem("mid-bi-views") || "{}"));
+      P(location.hash.slice(1));
+    });
+  }, []);
+  useEffect(() => {
+    H([]);
+    if (profile && state)
+      request("?history=" + profile)
+        .then(H)
+        .catch((e) => E(e.message));
+  }, [profile, state]);
+  const rows = useMemo(() => {
+    const groups = new Map<string, Item[]>();
+    for (const x of state?.items || [])
+      if (x.org) {
+        if (!groups.has(x.org)) groups.set(x.org, []);
+        groups.get(x.org)!.push(x);
+      }
+    return (state?.items || [])
+      .filter((x) => x.kind === "organisation")
+      .map((org) => analyse(org, groups.get(org.id) || [], state?.config))
+      .sort((a, b) => b.score - a.score);
+  }, [state]);
+  const all = state?.items || [],
+    find = (id?: string) => all.find((x) => x.id === id);
+  const selected = find(profile),
+    o = rows.find((r) => r.org.id === (selected?.org || profile));
+  function open(id = "", next = tab) {
+    P(id);
+    T(next);
+    A(undefined);
+    M("");
+    E("");
+    L(30);
+    window.history.replaceState(
+      null,
+      "",
+      location.pathname + (id ? "#" + id : ""),
+    );
+    window.scrollTo(0, 0);
+  }
+  function editor(
+    kind: string,
+    org?: string,
+    item?: Item,
+    person?: string,
+    data: Data = {},
+  ) {
+    A({
+      kind,
+      org,
+      item,
+      person: item?.person || person,
+      data: { ...item?.data, ...data },
+    });
+    S(
+      ["policy", "draft", "relationship", "progress", "review"].includes(kind)
+        ? "Founder"
+        : "",
+    );
+    C(100);
+    E("");
+    window.scrollTo(0, 0);
+  }
+  function act(action: string, x?: Item, value?: unknown, after?: string) {
+    void run(async () => {
+      const res = await request("", {
+        action,
+        id: x?.id,
+        revision: x?.revision,
+        value,
+      });
+      await refresh();
+      A(undefined);
+      if (after !== undefined) open(after || res.id || "");
+      M(
+        res.token
+          ? "Copy once and store securely · " + res.token
+          : res.message || "Saved",
+      );
+    });
+  }
+  const filtered = rows.filter((r) => matches(r, q)),
+    stats = metrics(filtered);
+  const visible = filtered.filter((r) =>
+    [0, 1].includes(tab)
+      ? !r.org.blocked && r.stage !== "Not currently interested"
+      : tab === 4
+        ? r.warm
+        : tab === 5
+          ? r.africa
+          : tab === 6
+            ? r.reports.length
+            : tab === 7
+              ? r.children.some((x) => x.kind === "trigger")
+              : tab === 8
+                ? r.due ||
+                  r.rel.length ||
+                  r.children.some((x) => x.kind === "draft")
+                : true,
+  );
+  if (tab === 9)
+    visible.sort(
+      (a, b) =>
+        conf.priorities.indexOf(a.priority!) -
+        conf.priorities.indexOf(b.priority!),
+    );
+  function draft(r: O, p = r.person) {
+    if (p) {
+      const existing = r.children.find(
+        (x) => x.kind === "draft" && x.person === p.id && !x.data.sent,
+      );
+      if (
+        existing &&
+        !["Draft prepared", "Approved"].includes(existing.data.stage)
+      ) {
+        E("Check Gmail before preparing a new message.");
+        return;
+      }
+      editor(
+        "draft",
+        r.org.id,
+        existing,
+        p.id,
+        existing ? {} : introduction(r, p),
+      );
+    }
+  }
+  function item(x: Item) {
+    const d = x.data,
+      parent = find(x.org),
+      person = find(x.person);
+    return (
+      <article className="bi-item" key={x.id}>
+        <div className="bi-row">
+          <small>
+            {label(x.kind)} · {x.created.slice(0, 10)}{" "}
+            {x.blocked && " · Suppressed"}
+          </small>
+          {parent && (
+            <button onClick={() => open(parent.id)}>
+              {parent.data.name} ↗
+            </button>
+          )}
+        </div>
+        <h3>
+          {x.kind === "person" ? (
+            <button onClick={() => open(x.id)}>{d.name} →</button>
+          ) : (
+            d.name || d.subject || label(x.kind)
+          )}
+        </h3>
+        {person && (
+          <button onClick={() => open(person.id)}>{person.data.name}</button>
+        )}
+        {x.kind === "person" && (
+          <p>
+            LinkedIn ·{" "}
+            {all
+              .filter(
+                (y) =>
+                  y.kind === "relationship" &&
+                  y.person === x.id &&
+                  y.data.linkedinStatus,
+              )
+              .sort((a, b) => b.created.localeCompare(a.created))[0]?.data
+              .linkedinStatus || "Unknown"}
+          </p>
+        )}
+        <dl>
+          {Object.entries(d)
+            .filter(
+              ([k, v]) =>
+                v && !["name", "subject", "identity", "domain"].includes(k),
+            )
+            .map(([k, v]) => (
+              <div key={k}>
+                <dt>{names[k] || label(k)}</dt>
+                <dd>{show(v)}</dd>
+              </div>
+            ))}
+        </dl>
+        <div className="bi-row">
+          {(x.kind !== "draft" ||
+            ["Draft prepared", "Approved"].includes(d.stage)) && (
+            <button onClick={() => editor(x.kind, x.org, x)}>Edit</button>
+          )}
+          {x.kind === "person" && (
+            <>
+              <button
+                onClick={() =>
+                  draft(
+                    rows.find((r) => r.org.id === x.org)!,
+                    x,
+                  )
+                }
+              >
+                Write draft
+              </button>
+              <button
+                onClick={() => editor("relationship", x.org, undefined, x.id)}
+              >
+                Log relationship
+              </button>
+              {d.email && state?.gmail && (
+                <button onClick={() => act("gmail", x)}>Check Gmail</button>
+              )}
+            </>
+          )}
+          {x.kind === "report" && (
+            <>
+              {!d.reportId && (
+                <button onClick={() => act("review", x, {})}>
+                  Queue private review
+                </button>
+              )}
+              <a href="/review" target="_blank" rel="noreferrer">
+                Review workspace ↗
+              </a>
+              <button onClick={() => editor("review", x.org, x)}>
+                Link review & notes
+              </button>
+              {d.reviewId && (
+                <a href={"/founder/assessments/" + d.reviewId}>
+                  View assessment
+                </a>
+              )}
+            </>
+          )}
+          {x.kind === "draft" && (
+            <>
+              {d.stage === "Draft prepared" && (
+                <button
+                  onClick={() =>
+                    confirm(
+                      "Approve this exact message and recipient? No email will be sent yet.",
+                    ) && act("approve", x)
+                  }
+                >
+                  Approve draft
+                </button>
+              )}
+              {d.stage === "Approved" && state?.send && (
+                <button
+                  onClick={() =>
+                    confirm(
+                      "Send this approved email now to " + d.recipient + "?",
+                    ) && act("send", x)
+                  }
+                >
+                  Send via Gmail
+                </button>
+              )}
+              {d.sent && state?.gmail && (
+                <button onClick={() => act("gmail", x)}>Check for reply</button>
+              )}
+            </>
+          )}
+          {["person", "organisation"].includes(x.kind) && !x.blocked && (
+            <button
+              onClick={() =>
+                confirm(
+                  "Permanently suppress outreach to this " + x.kind + "?",
+                ) && act("suppress", x)
+              }
+            >
+              Do not contact
+            </button>
+          )}
+          <button
+            className="danger"
+            onClick={() =>
+              confirm(
+                "Delete this record and all dependent entries? Existing suppression hashes remain.",
+              ) && act("delete", x, null, x.org || "")
+            }
+          >
+            Delete
+          </button>
+        </div>
+        <details>
+          <summary>Sources & confidence</summary>
+          <p>
+            {x.id} · v{x.revision}
+          </p>
+          {Object.entries(x.evidence).map(([k, v]) => (
+            <p key={k}>
+              {label(k)} · {v.confidence}% · {show(v.source)} ·{" "}
+              {v.at.slice(0, 10)}
+            </p>
+          ))}
+        </details>
+      </article>
+    );
+  }
+  function card(r: O) {
+    const { org, person, trigger, latest } = r,
+      d = org.data;
+    return (
+      <article key={"card-" + org.id} className="bi-card">
+        <div className="bi-row">
+          <small>
+            {[
+              d.country,
+              d.region,
+              d.certification === "Certified" ? "B Corp" : "",
+              r.warm ? "Warm" : "",
+              r.africa ? "UK–Africa" : "",
+            ]
+              .filter(Boolean)
+              .join("  ·  ")}
+          </small>
+          <b className="bi-score">
+            {r.score}
+            <span> / 100</span>
+          </b>
+        </div>
+        <h2>
+          <button onClick={() => open(org.id)}>{d.name} ↗</button>
+        </h2>
+        {person ? (
+          <p>
+            <button onClick={() => open(person.id)}>{person.data.name}</button>{" "}
+            · {person.data.title}
+            <br />
+            {person.data.email || d.businessEmail}{" "}
+            {person.data.email && !usable(person) && " · Unverified"}
+          </p>
+        ) : (
+          <p>
+            {d.businessEmail
+              ? d.businessEmail + " · General inbox"
+              : "No verified contact yet"}
+          </p>
+        )}
+        {trigger && (
+          <p className="bi-hook">
+            <a href={trigger.data.url} target="_blank" rel="noreferrer">
+              {trigger.data.name} ↗
+            </a>
+            <br />
+            {trigger.data.relevance}
+          </p>
+        )}
+        {trigger?.data.opener && (
+          <details>
+            <summary>Conversation opener</summary>
+            <p>{trigger.data.opener}</p>
+          </details>
+        )}{" "}
+        {latest.name && (
+          <p>
+            {latest.name}{" "}
+            {latest.thread && (
+              <a href={latest.thread} rel="noreferrer" target="_blank">
+                Thread ↗
+              </a>
+            )}
+          </p>
+        )}
+        {r.africa && (
+          <p>
+            {d.africaCountries} · {d.connection}
+          </p>
+        )}
+        <p>
+          <strong>
+            {r.due ? "Due · " : ""}
+            {r.next}
+          </strong>
+        </p>
+        <details>
+          <summary>Why this score?</summary>
+          {Object.entries(r.factors).map(([k, v]) => (
+            <p key={k}>
+              <b>
+                {label(k)} · {r[k as "relationship" | "commercial" | "timing"]}
+                /100 ×{" "}
+                {state!.config[k as "relationship" | "commercial" | "timing"]}
+              </b>
+              <br />
+              {Object.entries(v)
+                .filter(([, n]) => n)
+                .map(([f, n]) => f + " +" + n)
+                .join(" · ") || "No evidenced factors"}
+            </p>
+          ))}
+          <p>
+            Weighted mean of the three capped scores. Timing declines to expiry.
+          </p>
+        </details>
+        <div className="bi-bars">
+          {(["relationship", "commercial", "timing"] as const).map((k) => (
+            <div key={k}>
+              {label(k)} {r[k]}
+              <progress value={r[k]} max={100} />
+            </div>
+          ))}
+        </div>
+        <p>
+          {r.completeness}% researched ·{" "}
+          {r.ready ? "Permission reviewed" : r.stage}
+        </p>
+        {tab === 9 && (
+          <p>
+            {r.priority} · {r.gaps.join(", ") || "Core fields complete"}
+          </p>
+        )}
+        <div className="bi-row">
+          <button className="bi-primary" onClick={() => open(org.id)}>
+            View profile
+          </button>
+          {person && !org.blocked && (
+            <button onClick={() => draft(r)}>Prepare draft</button>
+          )}
+        </div>
+      </article>
+    );
+  }
+  function form(e: Editor) {
+    const { kind, data, item: x } = e,
+      review = kind === "review";
+    const keys = (
+      review ? "reportId strengths improvements discussion" : fields[kind]
+    ).split(" ");
+    const changes = () =>
+      Object.fromEntries(
+        keys
+          .filter((k) => (data[k] || "") !== (review ? "" : x?.data[k] || ""))
+          .map((k) => [k, data[k] || ""]),
+      );
+    return (
+      <form
+        className="bi-panel"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          if (review) {
+            act("review", x, changes());
+            return;
+          }
+          if (!Object.keys(changes()).length) {
+            E("Make a change first");
+            return;
+          }
+          act(
+            "save",
+            x,
+            {
+              kind,
+              id: x?.id,
+              revision: x?.revision,
+              org: e.org,
+              person: e.person || undefined,
+              data: changes(),
+              source,
+              confidence,
+              request: crypto.randomUUID(),
+            },
+            e.org || x?.id || "",
+          );
+        }}
+      >
+        <h2>
+          {x ? "Edit" : "New"} {kind} · {find(e.org)?.data.name}
+        </h2>
+        {kind === "draft" && (
+          <p>
+            To {find(e.person)?.data.name} ·{" "}
+            {find(e.person)?.data.email || "Email needed"}. Verify the opening
+            against your sources. Saving removes any previous approval.{" "}
+            {state?.send ? "" : "Sending is off."}
+          </p>
+        )}
+        {kind === "policy" && (
+          <p>
+            Record the applicable lawful basis and local marketing checks.
+            Individual subscribers require documented consent. Leave permission
+            blank until reviewed.
+          </p>
+        )}
+        {kind === "organisation" && state?.companies && data.registration && (
+          <button
+            type="button"
+            onClick={() =>
+              run(async () => {
+                const r = await request("", {
+                  action: "company",
+                  value: data.registration,
+                });
+                A({ ...e, data: { ...data, ...r } });
+                S(
+                  "https://find-and-update.company-information.service.gov.uk/company/" +
+                    data.registration,
+                );
+              })
+            }
+          >
+            Look up Companies House
+          </button>
+        )}
+        <div className="bi-form">
+          {!x && ["trigger", "relationship"].includes(kind) && (
+            <label>
+              Person
+              <select
+                value={e.person || ""}
+                onChange={(ev) => A({ ...e, person: ev.target.value })}
+              >
+                <option value="">Organisation</option>
+                {all
+                  .filter((y) => y.org === e.org && y.kind === "person")
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.data.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          {keys.map((k) =>
+            control(
+              k,
+              data[k],
+              (v) => A({ ...e, data: { ...data, [k]: v } }),
+              kind === "trigger" && k === "relevance"
+                ? []
+                : kind === "relationship" && k === "type"
+                  ? [
+                      "Existing",
+                      "Email",
+                      "Introduction",
+                      "Meeting",
+                      "Interest",
+                      "Proposal",
+                      "Other",
+                    ]
+                  : options[k]?.split("|").filter(Boolean),
+              [
+                "body",
+                "description",
+                "opener",
+                "connection",
+                "discussion",
+                "basis",
+                "improvements",
+                "strengths",
+                "proposition",
+                "subject",
+              ].includes(k),
+            ),
+          )}
+          {!review && (
+            <>
+              <label>
+                Evidence source
+                <input
+                  value={source}
+                  onChange={(ev) => S(ev.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Confidence %
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={confidence}
+                  onChange={(ev) => C(+ev.target.value)}
+                />
+              </label>
+            </>
+          )}
+        </div>
+        <div className="bi-row">
+          <button className="bi-primary">Save {kind}</button>
+          <button type="button" onClick={() => A(undefined)}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    );
+  }
+  function files() {
+    const synced = new Date().toISOString();
+    return (
+      <details className="bi-panel">
+        <summary>Private exports & imports</summary>
+        {state?.sheet && (
+          <div className="bi-row">
+            <a
+              href={
+                "https://docs.google.com/spreadsheets/d/" +
+                state.sheet +
+                "/edit"
+              }
+            >
+              Private working view ↗
+            </a>
+            {state.sync ? (
+              <button
+                onClick={() =>
+                  confirm(
+                    "Replace the eight managed tabs from the database?",
+                  ) && act("sync")
+                }
+              >
+                Refresh Google Sheets
+              </button>
+            ) : (
+              <small>Snapshot · OAuth required for refresh</small>
+            )}
+          </div>
+        )}
+        <p>
+          Filtered snapshots for Google Sheets. Replace each tab on refresh.
+          Keep files restricted. Private correspondence, drafts and permissions
+          are excluded.
+        </p>
+        <div className="bi-row">
+          {[
+            "overview",
+            "organisation",
+            "person",
+            "relationship",
+            "report",
+            "trigger",
+            "pipeline",
+            "progress",
+          ].map((kind) => (
+            <button
+              key={kind}
+              onClick={() =>
+                run(async () => {
+                  const rows = filtered.flatMap((r) =>
+                    [r.org, ...r.children]
+                      .filter((x) => x.kind === kind)
+                      .map((x) => ({
+                        id: x.id,
+                        organisation: r.org.data.name,
+                        org: x.org,
+                        person: x.person,
+                        revision: x.revision,
+                        synced,
+                        ...(kind === "relationship"
+                          ? {
+                              stage: x.data.stage,
+                              linkedinStatus: x.data.linkedinStatus,
+                            }
+                          : Object.fromEntries(
+                              Object.entries(x.data).filter(([k]) =>
+                                fields[kind].split(" ").includes(k),
+                              ),
+                            )),
+                      })),
+                  );
+                  download(
+                    kind,
+                    kind === "overview"
+                      ? [{ synced, ...stats }]
+                      : kind === "pipeline"
+                        ? filtered.map((r) => ({
+                            synced,
+                            id: r.org.id,
+                            organisation: r.org.data.name,
+                            stage: r.stage,
+                            score: r.score,
+                            ready: r.ready,
+                          }))
+                        : rows,
+                  );
+                })
+              }
+            >
+              {label(kind)} CSV ↓
+            </button>
+          ))}
+        </div>
+        <label>
+          Import LinkedIn Connections.csv by exact profile URL
+          <input
+            type="file"
+            accept=".csv"
+            onChange={(ev) => {
+              const file = ev.target.files?.[0];
+              if (file)
+                void run(async () => {
+                  const csv = Papa.parse<string[]>(await file.text(), {
+                    skipEmptyLines: true,
+                  }).data;
+                  const head = csv.findIndex((r) => r.includes("URL"));
+                  if (head < 0) throw Error("Missing URL column");
+                  const column = csv[head].indexOf("URL");
+                  const urls = csv
+                    .slice(head + 1)
+                    .map((r) => r[column])
+                    .filter((s) =>
+                      /^https:\/\/([a-z]+\.)?linkedin\.com\/in\//i.test(s),
+                    );
+                  let count = 0;
+                  for (let i = 0; i < urls.length; i += 150)
+                    count += (
+                      await request("", {
+                        action: "linkedin",
+                        value: urls.slice(i, i + 150),
+                      })
+                    ).count;
+                  await refresh();
+                  M(
+                    count +
+                      " confirmed connections added. Unmatched contacts unchanged.",
+                  );
+                });
+            }}
+          />
+        </label>
+        <label>
+          Import sourced research JSON array
+          <input
+            type="file"
+            accept=".json"
+            onChange={(ev) => {
+              const file = ev.target.files?.[0];
+              if (file)
+                void run(async () => {
+                  const batch = JSON.parse(await file.text());
+                  if (
+                    !Array.isArray(batch) ||
+                    !batch.every((v) =>
+                      [
+                        "organisation",
+                        "person",
+                        "report",
+                        "progress",
+                        "trigger",
+                      ].includes(v.kind),
+                    )
+                  )
+                    throw Error("Check research format");
+                  if (
+                    !confirm(
+                      "Apply " +
+                        batch.length +
+                        " research records in sequence?",
+                    )
+                  )
+                    return;
+                  let count = 0;
+                  try {
+                    for (const value of batch) {
+                      await request("", { action: "save", value });
+                      count++;
+                    }
+                  } catch (e) {
+                    throw Error(
+                      "Stopped after " +
+                        count +
+                        " records. " +
+                        (e as Error).message,
+                    );
+                  } finally {
+                    await refresh();
+                  }
+                  M(count + " records processed");
+                });
+            }}
+          />
+        </label>
+      </details>
+    );
+  }
+  function settings() {
+    const expired = rows.flatMap((r) =>
+      r.children.filter(
+        (x) =>
+          ["person", "relationship", "draft"].includes(x.kind) &&
+          (r.policy.retainUntil
+            ? r.policy.retainUntil <= today()
+            : Date.parse(x.updated) < Date.now() - conf.retention * 86400000),
+      ),
+    );
+    return (
+      <>
+        <section className="bi-panel">
+          <h2>Scoring & research</h2>
+          <div className="bi-form">
+            {(
+              ["relationship", "commercial", "timing", "retention"] as const
+            ).map((k) => (
+              <label key={k}>
+                {k === "retention"
+                  ? "Retention review after days"
+                  : label(k) + " weight"}
+                <input
+                  type="number"
+                  value={conf[k]}
+                  onChange={(ev) => W({ ...conf, [k]: +ev.target.value })}
+                />
+              </label>
+            ))}
+          </div>
+          {conf.priorities.map((v, i) => (
+            <p key={v}>
+              {i + 1}. {v}{" "}
+              {i > 0 && (
+                <button
+                  onClick={() => {
+                    const a = [...conf.priorities];
+                    a.splice(i, 1);
+                    a.splice(i - 1, 0, v);
+                    W({ ...conf, priorities: a });
+                  }}
+                >
+                  ↑ Move up
+                </button>
+              )}
+            </p>
+          ))}
+          <button
+            className="bi-primary"
+            onClick={() => act("settings", undefined, conf)}
+          >
+            Save settings
+          </button>
+          <details>
+            <summary>Retention review · {expired.length}</summary>
+            {expired.map(item)}
+          </details>
+        </section>
+        <section className="bi-panel">
+          <h2>Research access</h2>
+          <p>
+            Keys expire in 90 days. Give each workstream its own key. Agents can
+            read public research and add evidence via /api/research.
+          </p>
+          <button
+            onClick={() => {
+              const v = prompt("Workstream name");
+              if (v) act("key", undefined, v);
+            }}
+          >
+            Issue key
+          </button>
+          {state?.tokens.map((t) => (
+            <p key={t.id}>
+              {t.label} · expires {t.expires.slice(0, 10)}{" "}
+              <button
+                onClick={() =>
+                  confirm("Revoke access?") &&
+                  act("revoke", { id: t.id } as Item)
+                }
+              >
+                Revoke
+              </button>
+            </p>
+          ))}
+        </section>
+        <section className="bi-panel">
+          <h2>Connections</h2>
+          <p>
+            Gmail · {state?.gmail ? "Configured" : "Not configured"} · Sending{" "}
+            {state?.send ? "enabled with approval" : "off"}
+          </p>
+          <p>
+            Companies House ·{" "}
+            {state?.companies ? "Lookup configured" : "Manual registry links"}
+          </p>
+          <a href="/founder/people?segment=funders">
+            Existing funder directory →
+          </a>
+        </section>
+        {files()}
+      </>
+    );
+  }
+  function details(r: O, x: Item) {
+    const person = x.kind === "person";
+    return (
+      <>
+        <div className="bi-row">
+          <button onClick={() => open(person ? r.org.id : "")}>
+            ← {person ? r.org.data.name : tabs[tab]}
+          </button>
+          {!person &&
+            [
+              "person",
+              "relationship",
+              "trigger",
+              "report",
+              "progress",
+              "policy",
+            ].map((k) => (
+              <button
+                key={k}
+                onClick={() =>
+                  editor(
+                    k,
+                    x.id,
+                    k === "policy"
+                      ? r.children.find((y) => y.kind === k)
+                      : undefined,
+                  )
+                }
+              >
+                {k === "policy" ? "Proposition & permission" : "+ " + label(k)}
+              </button>
+            ))}
+        </div>
+        {!person && card(r)}
+        {item(x)}
+        {person &&
+          x.data.linkedin &&
+          all
+            .filter(
+              (y) =>
+                y.kind === "person" &&
+                y.id !== x.id &&
+                y.data.linkedin === x.data.linkedin,
+            )
+            .map((y) => (
+              <button key={y.id} onClick={() => open(y.id)}>
+                Other role · {find(y.org)?.data.name}
+              </button>
+            ))}
+        {!person && (
+          <div className="bi-panel">
+            <h3>Suggested proposition</h3>
+            <p>{r.proposition}</p>
+            <p>
+              Employees · {r.size.employees} &nbsp; Turnover · {r.size.turnover}
+            </p>
+            <p>Research gaps · {r.gaps.join(", ") || "Core fields complete"}</p>
+          </div>
+        )}
+        {[
+          "person",
+          "relationship",
+          "trigger",
+          "report",
+          "draft",
+          "progress",
+          "policy",
+        ].map((k) => (
+          <div key={k}>
+            {r.children
+              .filter((y) => y.kind === k && (!person || y.person === x.id))
+              .map(item)}
+          </div>
+        ))}
+        <details className="bi-panel">
+          <summary>Research history · latest 100</summary>
+          {history.map((h, i) => (
+            <p key={i}>
+              {h.at.slice(0, 10)} · {h.actor} · {h.action} {h.fields.join(", ")}{" "}
+              {h.source && show(h.source)} {h.confidence && h.confidence + "%"}
+            </p>
+          ))}
+        </details>
+      </>
+    );
+  }
+  function overview() {
+    const recent = all.filter(
+      (x) => Date.parse(x.created) > Date.now() - 86400000,
+    );
+    const attention = rows.filter(
+      (r) =>
+        r.due ||
+        r.stage === "Replied" ||
+        r.children.some((x) => x.data.blocker),
+    );
+    return (
+      <>
+        <div className="bi-metrics">
+          {Object.entries(stats)
+            .slice(0, 4)
+            .map(([k, v]) => (
+              <div key={k}>
+                <strong>{v}</strong>
+                {k}
+              </div>
+            ))}
+        </div>
+        <details className="bi-panel">
+          <summary>Coverage & commercial outcomes</summary>
+          <p>Identified records only. No verified population denominator.</p>
+          <div className="bi-metrics">
+            {Object.entries(stats)
+              .slice(4)
+              .map(([k, v]) => (
+                <div key={k}>
+                  <strong>{v}</strong>
+                  {k}
+                </div>
+              ))}
+          </div>
+          <h3>Sent cohorts</h3>
+          {control("groupBy", dimension, D, [
+            "geography",
+            "size",
+            "seniority",
+            "trigger",
+            "temperature",
+            "proposition",
+          ])}
+          {analytics(filtered, dimension).map((g) => (
+            <p key={g.name}>
+              {g.name} · {g.contacted} contacted · {g.response} replied ·{" "}
+              {g.meetings} meetings · {g.conversion} customers
+            </p>
+          ))}
+          {!filtered.some((r) => r.children.some((x) => x.data.sent)) && (
+            <p>No tracked deliveries yet.</p>
+          )}
+          {["researchCostGBP", "outreachCostGBP", "revenueGBP"].map((k) => {
+            const values = filtered
+              .flatMap((r) => r.children.map((x) => x.data[k]))
+              .filter(Boolean);
+            return (
+              <p key={k}>
+                {label(k)} ·{" "}
+                {values.length
+                  ? "£" + values.reduce((s, v) => s + Number(v), 0).toFixed(2)
+                  : "Unrecorded"}
+              </p>
+            );
+          })}
+        </details>
+        <section className="bi-brief">
+          <b>Past 24 hours</b> ·{" "}
+          {["organisation", "person", "report"]
+            .map(
+              (k) =>
+                recent.filter((x) => x.kind === k).length +
+                " new " +
+                (k === "person" ? "contacts" : k + "s"),
+            )
+            .join(" · ")}
+          {attention.map((r) => (
+            <p key={r.org.id}>
+              <button onClick={() => open(r.org.id)}>{r.org.data.name}</button>{" "}
+              ·{" "}
+              {r.due
+                ? "Follow-up due"
+                : r.stage === "Replied"
+                  ? "Reply to review"
+                  : r.children.find((x) => x.data.blocker)?.data.blocker}
+            </p>
+          ))}
+        </section>
+      </>
+    );
+  }
+  const listing =
+    tab === 3
+      ? "person"
+      : tab === 6
+        ? "report"
+        : tab === 7
+          ? "trigger"
+          : tab === 8
+            ? "draft"
+            : "";
+  const listed = visible.flatMap((r) =>
+    r.children.filter((y) => y.kind === listing),
+  );
+  return (
+    <main className="bi">
+      <header>
+        <a href="/founder">← Founder Dashboard</a>
+        <h1>
+          Business <em>Intelligence</em>
+        </h1>
+        <p>
+          {new Date().toLocaleDateString("en-GB", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })}{" "}
+          &nbsp; / &nbsp; Private workspace
+        </p>
+      </header>
+      <div className="bi-shell">
+        <nav>
+          {tabs.map((v, i) => (
+            <button
+              key={v}
+              aria-current={tab === i ? "page" : undefined}
+              onClick={() => open("", i)}
+            >
+              <span>{String(i + 1).padStart(2, "0")}</span>
+              {v}
+            </button>
+          ))}
+          <button onClick={() => run(refresh)}>↻ Refresh</button>
+        </nav>
+        <section className="bi-main">
+          {(error || message || busy) && (
+            <p role="status" className="bi-status">
+              {error || message || "Updating…"}
+            </p>
+          )}
+          <fieldset disabled={busy}>
+            {edit ? (
+              form(edit)
+            ) : !state ? (
+              <p>Loading private workspace…</p>
+            ) : o && selected ? (
+              details(o, selected)
+            ) : tab === 10 ? (
+              settings()
+            ) : (
+              <>
+                <div className="bi-row">
+                  <h2>{tab < 2 ? "Who should I contact today?" : tabs[tab]}</h2>
+                  <button
+                    className="bi-primary"
+                    onClick={() => editor("organisation")}
+                  >
+                    + Organisation
+                  </button>
+                </div>
+                <div className="bi-search">
+                  <input
+                    aria-label="Search intelligence"
+                    placeholder="Search organisations, people and research"
+                    value={q.search || ""}
+                    onChange={(ev) => Q({ ...q, search: ev.target.value })}
+                  />
+                  <select
+                    aria-label="Saved views"
+                    value=""
+                    onChange={(ev) => Q(views[ev.target.value] || {})}
+                  >
+                    <option value="">Saved views</option>
+                    {Object.keys(views).map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                  <button onClick={() => Q({})}>Clear</button>
+                </div>
+                <details className="bi-panel">
+                  <summary>
+                    Filters · {Object.values(q).filter(Boolean).length} active
+                  </summary>
+                  <div className="bi-form">
+                    {Object.entries(filters).map(([k, v]) =>
+                      control(k, q[k], (s) => Q({ ...q, [k]: s }), v),
+                    )}
+                  </div>
+                  <button
+                    onClick={() => {
+                      const v = prompt("Save on this device as");
+                      if (v) {
+                        const next = { ...views, [v]: q };
+                        V(next);
+                        localStorage.setItem(
+                          "mid-bi-views",
+                          JSON.stringify(next),
+                        );
+                      }
+                    }}
+                  >
+                    Save view
+                  </button>
+                </details>
+                {tab < 2 && overview()}
+                {tab === 9 && (
+                  <>
+                    {files()}
+                    <p>
+                      Ordered by research priority. Add progress notes and
+                      blockers from each organisation.
+                    </p>
+                    {visible
+                      .flatMap((r) =>
+                        r.children.filter((x) => x.kind === "progress"),
+                      )
+                      .map(item)}
+                  </>
+                )}
+                {tab === 8 && (
+                  <>
+                    <p>
+                      Sending{" "}
+                      {state.send
+                        ? "requires explicit approval"
+                        : "is disabled"}
+                      . Follow-ups are reminders only.
+                    </p>
+                    {visible.filter((r) => r.due || r.rel.length).map(card)}
+                  </>
+                )}
+                {tab < 2 && (
+                  <h3>Top opportunities · {Math.min(10, visible.length)}</h3>
+                )}
+                <div className="bi-grid">
+                  {listing
+                    ? listed.slice(0, limit).map(item)
+                    : visible.slice(0, tab < 2 ? 10 : limit).map(card)}
+                </div>
+                {!(listing ? listed.length : visible.length) && (
+                  <p className="bi-panel">
+                    No matching {listing || "organisation"} records. Open an
+                    organisation to add people, reports and research.
+                  </p>
+                )}
+                {tab >= 2 &&
+                  (listing ? listed.length : visible.length) > limit && (
+                    <button onClick={() => L(limit + 30)}>Show more</button>
+                  )}
+              </>
+            )}
+          </fieldset>
+        </section>
+      </div>
+    </main>
+  );
+}

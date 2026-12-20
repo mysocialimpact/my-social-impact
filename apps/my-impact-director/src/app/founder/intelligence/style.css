@@ -1,0 +1,344 @@
+.bi {
+  --navy: #101b35;
+  --orange: #ffad68;
+  background: #f6f6f1;
+  color: var(--navy);
+  max-width: 1550px;
+  margin: auto;
+  font: 16px/1.45 var(--sans);
+  overflow-wrap: anywhere;
+}
+.bi header {
+  background: var(--navy);
+  color: white;
+  padding: clamp(22px, 4vw, 56px);
+  position: relative;
+  overflow: hidden;
+}
+.bi header:after {
+  content: "";
+  position: absolute;
+  right: 7%;
+  top: 38%;
+  width: 23%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #ffad6880,
+    0 0 0 30px var(--navy),
+    0 0 0 31px #ffad6860,
+    0 0 0 60px var(--navy),
+    0 0 0 61px #ffad6840,
+    0 0 0 90px var(--navy),
+    0 0 0 91px #ffad6830;
+  pointer-events: none;
+}
+.bi header > * {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+}
+.bi header h1 {
+  font: clamp(44px, 6vw, 86px)/1.1 var(--serif);
+  margin: 22px 0 12px;
+  letter-spacing: -0.03em;
+}
+.bi header em {
+  color: var(--orange);
+}
+.bi p {
+  font: inherit;
+  margin: 10px 0;
+  color: inherit;
+  white-space: pre-line;
+}
+.bi-shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+.bi nav {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  padding: 22px 12px;
+  gap: 5px;
+}
+.bi button,
+.bi a {
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-underline-offset: 4px;
+}
+.bi button {
+  background: transparent;
+  border: 0;
+  padding: 5px 0;
+  text-align: left;
+}
+.bi button:hover,
+.bi a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.bi nav button {
+  padding: 11px 9px;
+  font-size: 14px;
+  display: flex;
+  gap: 12px;
+  border-radius: 8px;
+}
+.bi nav span {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+.bi nav button[aria-current] {
+  background: var(--navy);
+  color: white;
+}
+.bi nav button[aria-current] span {
+  color: var(--orange);
+}
+.bi-main {
+  padding: clamp(14px, 2vw, 34px);
+  min-width: 0;
+  border-left: 1px solid #ddd;
+}
+.bi fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.bi .bi-primary {
+  background: var(--navy);
+  color: white;
+  border-radius: 8px;
+  padding: 11px 16px;
+  font-size: 14px;
+}
+.bi .danger {
+  color: #983929;
+}
+.bi h2,
+.bi h3 {
+  color: inherit;
+  margin: 8px 0;
+  font: normal clamp(30px, 3vw, 44px)/1.08 var(--serif);
+  letter-spacing: -0.02em;
+}
+.bi h3 {
+  font: 600 19px/1.3 var(--sans);
+  margin: 20px 0 12px;
+}
+.bi h2 button {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.bi-row,
+.bi-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+}
+.bi input,
+.bi select,
+.bi textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cdd1db;
+  background: white;
+  color: var(--navy);
+  padding: 11px;
+  border-radius: 7px;
+  font: 16px var(--sans);
+}
+.bi label {
+  font-weight: 600;
+  font-size: 14px;
+  display: block;
+  min-width: 0;
+  margin: 8px 0;
+}
+.bi-search input {
+  flex: 2 1 210px;
+}
+.bi-search select {
+  flex: 1 1 130px;
+}
+.bi-panel,
+.bi-card,
+.bi-item {
+  border: 1px solid #dedfdc;
+  background: white;
+  border-radius: 14px;
+  padding: clamp(16px, 2vw, 28px);
+  margin: 14px 0;
+  min-width: 0;
+}
+.bi details {
+  font-size: 14px;
+}
+.bi summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.bi details.bi-panel {
+  padding: 15px 19px;
+}
+.bi-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.bi-metrics div {
+  padding: 16px;
+  border-radius: 12px;
+  background: #e6eae9;
+  font-size: 14px;
+}
+.bi-metrics div:first-child {
+  background: var(--navy);
+  color: white;
+}
+.bi-metrics div:nth-child(4) {
+  background: #ffe1c7;
+}
+.bi-metrics strong {
+  display: block;
+  font: 44px/1.15 var(--serif);
+}
+.bi-grid,
+.bi-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(365px, 100%), 1fr));
+  gap: 16px;
+}
+.bi-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+.bi-form .wide {
+  grid-column: 1/-1;
+}
+.bi-grid > article {
+  margin: 0;
+}
+.bi small {
+  font: 700 12px var(--sans);
+  color: #45576c;
+  letter-spacing: 0.03em;
+}
+.bi-score {
+  background: #e6f1e7;
+  padding: 6px 10px;
+  border-radius: 24px;
+  color: #164831;
+}
+.bi-score span {
+  font-size: 12px;
+}
+.bi .bi-hook,
+.bi-brief,
+.bi-status {
+  background: #fef2e6;
+  padding: 15px;
+  border-left: 3px solid #f6994e;
+  border-radius: 0 10px 10px 0;
+}
+.bi .bi-brief {
+  background: #fff;
+  font-size: 14px;
+}
+.bi .bi-status {
+  position: sticky;
+  top: 80px;
+  z-index: 3;
+}
+.bi-bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  font-size: 12px;
+  margin: 12px 0;
+}
+.bi progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: #22614f;
+}
+.bi dl {
+  margin: 12px 0;
+}
+.bi dl div {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  gap: 12px;
+  border-bottom: 1px solid #edf0f3;
+  padding: 8px 0;
+}
+.bi dt {
+  font-size: 14px;
+  color: #546078;
+}
+.bi dd {
+  margin: 0;
+  white-space: pre-line;
+}
+@media (max-width: 900px) {
+  .bi-shell {
+    display: block;
+  }
+  .bi nav {
+    flex-direction: row;
+    overflow: auto;
+    padding: 10px;
+  }
+  .bi nav button {
+    white-space: nowrap;
+  }
+  .bi header:after {
+    display: none;
+  }
+  .bi-main {
+    border: 0;
+  }
+  .bi-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bi dl div {
+    display: block;
+  }
+  .bi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.bi header {
+  padding: 22px clamp(18px, 3vw, 44px);
+}
+.bi header h1 {
+  font-size: clamp(40px, 5vw, 66px);
+  margin: 10px 0 6px;
+}
+.bi nav span {
+  flex-shrink: 0;
+}
+.bi .bi-main {
+  padding-top: 14px;
+}
+.bi .bi-metrics strong {
+  font-size: 34px;
+}
+.bi .bi-metrics div {
+  padding: 10px 16px;
+}
+.bi .bi-grid .bi-card h2 {
+  font-size: 34px;
+}
