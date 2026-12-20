@@ -140,7 +140,7 @@ export async function Campaign({
           </small>
         </div>
       </section>
-      <div className={s.relay}>
+      <div className={s.relay} id="pass-it-on">
         <PassItOn festive={festive} region={region} />
       </div>
       <footer className={s.note}>

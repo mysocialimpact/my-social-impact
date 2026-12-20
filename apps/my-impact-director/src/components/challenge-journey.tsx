@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { regions, type Region } from "@/lib/challenge-regions";
 import { resultAction } from "./challenge-activity";
 import { useEffect, useState } from "react";
@@ -125,12 +126,15 @@ export function PassItOn({
     regions[region].path +
     "?group=" +
     group;
-  const subject = festive
+  const elf = festive && region === "uk";
+  const subject = elf
     ? "A Christmas present for your impact team"
     : "A free review for your impact team";
   const invitation =
     (reviewId ? "We’ve joined " + regions[region].name + ". " : "") +
-    "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private digital review and help build the " +
+    (elf
+      ? "I’m on elf duty this Christmas and thought of your team. Take five minutes to submit your impact report for a free, private digital review. You can also opt in to help build the UK "
+      : "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private digital review and help build the ") +
     (region === "africa"
       ? "African " + groups[group].toLowerCase()
       : benchmarkNames[group]) +
@@ -138,67 +142,92 @@ export function PassItOn({
     url +
     "\n\nPass it on to one more organisation when you’re done!";
   return (
-    <div className={s.pass}>
-      <h2>{festive ? "Pass the present." : "Pass it on."}</h2>
-      <p>
-        Know a B Corp, social enterprise, NGO or charity that would find this
-        useful? Invite one. Each group builds its own benchmark.
-      </p>
-      <label>
-        Invite another organisation{" "}
-        <select
-          value={group}
-          onChange={(e) => {
-            choose(e.target.value as Group);
-            copy("");
-          }}
-        >
-          {Object.entries(groups).map(([key, name]) => (
-            <option key={key} value={key}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div>
-        <a
-          onClick={() => reviewId && resultAction(reviewId, "email")}
-          href={
-            "mailto:?subject=" +
-            encodeURIComponent(subject) +
-            "&body=" +
-            encodeURIComponent(invitation)
-          }
-        >
-          Invite by email →
-        </a>
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(url);
-              if (reviewId) resultAction(reviewId, "copied");
-              copy("Link copied");
-            } catch {
-              copy(url);
+    <div className={s.pass} data-elf={elf || undefined}>
+      {elf && (
+        <div className={s.helper}>
+          <Image
+            src="/christmas-elf.webp"
+            alt="A grinning elf offering a red present with a golden bow"
+            width={1254}
+            height={1254}
+            sizes="(max-width: 700px) 45vw, (max-width: 1280px) 28vw, 390px"
+          />
+          <span>
+            {reviewId ? "I wrap. You deliver." : "Pointy ears optional."}
+          </span>
+        </div>
+      )}
+      <section>
+        <h2>
+          {!elf
+            ? "Pass it on."
+            : reviewId
+              ? "Your turn to play elf."
+              : "Fancy being one of our elves this Christmas?"}
+        </h2>
+        <p>
+          {!elf
+            ? "Know a B Corp, social enterprise, NGO or charity that would find this useful? Invite one. Each group builds its own benchmark."
+            : reviewId
+              ? "You’ve unwrapped your review. Give another team a free one of their own. Only the invitation is shared. Your score stays private."
+              : "Give a B Corp, social enterprise, NGO or charity a free digital review of their impact report. Who’s on your list?"}
+        </p>
+        <label>
+          Invite another organisation{" "}
+          <select
+            value={group}
+            onChange={(e) => {
+              choose(e.target.value as Group);
+              copy("");
+            }}
+          >
+            {Object.entries(groups).map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className={s.actions}>
+          <a
+            onClick={() => reviewId && resultAction(reviewId, "email")}
+            href={
+              "mailto:?subject=" +
+              encodeURIComponent(subject) +
+              "&body=" +
+              encodeURIComponent(invitation)
             }
-          }}
-        >
-          Copy link
-        </button>
-        <a
-          onClick={() => reviewId && resultAction(reviewId, "linkedin")}
-          target="_blank"
-          rel="noreferrer"
-          href={
-            "https://www.linkedin.com/sharing/share-offsite/?url=" +
-            encodeURIComponent(url)
-          }
-        >
-          Share on LinkedIn →
-        </a>
-      </div>
-      <span role="status">{copied}</span>
+          >
+            {elf ? "Give a gift by email →" : "Invite by email →"}
+          </a>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(url);
+                if (reviewId) resultAction(reviewId, "copied");
+                copy("Link copied");
+              } catch {
+                copy(url);
+              }
+            }}
+          >
+            Copy link
+          </button>
+          <a
+            onClick={() => reviewId && resultAction(reviewId, "linkedin")}
+            target="_blank"
+            rel="noreferrer"
+            href={
+              "https://www.linkedin.com/sharing/share-offsite/?url=" +
+              encodeURIComponent(url)
+            }
+          >
+            Share on LinkedIn →
+          </a>
+        </div>
+        <span role="status">{copied}</span>
+      </section>
     </div>
   );
 }
