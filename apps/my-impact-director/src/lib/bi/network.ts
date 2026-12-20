@@ -8,6 +8,7 @@ export type Contact = {
   connected: string;
   notice?: string;
   observed?: string;
+  archiveDate?: string;
   confirmedByExport?: boolean;
   industry: string;
   location: string;
@@ -25,12 +26,12 @@ export function readConnections(text: string): Contact[] {
     delimiter: ",",
     skipEmptyLines: "greedy",
   });
-  const i = r.data.findIndex(
-    (row) =>
-      row.includes("First Name") &&
-      row.includes("Last Name") &&
-      row.includes("Company"),
-  );
+  const i = r.data.findIndex((row) => {
+    const headers = row.map((value) => value.trim());
+    return ["First Name", "Last Name", "URL", "Connected On"].every((key) =>
+      headers.includes(key),
+    );
+  });
   if (i < 0 || r.errors.length)
     throw Error(
       "Use the original English LinkedIn Connections.csv export, including its header.",
@@ -52,6 +53,25 @@ export function readConnections(text: string): Contact[] {
       };
     })
     .filter((x) => x.name);
+}
+export const historicalConnection = (contact: Contact) =>
+  Boolean(
+    (contact.notice || contact.archiveDate) && !contact.confirmedByExport,
+  );
+
+export function retainConnectionDetails(incoming: Contact, existing: Contact) {
+  const sameEmployer =
+    !incoming.company || normal(incoming.company) === normal(existing.company);
+  return {
+    ...incoming,
+    company: incoming.company || existing.company,
+    title: incoming.title || (sameEmployer ? existing.title : ""),
+    email: incoming.email || (sameEmployer ? existing.email : ""),
+    connected: incoming.connected || existing.connected,
+    industry: incoming.industry || (sameEmployer ? existing.industry : ""),
+    location: incoming.location || (sameEmployer ? existing.location : ""),
+    url: incoming.url || existing.url,
+  };
 }
 export const normal = (s?: string) =>
   s

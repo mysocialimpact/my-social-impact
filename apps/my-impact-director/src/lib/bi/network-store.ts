@@ -6,6 +6,8 @@ import {
   normal,
   profileKey,
   decision,
+  historicalConnection,
+  retainConnectionDetails,
   type Contact,
   type Connection,
 } from "./network";
@@ -80,7 +82,7 @@ async function associate(
       name: x.name,
       privateContact: "LinkedIn",
       title: x.title || undefined,
-      roleObserved: x.observed || undefined,
+      roleObserved: x.archiveDate || x.observed || undefined,
       linkedin: x.url || undefined,
       email: x.email || undefined,
       emailStatus: x.email ? "LinkedIn export" : undefined,
@@ -115,8 +117,8 @@ async function associate(
         : "LinkedIn connections export",
     thread: x.notice,
     notificationDate: x.observed,
-    linkedinStatus:
-      x.notice && !x.confirmedByExport ? "Historical" : "Connected",
+    linkedinStatus: historicalConnection(x) ? "Historical" : "Connected",
+    archiveDate: x.archiveDate,
     connectedOn: x.connected || undefined,
     profile: x.url || undefined,
     networkId: id,
@@ -144,9 +146,19 @@ export async function importContacts(
   actor: string,
   value: unknown,
 ) {
-  const { contacts, last } = z
-    .object({ contacts: z.array(row).min(1).max(80), last: z.boolean() })
+  const { contacts, last, archiveDate } = z
+    .object({
+      contacts: z.array(row).min(1).max(80),
+      last: z.boolean(),
+      archiveDate: z.iso.date().optional(),
+    })
     .parse(value);
+  if (
+    archiveDate &&
+    (archiveDate > new Date().toISOString().slice(0, 10) ||
+      contacts.some((x) => x.notice))
+  )
+    return bad("Use the date LinkedIn generated the historical archive.");
   const match = indexCompanies((await c.query(companyRows)).rows);
   const notices = (
     await c.query<Connection>(
@@ -166,7 +178,8 @@ export async function importContacts(
   ).rows;
   let added = 0,
     matched = 0;
-  for (const x of contacts) {
+  for (const input of contacts) {
+    let x: Contact = { ...input, archiveDate };
     const url = profileKey(x.url);
     let id = hash(
       url
@@ -205,22 +218,45 @@ export async function importContacts(
       )
     ).rows[0];
     if (x.notice && old) continue;
-    if (old?.data.notice) {
-      Object.assign(x, {
-        notice: old.data.notice,
-        observed: old.data.observed,
-        confirmedByExport: true,
-      });
+    if (archiveDate && old && !historicalConnection(old.data)) continue;
+    if (
+      archiveDate &&
+      old?.data.archiveDate &&
+      old.data.archiveDate > archiveDate
+    )
+      continue;
+    if (
+      archiveDate &&
+      old?.person &&
+      x.company &&
+      old.data.company &&
+      normal(x.company) !== normal(old.data.company)
+    )
+      continue;
+    if (old) {
+      x = retainConnectionDetails(x, old.data);
+      x.archiveDate = archiveDate || old.data.archiveDate;
+      x.notice = old.data.notice;
+      x.observed = old.data.observed;
+      x.confirmedByExport = !archiveDate;
       if (
+        !archiveDate &&
         old.person &&
+        old.method !== "Check employer" &&
         normal(old.data.company) === normal(x.company) &&
-        !old.data.confirmedByExport
+        historicalConnection(old.data)
       ) {
         await c.query(
           "update director.bi_records set data=data||jsonb_build_object('linkedinStatus','Connected','name','LinkedIn connections export','connectedOn',$2::text),revision=revision+1,updated=now() where data->>'networkId'=$1 and kind='relationship'",
           [id, x.connected],
         );
         await audit(c, actor, "Connection verified in export", old.person);
+        await capture(
+          c,
+          "Connection verified in export",
+          undefined,
+          old.person,
+        );
       }
     }
     if (old?.person) {
@@ -265,11 +301,11 @@ export async function importContacts(
     )
       matched++;
   }
-  if (last && contacts.some((x) => x.notice))
+  if (last && (archiveDate || contacts.some((x) => x.notice)))
     await c.query(
       "update director.bi_work set checked=now(),status='Partial' where stream='LinkedIn' and status='Waiting'",
     );
-  if (last && !contacts.some((x) => x.notice))
+  if (last && !archiveDate && !contacts.some((x) => x.notice))
     await c.query(
       "update director.bi_work set checked=now(),status=case when status='Found' then status when exists(select from director.bi_network where person is null or method='Check employer') then 'Partial' else 'Empty' end where stream='LinkedIn'",
     );
