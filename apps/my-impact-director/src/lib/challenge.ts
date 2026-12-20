@@ -1,7 +1,8 @@
 import { founding50Offer } from "./founding-50-copy";
-import { rubrics } from "./rubric";
+import { regions, type Region } from "./challenge-regions";
+import { rubrics, VERSION } from "./rubric";
 export const groups = {
-  bcorp: "UK B Corp",
+  bcorp: "B Corp",
   enterprise: "Social enterprise",
   charity: "NGO or charity",
 } as const;
@@ -11,7 +12,7 @@ export const audiences = {
   charity: "NGOs & charities",
 } as const;
 export const benchmarkNames = {
-  bcorp: "UK B Corp",
+  bcorp: "B Corp",
   enterprise: "social enterprise",
   charity: "NGO and charity",
 } as const;
@@ -19,32 +20,60 @@ export type Group = keyof typeof groups;
 export function groupOf(value: unknown): Group {
   return value === "charity" || value === "enterprise" ? value : "bcorp";
 }
-export const challengePath = "/great-british-impact-challenge";
+export const challengePath = regions.uk.path;
+export const challengeVersion = VERSION + "-snapshot-v1-excellence";
 export const challengeUrl = "https://www.myimpactdirector.com" + challengePath;
-export const campaignName = "The Great British Impact Challenge";
+export const campaignName = regions.uk.name;
 export const batchSize = 5;
 export const pillars = rubrics.excellence.map((p) => p[0]);
 export const offer = founding50Offer;
-export const invitation = `Five minutes. Everyone wins.
+export const invitation = `An early Christmas gift for your team. I’m inviting ten UK B Corps to help launch The Great British Impact Challenge.
 
-B Corps, social enterprises, NGOs and charities can all join The Great British Impact Challenge for a free Social Impact Excellence Snapshot of their impact report. See where you could improve and how you compare with your peers as your group’s benchmark grows.
+Five minutes. Everyone wins.
 
-Upgrade to Ultimate AI for three assessments of one report. ${offer}
+Upload your impact report for a free Social Impact Excellence Snapshot. It’s a private digital review you can explore online. You’ll see where your reporting is strongest and what to improve for 2027. If you opt in, your anonymised results will help build a UK benchmark for B Corps, social enterprises, NGOs and charities.
 
+Join here
 ${challengeUrl}
 
-An independent My Impact Director initiative, without B Lab endorsement.
+An optional upgrade gives you three digital reports covering claims, social impact and design. ${offer}
+
+Happy Christmas,
+Marcus Warry ACA
+My Impact Director
+
+An independent initiative, without B Lab endorsement.
+Reply “no further emails” to opt out.`;
+export const africaInvitation = `We’re inviting organisations across Africa to join The Great African Impact Challenge. In five minutes you can submit your report for a free, private digital review and choose whether to contribute to national and regional benchmarks.
+
+https://www.myimpactdirector.com${regions.africa.path}
+
+I’d welcome a conversation about making impact expertise more accessible through local partnerships.
 
 Marcus Warry ACA
 My Impact Director
 Reply “no further emails” to opt out.`;
-export type Benchmark = {
-  count: number;
-  remaining: number | null;
+export type Sample = {
   sample: number;
   averages: number[] | null;
+  date: string | null;
+};
+export type Benchmark = Sample & {
+  completed: number;
+  types: Record<Group, number>;
+  asOf: string;
+  eligible: number;
+  version: string;
+  count: number;
+  remaining: number | null;
 };
 export type Membership = {
+  region: Region;
+  country: string;
+  types: Group[];
+  contribute: boolean;
+  version: string;
+  comparisons: (Sample & { label: string })[];
   group: Group;
   festive: boolean;
   place: number | null;

@@ -1,7 +1,11 @@
 import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import Image from "next/image";
-import { bespokeSolutionsPath, designReviewPath, ongoingSupportPath } from "@/lib/service-journeys";
+import {
+  bespokeSolutionsPath,
+  designReviewPath,
+  ongoingSupportPath,
+} from "@/lib/service-journeys";
 export { Header } from "./header";
 export function Brand({ className = "" }: { className?: string }) {
   return (
@@ -91,6 +95,14 @@ export function Footer() {
               ["Games & Artworks", "/games"],
               ["For funders and investors", "/for-funders"],
               ["For B Corps", "/for-b-corps"],
+              [
+                "The Great British Impact Challenge",
+                "/great-british-impact-challenge",
+              ],
+              [
+                "The Great African Impact Challenge",
+                "/great-african-impact-challenge",
+              ],
               ["Pricing", "/pricing"],
               ["Contact", "/about#contact"],
               ["Methodology", "/methodology"],

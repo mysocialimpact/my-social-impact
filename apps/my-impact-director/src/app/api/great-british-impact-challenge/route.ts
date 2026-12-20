@@ -1,4 +1,4 @@
-import { groupOf } from "@/lib/challenge";
+import { regionOf } from "@/lib/challenge-regions";
 import { benchmark } from "@/lib/challenge-store";
 import { z } from "zod";
 import { privateNetworkKey } from "@/lib/access";
@@ -9,7 +9,7 @@ import { failure, sameOrigin, rateLimit, readJson } from "@/lib/security";
 export async function GET(req: Request) {
   try {
     return Response.json(
-      await benchmark(groupOf(new URL(req.url).searchParams.get("group"))),
+      await benchmark(regionOf(new URL(req.url).searchParams.get("region"))),
       {
         headers: { "Cache-Control": "no-store" },
       },
@@ -24,6 +24,7 @@ const signal = z.union([
     .object({
       visit: z.uuid(),
       event: z.enum(visitEvents),
+      region: z.enum(["uk", "africa"]).default("uk"),
       group: z.enum(["bcorp", "enterprise", "charity"]),
     })
     .strict(),
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
           "gbic-page:" + data.visit + ":" + data.event,
           data.visit,
           data.event,
-          { group: data.group },
+          { group: data.group, region: data.region },
         ],
       );
     } else {

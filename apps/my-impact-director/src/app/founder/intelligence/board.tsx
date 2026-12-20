@@ -1,6 +1,11 @@
 "use client";
 import { Campaign } from "./challenge";
-import { invitation, campaignName } from "@/lib/challenge";
+import {
+  regions as campaigns,
+  regionOf,
+  type Region,
+} from "@/lib/challenge-regions";
+import { invitation, africaInvitation } from "@/lib/challenge";
 import { useEffect, useState, useMemo } from "react";
 import {
   Brief,
@@ -53,7 +58,7 @@ const tabs = [
   "Saved & dismissed",
   "Intelligence Activity",
   "My LinkedIn Network",
-  campaignName,
+  "Impact Challenges",
 ];
 type State = {
   activity: Activity;
@@ -209,6 +214,7 @@ export default function Board() {
     id: string;
     evidence: Item["evidence"];
   }>();
+  const [region, setRegion] = useState<Region>("uk");
   const [mapArea, setArea] = useState("World");
   async function run(fn: () => Promise<void>) {
     B(true);
@@ -239,7 +245,10 @@ export default function Board() {
       await refresh();
       V(JSON.parse(localStorage.getItem("mid-bi-views") || "{}"));
       const tab = new URLSearchParams(location.search).get("view");
-      if (tab === "challenge") T(17);
+      if (tab === "challenge") {
+        setRegion(regionOf(new URLSearchParams(location.search).get("region")));
+        T(17);
+      }
       if (tab === "activity") T(15);
       if (tab === "network") T(16);
       P(location.hash.slice(1));
@@ -272,6 +281,12 @@ export default function Board() {
   }, [state]);
   const all = state?.items || [],
     find = (id?: string) => all.find((x) => x.id === id);
+  const pilot = all.filter(
+    (x) => x.kind === "draft" && x.data.campaign === "gbic",
+  );
+  const cleared =
+    pilot.length === 10 &&
+    pilot.every((x) => x.data.approved && x.data.stage !== "Draft prepared");
   const selected = find(profile),
     o = rows.find((r) => r.org.id === (selected?.org || profile));
   function open(id = "", next = tab) {
@@ -286,7 +301,7 @@ export default function Board() {
       "",
       location.pathname +
         (next === 17
-          ? "?view=challenge"
+          ? "?view=challenge&region=" + region
           : next === 15
             ? "?view=activity"
             : next === 16
@@ -501,7 +516,11 @@ export default function Board() {
             .map(([k, v]) => (
               <div key={k}>
                 <dt>{names[k] || label(k)}</dt>
-                <dd>{show(v)}</dd>
+                <dd
+                  style={k === "body" ? { whiteSpace: "pre-wrap" } : undefined}
+                >
+                  {show(v)}
+                </dd>
               </div>
             ))}
         </dl>
@@ -565,17 +584,19 @@ export default function Board() {
                   Approve draft
                 </button>
               )}
-              {d.stage === "Approved" && state?.send && (
-                <button
-                  onClick={() =>
-                    confirm(
-                      "Send this approved email now to " + d.recipient + "?",
-                    ) && act("send", x)
-                  }
-                >
-                  Send via Gmail
-                </button>
-              )}
+              {d.stage === "Approved" &&
+                state?.send &&
+                (d.campaign !== "gbic" || cleared) && (
+                  <button
+                    onClick={() =>
+                      confirm(
+                        "Send this approved email now to " + d.recipient + "?",
+                      ) && act("send", x)
+                    }
+                  >
+                    Send via Gmail
+                  </button>
+                )}
               {d.sent && state?.gmail && (
                 <button onClick={() => act("gmail", x)}>Check for reply</button>
               )}
@@ -1482,14 +1503,19 @@ export default function Board() {
               details(o, selected)
             ) : tab === 17 ? (
               <Campaign
+                key={region}
+                region={region}
                 rows={rows}
                 request={request}
                 render={item}
                 update={(value) => act("challenge", undefined, value)}
                 prepare={(org, p, intro) =>
                   editor("draft", org.id, undefined, p.id, {
-                    subject: campaignName,
-                    body: intro + "\n\n" + invitation,
+                    subject: campaigns[region].name,
+                    body:
+                      intro +
+                      "\n\n" +
+                      (region === "uk" ? invitation : africaInvitation),
                   })
                 }
               />

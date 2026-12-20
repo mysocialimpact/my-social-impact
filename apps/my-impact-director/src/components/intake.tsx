@@ -1,4 +1,5 @@
 "use client";
+import { countries, type Region } from "@/lib/challenge-regions";
 import { groups, type Group } from "@/lib/challenge";
 import { useChallengeVisit } from "./challenge-activity";
 import { Gift } from "./challenge-gift";
@@ -34,6 +35,9 @@ export function UploadShortcut() {
 export function Intake({
   challenge = false,
   festive = false,
+  region = "uk",
+  selection: chosenTypes,
+  onSelection,
   initialGroup = "bcorp",
   chooseGroup = false,
   enabled,
@@ -43,6 +47,9 @@ export function Intake({
 }: {
   challenge?: boolean;
   festive?: boolean;
+  region?: Region;
+  selection?: Group[];
+  onSelection?: (types: Group[]) => void;
   initialGroup?: Group;
   chooseGroup?: boolean;
   enabled: boolean;
@@ -50,15 +57,26 @@ export function Intake({
   fromFunders?: boolean;
   sourcePlatform?: "mid" | "sorp2026";
 }) {
-  const [group, setGroup] = useState<Group | "">(
-    chooseGroup ? "" : initialGroup,
+  const [localTypes, setLocalTypes] = useState<Group[]>(
+    chooseGroup ? [] : [initialGroup],
   );
+  const types = chosenTypes ?? localTypes;
+  const [country, setCountry] = useState(
+    region === "uk" ? "United Kingdom" : "",
+  );
+  const [organisation, setOrganisation] = useState("");
+  const [choice, setChoice] = useState("");
+  useEffect(() => {
+    agree(false);
+    setChoice("");
+  }, [types, country]);
   const [domain, website] = useState(""),
     [join, agree] = useState(false);
   const { user, loading } = useSession();
   const trackVisit = useChallengeVisit(
     challenge && !loading && !user?.founder && !user?.founderInUserMode,
     initialGroup,
+    region,
   );
   const [entryPlatform, setEntryPlatform] = useState(sourcePlatform);
   useEffect(() => {
@@ -99,6 +117,7 @@ export function Intake({
     setError("");
     setSelection(null);
     setConsent(false);
+    setChoice("");
     agree(false);
     if (!value.name.toLowerCase().endsWith(".pdf") || value.size < 40) {
       setFile(null);
@@ -140,7 +159,12 @@ export function Intake({
       !consent ||
       !enabled ||
       busy ||
-      (challenge && (!group || !join))
+      (challenge &&
+        (!types.length ||
+          !country ||
+          !choice ||
+          organisation.trim().length < 2 ||
+          !join))
     )
       return;
     if (
@@ -171,9 +195,16 @@ export function Intake({
           reportContext: { stage, priorities },
           sourcePlatform: challenge ? "mid" : entryPlatform,
           challenge: challenge
-            ? group === "bcorp"
-              ? { domain, ukBCorp: join, visit }
-              : { domain, group, contribute: join, visit }
+            ? {
+                domain,
+                types,
+                region,
+                organisation,
+                country,
+                join,
+                contribute: choice === "yes",
+                visit,
+              }
             : undefined,
         }),
       });
@@ -273,6 +304,62 @@ export function Intake({
         >
           {challenge ? (
             <>
+              {region === "africa" && !file && (
+                <svg viewBox="0 0 320 208" aria-hidden="true">
+                  <g transform="rotate(-15 160 130)">
+                    <rect
+                      x="76"
+                      y="27"
+                      width="135"
+                      height="158"
+                      rx="5"
+                      fill="#ffc34d"
+                    />
+                  </g>
+                  <g transform="rotate(13 170 130)">
+                    <rect
+                      x="108"
+                      y="21"
+                      width="135"
+                      height="162"
+                      rx="5"
+                      fill="#ff551c"
+                    />
+                  </g>
+                  <g transform="rotate(-4 160 130)">
+                    <rect
+                      x="92"
+                      y="15"
+                      width="135"
+                      height="170"
+                      rx="5"
+                      fill="#101e3e"
+                    />
+                    <path
+                      stroke="white"
+                      strokeWidth="6"
+                      d="M108 36H178 M108 48H150"
+                    />
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <path
+                        key={i}
+                        stroke={
+                          [
+                            "#ff581d",
+                            "#ff8d44",
+                            "#ffc14a",
+                            "#8deaca",
+                            "#34cbb6",
+                          ][i]
+                        }
+                        fill="none"
+                        strokeWidth="10"
+                        d={`M${92 + i * 13} 179a${125 - i * 13} ${112 - i * 12} 0 0 1 ${125 - i * 13} -${112 - i * 12}`}
+                      />
+                    ))}
+                  </g>
+                </svg>
+              )}
               {festive && (
                 <Gift
                   key={file?.name ?? "empty"}
@@ -285,7 +372,7 @@ export function Intake({
                   : file
                     ? festive
                       ? "All wrapped up!"
-                      : "PDF selected"
+                      : "Report selected"
                     : drag
                       ? "Drop it right here!"
                       : "Drop your report here"}
@@ -293,7 +380,7 @@ export function Intake({
               {file && <span>{file.name}</span>}
               {!busy && (
                 <span className="choose-file">
-                  {file ? "Change PDF" : "Choose a PDF"} <Arrow />
+                  {file ? "Change report" : "Choose my report"} <Arrow />
                 </span>
               )}
             </>
@@ -317,7 +404,7 @@ export function Intake({
           )}
           <input
             id={hero ? "hero-report-file" : "report-file"}
-            aria-label="Choose a PDF report"
+            aria-label="Choose your impact report"
             type="file"
             accept="application/pdf,.pdf"
             disabled={!enabled || busy}
@@ -325,7 +412,8 @@ export function Intake({
           />
           {(!challenge || !file) && (
             <small>
-              PDF · Up to {MAX_FILE_LABEL} · Up to {MAX_PAGES} pages
+              {!challenge && "PDF · "}Up to {MAX_FILE_LABEL} · Up to {MAX_PAGES}{" "}
+              pages
             </small>
           )}
         </label>
@@ -388,28 +476,53 @@ export function Intake({
       {((file && !find) || (selection && find)) && (
         <div className="upload-confirm" hidden={challenge && busy}>
           {challenge && (
-            <label>
-              Benchmark group
-              <select
-                value={group}
-                disabled={busy}
-                onChange={(e) => {
-                  setGroup(e.target.value as Group);
-                  agree(false);
-                }}
-              >
-                {chooseGroup && (
+            <fieldset disabled={busy} className="challenge-identity">
+              <legend>Your organisation</legend>
+              <label>
+                Organisation name
+                <input
+                  autoComplete="organization"
+                  maxLength={150}
+                  value={organisation}
+                  onChange={(e) => setOrganisation(e.target.value)}
+                />
+              </label>
+              <label>
+                Country
+                <select
+                  aria-label="Country"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                >
                   <option disabled value="">
-                    Choose your group
+                    Choose your country
                   </option>
-                )}
-                {Object.entries(groups).map(([key, name]) => (
-                  <option key={key} value={key}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                  {countries[region].map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <strong>Choose all that apply</strong>
+              {Object.entries(groups).map(([key, label]) => {
+                const g = key as Group;
+                return (
+                  <label className="checkbox" key={key}>
+                    <input
+                      type="checkbox"
+                      checked={types.includes(g)}
+                      onChange={(e) =>
+                        (onSelection ?? setLocalTypes)(
+                          e.target.checked
+                            ? [...types, g]
+                            : types.filter((x) => x !== g),
+                        )
+                      }
+                    />
+                    {g === "bcorp" ? "Certified B Corp" : label}
+                  </label>
+                );
+              })}
+            </fieldset>
           )}
           <fieldset className="upload-stage" disabled={busy}>
             <legend>What stage is your report at?</legend>
@@ -444,8 +557,8 @@ export function Intake({
                 PDF keeps its original review and context.
               </p>
               <p className="intake-privacy">
-                Your PDF and review are private by default. Sharing your digital
-                review leaves the PDF private.
+                Your file and review are private by default. Sharing your
+                digital review keeps your original file private.
               </p>
             </>
           )}
@@ -468,7 +581,11 @@ export function Intake({
                   type="text"
                   autoComplete="url"
                   inputMode="url"
-                  placeholder="yourorganisation.org.uk"
+                  placeholder={
+                    region === "uk"
+                      ? "yourorganisation.org.uk"
+                      : "yourorganisation.org"
+                  }
                   value={domain}
                   onChange={(e) => website(e.target.value)}
                   disabled={busy}
@@ -485,22 +602,40 @@ export function Intake({
                 <input
                   type="checkbox"
                   checked={join}
-                  disabled={!group || busy}
+                  disabled={!types.length || busy}
                   onChange={(e) => agree(e.target.checked)}
                 />
                 <span>
-                  {!group
-                    ? "Choose your group above."
-                    : group === "bcorp"
-                      ? "I represent a certified UK B Corp."
-                      : group === "charity"
-                        ? "I represent an NGO or charity."
-                        : "I represent a social enterprise."}{" "}
-                  Include our review in this group’s anonymous averages after
-                  checking our website and report name.{" "}
-                  <a href="/privacy#challenge">How it works</a>
+                  I represent this organisation and want to join the{" "}
+                  {region === "uk" ? "UK" : "African"} challenge. Count us in
+                  the participation totals.
                 </span>
               </label>
+              <fieldset className="challenge-choice" disabled={busy}>
+                <legend>Include our scores in anonymous benchmarks?</legend>
+                <label className="checkbox">
+                  <input
+                    type="radio"
+                    name="share-scores"
+                    checked={choice === "yes"}
+                    onChange={() => setChoice("yes")}
+                  />
+                  Yes, include our scores after verification.
+                </label>
+                <label className="checkbox">
+                  <input
+                    type="radio"
+                    name="share-scores"
+                    checked={choice === "no"}
+                    onChange={() => setChoice("no")}
+                  />
+                  No, keep our scores out of the averages.
+                </label>
+                <small>
+                  Either way, your review is free and private.{" "}
+                  <a href="/privacy#challenge">How it works</a>
+                </small>
+              </fieldset>
             </>
           )}
           {!challenge && (
@@ -523,7 +658,13 @@ export function Intake({
           <button
             className="button primary full"
             disabled={
-              (challenge && (!group || !domain.trim() || !join)) ||
+              (challenge &&
+                (!types.length ||
+                  !domain.trim() ||
+                  !country ||
+                  organisation.trim().length < 2 ||
+                  !choice ||
+                  !join)) ||
               !stage ||
               !consent ||
               !enabled ||
@@ -542,7 +683,7 @@ export function Intake({
           <p>
             {progress < 100
               ? `Uploading ${progress}%`
-              : "Your PDF is uploaded. Preparing the evidence review…"}
+              : "Your report is uploaded. Preparing your digital review…"}
           </p>
         </div>
       )}

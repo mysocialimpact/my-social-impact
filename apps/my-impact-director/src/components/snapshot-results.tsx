@@ -190,7 +190,7 @@ export function SnapshotResults({
                             <Link
                               href={`/reviews/${review.id}/source?page=${e.page}`}
                             >
-                              PDF page {e.page}
+                              Source page {e.page}
                             </Link>
                           </blockquote>
                         ))}
@@ -369,7 +369,9 @@ export function SnapshotResults({
                 {bundle && f !== framework && (
                   <details className="edit-sample">
                     <summary>Try an example edit</summary>
-                    <small>Illustrative example · separate from your PDF</small>
+                    <small>
+                      Illustrative example · separate from your report
+                    </small>
                     <del>“Our programme changed everyone’s life.”</del>
                     {f === "claims" ? (
                       <ins>

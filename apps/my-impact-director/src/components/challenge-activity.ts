@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import type { Region } from "@/lib/challenge-regions";
 import type { Group } from "@/lib/challenge";
 import type { ResultEvent, visitEvents } from "@/lib/challenge-events";
 import { challengePath } from "@/lib/challenge";
@@ -14,15 +15,20 @@ function send(payload: object) {
 }
 
 // No cross-page identifier. Only a submitted challenge review carries this visit forward.
-export function useChallengeVisit(enabled: boolean, group: Group) {
+export function useChallengeVisit(
+  enabled: boolean,
+  group: Group,
+  region: Region,
+) {
   const visit = useRef<string | undefined>(undefined);
   function mark(event: (typeof visitEvents)[number]) {
     if (!enabled || !crypto.randomUUID) return;
     if (!visit.current) {
       visit.current = crypto.randomUUID();
-      send({ visit: visit.current, event: "landed", group });
+      send({ visit: visit.current, event: "landed", group, region });
     }
-    if (event !== "landed") send({ visit: visit.current, event, group });
+    if (event !== "landed")
+      send({ visit: visit.current, event, group, region });
     return visit.current;
   }
   useEffect(() => {
@@ -33,7 +39,7 @@ export function useChallengeVisit(enabled: boolean, group: Group) {
     show();
     document.addEventListener("visibilitychange", show);
     return () => document.removeEventListener("visibilitychange", show);
-  }, [enabled, group]);
+  }, [enabled, group, region]);
   return mark;
 }
 

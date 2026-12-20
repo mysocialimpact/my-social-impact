@@ -221,6 +221,12 @@ export function ReviewLearning({
             </button>
           ) : state === "failed" ? (
             <>
+              {snapshot && (
+                <span>
+                  Retry this saved report for free. You won’t need another
+                  upload or purchase.
+                </span>
+              )}
               <button onClick={onRetry} disabled={busy}>
                 {busy ? "Retrying…" : "Retry saved review"}
               </button>

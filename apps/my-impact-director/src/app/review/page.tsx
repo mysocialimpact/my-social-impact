@@ -28,12 +28,12 @@ export default async function Review({
           Review your <span>impact report.</span>
         </h1>
         <p>
-          Upload a draft or finished PDF. Your free Social Impact Excellence
+          Upload a draft or finished report. Your free Social Impact Excellence
           Snapshot starts automatically. See your first findings before signing
           in.
         </p>
         <div className="first-review-file">
-          One PDF · Up to {MAX_FILE_LABEL} and {MAX_PAGES} pages
+          One report · Up to {MAX_FILE_LABEL} and {MAX_PAGES} pages
         </div>
         <p className="first-review-privacy">
           Your report stays private. Using it for research is optional.{" "}

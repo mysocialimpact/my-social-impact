@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { campaignName, challengePath, audiences } from "@/lib/challenge";
+import { regions, regionOf } from "@/lib/challenge-regions";
+import { Spend } from "./spend";
+import { audiences } from "@/lib/challenge";
 import { festiveChallenge } from "@/lib/challenge-season";
 import { requireFounderPage } from "@/lib/founder-page";
 import { performanceReport } from "@/lib/bi/challenge-performance";
@@ -20,28 +22,31 @@ const value = (n: number) => n.toLocaleString("en-GB");
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string }>;
+  searchParams: Promise<{ days?: string; region?: string }>;
 }) {
   await requireFounderPage("/founder/challenge");
   const requested = Number((await searchParams).days);
   const days = periods.includes(requested) ? requested : 0;
-  const festive = festiveChallenge();
+  const region = regionOf((await searchParams).region);
+  const { name: campaignName, path: challengePath } = regions[region];
+  const link = (d: number) =>
+    "/founder/challenge?region=" + region + "&days=" + d;
+  const festive = region === "uk" && festiveChallenge();
   const card = challengePath + (festive ? "-christmas.jpg" : ".jpg");
-  const data = await performanceReport(days).catch(() => null);
+  const data = await performanceReport(days, region).catch(() => null);
   if (!data)
     return (
       <section className="section">
         <h1>{campaignName}</h1>
         <p role="alert">
-          Campaign figures are unavailable.{" "}
-          <a href="/founder/challenge">Try again</a>
+          Campaign figures are unavailable. <a href={link(days)}>Try again</a>
         </p>
       </section>
     );
-  const { path, all } = data;
+  const { path, all, ops } = data;
   const stages = [
     ["Landing page viewed", path.visits],
-    ["PDF selected", path.selected],
+    ["Report selected", path.selected],
     ["Upload started", path.started],
     ["Review requested", path.received],
     ["Free review ready", path.completed],
@@ -53,9 +58,8 @@ export default async function Page({
       <header className={s.hero}>
         <div>
           <Link href="/founder">← Founder Dashboard</Link>
-          <h1>
-            {festive ? "The Great British Christmas Challenge" : campaignName}
-          </h1>
+          <h1>Impact Challenges</h1>
+          <p>{campaignName}</p>
           <a href={challengePath}>Landing page →</a>
           {" · "}
           <a href={card} download>
@@ -71,23 +75,45 @@ export default async function Page({
         />
       </header>
       <div className={s.content}>
+        <nav aria-label="Impact Challenges">
+          <Link
+            aria-current={region === "uk" ? "page" : undefined}
+            href={"/founder/challenge?region=uk&days=" + days}
+          >
+            UK · Commercial pilot
+          </Link>
+          <Link
+            aria-current={region === "africa" ? "page" : undefined}
+            href={"/founder/challenge?region=africa&days=" + days}
+          >
+            Africa · Partnerships
+          </Link>
+          <Link href={"/founder/intelligence?view=challenge&region=" + region}>
+            {region === "uk"
+              ? "Review the ten invitations"
+              : "Manage relationships"}{" "}
+            →
+          </Link>
+        </nav>
+        <h2>
+          {region === "uk" ? "UK pilot" : "African partnerships"} · All time
+        </h2>
+        <p>
+          {ops.drafts} drafts · {ops.approved} approved · {ops.sent} sent ·{" "}
+          {ops.responses} replies · {ops.positive} positive ·{" "}
+          {ops.relationships} invited organisations with relationship records
+        </p>
         <nav aria-label="Campaign reporting period">
           {periods.map((n) => (
             <Link
               key={n}
               aria-current={days === n ? "page" : undefined}
-              href={n ? "/founder/challenge?days=" + n : "/founder/challenge"}
+              href={link(n)}
             >
               {n ? "Last " + n + " days" : "All time"}
             </Link>
           ))}
-          <a
-            href={
-              days ? "/founder/challenge?days=" + days : "/founder/challenge"
-            }
-          >
-            Refresh
-          </a>
+          <a href={link(days)}>Refresh</a>
         </nav>
         <div className={s.metrics}>
           {[
@@ -166,7 +192,27 @@ export default async function Page({
           </section>
         </div>
         <section className={s.breakdown}>
-          <h2>Reviews by group</h2>
+          <h2>Costs and conversion</h2>
+          <p>
+            Recorded acquisition spend ·{" "}
+            {ops.acquisition !== null
+              ? "£" + Number(ops.acquisition).toFixed(2)
+              : "No costs logged"}{" "}
+            · Cost per paid upgrade ·{" "}
+            {all.upgrades && ops.acquisition !== null
+              ? "£" + (Number(ops.acquisition) / all.upgrades).toFixed(2)
+              : "—"}
+          </p>
+          <p>
+            AI processing ·{" "}
+            {ops.ai !== null
+              ? "US$" + Number(ops.ai).toFixed(6)
+              : "No recorded spend"}{" "}
+            {ops.partial && "(partial)"}. Includes upgrades on reports submitted
+            in this period.
+          </p>
+          <Spend key={region} region={region} />
+          <h2>Reviews by first selected type</h2>
           <p>
             All submissions in this period, including those without a recorded
             visit. Only verified organisations count towards public
@@ -218,7 +264,7 @@ export default async function Page({
           </p>
           <Link
             className={s.button}
-            href="/founder/intelligence?view=challenge"
+            href={"/founder/intelligence?view=challenge&region=" + region}
           >
             View invitations, verification, costs and bookings →
           </Link>

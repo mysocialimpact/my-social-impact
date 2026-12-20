@@ -34,7 +34,7 @@ const benefits = [
   ],
   [
     "Detailed findings and supporting evidence",
-    "See what shaped each score, with quotations and PDF pages where available.",
+    "See what shaped each score, with quotations and page references where available.",
   ],
   [
     "Your practical improvement plan",

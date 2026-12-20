@@ -1,28 +1,38 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { groups, campaignName, challengePath } from "@/lib/challenge";
+import {
+  regions,
+  type Region,
+  countries,
+  countryLabel,
+} from "@/lib/challenge-regions";
+import { groups } from "@/lib/challenge";
 import type { Entry } from "@/lib/bi/challenge";
 import type { Opportunity, Item } from "@/lib/bi/model";
 
 export function Campaign({
+  region,
   rows,
   request,
   render,
   update,
   prepare,
 }: {
+  region: Region;
   rows: Opportunity[];
   request: (path: string) => Promise<Entry[]>;
   render: (x: Item) => ReactNode;
   update: (v: unknown) => void;
   prepare: (org: Item, p: Item, intro: string) => void;
 }) {
+  const africa = region === "africa",
+    campaign = regions[region];
   const [entries, set] = useState<Entry[]>(),
     [error, fail] = useState(false),
     [who, select] = useState(""),
     [intro, write] = useState("");
   useEffect(() => {
     let active = true;
-    request("?challenge")
+    request("?challenge&region=" + region)
       .then((d) => {
         if (active) set(d);
       })
@@ -32,15 +42,17 @@ export function Campaign({
     return () => {
       active = false;
     };
-  }, [rows, request]);
+  }, [rows, request, region]);
   const drafts = rows.flatMap((r) =>
-    r.children.filter((x) => x.kind === "draft" && x.data.campaign === "gbic"),
+    r.children.filter(
+      (x) => x.kind === "draft" && x.data.campaign === campaign.campaign,
+    ),
   );
   const contacts = rows
     .filter(
       (r) =>
-        r.org.data.country === "United Kingdom" &&
-        r.org.data.certification === "Certified" &&
+        countries[region].includes(countryLabel(r.org.data.country)) &&
+        (africa || r.org.data.certification === "Certified") &&
         !r.org.blocked &&
         !drafts.some((x) => x.org === r.org.id),
     )
@@ -56,11 +68,23 @@ export function Campaign({
   const places = entries?.filter((e) => e.place);
   return (
     <section className="bi-panel">
-      <h2>{campaignName}</h2>
-      <a href="/founder/challenge">View campaign performance →</a>
+      <h2>{campaign.name}</h2>
+      <a href={"/founder/challenge?region=" + region}>Campaign performance →</a>
       {" · "}
-      <a href={challengePath}>Public dashboard →</a>
-      <h3>Personal invitations · {drafts.length} / 10</h3>
+      <a href={campaign.path}>Landing page →</a>
+      {" · "}
+      <a
+        href={
+          "/founder/intelligence?view=challenge&region=" +
+          (africa ? "uk" : "africa")
+        }
+      >
+        Switch to {africa ? "UK" : "Africa"} →
+      </a>
+      <h3>
+        Personal invitations · {drafts.length}
+        {!africa && " / 10"}
+      </h3>
       <p>
         {
           drafts.filter(
@@ -71,13 +95,17 @@ export function Campaign({
         {drafts.filter((d) => d.data.positive).length} positive responses
       </p>
       <p>
-        Marcus approves each exact email before sending. Edits reset approval.
-        Record positive replies after reading them.
+        {africa
+          ? "Focus on local partnerships and sponsorship. Log the relationship, next action and outcome on the organisation record."
+          : "Sending stays locked until Marcus has approved all ten exact messages and recipients. Approval never sends an email. Every send still requires the organisation’s permission and contact checks."}{" "}
+        Edits reset approval. Record positive replies after reading them.
       </p>
-      {drafts.length < 10 && (
+      {(africa || drafts.length < 10) && (
         <div className="bi-form">
           <label>
-            Certified UK B Corp and contact
+            {africa
+              ? "African organisation and contact"
+              : "Certified UK B Corp and contact"}
             <select
               value={who}
               onChange={(e) => {
@@ -131,7 +159,6 @@ export function Campaign({
             {d.data.positive ? " · Positive response" : ""} ·{" "}
             {entries?.some(
               (e) =>
-                e.cohort === "bcorp" &&
                 e.place &&
                 e.domain ===
                   rows.find((r) => r.org.id === d.org)?.org.data.domain,
@@ -139,6 +166,16 @@ export function Campaign({
               ? "Review completed"
               : "No verified review matched"}
           </summary>
+          <p>
+            {rows.find((r) => r.org.id === d.org)?.ready
+              ? "Contact checks complete"
+              : "Check outreach permissions before sending."}
+          </p>
+          {d.evidence.body?.source?.startsWith("https://") && (
+            <a href={d.evidence.body.source} target="_blank" rel="noreferrer">
+              Source report ↗
+            </a>
+          )}
           {render(d)}
           {d.data.sent && (
             <button
@@ -180,7 +217,7 @@ export function Campaign({
             <article key={e.id} className="bi-item">
               <h4>
                 {e.organisation || "Organisation pending"} · {e.domain} ·{" "}
-                {groups[e.cohort]}
+                {e.country} · {e.types.map((k) => groups[k]).join(" + ")}
               </h4>
               <p>
                 {e.place
@@ -190,11 +227,17 @@ export function Campaign({
                 {e.cost === null ? "unavailable" : "US$" + e.cost}
                 {e.partial ? " (partial)" : ""}
               </p>
+              <p>
+                Declared name · {e.declared} · {e.version} ·{" "}
+                {e.contribute
+                  ? "Anonymous benchmarking"
+                  : "Excluded from averages"}
+              </p>
               {!e.place && e.status === "complete" && (
                 <button
                   onClick={() =>
                     confirm(
-                      "Checked the organisation type, UK B Corp certification if applicable, website, report and eligibility for one entry?",
+                      "Checked the organisation type, country, B Corp certification if applicable, website, report and eligibility for one entry?",
                     ) && update({ type: "verify", id: e.id })
                   }
                 >

@@ -123,6 +123,21 @@ export default async function ImpactReportReviews({
           </div>
           <ReportPerspectives />
           <aside className="review-journey-example">
+            <h3>Join an Impact Challenge</h3>
+            <p>
+              B Corps, social enterprises, charities and NGOs can help build a
+              benchmark. Choose{" "}
+              <Link href="/great-british-impact-challenge">
+                the UK challenge
+              </Link>{" "}
+              or{" "}
+              <Link href="/great-african-impact-challenge">
+                the African challenge
+              </Link>
+              .
+            </p>
+          </aside>
+          <aside className="review-journey-example">
             <h3>Why start with Social Impact Excellence?</h3>
             <p>
               My Social Impact’s flagship methodology makes impact a management

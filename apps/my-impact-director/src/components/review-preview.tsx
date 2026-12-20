@@ -84,7 +84,7 @@ export function ReviewPreview({
       <Link className="button primary" href={href}>
         See my full review
       </Link>
-      <p className="fine-print">Free account. Your PDF is already here.</p>
+      <p className="fine-print">Free account. Your report is already here.</p>
       {upgradeHref && (
         <Link href={upgradeHref}>Sign in and explore Ultimate AI · £29 →</Link>
       )}

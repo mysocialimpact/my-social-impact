@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { campaignName, challengePath } from "@/lib/challenge";
+import { challengePath } from "@/lib/challenge";
 import { LiteOperations } from "./lite-operations";
 import "./lite-operations.css";
 import { CommercialIntelligence } from "./commercial-intelligence";
@@ -219,10 +219,8 @@ export function FounderDashboard({
             unoptimized
           />
           <span>
-            <strong>
-              {festive ? "The Great British Christmas Challenge" : campaignName}
-            </strong>
-            View campaign performance →
+            <strong>Impact Challenges</strong>
+            UK &amp; Africa · Performance and outreach →
           </span>
         </Link>
         <div>
@@ -295,9 +293,7 @@ export function FounderDashboard({
                 {label}
               </option>
             ))}
-            <option value="/founder/challenge">
-              {festive ? "Christmas Challenge" : campaignName}
-            </option>
+            <option value="/founder/challenge">Impact Challenges</option>
             <option value="/founder/pwc-impact-reporting">
               PwC Impact Reporting Scores
             </option>
@@ -306,9 +302,7 @@ export function FounderDashboard({
             <option value="/founder/roadmap">Roadmap</option>
           </select>
         </label>
-        <Link href="/founder/challenge">
-          {festive ? "Christmas Challenge" : campaignName}
-        </Link>
+        <Link href="/founder/challenge">Impact Challenges</Link>
         <Link href="/founder/pwc-impact-reporting">
           PwC Impact Reporting Scores
         </Link>

@@ -64,7 +64,10 @@ export async function GET(req: Request, ctx: Context) {
     const framework = r.framework;
     const challenge =
       newSnapshot && framework === "excellence"
-        ? await membership(id)
+        ? await membership(id).catch(() => {
+            console.error("Challenge comparison unavailable");
+            return undefined;
+          })
         : undefined;
     const processing =
       (framework === "report" ||
