@@ -1,8 +1,7 @@
 {
-  "regions": [
-    "iad1"
-  ],
+  "regions": ["iad1"],
   "crons": [
+    { "path": "/api/internal/pwc-benchmark", "schedule": "* * * * *" },
     { "path": "/api/internal/catalogue", "schedule": "30 5 * * 1" },
     {
       "path": "/api/worker",

@@ -10,6 +10,7 @@ import {
   publicEvidenceMilestone,
 } from "@/lib/impact-public";
 import { excellence } from "@/lib/impact-frameworks";
+import { publicPwcPath } from "@/lib/pwc-impact-cohort";
 import {
   bespokeSolutionsPath,
   ongoingSupportPath,
@@ -120,6 +121,17 @@ export default async function Home() {
               <Start primary />
               <a href="#platform">Discover what we do ↓</a>
             </div>
+            <Link className={s.pwcHighlight} href={publicPwcPath}>
+              <span>
+                <strong>How do the UK’s best impact reports score?</strong>
+                <span>
+                  We’re benchmarking reports from the November 2026 PwC award
+                  recipients and the 2025 cohort across our three impact report
+                  assessment perspectives.
+                </span>
+                <b>Explore the PwC Impact Reporting Scores →</b>
+              </span>
+            </Link>
           </div>
           <div className={s.art}>
             <HumanIntention />

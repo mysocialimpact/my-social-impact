@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "",
     "/about",
     "/impact-report-reviews",
+    "/pwc-impact-reporting",
     designReviewPath,
     ongoingSupportPath,
     bespokeSolutionsPath,

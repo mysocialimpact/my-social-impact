@@ -257,6 +257,28 @@ export function FounderDashboard({
           <Link href="/admin">Feedback inbox &amp; model readiness →</Link>
         </p>
       </header>
+      <section
+        className="founder-pwc-feature"
+        aria-label="PwC Impact Reporting Scores"
+      >
+        <Image
+          src="/brands/pwc.svg"
+          width={84}
+          height={64}
+          alt="PwC"
+          unoptimized
+        />
+        <div>
+          <h2>PwC Impact Reporting Scores</h2>
+          <p>12 reports · Building Trust Awards 2026 and 2025</p>
+        </div>
+        <div>
+          <Link className="button primary" href="/founder/pwc-impact-reporting">
+            Manage scores →
+          </Link>
+          <Link href="/pwc-impact-reporting">View public page ↗</Link>
+        </div>
+      </section>
       <nav className="founder-tabs" aria-label="Founder Dashboard sections">
         <label className="founder-section-picker">
           Dashboard section
