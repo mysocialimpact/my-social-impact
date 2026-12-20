@@ -1,5 +1,6 @@
 "use client";
 
+import { resultAction } from "./challenge-activity";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -255,7 +256,11 @@ export function SnapshotEdition({
                 aria-expanded={a.name === selected}
                 aria-controls="se-inspect"
                 key={a.name}
-                onClick={() => setSelected(a.name === selected ? null : a.name)}
+                onClick={() => {
+                  if (extras && a.name !== selected)
+                    resultAction(reviewId, "pillar");
+                  setSelected(a.name === selected ? null : a.name);
+                }}
               >
                 <span className="se-icon">
                   {mark(a.name)}

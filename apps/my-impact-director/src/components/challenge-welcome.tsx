@@ -1,3 +1,5 @@
+"use client";
+import { resultAction, useChallengeResults } from "./challenge-activity";
 import {
   challengePath,
   groups,
@@ -21,6 +23,7 @@ export function ChallengeWelcome({
   preview?: ReviewPreviewData | null;
   score?: Parameters<typeof percentages>[0];
 }) {
+  useChallengeResults(reviewId);
   const own = preview
     ? [
         preview.rating?.percent,
@@ -44,6 +47,7 @@ export function ChallengeWelcome({
           <p>
             You’re one of the first 50.{" "}
             <a
+              onClick={() => resultAction(reviewId, "consultation")}
               href={
                 "mailto:" +
                 marcusReviewEmail +
@@ -65,6 +69,7 @@ export function ChallengeWelcome({
           <details open>
             <summary>Compare with {b.sample} participant reports</summary>
             <table
+              id="challenge-comparison"
               style={{
                 width: "100%",
                 maxWidth: 540,
@@ -100,12 +105,15 @@ export function ChallengeWelcome({
         <p>
           We update each group every five eligible scores. The sample represents
           participants only.{" "}
-          <a href={challengePath + "?group=" + group + "#benchmark"}>
+          <a
+            onClick={() => resultAction(reviewId, "benchmark")}
+            href={challengePath + "?group=" + group + "#benchmark"}
+          >
             See live progress →
           </a>
         </p>
       </section>
-      <PassItOn festive={festive} participant />
+      <PassItOn festive={festive} reviewId={reviewId} />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Intake } from "@/components/intake";
 import { Snow } from "@/components/challenge-gift";
 import { ready } from "@/lib/reviews";
@@ -5,23 +6,55 @@ import { festiveChallenge } from "@/lib/challenge-season";
 
 import { PassItOn } from "@/components/challenge-journey";
 import Image from "next/image";
-import { groupOf, groups, challengePath, campaignName } from "@/lib/challenge";
+import {
+  groupOf,
+  groups,
+  challengePath,
+  challengeUrl,
+  campaignName,
+} from "@/lib/challenge";
 import { benchmark } from "@/lib/challenge-store";
 import { Dashboard } from "./dashboard";
 import s from "./style.module.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: campaignName,
-  description:
-    "Five minutes. Everyone wins. A free Social Impact Excellence review for UK B Corps, social enterprises and charities. Help build a benchmark for your peers.",
-  alternates: { canonical: challengePath },
-};
-export default async function Challenge({
+type Props = { searchParams: Promise<{ group?: string }> };
+
+export async function generateMetadata({
   searchParams,
-}: {
-  searchParams: Promise<{ group?: string }>;
-}) {
+}: Props): Promise<Metadata> {
+  const festive = festiveChallenge();
+  const { group } = await searchParams;
+  const url = new URL(challengeUrl);
+  if (group && group === groupOf(group)) url.searchParams.set("group", group);
+  const image = {
+    url: challengeUrl + (festive ? "-christmas.jpg" : ".jpg"),
+    width: 1200,
+    height: 630,
+    type: "image/jpeg",
+    alt: festive
+      ? "The Great British Impact Challenge. An early Christmas gift inside. Father Christmas holds a green Christmas present with a gold bow."
+      : "The Great British Impact Challenge. Five minutes. Everyone wins.",
+  };
+  const description =
+    "Five minutes. Everyone wins. A free Social Impact Excellence review for UK B Corps, social enterprises and charities. Help build a benchmark for your peers.";
+  const share = { title: campaignName, description, images: [image] };
+  return {
+    title: campaignName,
+    description,
+    alternates: { canonical: challengePath },
+    openGraph: {
+      ...share,
+      type: "website",
+      url,
+      siteName: "My Impact Director",
+      locale: "en_GB",
+    },
+    twitter: { ...share, card: "summary_large_image" },
+  };
+}
+
+export default async function Challenge({ searchParams }: Props) {
   const group = groupOf((await searchParams).group);
   const festive = festiveChallenge();
   const data = await benchmark(group).catch(() => null);
@@ -86,13 +119,15 @@ export default async function Challenge({
         {festive ? (
           <figure>
             <Image
-              src="/father-christmas.webp"
-              alt="Father Christmas with your gift-wrapped impact report"
+              src="/father-christmas-gift.webp"
+              alt="Father Christmas with a green Christmas present tied with a gold bow"
               width={1254}
               height={1254}
               sizes="(max-width:760px) 70vw, 33vw"
             />
-            <figcaption>Yes, I’ve checked it twice.</figcaption>
+            <figcaption>
+              Don’t worry, you don’t have to sit on my knee!
+            </figcaption>
           </figure>
         ) : (
           <strong>

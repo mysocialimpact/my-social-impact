@@ -13,6 +13,7 @@ import { AppError } from "./security";
 
 export const challengeConsent = z
   .object({
+    visit: z.uuid().optional(),
     domain: z
       .string()
       .trim()
@@ -50,6 +51,7 @@ export async function registerChallenge(
   actor: string,
   domain: string,
   group: Group = "bcorp",
+  visit?: string,
 ) {
   await transaction(async (c) => {
     const {
@@ -73,7 +75,7 @@ export async function registerChallenge(
     await c.query(
       `insert into director.audit(actor_id,action,event_key,resource_id,metadata)
  values($1,'gbic-entry','gbic-entry:'||$2,$2,$3) on conflict(event_key) do nothing`,
-      [actor, id, { domain, group, report: row.id }],
+      [actor, id, { domain, group, report: row.id, visit }],
     );
     if (row.status === "complete") await completeChallenge(c, id);
   });
@@ -104,6 +106,10 @@ export async function completeChallenge(
     [id],
   );
   if (!entry?.score) return;
+  await c.query(
+    `insert into director.audit(actor_id,action,event_key,resource_id) values('gbic','gbic-ready','gbic-ready:'||$1,$1) on conflict(event_key) do nothing`,
+    [id],
+  );
   const name = entry.organisation
     ?.toLowerCase()
     .replace(/\b(limited|ltd|plc|cic)\b/g, "")

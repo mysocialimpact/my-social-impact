@@ -18,11 +18,15 @@ export default function Privacy() {
           </p>
           <h2 id="challenge">The Great British Impact Challenge</h2>
           <p>
-            Joining is optional. We record your website domain, report
-            reference, document fingerprint and participation to check B Corp,
-            social enterprise or charity eligibility, prevent duplicate entries
-            and allocate free consultations. We link participation to our
-            business directory, invitations, bookings, feedback, processing
+            Joining is optional. We count page visits, PDF selections and upload
+            starts using a random reference for each page load. If you join, we
+            link that visit to your review and record when you open or revisit
+            it, explore findings or comparisons, or use sharing and booking
+            links. We don’t see who you invite. We record your website domain,
+            report reference, document fingerprint and participation to check B
+            Corp, social enterprise or charity eligibility, prevent duplicate
+            entries and allocate free consultations. We link participation to
+            our business directory, invitations, bookings, feedback, processing
             costs and purchases to evaluate the campaign. We retain this
             campaign record separately from the PDF. Only combined statistics
             are public. We add eligible scores in groups of five and keep the

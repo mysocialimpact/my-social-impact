@@ -1,4 +1,5 @@
 "use client";
+import { resultAction } from "./challenge-activity";
 import { useEffect, useState } from "react";
 import { Gift, Snow } from "./challenge-gift";
 import { challengeUrl, groups, pillars, type Group } from "@/lib/challenge";
@@ -109,10 +110,10 @@ export function Unwrap({
 
 export function PassItOn({
   festive,
-  participant = false,
+  reviewId,
 }: {
   festive: boolean;
-  participant?: boolean;
+  reviewId?: string;
 }) {
   const [group, choose] = useState<Group>("bcorp"),
     [copied, copy] = useState("");
@@ -121,7 +122,7 @@ export function PassItOn({
     ? "A Christmas present for your impact team"
     : "A free review for your impact team";
   const invitation =
-    (participant ? "We’ve joined The Great British Impact Challenge. " : "") +
+    (reviewId ? "We’ve joined The Great British Impact Challenge. " : "") +
     "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private review and help build the " +
     (group === "bcorp" ? "UK B Corp" : groups[group].toLowerCase()) +
     " benchmark.\n\n" +
@@ -152,6 +153,7 @@ export function PassItOn({
       </label>
       <div>
         <a
+          onClick={() => reviewId && resultAction(reviewId, "email")}
           href={
             "mailto:?subject=" +
             encodeURIComponent(subject) +
@@ -166,6 +168,7 @@ export function PassItOn({
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(url);
+              if (reviewId) resultAction(reviewId, "copied");
               copy("Link copied");
             } catch {
               copy(url);
@@ -175,6 +178,7 @@ export function PassItOn({
           Copy link
         </button>
         <a
+          onClick={() => reviewId && resultAction(reviewId, "linkedin")}
           target="_blank"
           rel="noreferrer"
           href={

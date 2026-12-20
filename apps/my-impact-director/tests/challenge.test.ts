@@ -178,3 +178,67 @@ test(
     );
   },
 );
+
+test("browser events cannot claim completion, supply scores or use cross-origin requests", async () => {
+  const { POST } =
+    await import("../src/app/api/great-british-impact-challenge/route");
+  const base = process.env.APP_ORIGIN || "https://www.myimpactdirector.com";
+  const send = (body: object, origin = base) =>
+    POST(
+      new Request(base + "/api/great-british-impact-challenge", {
+        method: "POST",
+        headers: { origin, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+  const page = { visit: randomUUID(), event: "landed", group: "charity" };
+  assert.equal((await send({ ...page, event: "complete" })).status, 400);
+  assert.equal((await send({ ...page, score: 80 })).status, 400);
+  assert.equal((await send(page, "https://other.invalid")).status, 403);
+});
+
+test(
+  "campaign performance counts one visit and one action per review despite repeats",
+  { skip: !process.env.DATABASE_URL?.endsWith("/mid_browser_synthetic") },
+  async () => {
+    const { query } = await import("../src/lib/db");
+    const { performanceReport } =
+      await import("../src/lib/bi/challenge-performance");
+    const visit = randomUUID(),
+      review = randomUUID(),
+      other = randomUUID();
+    const before = await performanceReport(7);
+    try {
+      for (let i = 0; i < 2; i++) {
+        await query(
+          `insert into director.audit(actor_id,action,event_key,resource_id,reason,metadata) values
+ ('gbic','gbic-page','gbic-page:'||$1||':landed',$1,'landed','{}'),
+ ('gbic','gbic-page','gbic-page:'||$3||':landed',$3,'landed','{}'),
+ ('gbic','gbic-entry','gbic-entry:'||$2,$2,null,$4),
+ ('gbic','gbic-ready','gbic-ready:'||$2,$2,null,'{}'),
+ ('gbic','gbic-use','gbic-use:'||$2||':opened',$2,'opened','{}'),
+ ('gbic','gbic-use','gbic-use:'||$2||':pillar',$2,'pillar','{}')
+ on conflict(event_key) do nothing`,
+          [visit, review, other, { group: "charity", visit }],
+        );
+      }
+      const after = await performanceReport(7);
+      assert.equal(after.path.visits, before.path.visits + 2);
+      for (const key of [
+        "received",
+        "completed",
+        "opened",
+        "explored",
+      ] as const)
+        assert.equal(after.path[key], before.path[key] + 1);
+      assert.equal(after.all.pillar, before.all.pillar + 1);
+      assert.equal(after.all.verified, before.all.verified);
+      assert.equal(after.all.returned, before.all.returned);
+    } finally {
+      await query(
+        "delete from director.audit where resource_id=any($1::text[]) and actor_id='gbic'",
+        [[visit, review, other]],
+      );
+    }
+  },
+);

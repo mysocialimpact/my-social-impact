@@ -1,5 +1,6 @@
 "use client";
 import { groups, type Group } from "@/lib/challenge";
+import { useChallengeVisit } from "./challenge-activity";
 import { Gift } from "./challenge-gift";
 import { reportStages, type ReportContext } from "@/lib/report-context";
 import { useEffect, useRef, useState } from "react";
@@ -50,7 +51,11 @@ export function Intake({
   const [group, setGroup] = useState<Group>(initialGroup);
   const [domain, website] = useState(""),
     [join, agree] = useState(false);
-  const { user } = useSession();
+  const { user, loading } = useSession();
+  const trackVisit = useChallengeVisit(
+    challenge && !loading && !user?.founder && !user?.founderInUserMode,
+    initialGroup,
+  );
   const [entryPlatform, setEntryPlatform] = useState(sourcePlatform);
   useEffect(() => {
     try {
@@ -111,6 +116,7 @@ export function Intake({
       }).catch(() => {});
     transfer.current = null;
     setProgress(0);
+    trackVisit("selected");
     setFile(value);
     if (hero)
       requestAnimationFrame(() =>
@@ -136,6 +142,7 @@ export function Intake({
       );
       return;
     }
+    const visit = trackVisit("started");
     setBusy(true);
     setError("");
     try {
@@ -153,8 +160,8 @@ export function Intake({
           sourcePlatform: challenge ? "mid" : entryPlatform,
           challenge: challenge
             ? group === "bcorp"
-              ? { domain, ukBCorp: join }
-              : { domain, group, contribute: join }
+              ? { domain, ukBCorp: join, visit }
+              : { domain, group, contribute: join, visit }
             : undefined,
         }),
       });

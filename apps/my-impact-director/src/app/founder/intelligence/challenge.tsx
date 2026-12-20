@@ -62,6 +62,8 @@ export function Campaign({
   return (
     <section className="bi-panel">
       <h2>{campaignName}</h2>
+      <a href="/founder/challenge">View campaign performance →</a>
+      {" · "}
       <a href={challengePath}>Public dashboard →</a>
       <h3>Personal invitations · {drafts.length} / 10</h3>
       <p>

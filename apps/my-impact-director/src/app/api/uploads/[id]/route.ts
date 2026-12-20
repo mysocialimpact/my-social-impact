@@ -102,6 +102,7 @@ export async function POST(req: Request, ctx: Context) {
         user.id,
         data.challenge.domain,
         data.challenge.group,
+        data.challenge.visit,
       );
     return Response.json(child ?? review, {
       status: 201,

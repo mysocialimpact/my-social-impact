@@ -526,6 +526,14 @@
     width: 78%;
     margin: 32px auto 0;
   }
+  .story figure {
+    margin-top: 60px;
+  }
+  .story figcaption {
+    top: -54px;
+    right: -12%;
+    padding: 10px 13px;
+  }
   .bonus > div {
     flex-direction: column-reverse;
     gap: 60px;

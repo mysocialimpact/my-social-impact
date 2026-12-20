@@ -1,4 +1,6 @@
 "use client";
+import Image from "next/image";
+import { campaignName, challengePath } from "@/lib/challenge";
 import { LiteOperations } from "./lite-operations";
 import "./lite-operations.css";
 import { CommercialIntelligence } from "./commercial-intelligence";
@@ -84,8 +86,10 @@ const framework = (v: unknown) =>
     : String(v || "Legacy assessment"));
 export function FounderDashboard({
   notifications,
+  festive,
 }: {
   notifications?: React.ReactNode;
+  festive: boolean;
 }) {
   const { user, loading, error: sessionError } = useSession(),
     [scope, setScope] = useState<Scope>("customer"),
@@ -199,12 +203,29 @@ export function FounderDashboard({
   const rows = Array.isArray(data) ? data : [];
   return (
     <div className="founder-dashboard">
-      <header className="founder-hero">
+      <header className="founder-hero featured-campaign">
         <div>
           <p className="eyebrow">Founder Dashboard · My Impact Director</p>
           <h1>
             The whole <em>picture.</em>
           </h1>
+        </div>
+        <Link href="/founder/challenge" className="campaign-feature">
+          <Image
+            src={challengePath + (festive ? "-christmas.jpg" : ".jpg")}
+            width={1200}
+            height={630}
+            alt=""
+            unoptimized
+          />
+          <span>
+            <strong>
+              {festive ? "The Great British Christmas Challenge" : campaignName}
+            </strong>
+            View campaign performance →
+          </span>
+        </Link>
+        <div>
           <Link className="button primary" href="/founder/intelligence">
             Business Intelligence
           </Link>
@@ -231,14 +252,8 @@ export function FounderDashboard({
           <Link href="/founder/people#onboarding">Test onboarding →</Link>
         </div>
         <p>
-          Private to your verified Founder account.
-          <br />
-          <span>{user.email}</span>
-          <br />
-          <small>
-            Dates: Kampala · Financial records: GBP · AI estimates: USD
-          </small>
-          <br />
+          Private to {user.email} · Dates in Kampala · Financial records in GBP
+          · AI estimates in USD ·{" "}
           <Link href="/admin">Feedback inbox &amp; model readiness →</Link>
         </p>
       </header>
@@ -258,6 +273,9 @@ export function FounderDashboard({
                 {label}
               </option>
             ))}
+            <option value="/founder/challenge">
+              {festive ? "Christmas Challenge" : campaignName}
+            </option>
             <option value="/founder/pwc-impact-reporting">
               PwC Impact Reporting Scores
             </option>
@@ -266,6 +284,9 @@ export function FounderDashboard({
             <option value="/founder/roadmap">Roadmap</option>
           </select>
         </label>
+        <Link href="/founder/challenge">
+          {festive ? "Christmas Challenge" : campaignName}
+        </Link>
         <Link href="/founder/pwc-impact-reporting">
           PwC Impact Reporting Scores
         </Link>
