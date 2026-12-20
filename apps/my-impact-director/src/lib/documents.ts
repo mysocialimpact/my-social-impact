@@ -97,12 +97,18 @@ export async function extractPages(
         "PDF_PAGE_LIMIT",
       );
     const { text } = await extractText(pdf, { mergePages: false });
-    const pages = text.map((text, i) => ({
-      page: i + 1,
-      text,
-      extraction: "text" as const,
-      readable: text.trim().length >= 30,
-    }));
+    const pages = text.map((raw, i) => {
+      // Broken font maps can emit NUL or unpaired surrogates, both invalid
+      // in Postgres JSONB. Mark missing glyphs without joining adjacent words
+      // or digits. Keep the original PDF and physical page numbers intact.
+      const text = raw.toWellFormed().replaceAll("\u0000", "\uFFFD");
+      return {
+        page: i + 1,
+        text,
+        extraction: "text" as const,
+        readable: text.replaceAll("\uFFFD", "").trim().length >= 30,
+      };
+    });
     if (
       pages.some((p) => p.text.length > 40000) ||
       pages.reduce((n, p) => n + p.text.length, 0) >

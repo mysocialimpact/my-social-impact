@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   PDFDocument,
+  PDFDict,
   StandardFonts,
   PDFName,
   PDFRawStream,
@@ -24,6 +25,30 @@ test("real generated PDF extracts physical pages in order", async () => {
   assert.equal(p.length, 2);
   assert.equal(p[1].page, 2);
   assert.match(p[1].text, /household income/);
+});
+test("missing PDF glyphs preserve boundaries and can be stored in JSONB", async () => {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  doc
+    .addPage()
+    .drawText("We worked with 12X34 pupils over the reporting year.", { font });
+  doc.addPage().drawText("X".repeat(50), { font });
+  await doc.flush();
+  // Replicate a real report's font mapping an unknown character to NUL.
+  const cmap = doc.context.stream(
+    "begincmap\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n1 beginbfchar\n<58> <0000>\nendbfchar\nendcmap",
+  );
+  doc.context
+    .lookup(font.ref, PDFDict)
+    .set(PDFName.of("ToUnicode"), doc.context.register(cmap));
+  const [first, second] = await extractPages(Buffer.from(await doc.save()));
+  assert.equal(
+    first.text,
+    "We worked with 12\uFFFD34 pupils over the reporting year.",
+  );
+  assert.equal(first.readable, true);
+  assert.equal(second.page, 2);
+  assert.equal(second.readable, false);
 });
 test("scanned blank page is identified for visual extraction", async () => {
   const d = await PDFDocument.create();
