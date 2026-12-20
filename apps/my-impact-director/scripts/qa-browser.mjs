@@ -136,13 +136,33 @@ try {
       if (path === "/") {
         assert.equal(
           await page
-            .getByRole("link", { name: "Explore the scores" })
+            .locator('#first-job + #pwc-scores a[href="/pwc-impact-reporting"]')
             .getAttribute("href"),
           "/pwc-impact-reporting",
         );
       }
       if (path === "/pwc-impact-reporting") {
-        const rows = page.locator("#results details");
+        const rows = page.locator("#results details[id]");
+        assert.deepEqual(
+          await page.locator("#results section h2").allTextContents(),
+          ["November 2026", "2025"],
+        );
+        const scored = rows.locator("summary meter");
+        const published = await scored.count();
+        if (published > 0) {
+          assert.ok(
+            await page
+              .getByText(published + " of 12 scores published")
+              .isVisible(),
+          );
+          const first = rows
+            .filter({ has: page.locator("summary meter") })
+            .first();
+          await first.locator("summary").click();
+          assert.ok(await first.locator("h3").isVisible());
+          await first.locator("summary").click();
+        }
+        await page.getByText("Filter reports", { exact: true }).click();
         assert.equal(await rows.count(), 12);
         await page.getByRole("button", { name: "2025", exact: true }).click();
         await page.getByLabel("Organisation type").selectOption("Charity");

@@ -1,71 +1,86 @@
 "use client";
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Arrow } from "@/components/icons";
-import type { CohortEntry } from "@/lib/pwc-impact-cohort";
+import type { CohortEntry, BenchmarkScore } from "@/lib/pwc-impact-cohort";
+import { Brand, Score } from "./score";
 import { Trophy } from "./trophy";
 import s from "./style.module.css";
 
-type Report = CohortEntry & { score: number | null; status: string | null };
+type Report = CohortEntry & {
+  score: number | null;
+  status: string;
+  principles: BenchmarkScore["principles"];
+};
 
 function ReportRow({ report: r }: { report: Report }) {
   const url = r.pdf ?? r.reportLink;
   return (
-    <details className={s.report}>
+    <details id={r.key} className={s.report} data-scored={r.score !== null}>
       <summary>
-        <strong>{r.name}</strong>
-        <span className={s.year}>{r.year}</span>
-        <span className={s.category}>{r.category}</span>
-        <span className={s.recognition}>
-          {r.winner ? (
-            <>
-              <Trophy /> Winner
-            </>
+        <span className={s.identity}>
+          {r.score !== null ? (
+            <Brand id={r.key} name={r.name} />
           ) : (
-            "Highly commended"
+            <strong>{r.name}</strong>
           )}
+          <span>
+            {r.category} ·{" "}
+            {r.winner ? (
+              <>
+                <Trophy /> Winner
+              </>
+            ) : (
+              "Highly commended"
+            )}
+          </span>
         </span>
-        <span className={s.score}>
-          {r.score === null ? (
-            <span
-              className={s.status}
-              data-label={r.status ? "Score" : "Edition"}
-            >
-              {r.status ??
-                (r.edition === "confirmed"
-                  ? "Confirmed"
-                  : r.edition === "candidate"
-                    ? "Unverified"
-                    : "Not located")}
-            </span>
-          ) : (
-            <>
-              <b>
-                {Number(r.score.toFixed(2))}
-                <small> / 100</small>
-              </b>
-              <meter
-                min="0"
-                max="100"
-                value={r.score}
-                aria-label="Social Impact Excellence score"
-              />
-            </>
-          )}
-        </span>
+        {r.score === null ? (
+          <span className={s.status}>{r.status}</span>
+        ) : (
+          <Score value={r.score} />
+        )}
         <span className={s.toggle} aria-hidden="true" />
       </summary>
       <div className={s.detail}>
-        <div>
-          <h3>{r.title}</h3>
+        <h3>{r.name}</h3>
+        <p>{r.title}</p>
+        {r.score !== null ? (
+          <div className={s.breakdown}>
+            <strong>
+              Social Impact Excellence · {Number(r.score.toFixed(2))} / 100
+            </strong>
+            {r.principles.map((p) => (
+              <div key={p.name}>
+                <span>{p.name}</span>
+                <meter
+                  aria-label={p.name}
+                  value={p.score ?? undefined}
+                  max={p.maximum}
+                />
+                <b>
+                  {p.score} / {p.maximum}
+                </b>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className={s.reason}>
+            {r.status === "Provisional"
+              ? "The report didn’t provide enough evidence across all five areas to publish an overall score."
+              : r.edition === "unlocated"
+                ? "We’re still looking for the report submitted for this award."
+                : r.status === "Unavailable"
+                  ? "The scoring service is temporarily unavailable."
+                  : "A final assessment is not yet available for this report."}
+          </p>
+        )}
+        {r.edition !== "unlocated" && (
           <p>
             {r.edition === "confirmed"
               ? "Confirmed award submission."
-              : r.edition === "candidate"
-                ? "We haven’t verified whether this edition was submitted for the award."
-                : "We’re still looking for the report submitted for this award."}
+              : "We haven’t verified whether this edition was submitted for the award."}
           </p>
-        </div>
+        )}
         <div className={s.sources}>
           {url && (
             <a href={url} target="_blank" rel="noreferrer">
@@ -86,12 +101,21 @@ function ReportRow({ report: r }: { report: Report }) {
   );
 }
 
-export function Explorer({ reports }: { reports: Report[] }) {
+export function Explorer({
+  reports,
+  assessed,
+  available,
+  awards,
+}: {
+  reports: Report[];
+  assessed: number;
+  available: boolean;
+  awards: Record<CohortEntry["year"], string>;
+}) {
   const [year, setYear] = useState("All years");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
   const [published, setPublished] = useState(false);
-  const hasStatuses = reports.some((r) => r.status !== null);
   const visible = reports.filter(
     (r) =>
       (year === "All years" || String(r.year) === year) &&
@@ -105,94 +129,108 @@ export function Explorer({ reports }: { reports: Report[] }) {
     setQuery("");
     setPublished(false);
   }
+  // Direct links from the homepage should reveal the selected breakdown.
+  useEffect(() => {
+    function reveal() {
+      const el = document.getElementById(location.hash.slice(1));
+      if (el instanceof HTMLDetailsElement && el.closest("#results")) {
+        el.open = true;
+        el.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+    }
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, []);
   return (
     <>
-      <div className={s.filters}>
-        <div className={s.years} role="group" aria-label="Award year">
-          {["All years", "2026", "2025"].map((y) => (
-            <button
-              type="button"
-              key={y}
-              aria-pressed={year === y}
-              onClick={() => setYear(y)}
-            >
-              {y}
-            </button>
-          ))}
+      <div className={s.toolbar}>
+        <div role="status">
+          {available ? (
+            <strong>
+              {assessed} of {reports.length} scores published
+            </strong>
+          ) : (
+            "Scores temporarily unavailable"
+          )}
+          <span>
+            {visible.length === reports.length
+              ? "Select an organisation for details."
+              : `Showing ${visible.length} of ${reports.length} organisations`}
+          </span>
         </div>
-        <select
-          aria-label="Organisation type"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        >
-          <option value="">All organisations</option>
-          <option value="Charity">Charities</option>
-          <option value="Social enterprise">Social enterprises</option>
-        </select>
-        <label className={s.search}>
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
-            fill="none"
-          >
-            <circle cx="10" cy="10" r="7" />
-            <path d="m15 15 6 6" />
-          </svg>
-          <input
-            type="search"
-            aria-label="Search organisations"
-            placeholder="Search organisations"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-      </div>
-      <div className={s.count}>
-        <span role="status">
-          {visible.length} of {reports.length} organisations
-        </span>
-        {reports.some((r) => r.score !== null) && (
-          <label>
+        <details className={s.filter}>
+          <summary>Filter reports</summary>
+          <div className={s.filters}>
+            <div className={s.years} role="group" aria-label="Award year">
+              {["All years", "2026", "2025"].map((y) => (
+                <button
+                  type="button"
+                  key={y}
+                  aria-pressed={year === y}
+                  onClick={() => setYear(y)}
+                >
+                  {y}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Organisation type"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="">All organisations</option>
+              <option value="Charity">Charities</option>
+              <option value="Social enterprise">Social enterprises</option>
+            </select>
             <input
-              type="checkbox"
-              checked={published}
-              onChange={(e) => setPublished(e.target.checked)}
-            />{" "}
-            Published scores only
-          </label>
-        )}
+              type="search"
+              aria-label="Search organisations"
+              placeholder="Search organisations"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {assessed > 0 && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={published}
+                  onChange={(e) => setPublished(e.target.checked)}
+                />{" "}
+                Published scores only
+              </label>
+            )}
+          </div>
+        </details>
         {(year !== "All years" || category || query || published) && (
           <button type="button" onClick={reset}>
             Clear filters
           </button>
         )}
       </div>
-      {visible.length ? (
-        <div className={s.list}>
-          <div className={s.columns}>
-            <span>Organisation</span>
-            <span>Year</span>
-            <span>Type</span>
-            <span>PwC award</span>
-            <span>
-              {hasStatuses ? "Social Impact Excellence" : "Report edition"}
-            </span>
-          </div>
-          <p className={s.mobile}>
-            {hasStatuses ? "Social Impact Excellence scores" : "Public reports"}
-          </p>
-          {visible.map((report) => (
-            <ReportRow key={report.key} report={report} />
-          ))}
-        </div>
-      ) : (
-        <p className={s.empty}>
-          No matching organisations. Try another name or clear the filters.
-        </p>
+      <div className={s.cohorts}>
+        {([2026, 2025] as const).map((y) => {
+          const entries = visible
+            .filter((r) => r.year === y)
+            .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+          if (!entries.length) return null;
+          return (
+            <section key={y}>
+              <header>
+                <h2>{y === 2026 ? "November 2026" : "2025"}</h2>
+                <a href={awards[y]} target="_blank" rel="noreferrer">
+                  Award results <Arrow diagonal />
+                </a>
+              </header>
+              {entries.map((report) => (
+                <ReportRow key={report.key} report={report} />
+              ))}
+            </section>
+          );
+        })}
+      </div>
+      {!visible.length && (
+        <p>No matching organisations. Try another name or clear the filters.</p>
       )}
     </>
   );

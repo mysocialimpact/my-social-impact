@@ -93,16 +93,7 @@ const offers = [
     "The Ideas Shed",
   ],
 ];
-export default function Home() {
-  return (
-    <>
-      <BenchmarkFeature />
-      <Platform />
-    </>
-  );
-}
-
-async function Platform() {
+export default async function Home() {
   const impact = await publicImpactEvidence();
   const published =
     impact.status === "published"
@@ -116,12 +107,12 @@ async function Platform() {
             <p className={s.signature}>
               <i aria-hidden="true" /> Human-led. AI-powered.
             </p>
-            <h2>
+            <h1>
               Imagine if every
               <br /> organisation had
               <br /> access to an
               <br /> <em>Impact Director.</em>
-            </h2>
+            </h1>
             <p className={s.amplify}>
               Strengthen the expertise you already have. Access the expertise
               you don’t.
@@ -246,6 +237,7 @@ async function Platform() {
           <ReportWindow />
         </div>
       </section>
+      <BenchmarkFeature />
       <section id="impact-management" className={s.method}>
         <div className={s.wrap}>
           <p className={s.label}>From the first job to the wider job.</p>

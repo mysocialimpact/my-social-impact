@@ -130,12 +130,12 @@
     0 61%
   );
 }
-.home .hero h2 {
+.home h1 {
   font-size: clamp(44px, 5.67vw, 96px);
   letter-spacing: -0.072em;
   line-height: 0.99;
 }
-.home .hero h2 em,
+.home h1 em,
 .future h2 em {
   font-size: 1.33em;
   color: var(--orange);
@@ -867,7 +867,7 @@
     min-height: min(44vw, 780px);
     padding-block: 2.1vw;
   }
-  .home .hero h2 {
+  .home h1 {
     font-size: min(5.1vw, 87px);
   }
   .home .signature {
@@ -893,7 +893,7 @@
     min-height: 0;
   }
 
-  .home .hero h2 em {
+  .home h1 em {
     font-size: 1.35em;
   }
   .home .signature {
@@ -1168,13 +1168,13 @@
   letter-spacing: -0.11em;
 }
 @media (max-width: 760px) {
-  .home .hero h2 {
+  .home h1 {
     font-size: min(10.7vw, 74px);
   }
 }
 
 @media (min-width: 761px) and (max-width: 920px) {
-  .home .hero h2 {
+  .home h1 {
     font-size: 5.8vw;
   }
   .hero .art {
@@ -1199,7 +1199,7 @@
   .hero .wrap {
     padding-top: 15px;
   }
-  .home .hero h2 {
+  .home h1 {
     font-size: min(10.7vw, 5.2svh);
   }
   .home .signature {

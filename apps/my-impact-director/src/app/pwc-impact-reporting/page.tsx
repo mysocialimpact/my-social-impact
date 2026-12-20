@@ -73,7 +73,8 @@ export default async function Page() {
     return {
       ...entry,
       score: result?.score ?? null,
-      status: result?.status ?? null,
+      status: result?.status ?? "Unavailable",
+      principles: result?.principles ?? [],
     };
   });
   return (
@@ -83,22 +84,17 @@ export default async function Page() {
           <Ribbon />
           <div className={s.intro}>
             <p className={s.kicker}>
-              <Trophy /> Building Trust Awards · 2025 &amp; 2026
+              <Trophy /> Independent benchmark · Building Trust Awards
             </p>
             <h1>
               PwC Impact Reporting <em>Scores</em>
             </h1>
             <p>
-              My Impact Director independently assesses public reports from 12
-              UK charities and social enterprises. PwC does not produce or
-              endorse these scores.
-            </p>
-            <div className={s.links}>
-              <Link className={s.button} href="/review">
-                Get your free review <Arrow />
-              </Link>
+              My Impact Director’s Social Impact Excellence scores for reports
+              from the November 2026 awards and the 2025 cohort. PwC does not
+              produce or endorse these scores.{" "}
               <a href="#method">How we score ↓</a>
-            </div>
+            </p>
           </div>
         </div>
       </header>
@@ -107,26 +103,15 @@ export default async function Page() {
         className={s.wrap + " " + s.results}
         aria-labelledby="reports"
       >
-        <div className={s.heading}>
-          <h2 id="reports">Report explorer</h2>
-          <p>
-            {!scores.length
-              ? "Scores are temporarily unavailable. Select an organisation to explore its sources."
-              : assessed
-                ? `${assessed} of ${reports.length} scores published`
-                : "Scores will appear as reviews are completed."}
-          </p>
-        </div>
-        <Explorer reports={reports} />
-        <div className={s.sources}>
-          <span>PwC award results</span>
-          <a href={pwcAwards2026} target="_blank" rel="noreferrer">
-            2026 <Arrow diagonal />
-          </a>
-          <a href={pwcAwards2025} target="_blank" rel="noreferrer">
-            2025 <Arrow diagonal />
-          </a>
-        </div>
+        <h2 id="reports" className={s.srOnly}>
+          Social Impact Excellence scores
+        </h2>
+        <Explorer
+          reports={reports}
+          assessed={assessed}
+          available={scores.length > 0}
+          awards={{ 2026: pwcAwards2026, 2025: pwcAwards2025 }}
+        />
       </section>
       <section id="method" className={s.method}>
         <div className={s.wrap}>

@@ -34,14 +34,32 @@ export async function publicPwcScores() {
       return {
         key: entry.key,
         score,
+        // Copy only the numeric breakdown of final, authorised assessments.
+        principles:
+          score === null
+            ? []
+            : (row?.score?.principles ?? [])
+                .filter(
+                  (p) =>
+                    p.score !== null &&
+                    Number.isFinite(p.score) &&
+                    p.maximum > 0 &&
+                    p.score >= 0 &&
+                    p.score <= p.maximum,
+                )
+                .map(({ name, score, maximum }) => ({ name, score, maximum })),
         status:
           score !== null
             ? "Assessed"
-            : row?.status === "complete"
-              ? "Awaiting score"
-              : row?.status === "queued" || row?.status === "running"
-                ? "In progress"
-                : "Pending",
+            : row?.status === "complete" && row.score?.provisional
+              ? "Provisional"
+              : row?.status === "complete"
+                ? "Awaiting score"
+                : row?.status === "queued" || row?.status === "running"
+                  ? "In progress"
+                  : entry.edition === "unlocated"
+                    ? "Report sought"
+                    : "Not yet scored",
       };
     });
     return { scores, assessed: scores.filter((r) => r.score !== null).length };
