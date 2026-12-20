@@ -1,10 +1,10 @@
+import { founding50Remaining } from "./founding-50";
 import type { Group } from "./challenge";
 import { festiveChallenge } from "./challenge-season";
 import { z } from "zod";
 import { query, transaction, type PoolClient } from "./db";
 import {
   batchSize,
-  consultationLimit,
   percentages,
   type Benchmark,
   type Membership,
@@ -187,7 +187,7 @@ export async function benchmark(group: Group = "bcorp"): Promise<Benchmark> {
   const { count, batch } = row;
   return {
     count,
-    remaining: group === "bcorp" ? Math.max(0, consultationLimit - count) : 0,
+    remaining: await founding50Remaining(),
     sample: batch?.sample ?? 0,
     averages: batch
       ? batch.sums.map((n) => Math.round(n / batch.sample))

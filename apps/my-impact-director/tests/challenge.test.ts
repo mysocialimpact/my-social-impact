@@ -6,11 +6,14 @@ import {
   invitation,
   challengeUrl,
   groupOf,
+  audiences,
+  offer,
 } from "../src/lib/challenge";
 import {
   challengeConsent,
   completeChallenge,
 } from "../src/lib/challenge-store";
+import { founding50Offer } from "../src/lib/founding-50-copy";
 import { festiveChallenge } from "../src/lib/challenge-season";
 import { transaction } from "../src/lib/db";
 import { campaignAction } from "../src/lib/bi/challenge";
@@ -31,6 +34,20 @@ test("Excellence comparison follows rubric order, includes zero and rejects inco
   );
   assert.equal(percentages({ ...score, overall: null }), null);
 });
+test("the Christmas gift covers three audiences with a single consultation offer", () => {
+  assert.deepEqual(Object.values(audiences), [
+    "B Corps",
+    "Social enterprises",
+    "NGOs & charities",
+  ]);
+  assert.equal(offer, founding50Offer);
+  assert.match(
+    offer,
+    /first 50 eligible organisations to buy Ultimate AI for £29.*30-minute.*£150/,
+  );
+  assert.match(invitation, /NGOs and charities/);
+  assert.ok(!invitation.includes("first 50 UK B Corps"));
+});
 test("challenge requires affirmative consent and one canonical business domain", () => {
   assert.equal(
     challengeConsent.parse({
@@ -49,7 +66,8 @@ test("challenge requires affirmative consent and one canonical business domain",
   );
   assert.ok(
     invitation.includes(challengeUrl) &&
-      invitation.includes("No purchase needed"),
+      invitation.includes(founding50Offer) &&
+      !invitation.includes("No purchase needed"),
   );
 });
 test("each invited group requires matching consent and unknown links default to UK B Corp", () => {
@@ -77,7 +95,7 @@ test("each invited group requires matching consent and unknown links default to 
   assert.equal(festiveChallenge(Date.parse("2027-01-06T00:00:00Z")), false);
 });
 test(
-  "campaign allocation is unique, batches private, bookings separate and capped",
+  "free submissions build separate group benchmarks and cannot grant a booking",
   { skip: !process.env.DATABASE_URL?.endsWith("/mid_browser_synthetic") },
   async () => {
     const rollback = new Error("rollback");
@@ -89,10 +107,19 @@ test(
           "insert into director.users(id,name,email) values($1,'Local','test@example.invalid')",
           [user],
         );
+        const ids: string[] = [];
+        const book = (i: number) =>
+          campaignAction(c, user, {
+            type: "booking",
+            id: ids[i - 1],
+            slot: new Date().toISOString(),
+          });
+        const counts = { charity: 0, enterprise: 0, bcorp: 0 };
         for (let i = 1; i <= 61; i++) {
-          const group = i <= 51 ? "bcorp" : i <= 56 ? "charity" : "enterprise";
+          const group = (["bcorp", "charity", "enterprise"] as const)[i % 3];
           const id = randomUUID(),
             domain = id + ".test";
+          ids.push(id);
           const {
             rows: [r],
           } = await c.query(
@@ -109,7 +136,7 @@ test(
           );
           await c.query(
             "insert into director.audit(actor_id,action,event_key,resource_id,metadata) values($1,'gbic-entry','gbic-entry:'||$2,$2,$3)",
-            [user, id, i <= 51 ? { domain } : { domain, group }],
+            [user, id, group === "bcorp" ? { domain } : { domain, group }],
           );
           await completeChallenge(c, id);
           assert.equal(
@@ -121,57 +148,38 @@ test(
             ).rowCount,
             0,
           );
+          // Hold the first NGO and social enterprise for manual verification.
+          if (i <= 2) continue;
           await completeChallenge(c, id, user);
           await completeChallenge(c, id, user);
+          counts[group]++;
           const {
             rows: [row],
           } = await c.query(
             "select count(*)::int n from director.audit where action='gbic-place'",
           );
-          assert.equal(row.n, i);
-          if (i > 51) {
-            const {
-              rows: [totals],
-            } = await c.query(
-              "select count(*)::int n from director.audit where action='gbic-place' and coalesce(metadata->>'group','bcorp')='bcorp'",
-            );
-            assert.equal(totals.n, 51);
-            await assert.rejects(
-              campaignAction(c, user, {
-                type: "booking",
-                id,
-                slot: new Date().toISOString(),
-              }),
-              /Outside/,
-            );
-            const {
-              rows: [batch],
-            } = await c.query(
-              "select metadata from director.audit where action='gbic-batch' and metadata->>'group'=$1 order by id desc limit 1",
-              [group],
-            );
-            assert.equal(
-              batch?.metadata.sample ?? 0,
-              i === 56 || i === 61 ? 5 : 0,
-            );
-            continue;
-          }
+          assert.equal(row.n, i - 2);
           const {
-            rows: [last],
+            rows: [batch],
           } = await c.query(
-            "select metadata from director.audit where action='gbic-batch' order by id desc limit 1",
+            "select metadata from director.audit where action='gbic-batch' and metadata->>'group'=$1 order by id desc limit 1",
+            [group],
           );
-          assert.equal(last?.metadata.sample ?? 0, Math.floor((i - 1) / 5) * 5);
-          if (i === 50 || i === 51) {
-            const book = campaignAction(c, user, {
-              type: "booking",
-              id,
-              slot: new Date().toISOString(),
-            });
-            if (i === 50) await book;
-            else await assert.rejects(book, /Outside/);
-          }
+          assert.equal(
+            batch?.metadata.sample ?? 0,
+            Math.floor(counts[group] / 5) * 5,
+          );
         }
+        await campaignAction(c, user, { type: "verify", id: ids[0] });
+        await campaignAction(c, user, { type: "verify", id: ids[1] });
+        for (const i of [1, 2, 3, 50, 51])
+          await assert.rejects(book(i), { name: "ZodError" });
+        const {
+          rows: [last],
+        } = await c.query(
+          "select metadata from director.audit where action='gbic-batch' and metadata->>'group'='charity' order by id desc limit 1",
+        );
+        assert.equal(last.metadata.sample, 20);
         throw rollback;
       }),
       (e) => e === rollback,
@@ -231,6 +239,9 @@ test(
         "explored",
       ] as const)
         assert.equal(after.path[key], before.path[key] + 1);
+      assert.equal(after.all.upgrades, before.all.upgrades);
+      assert.equal(after.all.places, before.all.places);
+      assert.equal(after.all.bookings, before.all.bookings);
       assert.equal(after.all.pillar, before.all.pillar + 1);
       assert.equal(after.all.verified, before.all.verified);
       assert.equal(after.all.returned, before.all.returned);

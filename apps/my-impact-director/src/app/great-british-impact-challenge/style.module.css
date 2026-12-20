@@ -53,6 +53,28 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+.audiences {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  gap: 0.62em;
+  list-style: none;
+  margin: 10px 0 0;
+  font: 800 clamp(14px, 1.56vw, 25px)/1.25 var(--sans);
+  letter-spacing: -0.04em;
+}
+.audiences li {
+  display: flex;
+  align-items: center;
+  gap: 0.62em;
+}
+.audiences li + li:before {
+  content: "";
+  height: 0.32em;
+  width: 0.32em;
+  border-radius: 50%;
+  background: var(--orange);
+}
 .label:before {
   content: "";
   display: block;
@@ -369,6 +391,28 @@
   gap: 6%;
   justify-content: center;
 }
+.bonus h2 {
+  font-size: clamp(36px, 5vw, 80px);
+}
+.assessments {
+  padding: 0;
+  margin: 0.6em 0 1.1em;
+  list-style: none;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.assessments li {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.assessments li::before {
+  content: "";
+  background: var(--orange);
+  height: 0.35em;
+  width: 0.35em;
+  border-radius: 50%;
+}
 .bonus figure {
   width: 40%;
   margin-left: 1%;
@@ -485,8 +529,16 @@
     grid-template-columns: 1fr;
     gap: 28px;
   }
+  .audiences {
+    font-size: clamp(12px, 3.52vw, 21px);
+    gap: 0.44em;
+    flex-wrap: wrap;
+  }
+  .audiences li {
+    gap: 0.44em;
+  }
   .inside {
-    padding: 32px 0;
+    padding: 24px 0;
   }
   .page h1 {
     font-size: 13.3vw;

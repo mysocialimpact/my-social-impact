@@ -2,7 +2,13 @@
 import { resultAction } from "./challenge-activity";
 import { useEffect, useState } from "react";
 import { Gift, Snow } from "./challenge-gift";
-import { challengeUrl, groups, pillars, type Group } from "@/lib/challenge";
+import {
+  challengeUrl,
+  groups,
+  benchmarkNames,
+  pillars,
+  type Group,
+} from "@/lib/challenge";
 import s from "./challenge-journey.module.css";
 export function Unwrap({
   ready,
@@ -123,8 +129,8 @@ export function PassItOn({
     : "A free review for your impact team";
   const invitation =
     (reviewId ? "We’ve joined The Great British Impact Challenge. " : "") +
-    "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private review and help build the " +
-    (group === "bcorp" ? "UK B Corp" : groups[group].toLowerCase()) +
+    "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private Social Impact Excellence Snapshot and help build the " +
+    benchmarkNames[group] +
     " benchmark.\n\n" +
     url +
     "\n\nPass it on to one more organisation when you’re done!";
@@ -132,11 +138,11 @@ export function PassItOn({
     <div className={s.pass}>
       <h2>{festive ? "Pass the present." : "Pass it on."}</h2>
       <p>
-        Know a B Corp, social enterprise or charity that would find this useful?
-        Invite one. Each group builds its own benchmark.
+        Know a B Corp, social enterprise, NGO or charity that would find this
+        useful? Invite one. Each group builds its own benchmark.
       </p>
       <label>
-        Invite a{" "}
+        Invite another organisation{" "}
         <select
           value={group}
           onChange={(e) => {

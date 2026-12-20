@@ -1,7 +1,7 @@
 import { query } from "../db";
 import type { Group } from "../challenge";
 import type { ResultEvent } from "../challenge-events";
-import { qualifyingPurchase } from "../founding-50";
+import { campaignPurchase } from "./challenge-purchase";
 
 type Funnel = {
   visits: number;
@@ -19,6 +19,7 @@ type Activity = Record<ResultEvent | "returned", number> & {
   verified: number;
   failed: number;
   upgrades: number;
+  places: number;
   bookings: number;
   feedback: number;
 };
@@ -57,13 +58,11 @@ async function activity(days: number) {
  ), entries as (
  select coalesce(e.metadata->>'group','bcorp') cohort,v.status,a.events,
  (v.status='complete' or done.id is not null or place.id is not null) completed,place.id is not null verified,
- exists(select 1 from director.assessment_orders o join director.users u on u.id=o.owner_id
- where o.report_id=(e.metadata->>'report')::uuid and o.paid_at>=e.created_at and ${qualifyingPurchase}) upgraded,
- (select metadata->>'slot' from director.audit where action='gbic-booking' and resource_id=e.resource_id order by id desc limit 1) booking,
+ purchase.paid upgraded,purchase.founding_place,purchase.booked,
  exists(select 1 from director.feedback f where f.review_id=v.id and f.created_at>=e.created_at) feedback
  from director.audit e
  left join director.reviews v on v.id=(case when e.action='gbic-entry' then e.resource_id::uuid end)
- left join director.reports r on r.id=v.report_id
+ ${campaignPurchase}
  left join actions a on a.resource_id=e.resource_id
  left join director.audit done on done.event_key='gbic-ready:'||e.resource_id
  left join director.audit place on place.action='gbic-place' and place.resource_id=e.resource_id
@@ -71,14 +70,14 @@ async function activity(days: number) {
  ) select cohort,count(*)::int received,
  count(*) filter(where completed)::int completed,count(*) filter(where verified)::int verified,
  count(*) filter(where status='failed')::int failed,
- count(*) filter(where upgraded)::int upgrades,count(booking)::int bookings,count(*) filter(where feedback)::int feedback,
+ count(*) filter(where upgraded)::int upgrades,count(founding_place)::int places,count(*) filter(where booked)::int bookings,count(*) filter(where feedback)::int feedback,
  count(*) filter(where 'opened'=any(events))::int opened,
  count(*) filter(where 'returned'=any(events))::int returned,
  count(*) filter(where 'pillar'=any(events))::int pillar,
  count(*) filter(where 'findings'=any(events))::int findings,
  count(*) filter(where 'compare'=any(events))::int compare,
  count(*) filter(where 'benchmark'=any(events))::int benchmark,
- count(*) filter(where 'consultation'=any(events))::int consultation,
+ count(*) filter(where 'offer'=any(events))::int offer,
  count(*) filter(where 'email'=any(events))::int email,
  count(*) filter(where 'linkedin'=any(events))::int linkedin,
  count(*) filter(where 'copied'=any(events))::int copied

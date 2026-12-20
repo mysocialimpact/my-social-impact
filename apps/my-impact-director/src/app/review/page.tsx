@@ -40,7 +40,7 @@ export default async function Review({
         </p>
         {challenge && (
           <p>
-            {offer} No purchase needed.{" "}
+            {offer} <Link href="/founding-50">Founding 50 terms</Link> ·{" "}
             <a href="/review">Review without joining →</a>
           </p>
         )}
@@ -60,6 +60,7 @@ export default async function Review({
       <div className="first-review-form">
         <Intake
           challenge={challenge}
+          chooseGroup={challenge}
           enabled={ready()}
           hero
           fromFunders={fromFunders}

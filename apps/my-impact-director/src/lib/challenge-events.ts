@@ -7,7 +7,7 @@ export const resultEvents = [
   "email",
   "linkedin",
   "copied",
-  "consultation",
+  "offer",
   "findings",
 ] as const;
 export type ResultEvent = (typeof resultEvents)[number];

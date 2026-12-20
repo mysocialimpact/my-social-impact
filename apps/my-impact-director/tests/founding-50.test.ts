@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { transaction } from "../src/lib/db";
+import { campaignPurchase } from "../src/lib/bi/challenge-purchase";
 import { placesSQL, connect } from "../src/lib/bi/mission-store";
 import { totals, type Place } from "../src/lib/bi/mission";
 import { awardFounding50 } from "../src/lib/founding-50";
@@ -97,6 +98,24 @@ test(
           "insert into director.enquiries(owner_id,review_id,service,message,share_review,contact_name,contact_email,calendar_founding_place) select owner_id,review_id,'discussion','Founding 50 · Calendar booking confirmed for 2026-01-01 08:00:00 UTC.',false,'Test','test@example.invalid',1 from director.assessment_orders where id=$1",
           [first],
         );
+        async function challengeStatus(id: string) {
+          const { rows } = await client.query(
+            `select purchase.* from (select 'gbic-entry' as action,paid_at created_at,jsonb_build_object('report',report_id) metadata from director.assessment_orders where id=$1) e ${campaignPurchase}`,
+            [id],
+          );
+          return rows[0];
+        }
+        assert.deepEqual(await challengeStatus(first), {
+          paid: true,
+          founding_place: 1,
+          booked: true,
+        });
+        for (const order of [duplicate, tooLate])
+          assert.deepEqual(await challengeStatus(order), {
+            paid: true,
+            founding_place: null,
+            booked: false,
+          });
         const [booked] = await places();
         assert.equal(booked.slot, "2026-01-01 08:00:00 UTC");
         await connect(client, "test", link);
@@ -112,6 +131,11 @@ test(
           [first],
         );
         assert.equal((await places()).length, 49);
+        assert.deepEqual(await challengeStatus(first), {
+          paid: false,
+          founding_place: null,
+          booked: false,
+        });
         throw rollback;
       }),
       (error) => error === rollback,

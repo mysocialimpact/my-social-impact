@@ -1,10 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  groups,
-  campaignName,
-  challengePath,
-  consultationLimit,
-} from "@/lib/challenge";
+import { groups, campaignName, challengePath } from "@/lib/challenge";
 import type { Entry } from "@/lib/bi/challenge";
 import type { Opportunity, Item } from "@/lib/bi/model";
 
@@ -164,8 +159,10 @@ export function Campaign({
       ))}
       <h3>Reviews and consultations</h3>
       <p>
-        Challenge places only. Paid Founding 50 is tracked separately in Mission
-        50. Costs include recorded AI usage for each report, including upgrades.
+        Meetings are included for the first 50 eligible organisations to buy
+        Ultimate AI for £29 across the site. Only confirmed calendar bookings
+        for challenge upgrades appear here. Costs include recorded AI usage for
+        each report, including upgrades.
       </p>
       {error ? (
         "Review tracking unavailable. Refresh to retry."
@@ -174,7 +171,8 @@ export function Campaign({
           <p>
             {places?.length} verified completions ·{" "}
             {entries.filter((e) => e.paid).length} £29 upgrades ·{" "}
-            {entries.filter((e) => e.booking).length} consultations booked ·{" "}
+            {entries.filter((e) => e.founding_place).length} Founding 50 places
+            · {entries.filter((e) => e.booked).length} meetings booked ·{" "}
             {entries.reduce((n, e) => n + (e.feedback?.length || 0), 0)}{" "}
             feedback items
           </p>
@@ -186,7 +184,7 @@ export function Campaign({
               </h4>
               <p>
                 {e.place
-                  ? "Challenge place " + e.place
+                  ? "Verified in benchmark"
                   : e.status || "Source expired"}{" "}
                 · {e.paid ? "£29 upgrade" : "No £29 upgrade recorded"} · AI cost{" "}
                 {e.cost === null ? "unavailable" : "US$" + e.cost}
@@ -203,38 +201,12 @@ export function Campaign({
                   Verify {groups[e.cohort]}
                 </button>
               )}
-              {e.cohort === "bcorp" &&
-                e.place &&
-                e.place <= consultationLimit && (
-                  <form
-                    onSubmit={(ev) => {
-                      ev.preventDefault();
-                      const slot = new FormData(ev.currentTarget).get("slot");
-                      update({
-                        type: "booking",
-                        id: e.id,
-                        slot: new Date(String(slot)).toISOString(),
-                      });
-                    }}
-                  >
-                    <label>
-                      Complimentary consultation · local time{" "}
-                      {e.booking && new Date(e.booking).toLocaleString("en-GB")}
-                      <input name="slot" type="datetime-local" required />
-                    </label>
-                    <button>Record confirmed booking</button>
-                    {e.booking && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          update({ type: "booking", id: e.id, slot: null })
-                        }
-                      >
-                        Clear booking
-                      </button>
-                    )}
-                  </form>
-                )}
+              {e.founding_place && (
+                <p>
+                  Founding 50 place {e.founding_place} ·{" "}
+                  {e.booked ? "Meeting booked" : "No confirmed booking"}
+                </p>
+              )}
               {e.feedback?.map((f, i) => (
                 <p key={i}>
                   Feedback {f.rating && f.rating + "/5"} · {f.comment}

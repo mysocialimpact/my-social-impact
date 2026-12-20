@@ -1,8 +1,19 @@
+import { founding50Offer } from "./founding-50-copy";
 import { rubrics } from "./rubric";
 export const groups = {
   bcorp: "UK B Corp",
   enterprise: "Social enterprise",
-  charity: "Charity",
+  charity: "NGO or charity",
+} as const;
+export const audiences = {
+  bcorp: "B Corps",
+  enterprise: "Social enterprises",
+  charity: "NGOs & charities",
+} as const;
+export const benchmarkNames = {
+  bcorp: "UK B Corp",
+  enterprise: "social enterprise",
+  charity: "NGO and charity",
 } as const;
 export type Group = keyof typeof groups;
 export function groupOf(value: unknown): Group {
@@ -11,16 +22,14 @@ export function groupOf(value: unknown): Group {
 export const challengePath = "/great-british-impact-challenge";
 export const challengeUrl = "https://www.myimpactdirector.com" + challengePath;
 export const campaignName = "The Great British Impact Challenge";
-export const consultationLimit = 50;
 export const batchSize = 5;
 export const pillars = rubrics.excellence.map((p) => p[0]);
-export const offer =
-  "The first 50 UK B Corps to complete a free challenge review each get a complimentary 30-minute consultation with Marcus Warry ACA.";
+export const offer = founding50Offer;
 export const invitation = `Five minutes. Everyone wins.
 
-Join The Great British Impact Challenge for a free Social Impact Excellence review of your impact report. See where you could improve and how you compare as the anonymous UK B Corp benchmark grows.
+B Corps, social enterprises, NGOs and charities can all join The Great British Impact Challenge for a free Social Impact Excellence Snapshot of their impact report. See where you could improve and how you compare with your peers as your group’s benchmark grows.
 
-${offer} No purchase needed.
+Upgrade to Ultimate AI for three assessments of one report. ${offer}
 
 ${challengeUrl}
 
@@ -31,7 +40,7 @@ My Impact Director
 Reply “no further emails” to opt out.`;
 export type Benchmark = {
   count: number;
-  remaining: number;
+  remaining: number | null;
   sample: number;
   averages: number[] | null;
 };

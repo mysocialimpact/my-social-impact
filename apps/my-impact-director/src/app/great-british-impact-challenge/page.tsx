@@ -8,7 +8,7 @@ import { PassItOn } from "@/components/challenge-journey";
 import Image from "next/image";
 import {
   groupOf,
-  groups,
+  audiences,
   challengePath,
   challengeUrl,
   campaignName,
@@ -33,11 +33,11 @@ export async function generateMetadata({
     height: 630,
     type: "image/jpeg",
     alt: festive
-      ? "The Great British Impact Challenge. An early Christmas gift inside. Father Christmas holds a green Christmas present with a gold bow."
+      ? "The Great British Impact Challenge. An early Christmas gift for B Corps, social enterprises, NGOs and charities. Father Christmas holds a wrapped present."
       : "The Great British Impact Challenge. Five minutes. Everyone wins.",
   };
   const description =
-    "Five minutes. Everyone wins. A free Social Impact Excellence review for UK B Corps, social enterprises and charities. Help build a benchmark for your peers.";
+    "Five minutes. Everyone wins. A free Social Impact Excellence Snapshot for UK B Corps, social enterprises, NGOs and charities.";
   const share = { title: campaignName, description, images: [image] };
   return {
     title: campaignName,
@@ -55,7 +55,8 @@ export async function generateMetadata({
 }
 
 export default async function Challenge({ searchParams }: Props) {
-  const group = groupOf((await searchParams).group);
+  const requested = (await searchParams).group;
+  const group = groupOf(requested);
   const festive = festiveChallenge();
   const data = await benchmark(group).catch(() => null);
   return (
@@ -65,12 +66,13 @@ export default async function Challenge({ searchParams }: Props) {
         <div className={s.inside}>
           <div className={s.lead}>
             <div className={s.label}>
-              {group === "bcorp"
-                ? festive
-                  ? "A Christmas gift for every UK B Corp"
-                  : "For every UK B Corp"
-                : "Passed to you · " + groups[group]}
+              {festive ? "A Christmas gift for" : "A free review for"}
             </div>
+            <ul className={s.audiences} aria-label="Who can take part">
+              {Object.entries(audiences).map(([key, name]) => (
+                <li key={key}>{name}</li>
+              ))}
+            </ul>
             <h1>
               The Great
               <br />
@@ -80,9 +82,8 @@ export default async function Challenge({ searchParams }: Props) {
             </h1>
             <h2>Five minutes. Everyone wins.</h2>
             <p>
-              Get a free Social Impact Excellence review. Help build the{" "}
-              {group === "bcorp" ? "UK B Corp" : groups[group].toLowerCase()}{" "}
-              benchmark.
+              Get a free Social Impact Excellence Snapshot of your impact
+              report. See what’s working and where to improve.
             </p>
             <a className={s.down} href="#benchmark">
               See live progress ↓
@@ -92,6 +93,7 @@ export default async function Challenge({ searchParams }: Props) {
             <Intake
               challenge
               initialGroup={group}
+              chooseGroup={requested !== group}
               festive={festive}
               hero
               enabled={ready()}
@@ -109,7 +111,9 @@ export default async function Challenge({ searchParams }: Props) {
           <ol>
             <li>Your score across five pillars.</li>
             <li>Practical ways to improve.</li>
-            <li>A comparison with your peers as the benchmark grows.</li>
+            <li>
+              A comparison with your peers as your group’s benchmark grows.
+            </li>
           </ol>
           <p>
             Only anonymous averages go public. Your PDF and score stay private
@@ -137,66 +141,7 @@ export default async function Challenge({ searchParams }: Props) {
           </strong>
         )}
       </section>
-      <Dashboard group={group} initial={data} />
-      <section className={s.bonus}>
-        <div>
-          {festive && (
-            <figure>
-              <Image
-                src="/carols.webp"
-                alt="Rudolf, the red-nosed reindeer, singing from his carol book"
-                width={1254}
-                height={1254}
-                sizes="(max-width:760px) 72vw, 33vw"
-              />
-              <figcaption>Deck the halls with boughs of holly!</figcaption>
-              <b aria-hidden>♫</b>
-              <b aria-hidden>♪</b>
-            </figure>
-          )}
-          <div>
-            {group === "bcorp" ? (
-              <>
-                <div className={s.label}>UK B Corps only</div>
-                <h2>
-                  First 50 in.
-                  <br />
-                  30 minutes free.
-                </h2>
-                <p>
-                  The first 50 verified UK B Corps to complete a review get a
-                  consultation with Marcus Warry ACA. One per organisation. No
-                  purchase needed.
-                </p>
-                <a href="#upload" className={s.join}>
-                  Join the challenge ↑
-                </a>
-                <small>
-                  Separate from the{" "}
-                  <a href="/founding-50">paid Founding 50 offer</a>.
-                </small>
-              </>
-            ) : (
-              <>
-                <div className={s.label}>One invitation at a time</div>
-                <h2>
-                  One report.
-                  <br />
-                  One more invite.
-                </h2>
-                <p>
-                  Know a charity, social enterprise or UK B Corp that could use
-                  a second pair of eyes? Pass the free review on. Each group
-                  gets its own benchmark.
-                </p>
-                <a href="#upload" className={s.join}>
-                  Join the challenge ↑
-                </a>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
+      <Dashboard group={group} initial={data} festive={festive} />
       <section className={s.goals}>
         <Image
           src="/impact/un-sdg-17.jpg"

@@ -35,6 +35,7 @@ export function Intake({
   challenge = false,
   festive = false,
   initialGroup = "bcorp",
+  chooseGroup = false,
   enabled,
   hero = false,
   fromFunders = false,
@@ -43,12 +44,15 @@ export function Intake({
   challenge?: boolean;
   festive?: boolean;
   initialGroup?: Group;
+  chooseGroup?: boolean;
   enabled: boolean;
   hero?: boolean;
   fromFunders?: boolean;
   sourcePlatform?: "mid" | "sorp2026";
 }) {
-  const [group, setGroup] = useState<Group>(initialGroup);
+  const [group, setGroup] = useState<Group | "">(
+    chooseGroup ? "" : initialGroup,
+  );
   const [domain, website] = useState(""),
     [join, agree] = useState(false);
   const { user, loading } = useSession();
@@ -130,7 +134,15 @@ export function Intake({
       );
   }
   async function upload() {
-    if (!file || !stage || !consent || !enabled || busy) return;
+    if (
+      !file ||
+      !stage ||
+      !consent ||
+      !enabled ||
+      busy ||
+      (challenge && (!group || !join))
+    )
+      return;
     if (
       challenge &&
       !/^(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\/?$/i.test(
@@ -138,7 +150,7 @@ export function Intake({
       )
     ) {
       setError(
-        "Enter your organisation’s website domain, for example yourcompany.co.uk. Leave out page names.",
+        "Enter your organisation’s website domain, for example yourorganisation.org.uk. Leave out page names.",
       );
       return;
     }
@@ -384,6 +396,11 @@ export function Intake({
                   agree(false);
                 }}
               >
+                {chooseGroup && (
+                  <option disabled value="">
+                    Choose your group
+                  </option>
+                )}
                 {Object.entries(groups).map(([key, name]) => (
                   <option key={key} value={key}>
                     {name}
@@ -449,7 +466,7 @@ export function Intake({
                   type="text"
                   autoComplete="url"
                   inputMode="url"
-                  placeholder="yourcompany.co.uk"
+                  placeholder="yourorganisation.org.uk"
                   value={domain}
                   onChange={(e) => website(e.target.value)}
                   disabled={busy}
@@ -466,14 +483,17 @@ export function Intake({
                 <input
                   type="checkbox"
                   checked={join}
+                  disabled={!group || busy}
                   onChange={(e) => agree(e.target.checked)}
                 />
                 <span>
-                  {group === "bcorp"
-                    ? "I represent a certified UK B Corp."
-                    : group === "charity"
-                      ? "I represent a charity."
-                      : "I represent a social enterprise."}{" "}
+                  {!group
+                    ? "Choose your group above."
+                    : group === "bcorp"
+                      ? "I represent a certified UK B Corp."
+                      : group === "charity"
+                        ? "I represent an NGO or charity."
+                        : "I represent a social enterprise."}{" "}
                   Include our review in this group’s anonymous averages after
                   checking our website and report name.{" "}
                   <a href="/privacy#challenge">How it works</a>
@@ -501,7 +521,7 @@ export function Intake({
           <button
             className="button primary full"
             disabled={
-              (challenge && (!domain.trim() || !join)) ||
+              (challenge && (!group || !domain.trim() || !join)) ||
               !stage ||
               !consent ||
               !enabled ||

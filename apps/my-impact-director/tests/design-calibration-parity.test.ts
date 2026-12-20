@@ -8,30 +8,13 @@ import {
 } from "../src/lib/bundle-analysis";
 import { designIntelligence } from "../src/lib/assessment-intelligence";
 import { REPORT_VERSION } from "../src/lib/report-methodology";
-import { firstOpinion, testFindings } from "./fixtures/art-director";
+import { firstOpinion } from "./fixtures/art-director";
 
-function stream(model: string, result: unknown) {
-  return new Response(
-    [
-      {
-        choices: [
-          {
-            index: 0,
-            delta: { content: JSON.stringify(result) },
-            finish_reason: "stop",
-          },
-        ],
-      },
-      { choices: [], usage: { prompt_tokens: 100, completion_tokens: 50 } },
-    ]
-      .map(
-        (part) =>
-          "data: " + JSON.stringify({ model, id: "offline", ...part }) + "\n\n",
-      )
-      .join("") + "data: [DONE]\n\n",
-  );
-}
-
+import {
+  stream,
+  designFindings,
+  designAudit,
+} from "./fixtures/calibrated-design";
 test("production uses the calibration prompts and all 43 scoring images, and validates upward and downward audit corrections", async (t) => {
   const oldKey = process.env.OPENAI_API_KEY;
   process.env.OPENAI_API_KEY = "offline-fixture";
@@ -57,10 +40,7 @@ test("production uses the calibration prompts and all 43 scoring images, and val
   const first = firstOpinion(),
     { observations: ignored, ...opinion } = first;
   void ignored;
-  const source = testFindings().map(({ evidence: ignoredEvidence, ...f }) => {
-    void ignoredEvidence;
-    return { ...f, evidenceIds: ["P1.1"] };
-  });
+  const source = designFindings();
   const caseState = { invalid: false, unresolved: false };
   t.mock.method(global, "fetch", async (_url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
@@ -134,55 +114,7 @@ test("production uses the calibration prompts and all 43 scoring images, and val
       3,
     );
     assert.match(system, /unsupported generosity or unsupported harshness/);
-    const answer = {
-      finding: "The opening is a synthetic example of an identified outcome.",
-      page: 1,
-      access: "easy",
-    };
-    return stream(body.model, {
-      corrections: [
-        {
-          ...source.find((f) => f.id === "report.3.2"),
-          score: 2,
-          visualPages: [caseState.invalid ? 40 : 1],
-        },
-        { ...source.find((f) => f.id === "report.2.1"), score: 4 },
-      ],
-      resolutions: caseState.unresolved
-        ? []
-        : [
-            {
-              pillar: "Visual Design",
-              explanation:
-                "The typography raised the overall judgement beyond the readable evidence on the opening page.",
-              pages: [1],
-            },
-          ],
-      actions: [0, 1, 2].map((i) => ({
-        priority: "important",
-        title: "Measured action " + i,
-        detail: "Provide clearer labels in the synthetic layout " + i,
-        criterionIds: [source[i].id],
-      })),
-      strengths: ["The report helps readers locate evidence in the opening."],
-      opportunities: ["Use larger text for qualifications and comparisons."],
-      pillarSummaries: [],
-      summary:
-        "The reader can find the main measure and would benefit from clearer labels.",
-      editorial: {
-        verdict: "The audited visual evidence supports the revised findings.",
-        attention: "The first heading draws attention to the findings.",
-        scoreConsistency: "consistent",
-        scoreExplanation:
-          "The recorded corrections reflect evidence from the directly re-examined pages.",
-        readerTest: {
-          outcomes: answer,
-          scale: answer,
-          limitations: answer,
-          nextSteps: answer,
-        },
-      },
-    });
+    return designAudit(body.model, caseState);
   });
   const fixture: BundleJob = {
     framework: "report",

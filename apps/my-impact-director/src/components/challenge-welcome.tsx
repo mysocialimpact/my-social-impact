@@ -3,14 +3,13 @@ import { resultAction, useChallengeResults } from "./challenge-activity";
 import {
   challengePath,
   groups,
-  consultationLimit,
   percentages,
   pillars,
   type Membership,
 } from "@/lib/challenge";
 import { PassItOn } from "./challenge-journey";
 import s from "./challenge-journey.module.css";
-import { marcusReviewEmail } from "@/lib/founding-50-copy";
+import { founding50Path } from "@/lib/founding-50-copy";
 import type { ReviewPreviewData } from "@/lib/review-editorial";
 export function ChallengeWelcome({
   membership: { group, festive, place, duplicate, benchmark: b },
@@ -43,26 +42,16 @@ export function ChallengeWelcome({
               : "We’ll check your details before counting your review."}{" "}
           Your scores stay private.
         </p>
-        {group === "bcorp" && place && place <= consultationLimit && (
+        {b.remaining !== 0 && (
           <p>
-            You’re one of the first 50.{" "}
             <a
-              onClick={() => resultAction(reviewId, "consultation")}
-              href={
-                "mailto:" +
-                marcusReviewEmail +
-                "?subject=Challenge%20consultation&body=" +
-                encodeURIComponent(
-                  "Please arrange our free 30-minute consultation. Challenge place " +
-                    place +
-                    ", reference " +
-                    reviewId,
-                )
-              }
+              onClick={() => resultAction(reviewId, "offer")}
+              href={founding50Path}
             >
-              Arrange your free 30 minutes with Marcus Warry ACA →
+              Founding 50
             </a>{" "}
-            No purchase needed.
+            · The first 50 eligible organisations to upgrade to Ultimate AI for
+            £29 get a free 30-minute meeting with Marcus Warry ACA.
           </p>
         )}
         {b.averages && own?.[0] != null ? (

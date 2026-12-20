@@ -40,6 +40,13 @@ import {
 } from "../src/lib/assessment-pricing";
 import { POST as webhook } from "../src/app/api/assessment-checkout/webhook/route";
 
+import { firstOpinion } from "./fixtures/art-director";
+import {
+  stream,
+  designFindings,
+  designAudit,
+} from "./fixtures/calibrated-design";
+
 type StripeSession = {
   id: string;
   client_secret: string;
@@ -112,6 +119,7 @@ test(
     let live = false;
     const models: string[] = [];
     let compactCalls = 0;
+    const designSteps: string[] = [];
     let bundleModelCalls = 0;
     const paidPrefixes = new Map<string, string>();
     let corruptCitation = true;
@@ -160,6 +168,30 @@ test(
               },
             ],
           });
+        }
+        const body = JSON.parse(String(options?.body));
+        if (body.stream) {
+          const message = JSON.parse(messages.at(-1).content[0].text);
+          if (message.coverage) {
+            designSteps.push("survey");
+            return stream(model, firstOpinion(message.physicalPages));
+          }
+          if (message.survey) {
+            designSteps.push("director");
+            const { observations, ...opinion } = firstOpinion([1]);
+            assert.equal(message.survey.length, observations.length);
+            return stream(model, opinion);
+          }
+          if (message.initialFindings) {
+            designSteps.push("audit");
+            return designAudit(model);
+          }
+          if (message.independentEditorialReview) {
+            designSteps.push("score");
+            assert.equal(model, "gpt-6.1-sol");
+            compactCalls++;
+            return stream(model, { findings: designFindings() });
+          }
         }
         if (response_format.json_schema.schema.properties.findings) {
           compactCalls++;
@@ -1351,8 +1383,9 @@ test(
         await includedFounding50Session(displayOnly.user.id, bundle.review),
         null,
       );
-      for (let i = 0; i < 3; i++)
-        assert.equal(await processPaidAssessment(), true);
+      for (let i = 0; i < 6; i++)
+        assert.equal(await processPaidAssessment(chosenUltimate.id), true);
+      assert.deepEqual(designSteps, ["survey", "director", "score", "audit"]);
       assert.equal(compactCalls, 3);
       assert.equal(await processPaidAssessment(chosenUltimate.id), false);
       const ultimateRows = (
@@ -1365,7 +1398,10 @@ test(
             (s) => s.challenge && s.example && s.priority,
           ),
         );
-        assert.equal(row.model, "gpt-6.1-sol");
+        assert.equal(
+          row.model,
+          row.framework === "report" ? "gpt-6.1-terra" : "gpt-6.1-sol",
+        );
       }
       assert.equal(
         await includedFounding50Session(bundle.user.id, bundle.review),

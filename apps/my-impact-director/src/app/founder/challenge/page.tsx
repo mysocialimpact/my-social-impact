@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { campaignName, challengePath, groups } from "@/lib/challenge";
+import { campaignName, challengePath, audiences } from "@/lib/challenge";
 import { festiveChallenge } from "@/lib/challenge-season";
 import { requireFounderPage } from "@/lib/founder-page";
 import { performanceReport } from "@/lib/bi/challenge-performance";
@@ -154,7 +154,7 @@ export default async function Page({
                   ["Clicked email invitation", all.email],
                   ["Copied an invitation link", all.copied],
                   ["Clicked LinkedIn share", all.linkedin],
-                  ["Clicked consultation request", all.consultation],
+                  ["Clicked Founding 50 offer", all.offer],
                 ] as const
               ).map(([label, n]) => (
                 <div key={label}>
@@ -189,7 +189,7 @@ export default async function Page({
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(groups).map(([key, label]) => {
+                {Object.entries(audiences).map(([key, label]) => {
                   const row = data.groups.find((x) => x.cohort === key);
                   return (
                     <tr key={key}>
@@ -212,14 +212,15 @@ export default async function Page({
             </table>
           </div>
           <p>
-            {all.upgrades} paid £29 upgrades · {all.bookings} confirmed campaign
-            bookings · {all.feedback} reviews with feedback
+            {all.upgrades} paid £29 upgrades · {all.places} Founding 50 places ·{" "}
+            {all.bookings} confirmed meetings · {all.feedback} reviews with
+            feedback
           </p>
           <Link
             className={s.button}
             href="/founder/intelligence?view=challenge"
           >
-            Manage invitations, verification, costs and bookings →
+            View invitations, verification, costs and bookings →
           </Link>
           <p>
             Activity is attributed to the original visit or submission date.
