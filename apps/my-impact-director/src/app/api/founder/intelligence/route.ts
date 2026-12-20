@@ -1,4 +1,10 @@
-import { campaignAction, campaignEntries } from "@/lib/bi/challenge";
+import { FOUNDER_OWNER } from "@/lib/founder-policy";
+import { regionOf } from "@/lib/challenge-regions";
+import {
+  campaignAction,
+  campaignEntries,
+  requirePilotApproval,
+} from "@/lib/bi/challenge";
 import {
   activity,
   importContacts,
@@ -27,6 +33,7 @@ import {
   lock,
   audit,
   byId,
+  mark,
   block,
   current,
 } from "@/lib/bi/store";
@@ -38,7 +45,8 @@ export async function GET(req: Request) {
   try {
     const actor = (await founder(req)).id;
     const p = new URL(req.url).searchParams;
-    if (p.has("challenge")) return json(await campaignEntries());
+    if (p.has("challenge"))
+      return json(await campaignEntries(regionOf(p.get("region"))));
     if (p.has("network")) return json(await network(p.get("after")));
     if (p.has("work"))
       return json(
@@ -209,6 +217,7 @@ export async function POST(req: Request) {
           x.data.sender !== process.env.BI_GOOGLE_EMAIL
         )
           bad("Review and approve this version first");
+        if (x.data.campaign === "gbic") await requirePilotApproval(c);
         const { o, person } = await current(c, x);
         const duplicates = await c.query(
           "select id from director.bi_records where kind='draft' and id<>$1 and data->>'recipient'=$2 and (data->>'stage' in ('Sending','Check Gmail') or (data ? 'sent' and (data->>'body'=$3 or (data->>'sent')::timestamptz>now()-interval '24 hours')))",
@@ -339,13 +348,27 @@ export async function POST(req: Request) {
             x.kind === "draft" &&
             x.data.stage === "Draft prepared"
           ) {
-            await current(c, x);
+            if (x.data.campaign === "gbic") {
+              const contact = await byId(c, x.person!);
+              const org = await byId(c, x.org!);
+              await mark(c, [contact, org]);
+              if (
+                actor !== FOUNDER_OWNER ||
+                org.blocked ||
+                contact.blocked ||
+                contact.data.ended ||
+                contact.data.email !== x.data.recipient ||
+                !x.data.recipient
+              )
+                bad("Marcus must check the current contact and message.");
+            } else await current(c, x);
             await patch(
               c,
               x,
               {
                 stage: "Approved",
                 sender: process.env.BI_GOOGLE_EMAIL || "",
+                approvedBy: actor,
                 approved: new Date().toISOString(),
               },
               actor,

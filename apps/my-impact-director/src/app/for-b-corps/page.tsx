@@ -121,6 +121,12 @@ export default function ForBCorps() {
               Join The Great British Impact Challenge →
             </Link>
           </p>
+          <p>
+            Based in Africa?{" "}
+            <Link href="/great-african-impact-challenge">
+              Join The Great African Impact Challenge →
+            </Link>
+          </p>
           <Link href="/review" className={styles.reviewButton}>
             Review my report for free <span aria-hidden="true">↗</span>
           </Link>

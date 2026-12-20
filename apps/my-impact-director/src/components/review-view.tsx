@@ -51,7 +51,7 @@ type Review = {
   expires_at: string;
 };
 const phases = [
-  "Reading the PDF",
+  "Reading your report",
   "Reading tables, charts and scans",
   "Understanding the reporting context",
   "Building the material claims register",
@@ -331,7 +331,7 @@ export function ReviewView({
                 <strong>Keep your snapshot for free.</strong>
                 <p>
                   Sign in to save your scores, read your opportunities and open
-                  the evidence in your PDF. No payment needed.
+                  the evidence in your original report. No payment needed.
                 </p>
               </div>
               <Link href={login}>Save and open free findings →</Link>
@@ -474,20 +474,20 @@ export function ReviewView({
         <Link href={"/reviews/" + id} className="breadcrumb">
           ← Back to review
         </Link>
-        <h1 style={{ fontSize: 40 }}>Source · PDF page {sourcePage}</h1>
+        <h1 style={{ fontSize: 40 }}>Source · Page {sourcePage}</h1>
         <p className="fine-print">
           {p
             ? (p.extraction === "ocr"
                 ? "AI-transcribed scan"
                 : "Extracted text") +
               ". Check the original for layout, images and transcription errors."
-            : "Download the original PDF to inspect the cited page."}
+            : "Download the original file to inspect the cited page."}
         </p>
         <a
           className="button secondary small"
           href={`/api/reviews/${id}/source`}
         >
-          Download original PDF
+          Download original file
         </a>
         {p ? (
           <pre className="source-text">{p.text}</pre>

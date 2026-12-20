@@ -1,18 +1,22 @@
 "use client";
+import { regions } from "@/lib/challenge-regions";
 import { resultAction, useChallengeResults } from "./challenge-activity";
-import {
-  challengePath,
-  groups,
-  percentages,
-  pillars,
-  type Membership,
-} from "@/lib/challenge";
+import { percentages, pillars, type Membership } from "@/lib/challenge";
 import { PassItOn } from "./challenge-journey";
 import s from "./challenge-journey.module.css";
 import { founding50Path } from "@/lib/founding-50-copy";
 import type { ReviewPreviewData } from "@/lib/review-editorial";
 export function ChallengeWelcome({
-  membership: { group, festive, place, duplicate, benchmark: b },
+  membership: {
+    region,
+    country,
+    comparisons,
+    contribute,
+    festive,
+    place,
+    duplicate,
+    benchmark: b,
+  },
   reviewId,
   preview,
   score,
@@ -32,14 +36,17 @@ export function ChallengeWelcome({
   return (
     <>
       <section className={s.details}>
-        <h2>Welcome to The Great British Impact Challenge.</h2>
+        <h2>Welcome to {regions[region].name}.</h2>
         <p>
-          {groups[group]} benchmark ·{" "}
-          {place
-            ? "Your organisation is counted."
-            : duplicate
-              ? "Your organisation is already counted."
-              : "We’ll check your details before counting your review."}{" "}
+          {country} ·{" "}
+          {duplicate
+            ? "Your organisation is already counted."
+            : "Thank you for joining."}{" "}
+          {!contribute
+            ? "Your scores are excluded from benchmarking."
+            : place
+              ? "Your entry is verified."
+              : "We’ll check your details before including eligible scores."}{" "}
           Your scores stay private.
         </p>
         {b.remaining !== 0 && (
@@ -54,55 +61,73 @@ export function ChallengeWelcome({
             £29 get a free 30-minute meeting with Marcus Warry ACA.
           </p>
         )}
-        {b.averages && own?.[0] != null ? (
-          <details open>
-            <summary>Compare with {b.sample} participant reports</summary>
-            <table
-              id="challenge-comparison"
-              style={{
-                width: "100%",
-                maxWidth: 540,
-                textAlign: "left",
-                fontSize: "clamp(12px,3vw,16px)",
-              }}
-            >
-              <thead>
-                <tr>
-                  <th>Excellence</th>
-                  <th>You</th>
-                  <th>Average</th>
-                </tr>
-              </thead>
-              <tbody>
-                {["Overall", ...pillars].map((p, i) => (
-                  <tr key={p}>
-                    <th>{p}</th>
-                    <td>{own[i]}%</td>
-                    <td>{b.averages![i]}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-        ) : (
-          <p>
-            {b.averages
-              ? "Provisional scores aren’t compared."
-              : "Comparisons start at five eligible scores."}
-          </p>
-        )}
+        <div
+          id={
+            comparisons.some((x) => x.averages) && own?.[0] != null
+              ? "challenge-comparison"
+              : undefined
+          }
+        >
+          {comparisons.map(({ averages, sample, date, label }) =>
+            averages && own?.[0] != null ? (
+              <details key={label} open>
+                <summary>
+                  {label} · {sample} reports · {date}
+                </summary>
+                <table
+                  style={{
+                    width: "100%",
+                    maxWidth: 540,
+                    textAlign: "left",
+                    fontSize: "clamp(12px,3vw,16px)",
+                  }}
+                >
+                  <thead>
+                    <tr>
+                      <th>Excellence</th>
+                      <th>You</th>
+                      <th>Average</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {["Overall", ...pillars].map((p, i) => (
+                      <tr key={p}>
+                        <th>{p}</th>
+                        <td>{own[i]}%</td>
+                        <td>{averages[i]}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            ) : (
+              <p key={label}>
+                {label} ·{" "}
+                {averages
+                  ? "Provisional scores aren’t compared."
+                  : "Awaiting a comparable sample."}
+              </p>
+            ),
+          )}
+        </div>
         <p>
-          We update each group every five eligible scores. The sample represents
-          participants only.{" "}
+          We update each group every five verified, opted-in scores using the
+          same methodology. International comparisons need two or more
+          countries. The sample represents participants only.{" "}
           <a
             onClick={() => resultAction(reviewId, "benchmark")}
-            href={challengePath + "?group=" + group + "#benchmark"}
+            href={regions[region].path + "#benchmark"}
           >
             See live progress →
           </a>
         </p>
+        <p>
+          Your digital review opens here. Once saved, return to{" "}
+          <a href="/reviews">My Progress</a> to revisit your findings and see
+          how the benchmark changes.
+        </p>
       </section>
-      <PassItOn festive={festive} reviewId={reviewId} />
+      <PassItOn festive={festive} region={region} reviewId={reviewId} />
     </>
   );
 }

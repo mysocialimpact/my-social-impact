@@ -71,7 +71,7 @@ function Evidence({
         <blockquote key={i}>
           {quote}{" "}
           <Link href={`/reviews/${review}/source?page=${page}`}>
-            PDF page {page} →
+            Source page {page} →
           </Link>
         </blockquote>
       ))}
@@ -175,7 +175,7 @@ export function SnapshotEdition({
                 Here you go.
               </h1>
               <p>
-                Your free Social Impact Excellence review from My Impact
+                Your free digital Social Impact Excellence review from My Impact
                 Director · The Great British Impact Challenge.
               </p>
             </>

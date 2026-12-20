@@ -58,7 +58,7 @@ export function SnapshotPath() {
         <div>
           <h3>Go wider</h3>
           <p>
-            Look beyond the PDF. How consistently does your team put the five
+            Look beyond the report. How consistently does your team put the five
             pillars into practice?
           </p>
           <Link href="/social-impact-excellence">

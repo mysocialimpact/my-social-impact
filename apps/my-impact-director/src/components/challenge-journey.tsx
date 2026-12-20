@@ -1,14 +1,9 @@
 "use client";
+import { regions, type Region } from "@/lib/challenge-regions";
 import { resultAction } from "./challenge-activity";
 import { useEffect, useState } from "react";
 import { Gift, Snow } from "./challenge-gift";
-import {
-  challengeUrl,
-  groups,
-  benchmarkNames,
-  pillars,
-  type Group,
-} from "@/lib/challenge";
+import { groups, benchmarkNames, pillars, type Group } from "@/lib/challenge";
 import s from "./challenge-journey.module.css";
 export function Unwrap({
   ready,
@@ -46,7 +41,7 @@ export function Unwrap({
               : "Inside Santa’s workshop"}
         </h1>
         <ol className={s.steps}>
-          {["PDF received", "Report read", "Review ready"].map((name, i) => (
+          {["Report received", "Report read", "Review ready"].map((name, i) => (
             <li key={name} data-done={ready || i === 0 || (i === 1 && read)}>
               {ready || i === 0 || (i === 1 && read) ? "✓ " : ""}
               {name}
@@ -64,7 +59,7 @@ export function Unwrap({
               {opening ? "Unwrapping…" : "Open my present →"}
             </button>
           ) : (
-            message || "Reading your PDF…"
+            message || "Reading your report…"
           )}
         </div>
         {!ready && (
@@ -116,21 +111,29 @@ export function Unwrap({
 
 export function PassItOn({
   festive,
+  region = "uk",
   reviewId,
 }: {
   festive: boolean;
+  region?: Region;
   reviewId?: string;
 }) {
   const [group, choose] = useState<Group>("bcorp"),
     [copied, copy] = useState("");
-  const url = challengeUrl + "?group=" + group;
+  const url =
+    "https://www.myimpactdirector.com" +
+    regions[region].path +
+    "?group=" +
+    group;
   const subject = festive
     ? "A Christmas present for your impact team"
     : "A free review for your impact team";
   const invitation =
-    (reviewId ? "We’ve joined The Great British Impact Challenge. " : "") +
-    "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private Social Impact Excellence Snapshot and help build the " +
-    benchmarkNames[group] +
+    (reviewId ? "We’ve joined " + regions[region].name + ". " : "") +
+    "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private digital review and help build the " +
+    (region === "africa"
+      ? "African " + groups[group].toLowerCase()
+      : benchmarkNames[group]) +
     " benchmark.\n\n" +
     url +
     "\n\nPass it on to one more organisation when you’re done!";

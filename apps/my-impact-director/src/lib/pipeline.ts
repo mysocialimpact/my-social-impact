@@ -913,8 +913,19 @@ async function processClaimedReview(job: Job, token: string) {
             ],
           );
         await recordCompletedReport(c, job.report_id);
-        if (snapshot && job.framework === "excellence")
-          await completeChallenge(c, job.id);
+        if (snapshot && job.framework === "excellence") {
+          // A failed analytics write must never discard a paid-for model response.
+          await c.query("savepoint challenge_stats");
+          try {
+            await completeChallenge(c, job.id);
+          } catch {
+            await c.query("rollback to savepoint challenge_stats");
+            console.error(
+              "Challenge aggregate deferred until the next review read",
+            );
+          }
+          await c.query("release savepoint challenge_stats");
+        }
         if (job.framework && job.framework !== "document")
           await c.query(
             "INSERT INTO director.audit(actor_id,action,resource_id,event_key,metadata) SELECT owner_id,'commercial-complete',$1,'commercial-complete:'||$1,jsonb_build_object('report',id,'framework',$3::text,'commercial_model',commercial_model) FROM director.reports WHERE id=$2 AND coalesce(origin,'customer') NOT IN ('test','founder') AND NOT EXISTS (SELECT 1 FROM director.reviews WHERE id=$1::text::uuid AND origin IN ('test','founder')) ON CONFLICT(event_key) DO NOTHING",

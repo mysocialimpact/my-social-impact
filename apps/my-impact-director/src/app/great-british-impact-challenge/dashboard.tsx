@@ -2,20 +2,20 @@
 import { useState, useEffect } from "react";
 import {
   audiences,
-  type Group,
   pillars,
   challengePath,
   type Benchmark,
 } from "@/lib/challenge";
+import { regions, type Region } from "@/lib/challenge-regions";
 import Image from "next/image";
 import { founding50Path } from "@/lib/founding-50-copy";
 import s from "./style.module.css";
 export function Dashboard({
-  group,
+  region,
   initial,
   festive,
 }: {
-  group: Group;
+  region: Region;
   festive: boolean;
   initial: Benchmark | null;
 }) {
@@ -24,7 +24,7 @@ export function Dashboard({
     const refresh = async () => {
       if (document.hidden) return;
       try {
-        const r = await fetch("/api" + challengePath + "?group=" + group, {
+        const r = await fetch("/api" + challengePath + "?region=" + region, {
           cache: "no-store",
         });
         set(r.ok ? await r.json() : null);
@@ -38,7 +38,7 @@ export function Dashboard({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [group]);
+  }, [region]);
   return (
     <>
       <section
@@ -51,27 +51,10 @@ export function Dashboard({
             <i /> Live progress
           </div>
           <h2>
-            Three groups.
+            {regions[region].short} participation.
             <br />
-            <span>Three benchmarks.</span>
+            <span>Every report counts.</span>
           </h2>
-          <nav aria-label="View benchmark by group" className={s.tabs}>
-            {Object.entries(audiences).map(([key, label]) => (
-              <a
-                key={key}
-                href={challengePath + "?group=" + key + "#benchmark"}
-                aria-current={group === key ? "page" : undefined}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-          {data?.count === 0 && (
-            <p>
-              We’ve just launched. The counter starts at zero and moves with
-              every verified review in this group. Could yours be the first?
-            </p>
-          )}
           {!data ? (
             <p>
               Live figures are temporarily unavailable. Please check back
@@ -79,22 +62,15 @@ export function Dashboard({
             </p>
           ) : (
             <>
+              {!data.count && <p>We’ve just launched. Be the first to join.</p>}
               <div className={s.stats}>
                 <div>
-                  <strong>
-                    {data.count.toLocaleString("en-GB")}{" "}
-                    {group === "bcorp" && <small>/ 3,000</small>}
-                  </strong>
-                  {group === "bcorp"
-                    ? "UK B Corps reviewed"
-                    : audiences[group] + " reviewed"}
-                  {group === "bcorp" && (
-                    <progress
-                      aria-label="Progress towards 3,000 B Corps"
-                      max={3000}
-                      value={data.count}
-                    />
-                  )}
+                  <strong>{data.count.toLocaleString("en-GB")}</strong>
+                  Organisations participating
+                </div>
+                <div>
+                  <strong>{data.completed.toLocaleString("en-GB")}</strong>
+                  Completed reviews
                 </div>
                 <div>
                   <strong>
@@ -102,15 +78,22 @@ export function Dashboard({
                   </strong>
                   Average Excellence score
                 </div>
-                <div>
-                  <strong>
-                    {data.remaining ?? "—"}
-                    <small> / 50</small>
-                  </strong>
-                  <a href="#consultation-offer">
-                    Meetings left with £29 Ultimate AI upgrades
-                  </a>
-                </div>
+              </div>
+              <div className={s.typeCounts}>
+                {Object.entries(data.types).map(([k, n]) => (
+                  <span key={k}>
+                    <b>{n}</b> {audiences[k as keyof typeof audiences]}
+                  </span>
+                ))}
+              </div>
+              <div className={s.milestone}>
+                {data.sample ? "Next benchmark update" : "First benchmark"} ·{" "}
+                {data.eligible} of {data.sample + 5} verified, opted-in scores
+                <progress
+                  aria-label="Eligible scores towards next benchmark"
+                  value={data.eligible}
+                  max={data.sample + 5}
+                />
               </div>
               <div className={s.bars}>
                 {pillars.map((p, i) => (
@@ -126,10 +109,12 @@ export function Dashboard({
                 ))}
               </div>
               <p>
-                {data.count < 10 ? "Early pilot · " : ""}Benchmark sample of{" "}
-                {data.sample} reports. Averages update in groups of five
-                non-provisional scores. This sample represents participants
-                only.
+                {data.sample < 10 ? "Early pilot · " : ""}
+                {data.sample} reports in this benchmark
+                {data.date ? " · " + data.date : ""}. Updated every five
+                comparable scores. Voluntary sample, not representative of{" "}
+                {region === "uk" ? "the UK" : "Africa"}. One organisation per
+                domain. Types can overlap. Counts as of {data.asOf} UTC.
               </p>
             </>
           )}
@@ -151,37 +136,49 @@ export function Dashboard({
               <b aria-hidden>♪</b>
             </figure>
           )}
-          <div>
-            <div className={s.label}>
-              {festive && data?.remaining !== 0
-                ? "An extra Christmas bonus"
-                : "Optional upgrade"}
+          <div className={s.package}>
+            <div>
+              <div className={s.label}>
+                {festive && data?.remaining !== 0
+                  ? "An extra Christmas bonus"
+                  : "Optional upgrade"}
+              </div>
+              <h2>Ultimate AI · £29</h2>
+              <p>One upload. Three digital reports.</p>
+              <ul className={s.assessments}>
+                <li>Social Impact Claims Code</li>
+                <li>Social Impact Excellence</li>
+                <li>The Impact Design Review</li>
+              </ul>
             </div>
-            <h2>Ultimate AI · £29</h2>
-            <p>One report. Three assessments.</p>
-            <ul className={s.assessments}>
-              <li>Social Impact Claims Code</li>
-              <li>Social Impact Excellence</li>
-              <li>The Impact Design Review</li>
-            </ul>
-            {data?.remaining === 0 ? (
-              <p>All 50 complimentary meetings have been allocated.</p>
-            ) : (
-              <>
-                <p>
-                  The first 50 eligible organisations to upgrade to Ultimate AI
-                  get a{" "}
-                  <strong>free 30-minute meeting with Marcus Warry ACA</strong>,
-                  normally £150.
-                </p>
+            <div>
+              {data?.remaining === 0 ? (
+                <p>All 50 complimentary meetings have been allocated.</p>
+              ) : (
+                <>
+                  <p>
+                    The first 50 eligible organisations to upgrade to Ultimate
+                    AI get a{" "}
+                    <strong>
+                      free 30-minute meeting with Marcus Warry ACA
+                    </strong>
+                    , normally £150.
+                  </p>
+                  <small>
+                    Book in My Progress once all three assessments are ready.
+                  </small>
+                </>
+              )}
+              {data?.remaining != null && data.remaining > 0 && (
                 <small>
-                  Book in My Progress once all three assessments are ready.
+                  {data.remaining} of 50 meetings left across the site · One per
+                  organisation.
                 </small>
-              </>
-            )}
-            <a href={founding50Path} className={s.join}>
-              See the Founding 50 offer →
-            </a>
+              )}
+              <a href={founding50Path} className={s.join}>
+                See the Founding 50 offer →
+              </a>
+            </div>
           </div>
         </div>
       </section>

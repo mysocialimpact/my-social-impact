@@ -16,23 +16,26 @@ export default function Privacy() {
             </a>{" "}
             for privacy questions, access requests or deletion support.
           </p>
-          <h2 id="challenge">The Great British Impact Challenge</h2>
+          <h2 id="challenge">The British and African Impact Challenges</h2>
           <p>
-            Joining is optional. We count page visits, PDF selections and upload
-            starts using a random reference for each page load. If you join, we
-            link that visit to your review and record when you open or revisit
-            it, explore findings or comparisons, or use sharing and upgrade
-            links. We don’t see who you invite. We record your website domain,
-            report reference, document fingerprint and participation to check B
-            Corp, social enterprise, NGO or charity eligibility and prevent
-            duplicate entries. Only eligible paid Ultimate AI purchases qualify
-            for Founding 50 meetings. We link participation to our business
-            directory, invitations, bookings, feedback, processing costs and
-            purchases to evaluate the campaign. We retain this campaign record
-            separately from the PDF. Only combined statistics are public. We add
-            eligible scores in groups of five and keep the anonymous totals
-            after reports expire. Contact us above to withdraw. We can’t
-            separate your score from results already anonymised.
+            Joining is optional. A random visit reference links page views and
+            upload steps to a review. We count opens, return visits,
+            comparisons, findings, upgrade and sharing clicks. We don’t see who
+            you invite. We keep your organisation, website domain, country,
+            selected types, campaign, consent choice, methodology version,
+            document fingerprint and report reference to check eligibility and
+            prevent duplicates. The private campaign record is retained
+            separately from your PDF. We link it to our business directory,
+            outreach, purchases, confirmed meetings, feedback and processing
+            costs to evaluate each campaign.
+          </p>
+          <p>
+            We publish participation totals. Only if you say yes, verified
+            scores contribute to anonymous averages by organisation type,
+            country, region and internationally, in batches of five using the
+            same methodology. We keep the anonymous totals after reports expire.
+            Contact us above to withdraw. Scores already anonymised cannot be
+            separated from the totals.
           </p>
           <h2>Diagnostic Lite</h2>
           <p>

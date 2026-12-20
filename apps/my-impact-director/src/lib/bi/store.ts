@@ -1,4 +1,5 @@
-import { challengePath, invitation } from "../challenge";
+import { countries, countryLabel, regions } from "../challenge-regions";
+import { challengePath, invitation, africaInvitation } from "../challenge";
 import { capture } from "./ledger";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -400,7 +401,27 @@ export async function save(actor: string, raw: unknown) {
       bad("Use B Lab evidence");
     if (kind === "draft") {
       if (!contact) bad("Select a contact");
-      if (old?.data.campaign === "gbic" || d.body?.includes(challengePath)) {
+      if (
+        old?.data.campaign === "gaic" ||
+        d.body?.includes(regions.africa.path)
+      ) {
+        if (
+          old?.data.campaign === "gbic" ||
+          d.body.includes(challengePath) ||
+          !countries.africa.includes(
+            countryLabel(parent?.data.country || ""),
+          ) ||
+          !d.body.endsWith(africaInvitation) ||
+          !d.body.slice(0, -africaInvitation.length).trim()
+        )
+          bad(
+            "Choose an African organisation and keep the African invitation intact.",
+          );
+        d.campaign = "gaic";
+      } else if (
+        old?.data.campaign === "gbic" ||
+        d.body?.includes(challengePath)
+      ) {
         if (
           parent?.data.country !== "United Kingdom" ||
           parent.data.certification !== "Certified"
@@ -424,6 +445,7 @@ export async function save(actor: string, raw: unknown) {
         d.campaign = "gbic";
       }
       delete d.approved;
+      delete d.approvedBy;
       delete d.sender;
       d.stage = "Draft prepared";
       const trigger = (

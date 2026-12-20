@@ -16,7 +16,8 @@ import {
 import { founding50Offer } from "../src/lib/founding-50-copy";
 import { festiveChallenge } from "../src/lib/challenge-season";
 import { transaction } from "../src/lib/db";
-import { campaignAction } from "../src/lib/bi/challenge";
+import { FOUNDER_OWNER } from "../src/lib/founder-policy";
+import { campaignAction, requirePilotApproval } from "../src/lib/bi/challenge";
 import { randomUUID } from "node:crypto";
 const score = {
   overall: 50,
@@ -48,49 +49,42 @@ test("the Christmas gift covers three audiences with a single consultation offer
   assert.match(invitation, /NGOs and charities/);
   assert.ok(!invitation.includes("first 50 UK B Corps"));
 });
-test("challenge requires affirmative consent and one canonical business domain", () => {
-  assert.equal(
-    challengeConsent.parse({
-      domain: " https://Www.Fixture.test/ ",
-      ukBCorp: true,
-    }).domain,
-    "fixture.test",
-  );
-  assert.ok(
-    !challengeConsent.safeParse({ domain: "fixture.test", ukBCorp: false })
-      .success,
-  );
-  assert.ok(
-    !challengeConsent.safeParse({ domain: "fixture.test/path", ukBCorp: true })
-      .success,
-  );
-  assert.ok(
-    invitation.includes(challengeUrl) &&
-      invitation.includes(founding50Offer) &&
-      !invitation.includes("No purchase needed"),
-  );
-});
-test("each invited group requires matching consent and unknown links default to UK B Corp", () => {
-  for (const group of ["charity", "enterprise"]) {
-    const data = { domain: "fixture.test", group };
-    assert.equal(groupOf(group), group);
+test("both regions require an explicit benchmarking choice and validate overlapping groups and country", () => {
+  const entry = {
+    domain: " https://Www.Fixture.test/ ",
+    organisation: "Fixture",
+    region: "africa",
+    country: "Uganda",
+    types: ["charity", "enterprise"],
+    join: true,
+    contribute: false,
+  };
+  assert.equal(challengeConsent.parse(entry).domain, "fixture.test");
+  for (const change of [
+    { region: "uk" },
+    { join: false },
+    { types: ["charity", "charity"] },
+    { types: [] },
+    { contribute: undefined },
+    { country: "Unknown" },
+    { domain: "fixture.test/path" },
+  ])
     assert.equal(
-      challengeConsent.parse({ ...data, contribute: true }).group,
-      group,
-    );
-    assert.equal(
-      challengeConsent.safeParse({ ...data, ukBCorp: true }).success,
+      challengeConsent.safeParse({ ...entry, ...change }).success,
       false,
     );
-  }
-  assert.equal(groupOf("other"), "bcorp");
   assert.equal(
-    challengeConsent.safeParse({
-      domain: "fixture.test",
-      group: "bcorp",
+    challengeConsent.parse({
+      ...entry,
+      region: "uk",
+      country: "United Kingdom",
       contribute: true,
-    }).success,
-    false,
+    }).contribute,
+    true,
+  );
+  assert.equal(groupOf("other"), "bcorp");
+  assert.ok(
+    invitation.includes(challengeUrl) && invitation.includes(founding50Offer),
   );
   assert.equal(festiveChallenge(Date.parse("2027-01-06T00:00:00Z")), false);
 });
@@ -136,7 +130,18 @@ test(
           );
           await c.query(
             "insert into director.audit(actor_id,action,event_key,resource_id,metadata) values($1,'gbic-entry','gbic-entry:'||$2,$2,$3)",
-            [user, id, group === "bcorp" ? { domain } : { domain, group }],
+            [
+              user,
+              id,
+              {
+                domain,
+                group,
+                types: [group],
+                region: "uk",
+                country: "United Kingdom",
+                contribute: true,
+              },
+            ],
           );
           await completeChallenge(c, id);
           assert.equal(
@@ -180,6 +185,97 @@ test(
           "select metadata from director.audit where action='gbic-batch' and metadata->>'group'='charity' order by id desc limit 1",
         );
         assert.equal(last.metadata.sample, 20);
+        const add = async (
+          country: string,
+          version: string,
+          contribute: boolean,
+        ) => {
+          const id = randomUUID();
+          const {
+            rows: [r],
+          } = await c.query(
+            "insert into director.reports(owner_id,sha256,title,file_bytes,consent_version,organisation) values($1,$2,'Fixture',$3,'test','Fixture') returning id",
+            [user, id, Buffer.from("test")],
+          );
+          await c.query(
+            "insert into director.reviews(id,report_id,version,framework,status,result) values($1,$2,$3,'excellence','complete',$4)",
+            [
+              id,
+              r.id,
+              version,
+              {
+                scores: {
+                  excellence: { ...score, overall: contribute ? 40 : 100 },
+                },
+              },
+            ],
+          );
+          await c.query(
+            "insert into director.audit(actor_id,action,event_key,resource_id,metadata) values($1,'gbic-entry','gbic-entry:'||$2,$2,$3)",
+            [
+              user,
+              id,
+              {
+                domain: id + ".test",
+                region: "africa",
+                country,
+                types: ["enterprise", "charity"],
+                group: "enterprise",
+                contribute,
+              },
+            ],
+          );
+          await completeChallenge(c, id, user);
+        };
+        for (let i = 0; i < 5; i++) await add("Uganda", "test", false);
+        for (let i = 0; i < 4; i++) await add("Uganda", "test", true);
+        await add("Uganda", "different", true);
+        const batch = async (key: string) =>
+          (
+            await c.query(
+              "select metadata from director.audit where action='gbic-batch' and metadata->>'key'=$1 order by id desc limit 1",
+              [key],
+            )
+          ).rows[0]?.metadata;
+        assert.equal(await batch("test:africa:*:all"), undefined);
+        await add("Kenya", "test", true);
+        assert.equal((await batch("test:africa:*:all")).sums[0], 200);
+        assert.equal((await batch("test:africa:*:enterprise")).sample, 5);
+        assert.equal(await batch("test:africa:Uganda:charity"), undefined);
+        await add("Uganda", "test", true);
+        assert.equal((await batch("test:africa:Uganda:charity")).sample, 5);
+        assert.equal((await batch("test:world:*:charity")).sample, 25);
+        assert.equal((await batch("test:uk:*:charity")).sample, 20);
+        await c.query(
+          "delete from director.bi_records where kind='draft' and data->>'campaign'='gbic'",
+        );
+        for (let i = 0; i < 10; i++) {
+          const {
+            rows: [org],
+          } = await c.query(
+            "insert into director.bi_records(kind,data) values('organisation',$1) returning id",
+            [{ name: randomUUID() }],
+          );
+          await c.query(
+            "insert into director.bi_records(kind,org,data) values('draft',$1,$2)",
+            [
+              org.id,
+              {
+                approved: "test",
+                approvedBy: FOUNDER_OWNER,
+                campaign: "gbic",
+                stage: "Approved",
+              },
+            ],
+          );
+          if (i === 8) await assert.rejects(requirePilotApproval(c), /all ten/);
+        }
+        await requirePilotApproval(c);
+        await c.query(
+          "update director.bi_records set data=data||jsonb_build_object('stage','Draft prepared') where kind='draft' and data->>'campaign'='gbic'",
+        );
+        await assert.rejects(requirePilotApproval(c), /all ten/);
+
         throw rollback;
       }),
       (e) => e === rollback,
