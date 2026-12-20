@@ -73,8 +73,9 @@ export async function POST(req: Request) {
        select 1 from director.audit where event_key='gbic-use:'||$1::text||':opened' and created_at<=now()-interval '30 minutes'
      ) then 'returned' else $2::text end as event
     from director.reviews v join director.reports r on r.id=v.report_id
-    join director.audit a on a.event_key='gbic-entry:'||v.id::text
-    where v.id=$1::text::uuid and v.status='complete' and r.owner_id=any($3::text[]) and r.expires_at>now()
+    where exists(select 1 from director.audit where event_key in ('gbic-start:'||v.id::text,'gbic-entry:'||v.id::text))
+    and v.id=$1::text::uuid and v.status='complete' and r.expires_at>now()
+    and (r.owner_id=any($3::text[]) or exists(select 1 from director.review_grants g join director.reviews gv on gv.id=g.review_id where g.owner_id=any($3::text[]) and gv.report_id=v.report_id))
    ) insert into director.audit(actor_id,action,event_key,resource_id,reason)
     select 'gbic','gbic-use','gbic-use:'||$1::text||':'||event,$1::text,event from eligible on conflict(event_key) do nothing`,
           [data.review, data.event, user.accessIds || [user.id]],

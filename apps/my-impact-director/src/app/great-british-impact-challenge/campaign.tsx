@@ -85,8 +85,9 @@ export async function Campaign({
               </li>
             </ol>
             <p>
-              Opt in to help build the benchmark. Your report and scores stay
-              private unless you share them.
+              Verified scores automatically help build anonymous benchmarks.
+              Your PDF and individual results stay private unless you share
+              them.
             </p>
           </div>
           {festive ? (

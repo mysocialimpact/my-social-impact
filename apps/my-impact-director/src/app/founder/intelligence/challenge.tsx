@@ -228,7 +228,7 @@ export function Campaign({
                 {e.partial ? " (partial)" : ""}
               </p>
               <p>
-                Declared name · {e.declared} · {e.version} ·{" "}
+                Organisation · {e.declared} · {e.version} ·{" "}
                 {e.contribute
                   ? "Anonymous benchmarking"
                   : "Excluded from averages"}

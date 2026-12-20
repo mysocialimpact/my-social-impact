@@ -334,7 +334,10 @@ export default async function Page({
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(audiences).map(([key, label]) => {
+                {Object.entries({
+                  ...audiences,
+                  pending: "Awaiting organisation details",
+                }).map(([key, label]) => {
                   const row = data.groups.find((x) => x.cohort === key);
                   return (
                     <tr key={key}>

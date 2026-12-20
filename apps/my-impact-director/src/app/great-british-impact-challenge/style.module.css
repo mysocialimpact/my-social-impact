@@ -188,7 +188,7 @@
 }
 .intake :global(.upload-studio .dropzone.has-file) {
   padding: 24px 18px;
-  border-radius: 20px 20px 0 0;
+  border-radius: 20px;
   outline: none;
   background: #fff;
 }
@@ -204,45 +204,14 @@
   font-size: 14px;
   text-decoration: underline;
 }
-.intake :global(.upload-confirm) {
-  font-size: 16px;
-  color: var(--navy);
-  border-radius: 0 0 20px 20px;
-  margin: 0;
-  padding: 0 6% 6%;
-  text-align: left;
+.intake :global(.upload-terms),
+.intake :global(.upload-status) {
+  color: #fff;
+  text-align: center;
+  margin: 16px auto 0;
 }
-.intake :global(.upload-confirm[hidden]) {
-  display: none;
-}
-.intake :global(.upload-confirm .checkbox) {
-  font-size: 14px;
-  line-height: 1.4;
-}
-.intake :global(.upload-confirm .checkbox input) {
-  min-width: 20px;
-  min-height: 20px;
-}
-.intake :global(.upload-confirm .button) {
-  width: 100%;
-  padding: 15px;
-  margin-top: 12px;
-}
-.intake :global(.upload-confirm .button):disabled {
-  opacity: 0.5;
-}
-.intake :global(.upload-stage) {
-  margin: 0;
-}
-.intake :global(.upload-confirm) select {
-  display: block;
-  width: 100%;
-  font-size: 16px;
-  border: 1px solid;
-  padding: 10px;
-  background: #fff;
-  color: var(--ink);
-  margin: 6px 0 14px;
+.intake :global(.upload-terms) a {
+  color: inherit;
 }
 .intake :global(.intake-notice),
 .intake :global(.upload-failure) {
@@ -788,31 +757,6 @@
   height: 12px;
   margin: 12px 0;
   accent-color: var(--orange);
-}
-.intake :global(.challenge-identity),
-.intake :global(.challenge-choice) {
-  margin: 10px 0 18px;
-  border: 0;
-  padding: 0;
-  min-width: 0;
-}
-.intake legend {
-  font-weight: 800;
-  margin-bottom: 8px;
-}
-.intake :global(.challenge-identity) input:not([type="checkbox"]) {
-  display: block;
-  border: 1px solid;
-  padding: 10px;
-  color: var(--navy);
-  background: white;
-  width: 100%;
-  margin: 5px 0 10px;
-}
-.intake :global(.challenge-choice) input {
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
 }
 @media (max-width: 760px) {
   .cards {

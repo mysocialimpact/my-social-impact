@@ -48,7 +48,7 @@ export default async function Login({
             : named
               ? "Sign in with the email address used for your invitation to open the view-only review."
               : review
-                ? "Sign in to save this report and return to the same review."
+                ? "Sign in to open your full digital report, save your findings and revisit them in My Progress. Your Snapshot is free."
                 : "Find your saved reviews, assessments and next steps in one place."}
         </p>
       </div>

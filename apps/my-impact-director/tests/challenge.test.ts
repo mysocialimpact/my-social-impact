@@ -11,8 +11,10 @@ import {
 } from "../src/lib/challenge";
 import {
   challengeConsent,
+  challengeProfile,
   completeChallenge,
 } from "../src/lib/challenge-store";
+import { finishSchema } from "../src/lib/uploads";
 import { founding50Offer } from "../src/lib/founding-50-copy";
 import { festiveChallenge } from "../src/lib/challenge-season";
 import { transaction } from "../src/lib/db";
@@ -49,7 +51,48 @@ test("the Christmas gift covers three audiences with a single consultation offer
   assert.match(invitation, /NGOs and charities/);
   assert.ok(!invitation.includes("first 50 UK B Corps"));
 });
-test("both regions require an explicit benchmarking choice and validate overlapping groups and country", () => {
+test("a free review starts without author details or a benchmark vote", () => {
+  const upload = { consent: true, qualityConsent: false };
+  assert.deepEqual(finishSchema.parse(upload), upload);
+  assert.equal(
+    finishSchema.safeParse({ ...upload, consent: false }).success,
+    false,
+  );
+  for (const region of ["uk", "africa"]) {
+    const input = { ...upload, campaign: { region } };
+    assert.deepEqual(finishSchema.parse(input), input);
+    for (const extra of [
+      { contribute: true },
+      { join: true },
+      { organisation: "Unverified" },
+      { suggestedTypes: ["other"] },
+    ]) {
+      assert.equal(
+        finishSchema.safeParse({ ...input, campaign: { region, ...extra } })
+          .success,
+        false,
+      );
+    }
+  }
+  const profile = {
+    organisation: "Example",
+    domain: "https://www.Example.org/",
+    types: ["charity"],
+    country: "Uganda",
+  };
+  assert.equal(challengeProfile.parse(profile).domain, "example.org");
+  assert.equal(
+    challengeProfile.safeParse({ ...profile, contribute: true }).success,
+    false,
+  );
+  assert.equal(
+    challengeProfile.safeParse({ ...profile, types: ["charity", "charity"] })
+      .success,
+    false,
+  );
+});
+
+test("legacy forms preserve exclusions and validate overlapping groups and country", () => {
   const entry = {
     domain: " https://Www.Fixture.test/ ",
     organisation: "Fixture",

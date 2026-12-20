@@ -1,4 +1,4 @@
-import { challengeConsent } from "./challenge-store";
+import { campaignStart, challengeConsent } from "./challenge-store";
 import { reportContextSchema } from "./report-context";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -29,10 +29,12 @@ export const finishSchema = z
     consent: z.literal(true),
     qualityConsent: z.boolean(),
     challenge: challengeConsent.optional(),
-    reportContext: reportContextSchema,
+    campaign: campaignStart.optional(),
+    reportContext: reportContextSchema.optional(),
     sourcePlatform: z.enum(["mid", "sorp2026"]).optional(),
   })
-  .strict();
+  .strict()
+  .refine((d) => !(d.challenge && d.campaign));
 const ids = (user: Identity) => user.accessIds || [user.id];
 export async function beginUpload(
   user: Identity,
@@ -118,9 +120,7 @@ export async function storePart(
 export async function finishUpload(
   user: Identity,
   id: string,
-  input: Omit<z.infer<typeof finishSchema>, "reportContext"> & {
-    reportContext?: z.infer<typeof reportContextSchema>;
-  },
+  input: z.infer<typeof finishSchema>,
 ) {
   const [existing] = await query<{ review_id: string | null }>(
     "SELECT review_id FROM director.uploads WHERE id=$1 AND owner_id=ANY($2::text[]) AND expires_at>now()",

@@ -58,8 +58,8 @@ export function CampaignHero({
             <h2>Five minutes. Everyone wins.</h2>
             <p>
               {africa
-                ? "Get a free digital review of your impact report. Expert-led, AI-powered and open to every budget."
-                : "Get a free digital review of your impact report. See what’s working and where to improve."}
+                ? "Upload your PDF for a free score and practical feedback. Sign in afterwards to save your full digital report."
+                : "Drop in your PDF to see your free score and first findings. Sign in afterwards to save your review and open the full digital report."}
             </p>
             <a className={s.down} href="#who">
               Who can join? ↓
@@ -74,15 +74,12 @@ export function CampaignHero({
               challenge
               region={region}
               selection={types}
-              onSelection={select}
               initialGroup={group}
               festive={festive}
               hero
               enabled={enabled}
             />
-            <p>
-              Private by default. <a href="/review">Review without joining</a>
-            </p>
+            <p>Your PDF and individual results stay private.</p>
           </div>
         </div>
       </header>
@@ -92,8 +89,8 @@ export function CampaignHero({
         </div>
         <h2 id="who-title">Who’s it for?</h2>
         <p>
-          Choose all that apply. Your organisation can belong to more than one
-          group.
+          You can belong to more than one group. Select any that apply to
+          prefill your details after sign-in, or go straight to your review.
         </p>
         <div className={s.cards}>
           {(Object.keys(audiences) as Group[]).map((key, i) => {

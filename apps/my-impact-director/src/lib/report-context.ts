@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const reportStages = {
+  unspecified: "Stage not supplied",
   draft: "Work in progress",
   complete: "Completed, but not yet published",
   published: "Published report",
@@ -8,7 +9,7 @@ export const reportStages = {
 
 export const reportContextSchema = z
   .object({
-    stage: z.enum(["draft", "complete", "published"]),
+    stage: z.enum(["unspecified", "draft", "complete", "published"]),
     priorities: z.string().trim().max(1000).default(""),
   })
   .strict();

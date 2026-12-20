@@ -88,7 +88,7 @@ export function Dashboard({
               </div>
               <div className={s.milestone}>
                 {data.sample ? "Next benchmark update" : "First benchmark"} ·{" "}
-                {data.eligible} of {data.sample + 5} verified, opted-in scores
+                {data.eligible} of {data.sample + 5} verified scores
                 <progress
                   aria-label="Eligible scores towards next benchmark"
                   value={data.eligible}

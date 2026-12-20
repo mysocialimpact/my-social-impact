@@ -166,7 +166,7 @@ export function PassItOn({
   const invitation =
     (reviewId ? "We’ve joined " + regions[region].name + ". " : "") +
     (elf
-      ? "I’m on elf duty this Christmas and thought of your team. Take five minutes to submit your impact report for a free, private digital review. You can also opt in to help build the UK "
+      ? "I’m on elf duty this Christmas and thought of your team. Take five minutes to submit your impact report for a free, private digital review. Verified scores help build the UK "
       : "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private digital review and help build the ") +
     (region === "africa"
       ? "African " + groups[group].toLowerCase()

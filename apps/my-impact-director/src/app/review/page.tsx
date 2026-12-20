@@ -29,8 +29,9 @@ export default async function Review({
         </h1>
         <p>
           Upload a draft or finished report. Your free Social Impact Excellence
-          Snapshot starts automatically. See your first findings before signing
-          in.
+          Snapshot starts automatically. See your score and first findings
+          straight away. Sign in afterwards to save your review and open the
+          full digital report.
         </p>
         <div className="first-review-file">
           One report · Up to {MAX_FILE_LABEL} and {MAX_PAGES} pages
@@ -41,8 +42,7 @@ export default async function Review({
         </p>
         {challenge && (
           <p>
-            {offer} <Link href="/founding-50">Founding 50 terms</Link> ·{" "}
-            <a href="/review">Review without joining →</a>
+            {offer} <Link href="/founding-50">Founding 50 terms</Link>
           </p>
         )}
         {!challenge && from !== "sorp2026" && (
@@ -61,7 +61,6 @@ export default async function Review({
       <div className="first-review-form">
         <Intake
           challenge={challenge}
-          chooseGroup={challenge}
           enabled={ready()}
           hero
           fromFunders={fromFunders}

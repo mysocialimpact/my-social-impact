@@ -290,3 +290,66 @@
   margin: 12px 0;
   font-size: 20px;
 }
+
+.profile {
+  background: #f7f5ef;
+  color: #0c1831;
+  padding: 1.25rem var(--pad, 5%);
+  font: 500 1rem/1.5 var(--sans);
+}
+.profile summary {
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.profile p {
+  max-width: 70ch;
+}
+.profile form {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  margin-top: 1.25rem;
+}
+.profile form > label,
+.profile legend {
+  font-weight: 700;
+}
+.profile form > label :is(input, select) {
+  width: 100%;
+  margin-top: 6px;
+  background: white;
+  border: 1px solid #797e89;
+  padding: 10px;
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+}
+.profile fieldset,
+.profile [role="alert"] {
+  grid-column: 1/-1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.profile fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 18px 0 0;
+}
+.profile input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.profile button {
+  grid-column: 1/-1;
+  justify-self: start;
+  background: var(--navy);
+  color: white;
+  border: none;
+  padding: 14px 20px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

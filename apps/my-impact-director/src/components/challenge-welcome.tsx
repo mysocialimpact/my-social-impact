@@ -21,7 +21,7 @@ export function ChallengeWelcome({
   preview,
   score,
 }: {
-  membership: Membership;
+  membership: Exclude<Membership, { pending: true }>;
   reviewId: string;
   preview?: ReviewPreviewData | null;
   score?: Parameters<typeof percentages>[0];
@@ -111,9 +111,9 @@ export function ChallengeWelcome({
           )}
         </div>
         <p>
-          We update each group every five verified, opted-in scores using the
-          same methodology. International comparisons need two or more
-          countries. The sample represents participants only.{" "}
+          We update each group every five verified scores using the same
+          methodology. International comparisons need two or more countries. The
+          sample represents participants only.{" "}
           <a
             onClick={() => resultAction(reviewId, "benchmark")}
             href={regions[region].path + "#benchmark"}

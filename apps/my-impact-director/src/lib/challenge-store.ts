@@ -13,9 +13,20 @@ import {
 } from "./challenge";
 import { AppError } from "./security";
 
-export const challengeConsent = z
+// Landing attribution is independent of organisation verification. A visit
+// or audience link is never proof of an organisation's status.
+const audience = z.enum(["bcorp", "enterprise", "charity"]);
+export const campaignStart = z
   .object({
+    region: z.enum(["uk", "africa"]),
     visit: z.uuid().optional(),
+    suggestedTypes: z.array(audience).max(3).optional(),
+  })
+  .strict();
+type Start = z.infer<typeof campaignStart>;
+
+export const challengeProfile = z
+  .object({
     domain: z
       .string()
       .trim()
@@ -34,13 +45,22 @@ export const challengeConsent = z
       ),
   })
   .extend({
-    region: z.enum(["uk", "africa"]),
     country: z.string().min(1).max(65),
     organisation: z.string().trim().min(2).max(150),
-    types: z
-      .array(z.enum(["bcorp", "enterprise", "charity"]))
-      .min(1)
-      .max(3),
+    types: z.array(audience).min(1).max(3),
+  })
+  .strict()
+  .refine(
+    (x) => new Set(x.types).size === x.types.length,
+    "Select each type once",
+  );
+
+// Accept submissions from already-open pages, including an explicit exclusion.
+export const challengeConsent = z
+  .object({
+    ...challengeProfile.shape,
+    region: z.enum(["uk", "africa"]),
+    visit: z.uuid().optional(),
     join: z.literal(true),
     contribute: z.boolean(),
   })
@@ -53,79 +73,207 @@ export const challengeConsent = z
   );
 type Consent = z.infer<typeof challengeConsent>;
 
-// The existing audit event key makes retries idempotent. Authorisation for
-// registration comes from finishUpload, never a client-supplied review ID.
+// Only a direct upload can start a campaign. Reopening an old entry must
+// preserve its original region and any prior exclusion from averages.
+export async function startChallenge(id: string, actor: string, start: Start) {
+  await transaction(async (c) => {
+    const {
+      rows: [review],
+    } = await c.query(
+      `select v.status,r.id report from director.reviews v join director.reports r on r.id=v.report_id
+       where v.id=$1 and v.framework='excellence' and r.commercial_model='snapshot_v1'
+       and r.free_perspective='excellence' and r.owner_id=$2 and r.expires_at>now()
+       and r.origin not in ('test','founder') and v.origin not in ('test','founder')
+       and not exists(select 1 from director.audit where event_key='gbic-entry:'||v.id::text)
+       for update of v`,
+      [id, actor],
+    );
+    if (!review) return;
+    await c.query(
+      `insert into director.audit(actor_id,action,event_key,resource_id,metadata)
+      values($1,'gbic-start','gbic-start:'||$2,$2,$3) on conflict(event_key) do nothing`,
+      [actor, id, { ...start, report: review.report }],
+    );
+    if (review.status === "complete") await completeChallenge(c, id);
+  });
+}
+
 export async function registerChallenge(
   id: string,
   actor: string,
   consent: Consent,
 ) {
-  const { domain, region, country, types, organisation, contribute, visit } =
-    consent;
-  const group = types[0];
+  await transaction(async (c) => {
+    const status = await recordEntry(c, id, actor, consent, "legacy");
+    if (status === "complete") await completeChallenge(c, id);
+  });
+}
+
+// An account can save details only for its own completed Challenge review.
+// Verified sign-in links a guest's original document through review_grants.
+export async function saveChallengeProfile(
+  id: string,
+  accountIds: string[],
+  profile: z.infer<typeof challengeProfile>,
+) {
   await transaction(async (c) => {
     const {
-      rows: [row],
-    } = await c.query(
-      `select r.id,r.owner_id,r.created_at,r.sha256,v.status,v.version from director.reviews v join director.reports r on r.id=v.report_id
- where v.id=$1 and v.framework='excellence' and r.commercial_model='snapshot_v1' and r.free_perspective='excellence'
- and r.origin not in ('test','founder') and v.origin not in ('test','founder') for update of v`,
-      [id],
+      rows: [start],
+    } = await c.query<{ actor_id: string; metadata: Start }>(
+      `select a.actor_id,a.metadata from director.audit a join director.reviews v on a.event_key='gbic-start:'||v.id::text
+      join director.reports r on r.id=v.report_id and r.owner_id=a.actor_id
+      where v.id=$1 and v.status='complete' and r.expires_at>now() and exists(
+       select 1 from director.review_grants g join director.reviews gv on gv.id=g.review_id
+       where gv.report_id=r.id and g.owner_id=any($2::text[])) for update of v`,
+      [id, accountIds],
     );
-    if (!row)
-      throw new AppError(
-        400,
-        "Please use a new report and a participant account to join the challenge.",
-      );
-    if (row.owner_id !== actor)
+    if (!start)
       throw new AppError(
         403,
-        "Only the original uploader can enter this report.",
+        "Open your saved Challenge review to add details.",
       );
-    await c.query(
-      `insert into director.audit(actor_id,action,event_key,resource_id,metadata)
- values($1,'gbic-entry','gbic-entry:'||$2,$2,$3) on conflict(event_key) do nothing`,
-      [
-        actor,
-        id,
-        {
-          domain,
-          group,
-          region,
-          country,
-          types,
-          organisation,
-          contribute,
-          joined: true,
-          version: row.version,
-          report: row.id,
-          uploaded: row.created_at,
-          fingerprint: row.sha256,
-          visit,
-        },
-      ],
+    const { region, visit } = start.metadata;
+    if (!countries[region].includes(profile.country))
+      throw new AppError(400, "Check the country for this Challenge.");
+    await recordEntry(
+      c,
+      id,
+      start.actor_id,
+      { ...profile, region, visit, contribute: true },
+      "account",
     );
-    const {
-      rows: [saved],
-    } = await c.query(
-      "select metadata from director.audit where event_key='gbic-entry:'||$1",
-      [id],
-    );
-    const old = saved.metadata;
-    if (
-      old.region !== region ||
-      old.domain !== domain ||
-      old.country !== country ||
-      old.contribute !== contribute ||
-      old.organisation !== organisation ||
-      old.types?.join() !== types.join()
-    )
-      throw new AppError(
-        409,
-        "This report already has a challenge entry. Open the saved review in My Progress to keep your original choices.",
-      );
-    if (row.status === "complete") await completeChallenge(c, id);
+    await completeChallenge(c, id);
   });
+}
+
+async function recordEntry(
+  c: PoolClient,
+  id: string,
+  actor: string,
+  details: Omit<Consent, "join">,
+  source: "legacy" | "account" | "directory",
+) {
+  const { domain, region, country, types, organisation, contribute, visit } =
+    details;
+  const group = types[0];
+  const {
+    rows: [row],
+  } = await c.query(
+    `select r.id,r.owner_id,r.created_at,r.sha256,v.status,v.version from director.reviews v join director.reports r on r.id=v.report_id
+     where v.id=$1 and v.framework='excellence' and r.commercial_model='snapshot_v1' and r.free_perspective='excellence'
+     and r.origin not in ('test','founder') and v.origin not in ('test','founder') and r.expires_at>now() for update of v`,
+    [id],
+  );
+  if (!row || row.owner_id !== actor)
+    throw new AppError(
+      403,
+      "Only the original uploader can enter this report.",
+    );
+  await c.query(
+    `insert into director.audit(actor_id,action,event_key,resource_id,metadata)
+ values($1,'gbic-entry','gbic-entry:'||$2,$2,$3) on conflict(event_key) do nothing`,
+    [
+      actor,
+      id,
+      {
+        domain,
+        group,
+        region,
+        country,
+        types,
+        organisation,
+        contribute,
+        source,
+        joined: source === "legacy" ? true : undefined,
+        version: row.version,
+        report: row.id,
+        uploaded: row.created_at,
+        fingerprint: row.sha256,
+        visit,
+      },
+    ],
+  );
+  const {
+    rows: [saved],
+  } = await c.query(
+    "select metadata from director.audit where event_key='gbic-entry:'||$1",
+    [id],
+  );
+  const old = saved.metadata;
+  if (
+    old.region !== region ||
+    old.domain !== domain ||
+    old.country !== country ||
+    old.contribute !== contribute ||
+    old.organisation !== organisation ||
+    old.types?.join() !== types.join()
+  )
+    throw new AppError(
+      409,
+      "This report already has a challenge entry. Open the saved review in My Progress to keep your original choices.",
+    );
+  return row.status;
+}
+
+function identity(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/\b(limited|ltd|plc|cic)\b/g, "")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+// Never infer a category from an invitation. A unique certified directory
+// match needs both the report's organisation name and its own website.
+async function matchReport(
+  c: PoolClient,
+  id: string,
+  start: { actor_id: string; metadata: Start },
+) {
+  const { region, visit } = start.metadata;
+  const {
+    rows: [report],
+  } = await c.query(
+    `select r.organisation from director.reviews v join director.reports r on r.id=v.report_id
+    where v.id=$1 and r.owner_id=$2 and v.status='complete' and r.expires_at>now()`,
+    [id, start.actor_id],
+  );
+  if (!report?.organisation) return false;
+  const name = identity(report.organisation);
+  if (!name) return false;
+  const { rows } = await c.query(
+    `select data->>'domain' domain, data->>'country' country from director.bi_records
+    where kind='organisation' and data->>'identity'=$1 and data->>'certification'='Certified'
+    and data->>'country'=any($2::text[]) limit 2`,
+    [name, countries[region]],
+  );
+  if (rows.length !== 1) return false;
+  const verified = challengeProfile.safeParse({
+    ...rows[0],
+    organisation: report.organisation,
+    types: ["bcorp"],
+  });
+  if (!verified.success) return false;
+  const {
+    rows: [match],
+  } = await c.query(
+    `select 1 from director.reviews v join director.reports r on v.report_id=r.id,
+    lateral jsonb_array_elements(r.pages) page where v.id=$1 and (page->>'text') ~* $2 limit 1`,
+    [
+      id,
+      "(^|[^a-z0-9.-])(www[.])?" +
+        verified.data.domain.replaceAll(".", "[.]") +
+        "([^a-z0-9.-]|[.]([[:space:]]|$)|$)",
+    ],
+  );
+  if (!match) return false;
+  await recordEntry(
+    c,
+    id,
+    start.actor_id,
+    { ...verified.data, region, visit, contribute: true },
+    "directory",
+  );
+  return true;
 }
 
 // Called inside the Snapshot transaction, also for a reopened completed PDF.
@@ -140,7 +288,24 @@ export async function completeChallenge(
     "select 1 from director.audit where event_key='gbic-entry:'||$1",
     [id],
   );
-  if (!registered.rowCount) return;
+  if (!registered.rowCount) {
+    const {
+      rows: [start],
+    } = await c.query(
+      "select actor_id,metadata from director.audit where event_key='gbic-start:'||$1",
+      [id],
+    );
+    if (!start) return;
+    // Count completed reviews even while their organisation is unverified.
+    await c.query(
+      `insert into director.audit(actor_id,action,event_key,resource_id)
+      select 'gbic','gbic-ready','gbic-ready:'||$1::text,$1::text from director.reviews
+      where id=$1::text::uuid and status='complete' and result->'scores'->'excellence' is not null
+      on conflict(event_key) do nothing`,
+      [id],
+    );
+    if (!(await matchReport(c, id, start))) return;
+  }
   const {
     rows: [entry],
   } = await c.query(
@@ -157,10 +322,7 @@ export async function completeChallenge(
     `insert into director.audit(actor_id,action,event_key,resource_id) values('gbic','gbic-ready','gbic-ready:'||$1,$1) on conflict(event_key) do nothing`,
     [id],
   );
-  const name = entry.organisation
-    ?.toLowerCase()
-    .replace(/\b(limited|ltd|plc|cic)\b/g, "")
-    .replace(/[^\p{L}\p{N}]/gu, "");
+  const name = identity(entry.organisation ?? "");
   const group: Group = entry.cohort;
   const {
     region = "uk",
@@ -371,7 +533,20 @@ export async function membership(id: string): Promise<Membership | undefined> {
  where e.event_key='gbic-entry:'||$1`,
     [id],
   );
-  if (!row) return;
+  if (!row) {
+    const [start] = await query<{ metadata: Start }>(
+      "select metadata from director.audit where event_key='gbic-start:'||$1",
+      [id],
+    );
+    if (!start) return;
+    const { region, suggestedTypes = [] } = start.metadata;
+    return {
+      pending: true,
+      region,
+      types: suggestedTypes,
+      festive: region === "uk" && festiveChallenge(),
+    };
+  }
   if (row.pending) await transaction((c) => completeChallenge(c, id));
   const {
     region = "uk",
