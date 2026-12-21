@@ -42,6 +42,8 @@ import {
   mailbox,
   company,
   gmailReady,
+  gmailHealth,
+  gmailAddresses,
   sending,
   lookupCorrespondence,
 } from "@/lib/bi/google";
@@ -98,6 +100,8 @@ export async function GET(req: Request) {
               "select id,label,expires from director.bi_tokens where expires>now()",
             ),
             gmail: gmailReady(),
+            gmailAddresses: gmailAddresses(),
+            gmailReadOnly: !!process.env.BI_GMAIL_READONLY,
             sheet: sheetId(),
             sync: !!process.env.BI_SHEETS_REFRESH,
             send: sending(),
@@ -135,6 +139,8 @@ export async function POST(req: Request) {
     const { action, id, revision, value } = command.parse(
       await readJson(req, 100000),
     );
+    if (action === "gmailHealth")
+      return json({ accounts: await gmailHealth() });
     if (action === "sync") {
       await rateLimit("bi-sheet:" + actor, 3, 60);
       const result = await sync();
@@ -149,13 +155,16 @@ export async function POST(req: Request) {
       if (x.kind !== "person" && x.kind !== "draft")
         bad("Select a contact or sent draft");
       const draft = x.kind === "draft";
-      if (
-        draft &&
-        (!x.data.sent || x.data.sender !== process.env.BI_GOOGLE_EMAIL)
-      )
+      if (draft && (!x.data.sent || !gmailAddresses().includes(x.data.sender)))
         bad("Check sending account");
       const events = draft
-        ? await (await mailbox()).lookup(x.data.recipient, x.data.threadId)
+        ? await (
+            await mailbox(
+              process.env.BI_GMAIL_READONLY
+                ? gmailAddresses().indexOf(x.data.sender)
+                : x.data.sender !== process.env.BI_GOOGLE_EMAIL,
+            )
+          ).lookup(x.data.recipient, x.data.threadId)
         : await lookupCorrespondence(x.data.email);
       const exchange = events.find(
         (e) =>

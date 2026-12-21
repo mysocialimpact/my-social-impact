@@ -19,7 +19,37 @@ function gmailConfig(secondary = false) {
     ? { email, refresh, client, secret }
     : undefined;
 }
-function searchMailboxes() {
+const readOnlyScope = "https://www.googleapis.com/auth/gmail.readonly";
+const bundle = z
+  .object({
+    client: z.string().min(1),
+    secret: z.string().min(1),
+    accounts: z
+      .array(
+        z.object({ email: z.email(), refresh: z.string().min(1) }).strict(),
+      )
+      .min(1)
+      .max(5),
+  })
+  .strict();
+function readOnlyAccounts() {
+  const raw = process.env.BI_GMAIL_READONLY;
+  if (!raw) return [];
+  try {
+    const { accounts, client, secret } = bundle.parse(JSON.parse(raw));
+    if (
+      new Set(accounts.map((x) => x.email.toLowerCase())).size !==
+      accounts.length
+    )
+      throw Error();
+    return accounts.map((x) => ({ ...x, client, secret }));
+  } catch {
+    return bad("The Gmail setup is incomplete. Reconnect the inboxes.");
+  }
+}
+function searchMailboxes(): (boolean | number)[] {
+  if (process.env.BI_GMAIL_READONLY) return readOnlyAccounts().map((_, i) => i);
+
   const primary = gmailConfig();
   const secondary = gmailConfig(true);
   return [
@@ -30,8 +60,35 @@ function searchMailboxes() {
       : []),
   ];
 }
-export const gmailReady = () => searchMailboxes().length > 0;
+export function gmailAddresses() {
+  try {
+    return searchMailboxes().map((i) => configFor(i)!.email);
+  } catch {
+    return [];
+  }
+}
+export const gmailReady = () => gmailAddresses().length > 0;
+function configFor(i: boolean | number) {
+  if (!process.env.BI_GMAIL_READONLY)
+    return typeof i === "boolean" ? gmailConfig(i) : undefined;
+  return readOnlyAccounts()[typeof i === "boolean" ? Number(i) : i];
+}
+export async function gmailHealth() {
+  return Promise.all(
+    searchMailboxes().map(async (i) => {
+      const email = configFor(i)!.email;
+      try {
+        await mailbox(i);
+        return { email, ok: true };
+      } catch {
+        return { email, ok: false };
+      }
+    }),
+  );
+}
+
 export const sending = () =>
+  !process.env.BI_GMAIL_READONLY &&
   Boolean(gmailConfig()) &&
   process.env.BI_ENABLE_SEND === "true" &&
   process.env.VERCEL_ENV === "production";
@@ -46,8 +103,9 @@ export async function lookupCorrespondence(email: string) {
   return found.flat().sort((a, b) => b.time.localeCompare(a.time));
 }
 
-export async function mailbox(secondary = false) {
-  const config = gmailConfig(secondary);
+export async function mailbox(secondary: boolean | number = false) {
+  const readOnly = !!process.env.BI_GMAIL_READONLY;
+  const config = configFor(secondary);
   if (!config)
     throw new AppError(503, "Gmail authorisation is not configured.");
   const auth = await fetch("https://oauth2.googleapis.com/token", {
@@ -60,9 +118,14 @@ export async function mailbox(secondary = false) {
     }),
     signal: AbortSignal.timeout(8000),
   });
-  if (!auth.ok) bad("Reauthorise Gmail");
-  const { access_token } = await auth.json();
+  if (!auth.ok) bad("Reauthorise Gmail for " + config.email + ".");
+  const { access_token, scope } = await auth.json();
+  if (!access_token || (readOnly && scope !== readOnlyScope))
+    return bad(
+      "Reauthorise " + config.email + " with Gmail read-only access only.",
+    );
   async function call(path: string, raw?: string) {
+    if (readOnly && raw !== undefined) return bad("Gmail is read-only.");
     const r = await fetch(
       "https://gmail.googleapis.com/gmail/v1/users/me/" + path,
       {
@@ -87,7 +150,8 @@ export async function mailbox(secondary = false) {
     bad("Unexpected mailbox");
   return {
     async send(draft: Item) {
-      if (secondary || !sending()) bad("Sending is disabled for this mailbox");
+      if (readOnly || secondary || !sending())
+        bad("Sending is disabled for this mailbox");
       const { recipient, subject, body } = draft.data;
       const raw = Buffer.from(
         [
@@ -124,6 +188,7 @@ export async function mailbox(secondary = false) {
         do {
           const params = new URLSearchParams({
             maxResults: "5",
+            fields: "threads(id),nextPageToken",
             q: "{from:" + email + " to:" + email + "}",
           });
           if (pageToken) params.set("pageToken", pageToken);

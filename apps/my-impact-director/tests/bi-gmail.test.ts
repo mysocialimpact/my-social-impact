@@ -75,3 +75,68 @@ test("Gmail checks both configured inboxes and scopes each source link to its ac
     /disabled/i,
   );
 });
+
+test("Five read-only accounts require the exact scope and profile, even when sending is enabled in legacy settings", async (t) => {
+  const { gmailHealth, gmailAddresses, sending } =
+    await import("../src/lib/bi/google");
+  const accounts = Array.from({ length: 5 }, (_, i) => ({
+    email: i + "@example.org",
+    refresh: String(i),
+  }));
+  const before = process.env;
+  process.env = {
+    ...before,
+    BI_GMAIL_READONLY: JSON.stringify({
+      client: "app",
+      secret: "test",
+      accounts,
+    }),
+    BI_ENABLE_SEND: "true",
+    VERCEL_ENV: "production",
+    BI_GOOGLE_CLIENT: "legacy",
+    BI_GOOGLE_SECRET: "secret",
+    BI_GOOGLE_EMAIL: "old@example.org",
+    BI_GOOGLE_REFRESH: "legacy",
+  };
+  t.after(() => {
+    process.env = before;
+  });
+  let scope = "https://www.googleapis.com/auth/gmail.readonly",
+    wrong = false;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: string, init: RequestInit) => {
+      const url = new URL(input);
+      if (url.hostname === "oauth2.googleapis.com")
+        return Response.json({
+          access_token: (init.body as URLSearchParams).get("refresh_token"),
+          scope,
+        });
+      assert.equal(init.method, "GET");
+      const id = new Headers(init.headers).get("authorization")!.slice(7);
+      if (url.pathname.endsWith("/profile"))
+        return Response.json({
+          emailAddress: (wrong ? "wrong" : id) + "@example.org",
+        });
+      assert.equal(url.searchParams.get("fields"), "threads(id),nextPageToken");
+      return Response.json({});
+    },
+  );
+  assert.equal(sending(), false);
+  assert.deepEqual(
+    gmailAddresses(),
+    accounts.map((x) => x.email),
+  );
+  assert.equal((await gmailHealth()).filter((x) => x.ok).length, 5);
+  assert.deepEqual(await lookupCorrespondence("a@example.org"), []);
+  const m = await mailbox(0);
+  await assert.rejects(m.send({} as Parameters<typeof m.send>[0]), /disabled/);
+  wrong = true;
+  await assert.rejects(mailbox(3), /Unexpected mailbox/);
+  wrong = false;
+  scope += " https://www.googleapis.com/auth/gmail.send";
+  await assert.rejects(mailbox(0), /read-only/);
+  scope = "";
+  await assert.rejects(mailbox(0), /read-only/);
+});
