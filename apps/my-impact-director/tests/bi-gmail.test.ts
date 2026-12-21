@@ -1,10 +1,56 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  recentExchange,
+  runGmailDiscovery,
+} from "../src/lib/bi/gmail-discovery";
+import {
   gmailReady,
   lookupCorrespondence,
   mailbox,
 } from "../src/lib/bi/google";
+
+test("Daily Gmail discovery needs an incoming reply on the same mailbox thread", () => {
+  const now = Date.parse("2026-12-21T08:00:00Z");
+  const sent = {
+    incoming: false,
+    thread: "business#1",
+    time: "2026-12-01T08:00:00Z",
+  };
+  const old = { ...sent, incoming: true, time: "2026-11-01T08:00:00Z" };
+  const otherMailbox = {
+    ...sent,
+    incoming: true,
+    thread: "secondary#1",
+    time: "2026-12-21T06:00:00Z",
+  };
+  const reply = { ...sent, incoming: true, time: "2026-12-20T08:00:00Z" };
+  assert.equal(recentExchange([sent, old, otherMailbox], now), undefined);
+  assert.equal(recentExchange([sent, old, otherMailbox, reply], now), reply);
+});
+
+test("Daily Gmail discovery skips when no eligible business inbox has read-only consent", async (t) => {
+  const before = process.env.BI_GMAIL_READONLY;
+  process.env.BI_GMAIL_READONLY = JSON.stringify({
+    client: "client",
+    secret: "secret",
+    accounts: [{ email: "personal@example.org", refresh: "personal" }],
+  });
+  t.after(() => {
+    if (before === undefined) delete process.env.BI_GMAIL_READONLY;
+    else process.env.BI_GMAIL_READONLY = before;
+  });
+  const fetch = t.mock.method(globalThis, "fetch", () => {
+    throw new Error("Unexpected request");
+  });
+  assert.deepEqual(await runGmailDiscovery(), {
+    checked: 0,
+    matched: 0,
+    unavailable: 0,
+    lookupFailures: 0,
+  });
+  assert.equal(fetch.mock.callCount(), 0);
+});
 
 test("Gmail checks both configured inboxes and scopes each source link to its account", async (t) => {
   const env: Record<string, string> = {

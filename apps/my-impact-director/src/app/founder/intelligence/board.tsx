@@ -1,5 +1,5 @@
 "use client";
-import {Byoi} from "./byoi";
+import { Byoi } from "./byoi";
 import { reportTypes, readyReport } from "@/lib/bi/reports";
 import { PublicationRecords } from "./reports";
 import { Campaign } from "./challenge";
@@ -1299,6 +1299,10 @@ export default function Board() {
           <p>
             Gmail · {state?.gmail ? "Configured" : "Not configured"} · Sending{" "}
             {state?.send ? "enabled with approval" : "off"}
+          </p>
+          <p>
+            Daily discovery checks recent replies from saved contacts in your
+            connected My Social Impact and Ideas Shed inboxes.
           </p>
           {state?.send && (
             <>
