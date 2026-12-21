@@ -586,6 +586,12 @@ async function processBundleStep(
             run.step = [job.framework, value.name, value.group].join(":");
           else if (
             visualFirst &&
+            value.name === "visual_director" &&
+            intelligence.protocol === designIntelligence.protocol
+          )
+            run.step = "report:visual_brief";
+          else if (
+            visualFirst &&
             value.name !== "scoring" &&
             value.name !== "criterion_repair"
           )
@@ -608,6 +614,15 @@ async function processBundleStep(
     : null;
   const interrupted =
     errorCode === "AI_TIMEOUT" || errorCode === "AI_STREAM_INTERRUPTED";
+  if (errorCode)
+    console.warn("Paid assessment stage stopped", {
+      framework: job.framework,
+      stage: stage?.name,
+      generation: job.generation,
+      errorCode,
+      responseId: usage?.responseId,
+      outputTokens: usage?.outputTokens,
+    });
   const elapsed =
     interrupted && providerStarted ? Date.now() - providerStarted : null;
   const recordedUsage =

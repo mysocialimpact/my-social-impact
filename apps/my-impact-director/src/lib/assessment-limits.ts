@@ -36,7 +36,7 @@ export async function reserveRequest(run: RunBudget, reserve: number) {
       `
     SELECT count(*)::int calls,count(*) FILTER(WHERE step=$2)::int attempts,
     coalesce(sum(coalesce(actual_usd,reserved_usd)),0) spent,
-    bool_or(step=$2 AND actual_usd IS NULL) outstanding
+    bool_or((step=$2 OR ($2='report:visual_brief' AND step='report:visual_director')) AND actual_usd IS NULL) outstanding
     FROM director.assessment_reservations WHERE scope=$1`,
       [scope, run.step],
     );

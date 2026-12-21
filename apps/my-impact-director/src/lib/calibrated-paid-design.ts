@@ -270,6 +270,7 @@ export async function analyseCalibratedDesign(
       observations,
       configuration,
       (images) => announce("visual_director", "director", images),
+      job.previousError === "AI_OUTPUT_LIMIT",
     );
     onUsage(director.usage);
     return { checkpoint: { ...checkpoint, calibrated: { director } } };

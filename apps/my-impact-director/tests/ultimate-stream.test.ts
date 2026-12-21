@@ -150,3 +150,18 @@ test("all paid entry points budget enough runtime and a longer lease protects ea
     /generation=generation\+1,next_attempt_at=now\(\)\+interval '15 minutes'/,
   );
 });
+
+test("only settled length stops permit automatic recovery", async (t) => {
+  fixture(t);
+  const truncated =
+    part('{"text":"cut') +
+    event({ choices: [{ index: 0, delta: {}, finish_reason: "length" }] });
+  let body = truncated + usage;
+  t.mock.method(globalThis, "fetch", async () => new Response(body));
+  await assert.rejects(request(), { code: "AI_OUTPUT_LIMIT", retryable: true });
+  body = truncated;
+  await assert.rejects(request(), {
+    code: "AI_STREAM_INTERRUPTED",
+    retryable: false,
+  });
+});

@@ -342,6 +342,10 @@ export async function structured<T extends z.ZodType>(
     if (meter) await meter.settle(usage);
   }
   const choice = r.choices?.[0];
+  // Retry a known, metered truncation only. Missing usage may mean a
+  // provider request is still outstanding and must never start a second call.
+  if (streaming && choice?.finish_reason === "length" && it > 0 && ot > 0)
+    throw new AIError("AI_OUTPUT_LIMIT", true, undefined, undefined, usage);
   if (
     choice?.finish_reason !== "stop" ||
     typeof choice.message?.content !== "string"
