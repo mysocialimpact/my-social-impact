@@ -1,7 +1,12 @@
 import { readyReport, verifiedReport } from "@/lib/bi/reports";
 import { PublicationRecords } from "./reports";
 import { useState, useEffect, useMemo, type ComponentProps } from "react";
-import { channel, linkedin, type Opportunity as O } from "@/lib/bi/model";
+import {
+  africa,
+  channel,
+  linkedin,
+  type Opportunity as O,
+} from "@/lib/bi/model";
 import { lead } from "@/lib/bi/mission";
 import {
   health,
@@ -114,7 +119,10 @@ export function RecordLog({ id, request }: { id: string; request: Request }) {
       {items?.map(({ stream, status, checked, detail: d }) => (
         <div key={stream} className="checklog">
           <strong>
-            {stream} · {names[status]}
+            {stream} ·{" "}
+            {stream === "Contacts"
+              ? d.enrichmentStatus || "Legacy check"
+              : names[status]}
           </strong>{" "}
           {checked && date(checked)}
           <div>
@@ -125,6 +133,26 @@ export function RecordLog({ id, request }: { id: string; request: Request }) {
                 (d.domains ? " · Domain checked" : " · No domain")}{" "}
             {link(d.source, "Source")} {link(d.news, "News page")}
           </div>
+          {d.steps?.length ? (
+            <p>Website pages checked · {d.steps.join(", ")}</p>
+          ) : null}
+          {d.fields?.length ? (
+            <p>Organisation fields found · {d.fields.join(", ")}</p>
+          ) : null}
+          {d.profileSearch && <p>LinkedIn · {d.profileSearch}</p>}
+          {d.relationshipCheck && <p>{d.relationshipCheck}</p>}
+          {d.reportResearch && (
+            <p>
+              Impact report research ·{" "}
+              {names[d.reportResearch as keyof typeof names] ||
+                d.reportResearch}
+            </p>
+          )}
+          {d.failures?.map((failure) => (
+            <div key={failure.url}>
+              {link(failure.url, "Source unavailable")} {failure.reason}
+            </div>
+          ))}
           {d.pages?.map((s) => (
             <div key={s}>{link(s)}</div>
           ))}
@@ -234,14 +262,28 @@ export function ActivityBoard({
     "No relationship found",
     "Research blocked",
   ];
-  const item = (stream: Stream, o: O) =>
-    a.checks[o.org.id]?.[stream] || "Waiting";
+  const item = (stream: Stream, o: O) => {
+    if (stream === "Contacts") {
+      const progress = a.enrichment?.[o.org.id];
+      if (!progress?.status) return "Waiting";
+      if (progress.status === "Completed with findings") return "Found";
+      if (progress.status === "Completed with gaps") return "Empty";
+      if (
+        progress.status === "Temporarily blocked" ||
+        progress.status.startsWith("Failed")
+      )
+        return "Blocked";
+      return "Partial";
+    }
+    return a.checks[o.org.id]?.[stream] || "Waiting";
+  };
   return (
     <section className="activity">
       <div className="eyeline">
         Research / {rows.length.toLocaleString("en-GB")} organisations
       </div>
       <h2>Intelligence Activity</h2>
+      <EnrichmentProgress rows={rows} a={a} />
       <div className="levelbar">
         {levels.map((s, i) =>
           button(
@@ -890,5 +932,137 @@ export function Network({
         <button onClick={() => L(limit + 40)}>Load more</button>
       )}
     </section>
+  );
+}
+
+export function EnrichmentProgress({ rows, a }: { rows: O[]; a: Activity }) {
+  const status = (o: O) => a.enrichment?.[o.org.id];
+  const completed = (o: O) =>
+    status(o)?.status?.startsWith("Completed") || false;
+  const today = Date.now() - 86400000;
+  const recent = rows.filter(
+    (o) => Date.parse(status(o)?.checked || "") >= today,
+  ).length;
+  const groups: [string, O[]][] = [
+    [
+      "Africa",
+      rows.filter(
+        (o) =>
+          africa.includes(o.org.data.country) ||
+          /^Côte d['’]Ivoire$/i.test(o.org.data.country),
+      ),
+    ],
+    ["South West England", rows.filter((o) => o.sw)],
+    ["Newly certified", rows.filter((o) => o.recentlyCertified)],
+    [
+      "Wider UK",
+      rows.filter((o) => o.org.data.country === "United Kingdom" && !o.sw),
+    ],
+    ["Existing relationships", rows.filter((o) => o.warm || o.linked)],
+  ];
+  const heads = rows.flatMap((o) =>
+    o.people.filter((p) => p.data.relevance === "Decision-maker"),
+  );
+  const profiles = new Set(
+    heads
+      .map((p) =>
+        p.data.linkedin
+          ?.match(/^https:\/\/(?:[a-z]+\.)?linkedin\.com\/in\/([^/?#]+)/i)?.[1]
+          ?.toLowerCase(),
+      )
+      .filter(Boolean),
+  );
+  return (
+    <details className="bi-panel" open>
+      <summary>Organisation and contact research</summary>
+      <div className="bi-metrics">
+        {[
+          [rows.length, "Organisations identified"],
+          [rows.filter(completed).length, "Contact research completed"],
+          [
+            rows.filter((o) => !status(o)?.checked && !status(o)?.running)
+              .length,
+            "Awaiting a first pass",
+          ],
+          [rows.filter((o) => status(o)?.running).length, "In progress"],
+          [
+            rows.filter((o) => status(o)?.status === "Partially researched")
+              .length,
+            "Partially researched",
+          ],
+          [
+            rows.filter((o) => status(o)?.status === "Temporarily blocked")
+              .length,
+            "Temporarily blocked",
+          ],
+          [
+            rows.filter((o) => status(o)?.status?.startsWith("Failed")).length,
+            "Failed · awaiting retry",
+          ],
+          [recent, "Checked in past 24 hours"],
+          [heads.length, "Known decision-makers"],
+          [profiles.size, "Direct LinkedIn profiles"],
+          [
+            new Set(
+              heads
+                .filter((p) => p.data.emailStatus === "Verified public")
+                .map((p) => p.data.email?.toLowerCase())
+                .filter(Boolean),
+            ).size,
+            "Verified public work emails",
+          ],
+          [
+            rows.filter(
+              (o) =>
+                o.org.data.businessEmail ||
+                o.org.data.businessPhone ||
+                o.org.data.businessAddress,
+            ).length,
+            "Organisations with contact details",
+          ],
+          [
+            rows.filter((o) => o.warm || o.linked).length,
+            "Organisations with relationship evidence",
+          ],
+        ].map(([value, label]) => (
+          <div key={label}>
+            <strong>{value}</strong>
+            {label}
+          </div>
+        ))}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Workstream</th>
+            <th>Targets</th>
+            <th>Completed</th>
+            <th>Backlog</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map(([name, group]) => {
+            const done = group.filter(completed).length;
+            return (
+              <tr key={name}>
+                <th>{name}</th>
+                <td>{group.length}</td>
+                <td>
+                  {done} (
+                  {group.length ? Math.round((100 * done) / group.length) : 0}%)
+                </td>
+                <td>{group.length - done}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {!recent && (
+        <p>
+          Throughput and completion estimates will be available after the first
+          scheduled runs.
+        </p>
+      )}
+    </details>
   );
 }
