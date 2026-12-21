@@ -31,7 +31,8 @@ async function claim(org?: string): Promise<Job[]> {
         and ($1::uuid is null or o.id=$1)
         and coalesce(o.data->>'stage','') <> 'Do not contact'
         and (w.detail->>'enrichmentLease' is null or (w.detail->>'enrichmentLease')::timestamptz <= now())
-        and ($1 is not null or w.detail->>'enrichmentNext' is null or (w.detail->>'enrichmentNext')::timestamptz <= now() or (w.detail->>'enrichmentStatus'='Completed with gaps' and w.detail->>'peopleFound'='0'
+        and ($1 is not null or (o.id=any($4::uuid[]) and not coalesce(w.detail?'enrichmentAudit',false))
+      or w.detail->>'enrichmentNext' is null or (w.detail->>'enrichmentNext')::timestamptz <= now() or (w.detail->>'enrichmentStatus'='Completed with gaps' and w.detail->>'peopleFound'='0'
           and (w.detail->>'enrichmentChecked')::timestamptz < now()-interval '30 minutes'))
     ), due as (
       select id from candidates order by
@@ -49,7 +50,8 @@ async function claim(org?: string): Promise<Job[]> {
     select id,'Contacts',jsonb_build_object('enrichmentLease', now()+interval '4 minutes') from due
     on conflict(org,stream) do update set detail=director.bi_work.detail||excluded.detail
     where (director.bi_work.detail->>'enrichmentLease' is null or (director.bi_work.detail->>'enrichmentLease')::timestamptz <= now())
-      and ($1 is not null or director.bi_work.detail->>'enrichmentNext' is null or (director.bi_work.detail->>'enrichmentNext')::timestamptz <= now() or (director.bi_work.detail->>'enrichmentStatus'='Completed with gaps' and director.bi_work.detail->>'peopleFound'='0'
+      and ($1 is not null or (director.bi_work.org=any($4::uuid[]) and not coalesce(director.bi_work.detail?'enrichmentAudit',false))
+      or director.bi_work.detail->>'enrichmentNext' is null or (director.bi_work.detail->>'enrichmentNext')::timestamptz <= now() or (director.bi_work.detail->>'enrichmentStatus'='Completed with gaps' and director.bi_work.detail->>'peopleFound'='0'
           and (director.bi_work.detail->>'enrichmentChecked')::timestamptz < now()-interval '30 minutes'))
     returning org,detail->>'enrichmentLease' lease`,
     [
