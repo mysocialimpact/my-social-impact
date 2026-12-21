@@ -9,6 +9,12 @@ import { searchPeople } from "./people-search";
 
 type Job = { org: string; lease: string };
 const batchSize = 6;
+const auditOrganisations = (process.env.BI_ENRICHMENT_AUDIT_ORGS || "")
+  .split(",")
+  .filter((value) =>
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value),
+  )
+  .slice(0, 24);
 
 async function claim(org?: string): Promise<Job[]> {
   return query<Job>(
@@ -28,6 +34,7 @@ async function claim(org?: string): Promise<Job[]> {
         and ($1 is not null or w.detail->>'enrichmentNext' is null or (w.detail->>'enrichmentNext')::timestamptz <= now())
     ), due as (
       select id from candidates order by
+       case when id=any($4::uuid[]) and not coalesce(detail?'enrichmentAudit',false) then 0 else 1 end,
        case mod(extract(minute from now())::int,5)
         when 0 then case when africa then 0 else 2 end
         when 1 then case when south_west then 0 else 2 end
@@ -54,6 +61,7 @@ async function claim(org?: string): Promise<Job[]> {
         "Cabo Verde",
       ],
       org ? 1 : batchSize,
+      auditOrganisations,
     ],
   );
 }
@@ -167,7 +175,7 @@ async function run(job: Job, allowSearch: boolean, manual: boolean) {
       await apply(() => write(job.org, "organisation", source, data, current));
     }
   }
-  const people = results?.people || [];
+  const people = [...(results?.people || [])];
   const pending = people.filter(
     ({ data }) =>
       !data.linkedin &&
@@ -182,15 +190,26 @@ async function run(job: Job, allowSearch: boolean, manual: boolean) {
     linkedin:
       results?.fields.get("linkedin")?.value || org?.data.linkedin || "",
   };
+  const discover = !!website && !people.length;
   const search =
-    pending.length && allowSearch
-      ? await searchPeople(publicEmployer, pending, manual)
+    (pending.length || discover) && allowSearch
+      ? await searchPeople(publicEmployer, pending, manual, discover)
       : {
-          state: pending.length
-            ? "Queued for public profile search"
-            : "No missing confirmed profiles",
+          state:
+            pending.length || discover
+              ? "Queued for public profile search"
+              : "No missing confirmed profiles",
           profiles: [],
+          discovered: [],
         };
+  const foundPeople = new Set(people.map(({ data }) => normal(data.name)));
+  for (const person of search.discovered || []) {
+    const name = normal(person.data.name);
+    if (!foundPeople.has(name)) {
+      people.push(person);
+      foundPeople.add(name);
+    }
+  }
   const emailByName = new Map(
     people
       .filter(({ data }) => data.email)
@@ -306,6 +325,7 @@ async function run(job: Job, allowSearch: boolean, manual: boolean) {
     conflicts,
     writeFailures: failures,
     knownBefore: alreadyKnown.length,
+    ...(auditOrganisations.includes(job.org) ? { enrichmentAudit: true } : {}),
   };
   await query(
     `
@@ -335,6 +355,7 @@ async function run(job: Job, allowSearch: boolean, manual: boolean) {
     verifiedEmails: counts.emails,
     pages: sourceCount,
     conflicts,
+    ...(auditOrganisations.includes(job.org) ? { audited: true } : {}),
   };
 }
 
@@ -348,7 +369,11 @@ export async function runEnrichment(org?: string) {
   const results = await Promise.allSettled(
     jobs.map(async (job, i) => {
       try {
-        return await run(job, !!org || i < 3, !!org);
+        return await run(
+          job,
+          !!org || i < 3 || auditOrganisations.includes(job.org),
+          !!org || auditOrganisations.includes(job.org),
+        );
       } catch (error) {
         await query(
           `update director.bi_work set detail=(detail-'enrichmentLease')||

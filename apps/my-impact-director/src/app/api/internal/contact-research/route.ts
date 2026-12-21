@@ -20,6 +20,7 @@ export async function GET(req: Request) {
           pages,
           writes,
         })),
+        audit: result.saved.filter(({ audited }) => audited),
         retry: result.retry,
       }),
     );
