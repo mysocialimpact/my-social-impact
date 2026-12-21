@@ -9,6 +9,9 @@ import { ReviewUpgradeExample } from "@/components/review-upgrade-example";
 import { ReportProduction } from "@/components/report-production";
 import { ReportPath } from "@/components/snapshot-path";
 import { ReportPerspectives } from "@/components/report-perspectives";
+import { festiveChallenge } from "@/lib/challenge-season";
+import { Snowfall } from "@/components/snowfall";
+import { regions } from "@/lib/challenge-regions";
 import { Intake } from "@/components/intake";
 import { ready } from "@/lib/reviews";
 import "../review/first-review.css";
@@ -52,6 +55,7 @@ export default async function ImpactReportReviews({
 }: {
   searchParams: Promise<{ audience?: string }>;
 }) {
+  const festive = festiveChallenge();
   const { audience } = await searchParams;
   const example =
     audience && Object.hasOwn(audienceExamples, audience)
@@ -65,6 +69,7 @@ export default async function ImpactReportReviews({
         id="introduction"
         aria-labelledby="director-title"
       >
+        {festive && <Snowfall />}
         <div className="mast-spread">
           <div className="positioning-vision">
             <p className="chapter-label">Report Reviews</p>
@@ -72,14 +77,21 @@ export default async function ImpactReportReviews({
               Your Impact Director’s first job?{" "}
               <span>A better impact report.</span>
             </h1>
+            <Link className="report-challenge-link" href={regions.uk.path}>
+              {regions.uk.name} · Join free →
+            </Link>
           </div>
           <div className="meet-proposition report-hero-intake">
-            <h2>Start with a free review.</h2>
+            <h2>
+              {festive
+                ? "Unwrap your score. For free."
+                : "Start with a free review."}
+            </h2>
             <p>
-              Upload a PDF to get your first Social Impact Excellence findings
-              before you sign in.
+              Add a file or report link for your free Social Impact Excellence
+              Snapshot. No purchase needed.
             </p>
-            <Intake enabled={ready()} hero />
+            <Intake enabled={ready()} hero festive={festive} />
             <Link className="positioning-text-link" href="#perspectives">
               Compare the three perspectives ↓
             </Link>

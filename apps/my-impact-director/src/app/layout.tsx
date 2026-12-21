@@ -26,6 +26,7 @@ import "./navigation.css";
 import { PublicFeedback } from "@/components/feedback";
 import { SessionProvider } from "@/components/session";
 import { ActionShell } from "@/components/action-bar";
+import { festiveChallenge } from "@/lib/challenge-season";
 import { Header, Footer } from "@/components/shell";
 import { CharityReportNavigation } from "@/components/charity-report-navigation";
 import { WorkspaceTracker } from "@/components/workspace-tracker";
@@ -44,7 +45,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <SessionProvider>
           <ActionShell>
-            <CharityReportNavigation header={<Header />} />
+            <CharityReportNavigation
+              header={<Header festive={festiveChallenge()} />}
+            />
             <div className="global-workspace report-workspace">
               <WorkspaceTracker />
             </div>

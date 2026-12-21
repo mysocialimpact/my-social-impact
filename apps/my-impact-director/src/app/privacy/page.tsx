@@ -132,6 +132,13 @@ export default function Privacy() {
             apply. Your saved review follows our retention periods below.
           </p>
           <p>
+            If you provide a public report link, we check the website’s access
+            rules and retrieve the linked document. For web pages, we capture a
+            static copy of that page. We don’t sign in, follow chapter links or
+            run the site’s scripts. We keep the copy under the same privacy and
+            retention rules as an upload.
+          </p>
+          <p>
             Public report discovery sends the organisation name to an AI
             web-search service. It does not send an uploaded private document to
             web search. Accessible sources are retrieved only after checking

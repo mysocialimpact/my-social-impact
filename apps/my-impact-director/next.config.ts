@@ -44,8 +44,16 @@ const config: NextConfig = {
         : "Local build",
   },
   poweredByHeader: false,
-  serverExternalPackages: ["pg", "unpdf", "@napi-rs/canvas", "pdfjs-dist"],
+  serverExternalPackages: [
+    "@sparticuz/chromium",
+    "puppeteer-core",
+    "pg",
+    "unpdf",
+    "@napi-rs/canvas",
+    "pdfjs-dist",
+  ],
   outputFileTracingIncludes: {
+    "/api/uploads/link": ["./node_modules/@sparticuz/chromium/bin/**/*"],
     "/*": ["./node_modules/pdfjs-dist/standard_fonts/**/*"],
     "/founder/assessment-lab/**": ["./artifacts/assessment-configuration.json"],
     "/api/internal/assessment-configuration": [

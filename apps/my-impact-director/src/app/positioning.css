@@ -702,3 +702,17 @@
 .review-journey-example > p {
   max-width: 65ch;
 }
+.report-reviews-page .home-mast {
+  position: relative;
+}
+.report-reviews-page .mast-spread {
+  position: relative;
+}
+.report-reviews-page .home-mast a.report-challenge-link {
+  display: inline-block;
+  font: 700 clamp(15px, 1.3vw, 21px)/1.35 var(--sans);
+  color: #ffdb89;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-top: 1.25em;
+}

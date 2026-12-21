@@ -15,8 +15,17 @@ import {
 } from "./upload-transfer";
 import { api, useSession } from "./session";
 import { Arrow } from "./icons";
+import styles from "./report-link.module.css";
 import type { Candidate } from "@/lib/discovery";
 
+type LinkedReport = {
+  id: string;
+  host: string;
+  name: string;
+  web: boolean;
+  pages?: number;
+  excerpt?: string;
+};
 export function UploadShortcut() {
   return (
     <button
@@ -71,6 +80,10 @@ export function Intake({
       setEntryPlatform(sourcePlatform);
     }
   }, [fromFunders, sourcePlatform]);
+  const [linkMode, linkInstead] = useState(false);
+  const [url, setUrl] = useState("");
+  const [linked, setLinked] = useState<LinkedReport | null>(null);
+  const urlField = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null),
     [busy, setBusy] = useState(false),
     [progress, setProgress] = useState(0),
@@ -96,7 +109,7 @@ export function Intake({
     if (!value.name.toLowerCase().endsWith(".pdf") || value.size < 40) {
       setFile(null);
       setError(
-        "We couldn’t recognise this file as a PDF. Please try a PDF version of your report.",
+        "We couldn’t recognise this file as a PDF. Please upload a PDF or paste a public report link.",
       );
       return;
     }
@@ -127,7 +140,56 @@ export function Intake({
         }),
       );
   }
-  async function upload(file: File) {
+  function clearLink() {
+    if (linked)
+      void api("/api/uploads/" + linked.id, { method: "DELETE" }).catch(
+        () => {},
+      );
+    setLinked(null);
+    setError("");
+  }
+  function toggleLink() {
+    clearLink();
+    if (!linkMode) {
+      setFile(null);
+      if (transfer.current)
+        void api("/api/uploads/" + transfer.current.id, {
+          method: "DELETE",
+        }).catch(() => {});
+      transfer.current = null;
+      setProgress(0);
+      requestAnimationFrame(() => urlField.current?.focus());
+    }
+    linkInstead(!linkMode);
+  }
+  async function checkLink(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!enabled || busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      await api("/api/visitor", { method: "POST" });
+      const preview = await api("/api/uploads/link", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: url.trim(), consent: true }),
+      });
+      setLinked(preview);
+      requestAnimationFrame(() =>
+        document.getElementById("linked-preview")?.focus(),
+      );
+      trackVisit("selected");
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Please check your link or upload the report.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function upload(source: File | LinkedReport) {
     if (!enabled || busy) return;
     const visit = trackVisit("started");
     setBusy(true);
@@ -138,15 +200,19 @@ export function Intake({
         ? new Promise<void>((done) => window.setTimeout(done, 1300))
         : undefined;
     try {
-      await api("/api/visitor", { method: "POST" });
-      if (!transfer.current || transfer.current.file !== file)
-        transfer.current = await prepareTransfer(file);
-      await transferFile(transfer.current, setProgress);
-      const review = await api(`/api/uploads/${transfer.current.id}`, {
+      let id: string;
+      if (source instanceof File) {
+        await api("/api/visitor", { method: "POST" });
+        if (!transfer.current || transfer.current.file !== source)
+          transfer.current = await prepareTransfer(source);
+        await transferFile(transfer.current, setProgress);
+        id = transfer.current.id;
+      } else id = source.id;
+      const review = await api(`/api/uploads/${id}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          // Selecting or dropping the PDF starts the review under the notice
+          // Confirming a link or choosing a file starts the review under the notice
           // displayed at the file control. Detailed inspection stays off.
           consent: true,
           qualityConsent: false,
@@ -165,7 +231,7 @@ export function Intake({
       await wrapped;
       window.location.assign(
         reviewJourneyPath(review.id, fromFunders) +
-          (festive ? "?unwrap=1" : ""),
+          (festive && challenge ? "?unwrap=1" : ""),
       );
     } catch (e) {
       setError(
@@ -225,7 +291,7 @@ export function Intake({
     <div
       className={"intake upload-studio" + (hero ? " upload-hero" : "")}
       id={hero ? "upload" : undefined}
-      data-working={busy || file || find ? "true" : undefined}
+      data-working={busy || file || find || linkMode ? "true" : undefined}
     >
       {!enabled && (
         <p className="intake-notice" role="status">
@@ -250,10 +316,79 @@ export function Intake({
           Include my verified scores in anonymous benchmarks (optional)
         </label>
       )}
-      {!find ? (
+      {linkMode ? (
+        <div className={styles.card}>
+          {linked ? (
+            <div aria-live="polite" id="linked-preview" tabIndex={-1}>
+              <strong>{linked.name.replace(/\.pdf$/i, "")}</strong>
+              <small>
+                {linked.host} ·{" "}
+                {linked.web
+                  ? `Web capture · ${linked.pages} ${linked.pages === 1 ? "page" : "pages"}`
+                  : "Linked PDF"}
+              </small>
+              {linked.excerpt && <blockquote>{linked.excerpt}…</blockquote>}
+              <small>
+                {linked.web
+                  ? "We’ll review a static copy of this page. Layout may vary. Linked chapters and interactive features aren’t included."
+                  : "We’ll assess the report file from this link."}
+              </small>
+              <button
+                type="button"
+                disabled={busy || !enabled}
+                onClick={() => void upload(linked)}
+              >
+                {busy ? "Starting review…" : "Get my free review →"}
+              </button>
+              <button
+                type="button"
+                className={styles.change}
+                disabled={busy}
+                onClick={() => {
+                  clearLink();
+                  requestAnimationFrame(() => urlField.current?.focus());
+                }}
+              >
+                Change link
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={checkLink}>
+              <label htmlFor="report-link">Link to your report</label>
+              <small id="link-help">
+                Use a public report page or direct PDF link. We’ll check what we
+                can read first.
+              </small>
+              <input
+                id="report-link"
+                type="url"
+                inputMode="url"
+                ref={urlField}
+                required
+                autoComplete="off"
+                value={url}
+                onChange={(e) => {
+                  setUrl(e.target.value);
+                  setError("");
+                }}
+                maxLength={3000}
+                disabled={busy || !enabled}
+                placeholder="https://…"
+                aria-describedby="link-help"
+              />
+              <button disabled={busy || !enabled}>
+                {busy ? "Checking your link…" : "Check my link →"}
+              </button>
+            </form>
+          )}
+        </div>
+      ) : !find ? (
         <label
           className={
-            "dropzone " + (drag ? "dragging " : "") + (file ? "has-file" : "")
+            "dropzone " +
+            (festive && !challenge ? styles.gift + " " : "") +
+            (drag ? "dragging " : "") +
+            (file ? "has-file" : "")
           }
           onDragOver={(e) => {
             e.preventDefault();
@@ -266,7 +401,7 @@ export function Intake({
             choose(e.dataTransfer.files[0]);
           }}
         >
-          {challenge ? (
+          {challenge || festive ? (
             <>
               {region === "africa" && !file && (
                 <svg viewBox="0 0 320 208" aria-hidden="true">
@@ -369,7 +504,7 @@ export function Intake({
           <input
             id={hero ? "hero-report-file" : "report-file"}
             aria-label={
-              challenge
+              challenge || festive
                 ? file
                   ? "Change report"
                   : "Get my free review"
@@ -450,13 +585,25 @@ export function Intake({
           ))}
         </div>
       )}
+      {!find && !busy && (
+        <button
+          type="button"
+          disabled={!enabled}
+          className={styles.toggle}
+          onClick={toggleLink}
+        >
+          {linkMode ? "Upload a file instead" : "No PDF? Paste a report link →"}
+        </button>
+      )}
       {!busy && (
         <p className="upload-terms" id="upload-terms">
-          {challenge && region === "uk"
-            ? "Upload only with permission for AI review. "
-            : find
-              ? "By starting your review, you confirm you have permission for AI review. "
-              : "By uploading, you confirm you have permission for AI review. "}
+          {linkMode
+            ? "Only share a public link you have permission to use for AI review. "
+            : challenge && region === "uk"
+              ? "Upload only with permission for AI review. "
+              : find
+                ? "By starting your review, you confirm you have permission for AI review. "
+                : "By uploading, you confirm you have permission for AI review. "}
           <a href={challenge ? "/privacy#challenge" : "/privacy#processing"}>
             Privacy notice
           </a>
@@ -471,7 +618,7 @@ export function Intake({
           {busy ? "Preparing your review…" : "Start my free review"} <Arrow />
         </button>
       )}
-      {busy && !find && (
+      {busy && !find && !linkMode && (
         <div role="status" className="upload-status">
           <progress value={progress} max={100} aria-label="Upload progress" />
           <p>
@@ -511,7 +658,7 @@ export function Intake({
           </p>
         </section>
       )}
-      {!challenge && (
+      {!challenge && !linkMode && (
         <>
           <div className="upload-foot">
             {user && !user.anonymous && (

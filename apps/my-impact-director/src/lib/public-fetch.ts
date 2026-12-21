@@ -36,12 +36,13 @@ export async function publicFetch(
   input: string,
   maxBytes = MAX_FILE,
   redirects = 0,
-  robots = true,
+  robots: boolean | Map<string, Promise<string>> = true,
   signal: AbortSignal = AbortSignal.timeout(90000),
 ): Promise<{ url: string; bytes: Buffer; type: string; status: number }> {
   signal?.throwIfAborted();
   const url = publicUrl(input);
-  if (robots) await checkRobots(url.href, signal);
+  if (robots)
+    await checkRobots(url.href, signal, robots === true ? undefined : robots);
   const addresses = await lookup(url.hostname.replace(/^\[|\]$/g, ""), {
     all: true,
   });
@@ -157,8 +158,7 @@ export async function fetchReportPdf(input: string, maxBytes = MAX_FILE) {
     }
   }
 }
-export async function checkRobots(input: string, signal?: AbortSignal) {
-  const u = publicUrl(input);
+async function fetchRobots(u: URL, signal?: AbortSignal) {
   const r = await publicFetch(
     new URL("/robots.txt", u).href,
     300000,
@@ -166,7 +166,7 @@ export async function checkRobots(input: string, signal?: AbortSignal) {
     false,
     signal,
   );
-  if (r.status === 404 || r.status === 410) return;
+  if (r.status === 404 || r.status === 410) return "";
   if (
     r.status !== 200 ||
     /captcha|cf-chl-|access denied/i.test(r.bytes.toString())
@@ -176,8 +176,21 @@ export async function checkRobots(input: string, signal?: AbortSignal) {
       "The source website restricts automated retrieval. Please download the PDF yourself and upload it here.",
       "SOURCE_ACCESS_RESTRICTED",
     );
+  return r.bytes.toString();
+}
+
+export async function checkRobots(
+  input: string,
+  signal?: AbortSignal,
+  policies?: Map<string, Promise<string>>,
+) {
+  // Cache the file for one import, never the permission for a particular path.
+  const u = publicUrl(input);
+  const rules = policies?.get(u.origin) ?? fetchRobots(u, signal);
+  policies?.set(u.origin, rules);
+  const policy = await rules;
   if (
-    robotsParser(new URL("/robots.txt", u).href, r.bytes.toString()).isAllowed(
+    robotsParser(new URL("/robots.txt", u).href, policy).isAllowed(
       input,
       AGENT,
     ) === false

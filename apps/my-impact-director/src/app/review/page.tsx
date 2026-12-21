@@ -1,3 +1,4 @@
+import { festiveChallenge } from "@/lib/challenge-season";
 import { offer, challengePath } from "@/lib/challenge";
 import Link from "next/link";
 import { Intake } from "@/components/intake";
@@ -28,10 +29,10 @@ export default async function Review({
           Review your <span>impact report.</span>
         </h1>
         <p>
-          Upload a draft or finished report. Your free Social Impact Excellence
-          Snapshot starts automatically. See your score and first findings
-          straight away. Sign in afterwards to save your review and open the
-          full digital report.
+          Upload your report or paste a public report link. Your free Social
+          Impact Excellence Snapshot starts automatically. See your score and
+          first findings straight away. Sign in afterwards to save your review
+          and open the full digital report.
         </p>
         <div className="first-review-file">
           One report · Up to {MAX_FILE_LABEL} and {MAX_PAGES} pages
@@ -61,6 +62,7 @@ export default async function Review({
       <div className="first-review-form">
         <Intake
           challenge={challenge}
+          festive={festiveChallenge() && from !== "sorp2026" && !fromFunders}
           enabled={ready()}
           hero
           fromFunders={fromFunders}

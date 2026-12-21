@@ -1,0 +1,36 @@
+.snow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .snow:before,
+  .snow:after {
+    position: absolute;
+    inset: -320px -50px 0;
+    content: "";
+    background-image:
+      radial-gradient(circle at 9% 13%, #fff 1px, transparent 2px),
+      radial-gradient(circle at 63% 42%, #fff 1.4px, transparent 2px),
+      radial-gradient(circle at 86% 81%, #fff 1px, transparent 1.7px),
+      radial-gradient(circle at 20% 67%, #fff 0.9px, transparent 1.7px),
+      radial-gradient(circle at 44% 92%, #fff 1.6px, transparent 2.4px);
+    background-size: 370px 320px;
+    opacity: 0.55;
+    animation: fall 13s linear infinite;
+  }
+  .snow:after {
+    background-size: 265px 320px;
+    opacity: 0.28;
+    animation: fall 22s -11s linear infinite;
+  }
+}
+@keyframes fall {
+  50% {
+    transform: translate(24px, 160px);
+  }
+  100% {
+    transform: translateY(320px);
+  }
+}

@@ -14,6 +14,8 @@ import {
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
 import { SectionNavigation } from "./section-navigation";
+import { christmasEnds } from "@/lib/challenge-season";
+import { regions } from "@/lib/challenge-regions";
 import { Arrow } from "./icons";
 import { recordVisit } from "./service-contact";
 const topicLinks = [
@@ -124,20 +126,41 @@ function BuildMenu({ path, dismiss }: { path: string; dismiss: () => void }) {
   );
 }
 
-export function Header() {
+export function Header({ festive }: { festive: boolean }) {
   const path = usePathname();
   return /^\/reviews\/[a-f0-9-]{36}$/.test(path) ? (
-    <Suspense fallback={<HeaderContents />}>
-      <ReviewHeader />
+    <Suspense fallback={<HeaderContents festive={festive} />}>
+      <ReviewHeader festive={festive} />
     </Suspense>
   ) : (
-    <HeaderContents />
+    <HeaderContents festive={festive} />
   );
 }
-function ReviewHeader() {
-  return <HeaderContents audience={useSearchParams().get("audience")} />;
+function ReviewHeader({ festive }: { festive: boolean }) {
+  return (
+    <HeaderContents
+      festive={festive}
+      audience={useSearchParams().get("audience")}
+    />
+  );
 }
-function HeaderContents({ audience }: { audience?: string | null }) {
+function HeaderContents({
+  audience,
+  festive,
+}: {
+  audience?: string | null;
+  festive: boolean;
+}) {
+  const [christmas, setChristmas] = useState(festive);
+  useEffect(() => {
+    if (!festive) return;
+    const delay = christmasEnds - Date.now();
+    if (delay <= 0) setChristmas(false);
+    else if (delay < 2147483647) {
+      const timer = setTimeout(() => setChristmas(false), delay);
+      return () => clearTimeout(timer);
+    }
+  }, [festive]);
   // Vercel can render the revalidated homepage under its internal /index route.
   const pathname = usePathname();
   const path = pathname === "/index" ? "/" : pathname;
@@ -491,12 +514,34 @@ function HeaderContents({ audience }: { audience?: string | null }) {
               />
             </svg>
           </button>
-          <nav className="header-frameworks" aria-label="Methods and future">
+          <nav className="header-frameworks" aria-label="Methods and campaigns">
             {topicLinks.map(({ name, path: href }) => (
               <a key={href} href={href} aria-current={topicCurrent(href)}>
                 {name}
               </a>
             ))}
+            <Link
+              className="header-future header-challenge"
+              href={regions.uk.path}
+              aria-current={path === regions.uk.path ? "page" : undefined}
+              data-christmas={
+                christmas && path !== regions.africa.path ? "" : undefined
+              }
+              onClick={dismiss}
+            >
+              {christmas && path !== regions.africa.path && (
+                <Image
+                  alt=""
+                  src="/father-christmas-gift.webp"
+                  width={40}
+                  height={40}
+                />
+              )}
+              <span>
+                The Great British <span>Impact Challenge</span>
+              </span>
+              <Arrow diagonal />
+            </Link>
             <FutureLink active={onFuture} dismiss={dismiss} />
           </nav>
         </div>

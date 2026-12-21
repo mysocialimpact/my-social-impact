@@ -16,6 +16,16 @@ import {
   ongoingSupportPath,
 } from "@/lib/service-journeys";
 import { PILLARS } from "@/sie/lib/questions";
+import { festiveChallenge } from "@/lib/challenge-season";
+import { regions } from "@/lib/challenge-regions";
+import { founding50Remaining } from "@/lib/founding-50";
+import {
+  Consultation,
+  UpgradeIntro,
+} from "./great-british-impact-challenge/ultimate";
+import { perspectives } from "@/lib/review-proposition";
+import { designReviewPath } from "@/lib/service-journeys";
+import { Snowfall } from "@/components/snowfall";
 import s from "./director.module.css";
 export const revalidate = 60;
 export const metadata = {
@@ -94,7 +104,11 @@ const offers = [
   ],
 ];
 export default async function Home() {
-  const impact = await publicImpactEvidence();
+  const festive = festiveChallenge();
+  const [impact, remaining] = await Promise.all([
+    publicImpactEvidence(),
+    founding50Remaining().catch(() => null),
+  ]);
   const published =
     impact.status === "published"
       ? impact.snapshot?.measurements.reports
@@ -102,6 +116,7 @@ export default async function Home() {
   return (
     <div className={s.home}>
       <header id="introduction" className={s.hero}>
+        {festive && <Snowfall />}
         <div className={s.wrap}>
           <div className={s.voice}>
             <p className={s.signature}>
@@ -127,6 +142,42 @@ export default async function Home() {
           </div>
         </div>
       </header>
+      <aside className={s.greeting}>
+        <div className={s.wrap}>
+          {festive ? (
+            <Image
+              src="/father-christmas-gift.webp"
+              width={150}
+              height={150}
+              sizes="(max-width:760px) 95px, 150px"
+              alt="Father Christmas with a present"
+            />
+          ) : (
+            <strong>2027</strong>
+          )}
+          <h2>
+            {festive ? (
+              <>
+                Merry <em>Christmas!</em>
+              </>
+            ) : (
+              <>
+                Our <em>resolution.</em>
+              </>
+            )}
+          </h2>
+          <div>
+            <p>
+              {festive
+                ? "Ho ho ho! We’ve got a little present for you further down the page."
+                : "Let’s make 2027 a year of better impact reporting for everyone."}
+            </p>
+            <a href="#first-job">
+              {festive ? "Take a peek" : "Start with a free review"} ↓
+            </a>
+          </div>
+        </div>
+      </aside>
       <section id="platform" className={s.platform}>
         <div className={s.wrap}>
           <h2>
@@ -210,31 +261,63 @@ export default async function Home() {
               Your Impact Director’s first job? <em>A better impact report.</em>
             </h2>
             <p>
-              Discover what your report reveals about how you manage impact. Get
-              a free Social Impact Excellence Snapshot with strengths, gaps in
-              the evidence and practical edits.
-            </p>
-            <p>
-              <Link href="/founding-50">Founding 50</Link> · The first 50
-              eligible organisations to buy Ultimate AI for £29 also receive a
-              30-minute professional review with Marcus Warry ACA, normally
-              £150.
-            </p>
-            <p>
-              Ultimate AI (£29) covers all three perspectives, including the
-              credibility of your claims and how clearly your design
-              communicates impact.
+              Get a free review of your impact report and see how your reporting
+              compares.
             </p>
             <div className={s.actions} id="upload">
               <Link href={review} className={s.cta}>
-                Review your report for free <Arrow />
+                Get my free review <Arrow />
               </Link>
-              <Link href="/impact-report-reviews">
-                Explore Report Reviews →
-              </Link>
+              <Link href="/impact-report-reviews">How it works →</Link>
             </div>
+            <Link className={s.challenge} href={regions.uk.path}>
+              <strong>
+                {regions.uk.name} <Arrow diagonal />
+              </strong>
+              <span>
+                Five minutes. Everyone wins. <b>Free to join.</b>
+              </span>
+            </Link>
           </div>
           <ReportWindow />
+        </div>
+        <div className={s.extra} aria-labelledby="bonus-title" role="region">
+          <div>
+            <span className={s.label}>
+              {festive && remaining
+                ? "A little extra Christmas present."
+                : "Want to go a little deeper?"}
+            </span>
+            <UpgradeIntro />
+            <nav aria-label="Ultimate AI methodologies">
+              {perspectives.map(({ id, name, logo, href }) => (
+                <Link key={id} href={id === "report" ? designReviewPath : href}>
+                  <Image
+                    src={
+                      id === "report"
+                        ? "/brand/impact-design-review-dark.svg"
+                        : "/brand/" + logo
+                    }
+                    alt={name}
+                    width={130}
+                    height={82}
+                  />
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <div>
+            <Image
+              src="/brand/marcus-warry.jpg"
+              alt="Marcus Warry ACA"
+              width={108}
+              height={108}
+            />
+            <div>
+              <Consultation remaining={remaining} />
+              <Link href="/founding-50">Founding 50 terms →</Link>
+            </div>
+          </div>
         </div>
       </section>
       <BenchmarkFeature />
