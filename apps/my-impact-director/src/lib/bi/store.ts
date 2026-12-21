@@ -250,6 +250,8 @@ export function validate(kind: string, d: Data) {
       )
         bad("Supply distinct image URLs in publication order.");
     }
+    for (const field of ["pageCount", "fileBytes"])
+      if (d[field]) z.coerce.number().int().positive().parse(d[field]);
     if (d.duplicateOf) uuid.parse(d.duplicateOf);
     if (d.fingerprint)
       z.string()
@@ -394,6 +396,13 @@ export async function save(actor: string, raw: unknown) {
     const d: Data = { ...old?.data },
       evidence = { ...old?.evidence },
       at = new Date().toISOString();
+    const resolvedReport =
+      kind === "report" &&
+      old?.data.verification === "Unverified" &&
+      a.data.verification === "Verified" &&
+      a.data.verified >= old.data.verified &&
+      a.source === old.data.url &&
+      (!a.data.url || a.data.url === old.data.url);
     for (const k of keys) {
       if (
         research &&
@@ -403,6 +412,17 @@ export async function save(actor: string, raw: unknown) {
             !(
               ["checked", "verified"].includes(k) &&
               a.data[k] > d[k] &&
+              evidence[k].confidence === a.confidence
+            ) &&
+            !(
+              resolvedReport &&
+              [
+                "type",
+                "format",
+                "verification",
+                "accessibility",
+                "methodology",
+              ].includes(k) &&
               evidence[k].confidence === a.confidence
             ) &&
             d[k] !== a.data[k]))

@@ -1,3 +1,4 @@
+import { accessibleImpactReport } from "@/lib/bi/reports";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   regions,
@@ -56,13 +57,21 @@ export function Campaign({
         !r.org.blocked &&
         !drafts.some((x) => x.org === r.org.id),
     )
-    .flatMap((r) =>
+    .map((r) => ({
+      row: r,
+      report: r.reports.find((x) => accessibleImpactReport(x.data)),
+    }))
+    .sort(
+      (a, b) =>
+        Number(!!b.report) - Number(!!a.report) || b.row.score - a.row.score,
+    )
+    .flatMap(({ row: r, report }) =>
       r.children
         .filter(
           (p) =>
             p.kind === "person" && !p.blocked && !p.data.ended && p.data.email,
         )
-        .map((p) => ({ p, org: r.org })),
+        .map((p) => ({ p, org: r.org, report })),
     );
   const target = contacts.find((x) => x.p.id === who);
   const places = entries?.filter((e) => e.place);
@@ -110,7 +119,20 @@ export function Campaign({
               value={who}
               onChange={(e) => {
                 select(e.target.value);
-                write("");
+                const picked = contacts.find(
+                  (contact) => contact.p.id === e.target.value,
+                );
+                const report = picked?.report?.data;
+                write(
+                  report && picked
+                    ? "Hi " +
+                        picked.p.data.name.split(" ")[0] +
+                        ",\n\nI came across " +
+                        report.name +
+                        (report.period ? " (" + report.period + ")" : "") +
+                        "."
+                    : "",
+                );
               }}
             >
               <option value="">Choose from the directory</option>

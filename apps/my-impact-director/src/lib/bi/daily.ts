@@ -1,3 +1,4 @@
+import { accessibleImpactReport } from "./reports";
 import { channel, linkedin, type Item, type Opportunity } from "./model";
 import { lead, type Place } from "./mission";
 import { profileKey } from "./network";
@@ -135,7 +136,13 @@ export function dailyQueue(
               : "";
       if (!method) return [];
       const deal = lead(o);
-      const report = deal.report;
+      const candidate = deal.report;
+      const report =
+        candidate &&
+        (accessibleImpactReport(candidate.data) ||
+          candidate.data.reviewStatus === "Reviewed")
+          ? candidate
+          : undefined;
       const reason = reply
         ? "Reply to an existing conversation"
         : due
@@ -220,12 +227,15 @@ export function linkedinNote(action: DailyAction) {
       first +
       ", thanks for getting back to me. I'd be happy to pick up our conversation."
     );
-  if (action.report)
+  if (action.report && accessibleImpactReport(action.report.data))
     return (
       "Hi " +
       first +
       ", good to reconnect. I came across " +
       action.report.data.name +
+      (action.report.data.period
+        ? " (" + action.report.data.period + ")"
+        : "") +
       " and wondered if you'd be open to comparing notes on how you tell the impact story."
     );
   return (

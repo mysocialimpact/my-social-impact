@@ -1,3 +1,4 @@
+import { MAX_FILE, MAX_PAGES } from "../file-limits";
 import type { Data, Item } from "./model";
 
 export const reportTypes = [
@@ -51,6 +52,8 @@ export const accessibleImpactReport = (d: Data) =>
 export const digitalReport = (d: Data) =>
   accessibleImpactReport(d) &&
   reportFormats.slice(1, 4).some((format) => format === d.format);
+const overReviewLimit = (d: Data) =>
+  Number(d.pageCount) > MAX_PAGES || Number(d.fileBytes) > MAX_FILE;
 export const readyReport = (d: Data) =>
   verifiedReport(d) &&
   d.accessibility === "Accessible" &&
@@ -58,6 +61,7 @@ export const readyReport = (d: Data) =>
   !!d.originalUrl &&
   !d.reportId &&
   !d.duplicateOf &&
+  !overReviewLimit(d) &&
   [reportTypes[0], reportTypes[1], reportTypes[3]].some(
     (type) => type === reportType(d),
   );
@@ -66,6 +70,7 @@ export function reviewReadiness(d: Data) {
   if (d.reportId) return d.reviewStatus || "Review linked";
   if (!verifiedReport(d)) return "Investigate source";
   if (readyReport(d)) return "Ready for review";
+  if (overReviewLimit(d)) return "Needs smaller review copy";
   if (reportType(d) === reportTypes[4]) return "Article";
   if (reportType(d) === reportTypes[2] && d.accessibility === "Accessible")
     return "Statutory review needed";

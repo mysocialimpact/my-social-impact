@@ -1,5 +1,6 @@
 "use client";
 import { reportTypes, readyReport } from "@/lib/bi/reports";
+import { PublicationRecords } from "./reports";
 import { Campaign } from "./challenge";
 import {
   regions as campaigns,
@@ -730,6 +731,14 @@ export default function Board() {
         <h2>
           <button onClick={() => open(org.id)}>{d.name} →</button>
         </h2>
+        {r.reports.length > 0 && (
+          <PublicationRecords
+            organisation={r}
+            act={act}
+            editor={editor}
+            draft={draft}
+          />
+        )}
         {person ? (
           <p>
             <button onClick={() => open(person.id)}>{person.data.name}</button>{" "}
@@ -1430,7 +1439,6 @@ export default function Board() {
           "person",
           "relationship",
           "trigger",
-          "report",
           "draft",
           "progress",
           "policy",
