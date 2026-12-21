@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { Byoi } from "@/app/founder/intelligence/byoi";
 import { challengePath } from "@/lib/challenge";
 import { LiteOperations } from "./lite-operations";
 import "./lite-operations.css";
@@ -209,6 +210,7 @@ export function FounderDashboard({
           <h1>
             The whole <em>picture.</em>
           </h1>
+          <Byoi />
         </div>
         <Link href="/founder/challenge" className="campaign-feature">
           <Image

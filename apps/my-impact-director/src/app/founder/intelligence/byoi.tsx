@@ -77,7 +77,7 @@ type Check = {
 };
 export function Byoi() {
   const [state, set] = useState<Check>(),
-    [busy, B] = useState(false),
+    [busy, B] = useState(true),
     [message, M] = useState(""),
     [confirm, C] = useState(false);
   async function check(revoke = false) {
@@ -114,28 +114,50 @@ export function Byoi() {
         : state.read_at
           ? "Read connected"
           : state.expires
-            ? "Awaiting first tool check"
+            ? "Authorised · awaiting first read"
             : "Browser only · not connected";
   return (
-    <details>
+    <details id="doris" style={{ overflowWrap: "anywhere" }}>
       <summary style={{ cursor: "pointer" }}>
-        Bring Your Own Intelligence · {label}
+        <strong>Doris</strong> · Bring Your Own Intelligence · {label}
       </summary>
       <p>
+        Talk to Doris in ChatGPT. My Impact Director keeps your contacts,
+        opportunities and drafts together. With your permission, Doris can read
+        the latest records and save draft changes here.
+      </p>
+      <p>
+        Try “Doris, show me my three strongest opportunities and suggest a first
+        email. Don’t send it.”
+      </p>
+      <p>
+        You review, edit and send each email yourself. Connecting Doris gives
+        her no send button. With read-only Gmail connected, Doris can check a
+        specific message before recording a send or reply.
+      </p>
+      <p>
         <a
-          href="https://chatgpt.com/plugins"
+          style={{ color: "inherit", textDecoration: "underline" }}
+          href="https://chatgpt.com/plugins/plugin_asdk_app_6b2903a24964819192bc0d76b98b7918"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Open ChatGPT Plugins ↗
-        </a>
-        . Choose +, Add custom MCP server, then OAuth. Use{" "}
-        <code style={{ overflowWrap: "anywhere" }}>
-          https://www.myimpactdirector.com/api/byoi/mcp
-        </code>
-        . Ask Doris to read your drafts. Write access is confirmed after a
-        successful change. No email is sent here.
+          Open My Impact Director in ChatGPT ↗
+        </a>{" "}
+        {state?.expires ? "and choose Try in chat." : "and choose Connect."}
       </p>
+      {state?.expires && !state.read_at && (
+        <p>
+          Permission granted. Ask Doris to read your drafts in ChatGPT, then
+          refresh access here.
+        </p>
+      )}
+      {state?.writable && !state.write_at && (
+        <p>
+          Draft editing is allowed. The first successful change confirms write
+          access.
+        </p>
+      )}
       {state?.read_at && (
         <p>
           Last read {new Date(state.read_at).toLocaleString()}
