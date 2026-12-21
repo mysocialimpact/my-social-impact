@@ -70,7 +70,7 @@ export const fields: Record<string, string> = {
   person:
     "name title seniority relevance linkedin email emailStatus emailSource phone whatsapp contactUrl verified ended",
   report:
-    "name url originalUrl type format period published verification verified accessibility frequency methodology fingerprint duplicateOf outreachStatus imagePages",
+    "name url originalUrl type format period published verification verified accessibility frequency methodology fingerprint duplicateOf outreachStatus imagePages pageCount fileBytes",
   trigger:
     "name url category published relevance opener read urgency expires used",
   progress: "name status blocker nextAction researchCostGBP",

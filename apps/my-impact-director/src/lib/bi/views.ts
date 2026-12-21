@@ -9,6 +9,7 @@ import {
   verifiedReport,
 } from "./reports";
 import {
+  channel,
   linkedin,
   type Opportunity as O,
   type Data,
@@ -39,6 +40,8 @@ export const filters: Record<string, string[]> = {
   reportVerification: ["Verified", "Unverified"],
   reportReadiness: [
     "Ready for review",
+    "Needs smaller review copy",
+    "Statutory review needed",
     "Requires original document",
     "Already reviewed",
     "Investigate source",
@@ -217,8 +220,10 @@ export function metrics(rows: O[]) {
     "Qualified report opportunities": count(
       (o) =>
         !o.org.blocked &&
-        o.ready &&
-        o.reports.some((r) => accessibleImpactReport(r.data)),
+        o.reports.some((r) => accessibleImpactReport(r.data)) &&
+        o.people.some(
+          (p) => p.data.relevance === "Decision-maker" && channel(o, p).direct,
+        ),
     ),
     Reviewed: reports.filter((x) => x.data.reviewStatus === "Reviewed").length,
     Contacted: count((o) => o.contacted),

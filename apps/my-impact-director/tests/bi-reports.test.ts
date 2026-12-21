@@ -90,6 +90,11 @@ test("an article and a separately addressable embedded publication coexist", () 
 
 test("trustees, inaccessible sources and existing reviews have distinct readiness", () => {
   assert.equal(readyReport(pdf), true);
+  assert.equal(readyReport({ ...pdf, pageCount: "251" }), false);
+  assert.equal(
+    reviewReadiness({ ...pdf, pageCount: "251" }),
+    "Needs smaller review copy",
+  );
   assert.equal(
     reviewReadiness({ ...pdf, type: reportTypes[2] }),
     "Statutory review needed",
