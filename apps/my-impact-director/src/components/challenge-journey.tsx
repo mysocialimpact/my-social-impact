@@ -11,11 +11,13 @@ export function Unwrap({
   ready,
   read,
   message,
+  error,
   onOpen,
 }: {
   ready: boolean;
   read: boolean;
   message?: string;
+  error?: string;
   onOpen: () => void;
 }) {
   const [opening, set] = useState(false);
@@ -61,7 +63,7 @@ export function Unwrap({
               {opening ? "Unwrapping…" : "Open my present →"}
             </button>
           ) : (
-            message || "Reading your report…"
+            error ? <CustomerError message={error}><a href="/reviews">Return to saved results →</a></CustomerError> : message || "Reading your report…"
           )}
         </div>
         {!ready && (
@@ -236,7 +238,7 @@ export function PassItOn({
               <a href="/privacy#challenge">How it works</a>
             </small>
             {mode === "error" && (
-              <p role="alert">
+              <p>
                 <CustomerError message="We couldn’t create your gift links. Try again or share the public invitation." />
               </p>
             )}

@@ -279,7 +279,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
                 : "All organisations · Most recently updated first"}
           </p>
           {state?.error ? (
-            <p role="alert">
+            <p>
               <CustomerError message={state.error} />{" "}
               <button onClick={() => reload((n) => n + 1)}>Retry</button>
             </p>
@@ -428,7 +428,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
       });
       window.location.assign("/reviews/" + d.id);
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : "Please try again.");
       setBusy(false);
     }
   }
@@ -456,7 +456,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
         <button onClick={() => setView(!view)} aria-expanded={view}>
           {view ? "Close PDF" : "Read original PDF"}
         </button>
-        <a href={source} download>
+        <a href={source}>
           Download original
         </a>
       </div>
@@ -476,7 +476,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
                 });
                 reload((n) => n + 1);
               } catch (e) {
-                setError(String(e));
+                setError(e instanceof Error ? e.message : "Please try again.");
               } finally {
                 setBusy(false);
               }
@@ -688,7 +688,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
               await api("/api/reviews/" + id, { method: "DELETE" });
               onRemove();
             } catch (e) {
-              setError(String(e));
+              setError(e instanceof Error ? e.message : "Please try again.");
               setBusy(false);
             }
           }}

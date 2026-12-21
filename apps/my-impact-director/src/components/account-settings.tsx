@@ -24,13 +24,13 @@ export function AccountSettings() {
         .catch((e) => setFailure(e.message));
       api("/api/account/options")
         .then(setOptions)
-        .catch(() => {});
+        .catch((e) => setFailure(e.message));
     }
   }, [user?.id, user?.anonymous]);
   if (loading) return <p role="status">Opening your account…</p>;
   if (error && !user)
     return (
-      <div className="simple-account" role="alert">
+      <div className="simple-account">
         <CustomerError message={error} />{" "}
         <button
           className="button secondary"
@@ -64,7 +64,7 @@ export function AccountSettings() {
           provider,
           callbackURL: "/auth/complete?next=/account/security",
         });
-        if (result.error) throw new Error(result.error.message);
+        if (result.error) throw new Error("We couldn’t connect this sign-in method. Please try again.");
       } else {
         await api("/api/account/link-workspace", { method: "POST" });
         window.location.assign("/login?connect=1&next=/account/security");

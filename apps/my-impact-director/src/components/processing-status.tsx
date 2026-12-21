@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useMemo, useState } from "react";
 import type { Processing } from "@/lib/review-timing";
 
@@ -29,10 +30,7 @@ export function ProcessingStatus({ progress }: { progress: Processing }) {
       </div>
       <strong role="status">{progress.message}</strong>
       {quiet ? (
-        <span role="status">
-          No recent stage update. You can return here or{" "}
-          <a href="/about#contact">contact us</a> with your review link.
-        </span>
+        <CustomerError message="We haven’t had a progress update for ten minutes. You can return to this review from My Progress."><a href="/reviews">Open My Progress →</a></CustomerError>
       ) : null}
     </div>
   );

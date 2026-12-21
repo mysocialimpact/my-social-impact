@@ -1,5 +1,7 @@
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 
+import { CustomerError } from "@/components/customer-error";
 import { AssessmentFrame } from "./AssessmentFrame";
 import s from "./assessment.module.css";
 import Link from "next/link";
@@ -43,8 +45,7 @@ export function SnapshotResultsGate({
       const result = await response.json();
       if (!response.ok)
         throw new Error(
-          result.error ||
-            "Your answers are safe. Please try saving your report again.",
+          responseMessage(result, "Your answers are safe. Please try saving your report again."),
         );
       // Only clear the submitted draft; another tab may have completed a different one.
       if (readSnapshotDraft(scopedPending)?.requestId === value.requestId)
@@ -97,7 +98,7 @@ export function SnapshotResultsGate({
             {error ? (
               <>
                 <h1>Let’s save your answers.</h1>
-                <p role="alert">{error}</p>
+                <CustomerError message={error} />
                 <button
                   className={s.next}
                   disabled={saving}

@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -103,7 +104,7 @@ export function ReportWindow({
               </Link>
             ))}
             {!examples.length && (
-              <p>Reference scores are currently unavailable.</p>
+              <CustomerError message="Reference scores are currently unavailable."/>
             )}
           </div>
         </div>

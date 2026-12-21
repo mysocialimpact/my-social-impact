@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useState, useEffect } from "react";
 import { useReadiness } from "./readiness-state";
 import { score } from "./readiness";
@@ -70,7 +71,7 @@ export function RecentProjects({ scope }: { scope: string }) {
             <p>Understand where your organisation stands today.</p>
             <p className="ai-status">
               {error
-                ? "AI readiness is temporarily unavailable."
+                ? <CustomerError message="AI readiness is temporarily unavailable."/>
                 : !data
                   ? "Checking…"
                   : data.draft

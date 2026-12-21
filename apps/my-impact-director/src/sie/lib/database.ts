@@ -40,7 +40,9 @@ async function memberOrganisation(db: Queryable, userId: string, organisationId?
 
 type AssessmentRoundType = "maturity" | "data";
 
-export class NoOpenRoundError extends Error {}
+export class AssessmentInputError extends Error {}
+
+export class NoOpenRoundError extends AssessmentInputError {}
 
 async function activeAssessmentRound(db: Queryable, organisationId: string, assessmentType: AssessmentRoundType) {
   const round = (await db.query<{ round_key: string }>(`SELECT round_key FROM assessment_rounds
@@ -50,7 +52,7 @@ async function activeAssessmentRound(db: Queryable, organisationId: string, asse
   return round.round_key;
 }
 
-export class AssessmentAlreadyCompletedError extends Error {
+export class AssessmentAlreadyCompletedError extends AssessmentInputError {
   readonly code = "ASSESSMENT_ALREADY_COMPLETED";
   constructor(readonly reportId: string | null, assessmentName: string) {
     super(`Your ${assessmentName} for this assessment round is already complete and locked.`);
@@ -60,7 +62,7 @@ export class AssessmentAlreadyCompletedError extends Error {
 
 async function ensureContactProfile(db: Queryable, rawEmail: string, fullName = "", now = new Date().toISOString()) {
   const email = rawEmail.trim().toLowerCase();
-  if (!email.includes("@")) throw new Error("Enter a valid email address.");
+  if (!email.includes("@")) throw new AssessmentInputError("Enter a valid email address.");
   const cleanName = fullName.trim();
   const existing = await db.query<{ id: string; first_name: string; full_name: string }>("SELECT id,first_name,full_name FROM contact_profiles WHERE email=$1", [email]);
   if (existing.rows[0]) {
@@ -87,13 +89,13 @@ async function registerClient(input: { name: string; email: string; organisation
   const email = input.email.trim().toLowerCase();
   const accountType = "organisation";
   const organisationName = input.organisation.trim();
-  if (!name || !email.includes("@") || !organisationName) throw new Error("Complete all required fields.");
+  if (!name || !email.includes("@") || !organisationName) throw new AssessmentInputError("Complete all required fields.");
   const now = new Date().toISOString();
   const organisationId = randomUUID();
   const userId = randomUUID();
   // Serialize registration for this email so concurrent retries cannot create duplicate accounts.
   await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`registration:${email}`]);
-  if ((await db.query("SELECT 1 FROM users WHERE email=$1", [email])).rowCount) throw new Error("An account already exists for this email. Please log in instead.");
+  if ((await db.query("SELECT 1 FROM users WHERE email=$1", [email])).rowCount) throw new AssessmentInputError("An account already exists for this email. Please log in instead.");
   const profileId = await ensureContactProfile(db, email, name, now);
   const slug = await uniqueOrganisationSlug(db, organisationName);
   await db.query("INSERT INTO organisations (id,slug,name,organisation_type,country,created_at) VALUES ($1,$2,$3,$4,$5,$6)", [organisationId, slug, organisationName, accountType, "", now]);
@@ -148,7 +150,7 @@ export async function getAccountContexts(userId: string): Promise<AccountContext
 export async function setActiveAccountContext(sessionId: string, contextId: string) {
   return transaction(async (db) => {
     const session = (await db.query<{ user_id: string; role: string }>("SELECT s.user_id,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=$1 AND s.expires_at>now() FOR UPDATE", [sessionId])).rows[0];
-    if (!session) throw new Error("Your session has expired. Please log in again.");
+    if (!session) throw new AssessmentInputError("Your session has expired. Please log in again.");
     let contextType = "account";
     let organisationId: string | null = null;
     if (contextId === "founder") {
@@ -156,7 +158,7 @@ export async function setActiveAccountContext(sessionId: string, contextId: stri
       contextType = "founder";
     } else {
       const membership = (await db.query<{ organisation_id: string }>("SELECT organisation_id FROM organisation_members WHERE user_id=$1 AND organisation_id=$2", [session.user_id, contextId])).rows[0];
-      if (!membership) throw new Error("You do not have access to that account.");
+      if (!membership) throw new AssessmentInputError("You do not have access to that account.");
       organisationId = membership.organisation_id;
     }
     await db.query("UPDATE sessions SET active_context_type=$1,active_organisation_id=$2 WHERE id=$3", [contextType, organisationId, sessionId]);
@@ -185,15 +187,15 @@ export async function createOrganisationInvitation(userId: string, organisationI
   const email = input.email.trim().toLowerCase();
   const name = String(input.name || "").trim();
   const memberRole = input.memberRole === "viewer" ? "viewer" : "member";
-  if (input.memberRole && !["member","viewer"].includes(input.memberRole)) throw new Error("Choose Contributor or Viewer.");
-  if (!email.includes("@")) throw new Error("Enter a valid email address.");
+  if (input.memberRole && !["member","viewer"].includes(input.memberRole)) throw new AssessmentInputError("Choose Contributor or Viewer.");
+  if (!email.includes("@")) throw new AssessmentInputError("Enter a valid email address.");
   return transaction(async (db) => {
     const owner = await db.query("SELECT 1 FROM organisation_members WHERE user_id=$1 AND organisation_id=$2 AND member_role='owner'", [userId, organisationId]);
-    if (!owner.rowCount) throw new Error("Only an organisation owner can create colleague invitations.");
+    if (!owner.rowCount) throw new AssessmentInputError("Only an organisation owner can create colleague invitations.");
     const staged = await db.query("SELECT 1 FROM restricted_notes WHERE organisation_id=$1 AND source='legacy-sie-private-migration'", [organisationId]);
     if (staged.rowCount) throw new Error("This migration is private. Activate the workspace in Founder before inviting colleagues.");
     const existingMember = await db.query("SELECT 1 FROM users u JOIN organisation_members om ON om.user_id=u.id WHERE om.organisation_id=$1 AND u.email=$2", [organisationId, email]);
-    if (existingMember.rowCount) throw new Error("That person is already a member of this account.");
+    if (existingMember.rowCount) throw new AssessmentInputError("That person is already a member of this account.");
     await db.query("UPDATE organisation_invitations SET status='replaced' WHERE organisation_id=$1 AND email=$2 AND status='pending'", [organisationId, email]);
     const id = randomUUID();
     const token = randomBytes(32).toString("hex");
@@ -207,7 +209,7 @@ export async function cancelOrganisationInvitation(userId: string, organisationI
   const result = await query(`UPDATE organisation_invitations i SET status='cancelled'
     WHERE i.id=$1 AND i.organisation_id=$2 AND i.status='pending'
       AND EXISTS(SELECT 1 FROM organisation_members om WHERE om.user_id=$3 AND om.organisation_id=i.organisation_id AND om.member_role='owner')`, [invitationId, organisationId, userId]);
-  if (!result.rowCount) throw new Error("Invitation not found or you do not have permission to cancel it.");
+  if (!result.rowCount) throw new AssessmentInputError("Invitation not found or you do not have permission to cancel it.");
 }
 
 export async function getOrganisationInvitation(token: string) {
@@ -243,16 +245,16 @@ export async function prepareBrainstrustOwnerHandover() {
 }
 
 export async function acceptOrganisationInvitation(token: string, userId: string, verifiedEmail: string) {
-  if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("This invitation is invalid or has expired.");
+  if (!/^[a-f0-9]{64}$/.test(token)) throw new AssessmentInputError("This invitation is invalid or has expired.");
   const hash = createHash("sha256").update(token).digest("hex");
   return transaction(async (db) => {
     const pending = (await db.query<{ organisation_id: string }>("SELECT organisation_id FROM organisation_invitations WHERE token_hash=$1 AND status='pending'", [hash])).rows[0];
-    if (!pending) throw new Error("This invitation is invalid or has expired.");
+    if (!pending) throw new AssessmentInputError("This invitation is invalid or has expired.");
     await db.query("SELECT id FROM restricted_notes WHERE organisation_id=$1 AND source IN ('legacy-sie-private-migration','legacy-sie-activated-migration') FOR UPDATE", [pending.organisation_id]);
     const invitation = (await db.query<{ id: string; organisation_id: string; email: string; invitee_name: string; member_role: string }>("SELECT id,organisation_id,email,invitee_name,member_role FROM organisation_invitations WHERE token_hash=$1 AND status='pending' AND expires_at>now() FOR UPDATE", [hash])).rows[0];
-    if (!invitation) throw new Error("This invitation is invalid or has expired.");
+    if (!invitation) throw new AssessmentInputError("This invitation is invalid or has expired.");
     if (verifiedEmail.trim().toLowerCase() !== invitation.email)
-      throw new Error("Sign in to MID with the email address that was invited.");
+      throw new AssessmentInputError("Sign in to MID with the email address that was invited.");
     // A legacy owner invitation is valid only against the still-private migration.
     const migration = (await db.query<{ id: string; source: string; body: string }>(`SELECT id,source,body
       FROM restricted_notes WHERE organisation_id=$1 AND source IN ('legacy-sie-private-migration','legacy-sie-activated-migration')
@@ -321,7 +323,7 @@ function maturityScope(userId: string, organisationId: string, roundKey: string)
 export async function getMaturityScope(userId: string, organisationId: string | null) {
   const db = { query };
   const member = await memberOrganisation(db, userId, organisationId);
-  if (!member) throw new Error("Your account is not connected to an organisation.");
+  if (!member) throw new AssessmentInputError("Your account is not connected to an organisation.");
   return maturityScope(userId, member.organisation_id, await activeAssessmentRound(db, member.organisation_id, "maturity"));
 }
 
@@ -339,8 +341,8 @@ export async function getAssessmentDraftForUser(userId: string, organisationId?:
 }
 
 export async function saveAssessmentDraftForUser(userId: string, input: SnapshotDraft, organisationId?: string | null, scope?: string): Promise<SnapshotDraft> {
-  if (!validSnapshotAnswers(input.answers)) throw new Error("Assessment progress is invalid.");
-  if (typeof input.requestId !== "string" || !input.requestId || input.requestId.length > 100) throw new Error("Assessment progress is invalid.");
+  if (!validSnapshotAnswers(input.answers)) throw new AssessmentInputError("Assessment progress is invalid.");
+  if (typeof input.requestId !== "string" || !input.requestId || input.requestId.length > 100) throw new AssessmentInputError("Assessment progress is invalid.");
   const now = new Date();
   const started = new Date(input.startedAt);
   const updated = new Date(input.updatedAt || now.toISOString());
@@ -354,9 +356,9 @@ export async function saveAssessmentDraftForUser(userId: string, input: Snapshot
   };
   return transaction(async (db) => {
     const member = await memberOrganisation(db, userId, organisationId);
-    if (!member) throw new Error("Your account is not connected to an organisation.");
+    if (!member) throw new AssessmentInputError("Your account is not connected to an organisation.");
     const roundKey = await activeAssessmentRound(db, member.organisation_id, "maturity");
-    if (scope !== maturityScope(userId, member.organisation_id, roundKey)) throw new Error("Your assessment context has changed. Reopen the assessment before saving.");
+    if (scope !== maturityScope(userId, member.organisation_id, roundKey)) throw new AssessmentInputError("Your assessment context has changed. Reopen the assessment before saving.");
     await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`maturity:${member.organisation_id}:${userId}:${roundKey}`]);
     const completed = (await db.query<{ report_id: string | null }>(`SELECT r.id report_id FROM assessments a
       LEFT JOIN reports r ON r.assessment_id=a.id
@@ -379,7 +381,7 @@ export async function saveAssessmentDraftForUser(userId: string, input: Snapshot
 
 export async function subscribeNewsletter(input: { firstName?: string; email: string }) {
   const email = input.email.trim().toLowerCase();
-  if (!email.includes("@")) throw new Error("Enter a valid email address.");
+  if (!email.includes("@")) throw new AssessmentInputError("Enter a valid email address.");
   return transaction(async (db) => {
     const existing = await db.query<{ subscribed: boolean | null }>("SELECT np.subscribed FROM contact_profiles cp LEFT JOIN newsletter_preferences np ON np.contact_profile_id=cp.id WHERE cp.email=$1", [email]);
     const now = new Date().toISOString();
@@ -391,7 +393,7 @@ export async function subscribeNewsletter(input: { firstName?: string; email: st
 }
 
 export async function createClientAssessmentForUser(userId: string, answers: number[], options: { requestId?: string; route?: "assessment" | "quick" | "guided"; startedAt?: string; organisationId?: string | null; scope?: string } = {}) {
-  if (answers.length !== 25 || answers.some((answer) => !Number.isInteger(answer) || answer < 1 || answer > 5)) throw new Error("Complete all 25 questions before submitting your assessment.");
+  if (answers.length !== 25 || answers.some((answer) => !Number.isInteger(answer) || answer < 1 || answer > 5)) throw new AssessmentInputError("Complete all 25 questions before submitting your assessment.");
   const scored = scoreAssessment(answers);
   // Retry keys are scoped to the signed-in user and authorised round.
   let assessmentId: string = randomUUID();
@@ -400,10 +402,10 @@ export async function createClientAssessmentForUser(userId: string, answers: num
   const now = new Date().toISOString();
   await transaction(async (db) => {
     const member = await memberOrganisation(db, userId, options.organisationId);
-    if (!member) throw new Error("Your account is not connected to an organisation.");
-    if (!member.contact_profile_id) throw new Error("Your account does not have a respondent identity.");
+    if (!member) throw new AssessmentInputError("Your account is not connected to an organisation.");
+    if (!member.contact_profile_id) throw new AssessmentInputError("Your account does not have a respondent identity.");
     const roundKey = await activeAssessmentRound(db, member.organisation_id, "maturity");
-    if (options.scope !== maturityScope(userId, member.organisation_id, roundKey)) throw new Error("Your assessment context has changed. Reopen the assessment before saving.");
+    if (options.scope !== maturityScope(userId, member.organisation_id, roundKey)) throw new AssessmentInputError("Your assessment context has changed. Reopen the assessment before saving.");
     if (options.requestId) assessmentId = createHash("sha256").update(`${userId}:${roundKey}:${options.requestId}`).digest("hex");
     await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`maturity:${member.organisation_id}:${member.contact_profile_id}:snapshot-v1:${roundKey}`]);
     const existing = (await db.query<{ assessment_id: string; report_id: string }>(`SELECT a.id assessment_id,r.id report_id
@@ -742,22 +744,22 @@ export async function getPurposeWorkspace(userId: string, organisationId?: strin
 }
 
 export async function savePurposeAssessment(userId: string, input: { participant: { name: string; role: string; email: string }; answers: PurposeAnswer[]; submit?: boolean }, organisationId?: string | null) {
-  if (!await userHasCompletedSnapshot(userId, organisationId)) throw new Error("Complete your Social Impact Maturity Assessment before beginning the Purpose assessment.");
-  if (!await userHasActivePillar(userId, "purpose", organisationId)) throw new Error("Purpose is not currently active in your programme.");
+  if (!await userHasCompletedSnapshot(userId, organisationId)) throw new AssessmentInputError("Complete your Social Impact Maturity Assessment before beginning the Purpose assessment.");
+  if (!await userHasActivePillar(userId, "purpose", organisationId)) throw new AssessmentInputError("Purpose is not currently active in your programme.");
   const participant = { name: input.participant.name.trim(), role: input.participant.role.trim(), email: input.participant.email.trim().toLowerCase() };
-  if (!participant.name || !participant.role || !participant.email.includes("@")) throw new Error("Enter your name, role and a valid email address.");
-  if (!Array.isArray(input.answers) || input.answers.length !== 25) throw new Error("The Purpose assessment response is incomplete.");
+  if (!participant.name || !participant.role || !participant.email.includes("@")) throw new AssessmentInputError("Enter your name, role and a valid email address.");
+  if (!Array.isArray(input.answers) || input.answers.length !== 25) throw new AssessmentInputError("The Purpose assessment response is incomplete.");
   const answers = input.answers.map((answer, index) => ({ questionNumber: index + 1, score: answer.score == null ? null : Number(answer.score), comment: String(answer.comment || "").trim(), answer: String(answer.answer || "").trim() }));
-  if (answers.slice(0, 20).some((answer) => answer.score !== null && (!Number.isInteger(answer.score) || answer.score < 1 || answer.score > 5))) throw new Error("Purpose maturity scores must be between one and five.");
-  if (input.submit && answers.slice(0, 20).some((answer) => answer.score === null)) throw new Error("Answer all 20 maturity questions before submitting.");
-  if (input.submit && answers.slice(20).some((answer) => !answer.answer)) throw new Error("Answer all five reflection questions before submitting.");
+  if (answers.slice(0, 20).some((answer) => answer.score !== null && (!Number.isInteger(answer.score) || answer.score < 1 || answer.score > 5))) throw new AssessmentInputError("Purpose maturity scores must be between one and five.");
+  if (input.submit && answers.slice(0, 20).some((answer) => answer.score === null)) throw new AssessmentInputError("Answer all 20 maturity questions before submitting.");
+  if (input.submit && answers.slice(20).some((answer) => !answer.answer)) throw new AssessmentInputError("Answer all five reflection questions before submitting.");
   const now = new Date().toISOString();
   await transaction(async (db) => {
     const member = await memberOrganisation(db, userId, organisationId);
-    if (!member) throw new Error("Your account is not connected to an organisation.");
+    if (!member) throw new AssessmentInputError("Your account is not connected to an organisation.");
     await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["mid-excellence-purpose:" + member.organisation_id + ":" + userId]);
     const existing = (await db.query<{ id: string; status: string }>("SELECT id,status FROM purpose_assessments WHERE organisation_id=$1 AND user_id=$2 FOR UPDATE", [member.organisation_id, userId])).rows[0];
-    if (existing && existing.status !== "draft") throw new Error("Your Purpose assessment is already submitted and locked.");
+    if (existing && existing.status !== "draft") throw new AssessmentInputError("Your Purpose assessment is already submitted and locked.");
     const assessmentId = existing?.id || randomUUID();
     const score = input.submit ? Number((answers.slice(0, 20).reduce((total, answer) => total + Number(answer.score), 0) / 20).toFixed(1)) : null;
     const profileId = member.contact_profile_id;
@@ -807,13 +809,13 @@ export async function saveDataAssessment(userId: string, input: {
   currentQuestion: number;
   timing?: { questionNumber: number; elapsedMs: number; engagedMs: number; interruptionCount: number; anomalyCount: number };
 }, organisationId?: string | null) {
-  if (!await userHasCompletedSnapshot(userId, organisationId)) throw new Error("Complete your Social Impact Maturity Assessment before beginning the Data assessment.");
-  if (!await userHasActivePillar(userId, "data", organisationId)) throw new Error("Data is not currently active in your programme.");
-  if (!Array.isArray(input.answers) || input.answers.length !== 25) throw new Error("The Data assessment response is incomplete.");
+  if (!await userHasCompletedSnapshot(userId, organisationId)) throw new AssessmentInputError("Complete your Social Impact Maturity Assessment before beginning the Data assessment.");
+  if (!await userHasActivePillar(userId, "data", organisationId)) throw new AssessmentInputError("Data is not currently active in your programme.");
+  if (!Array.isArray(input.answers) || input.answers.length !== 25) throw new AssessmentInputError("The Data assessment response is incomplete.");
   const answers = input.answers.map((answer, index) => ({ questionNumber: index + 1, score: answer.score == null ? null : Number(answer.score), comment: String(answer.comment || "").trim(), answer: String(answer.answer || "").trim() }));
-  if (answers.slice(0, 20).some((answer) => answer.score !== null && (!Number.isInteger(answer.score) || answer.score < 1 || answer.score > 5))) throw new Error("Data maturity scores must be between one and five.");
-  if (input.submit && answers.slice(0, 20).some((answer) => answer.score === null)) throw new Error("Answer all 20 maturity questions before submitting.");
-  if (input.submit && answers.slice(20).some((answer) => !answer.answer)) throw new Error("Answer all five reflection questions before submitting.");
+  if (answers.slice(0, 20).some((answer) => answer.score !== null && (!Number.isInteger(answer.score) || answer.score < 1 || answer.score > 5))) throw new AssessmentInputError("Data maturity scores must be between one and five.");
+  if (input.submit && answers.slice(0, 20).some((answer) => answer.score === null)) throw new AssessmentInputError("Answer all 20 maturity questions before submitting.");
+  if (input.submit && answers.slice(20).some((answer) => !answer.answer)) throw new AssessmentInputError("Answer all five reflection questions before submitting.");
   const currentQuestion = Math.max(1, Math.min(25, Math.round(Number(input.currentQuestion) || 1)));
   const timing = input.timing && Number.isInteger(Number(input.timing.questionNumber)) ? {
     questionNumber: Math.max(1, Math.min(25, Number(input.timing.questionNumber))),
@@ -827,7 +829,7 @@ export async function saveDataAssessment(userId: string, input: {
   const nowIso = now.toISOString();
   await transaction(async (db) => {
     const member = await memberOrganisation(db, userId, organisationId);
-    if (!member) throw new Error("Your account is not connected to an organisation.");
+    if (!member) throw new AssessmentInputError("Your account is not connected to an organisation.");
     const roundKey = await activeAssessmentRound(db, member.organisation_id, "data");
     await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`data:${member.organisation_id}:${userId}:${roundKey}`]);
     const existing = (await db.query<{ id: string; status: string }>("SELECT id,status FROM data_assessments WHERE organisation_id=$1 AND user_id=$2 AND assessment_round_key=$3 FOR UPDATE", [member.organisation_id, userId, roundKey])).rows[0];
@@ -868,7 +870,7 @@ export async function storePurposeEvidencePart(
       JOIN organisation_pillars p ON p.organisation_id=o.id AND p.pillar='purpose' AND p.active
       WHERE pa.user_id=$1 AND pa.organisation_id=$2 AND pa.status='assessment_complete'
       FOR UPDATE OF pa FOR SHARE OF p`, [userId, organisationId])).rows[0];
-    if (!assessment) throw new Error("Complete the Purpose assessment before adding evidence.");
+    if (!assessment) throw new AssessmentInputError("Complete the Purpose assessment before adding evidence.");
     const argumentsForUpload = [assessment.id, input.uploadId];
     const existing = await db.query("SELECT 1 FROM purpose_evidence WHERE purpose_assessment_id=$1 AND id=$2", argumentsForUpload);
     if (existing.rowCount) return true;
@@ -879,7 +881,7 @@ export async function storePurposeEvidencePart(
         WHERE purpose_assessment_id=$1 AND (upload_id<>$2 OR part<>$3)),0) AS total`,
       [...argumentsForUpload, input.part])).rows[0];
     if (Number(reserved.total) + input.contents.byteLength > 4 * maxEvidenceBytes)
-      throw new Error("This assessment can store up to 60 MB of supporting evidence.");
+      throw new AssessmentInputError("This assessment can store up to 60 MB of supporting evidence.");
     await db.query(`INSERT INTO purpose_evidence_parts(purpose_assessment_id,upload_id,part,contents)
       VALUES($1,$2,$3,$4) ON CONFLICT(purpose_assessment_id,upload_id,part)
       DO UPDATE SET contents=EXCLUDED.contents,recorded_at=now()`, [...argumentsForUpload,input.part,input.contents]);
@@ -889,7 +891,7 @@ export async function storePurposeEvidencePart(
     const parts = (await db.query<{ part: number; contents: Buffer }>(`SELECT part, contents FROM purpose_evidence_parts
       WHERE purpose_assessment_id=$1 AND upload_id=$2 ORDER BY part`, argumentsForUpload)).rows;
     if (parts.length !== count || parts.some((p,i) => p.part !== i || p.contents.byteLength !== Math.min(evidencePartBytes,input.size-i*evidencePartBytes)))
-      throw new Error("The uploaded document is incomplete. Choose the file again.");
+      throw new AssessmentInputError("The uploaded document is incomplete. Choose the file again.");
     await db.query(`INSERT INTO purpose_evidence(id,purpose_assessment_id,file_name,stored_name,mime_type,file_size,category,notes,file_data)
       VALUES($1,$2,$3,$1,$4,$5,$6,$7,$8)`,
     [input.uploadId,assessment.id,input.fileName,input.mimeType,input.size,input.category,input.notes,Buffer.concat(parts.map(p=>p.contents))]);
@@ -901,7 +903,7 @@ export async function storePurposeEvidencePart(
 
 export async function completePurposeEvidence(userId: string, organisationId?: string | null) {
   const workspace = await getPurposeWorkspace(userId, organisationId);
-  if (!workspace?.assessmentId || !["assessment_complete", "complete"].includes(workspace.status)) throw new Error("Complete the Purpose assessment first.");
+  if (!workspace?.assessmentId || !["assessment_complete", "complete"].includes(workspace.status)) throw new AssessmentInputError("Complete the Purpose assessment first.");
   const now = new Date().toISOString();
   await transaction(async (db) => {
     const updated = await db.query("UPDATE purpose_assessments SET status='complete',evidence_status='complete',updated_at=$1 WHERE id=$2 AND status='assessment_complete'", [now, workspace.assessmentId]);
@@ -1023,7 +1025,7 @@ export async function setOrganisationPillar(organisationId: string, pillar: Pill
     if (founderUserId !== FOUNDER_OWNER) throw new Error("MID founder access is required.");
     if (active) {
       const completed = await db.query("SELECT 1 FROM assessments WHERE organisation_id=$1 AND status='completed' LIMIT 1", [organisationId]);
-      if (!completed.rowCount) throw new Error("Complete the Maturity Assessment before activating a pillar.");
+      if (!completed.rowCount) throw new AssessmentInputError("Complete the Maturity Assessment before activating a pillar.");
     }
     const existing = (await db.query<{ active: boolean }>("SELECT active FROM organisation_pillars WHERE organisation_id=$1 AND pillar=$2 FOR UPDATE", [organisationId, pillar])).rows[0];
     if (existing?.active === active) return { changed: false, active, organisationName: organisation.name };
@@ -1046,7 +1048,7 @@ export async function updateOrganisation(organisationId: string, input: { name: 
 
 export async function updateOrganisationUser(organisationId: string, userId: string, input: { name: string; email: string; jobTitle?: string }) {
   const email = input.email.trim().toLowerCase();
-  if (!input.name.trim() || !email.includes("@")) throw new Error("Enter a name and valid email address.");
+  if (!input.name.trim() || !email.includes("@")) throw new AssessmentInputError("Enter a name and valid email address.");
   await query("UPDATE users u SET name=$1,email=$2,job_title=$3 FROM organisation_members om WHERE u.id=$4 AND om.user_id=u.id AND om.organisation_id=$5", [input.name.trim(), email, input.jobTitle?.trim() || "", userId, organisationId]);
 }
 

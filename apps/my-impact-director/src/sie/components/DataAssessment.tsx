@@ -1,4 +1,5 @@
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 
 import Link from "next/link";
 import { AssessmentFrame, Controls, Rating, Panel } from "./AssessmentFrame";
@@ -213,7 +214,7 @@ export function DataAssessment({
       });
       const result = await response.json();
       if (!response.ok)
-        throw new Error(result.error || "Unable to save your Data assessment.");
+        throw new Error(responseMessage(result, "Unable to save your Data assessment."));
       return result.workspace as DataWorkspace;
     } catch (saveError) {
       setError(

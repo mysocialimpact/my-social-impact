@@ -1,6 +1,7 @@
 // Adapted from The Ideas Shed (7bbecef), UK workshop. See INTEGRATION.md.
 "use client";
 
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 import {
   PINKY_RECORDING_SECONDS,
@@ -419,7 +420,7 @@ export function PinkyVoiceInput({
           ? "Nearly there. Pinky will stop and transcribe at the limit."
           : phase === "ready" && maxSeconds < 1
             ? "You’ve used this consultation’s dictation time. You can still edit your draft and type your answer."
-            : message ||
+            : message && (phase==="retry" || phase==="captured" || /microphone|can’t record|too short|try again/i.test(message)) ? <CustomerError message={message}/> : message ||
               (phase === "ready"
                 ? `Up to ${clockTime(maxSeconds)} per clip. Pinky transcribes when you stop or reach the limit.`
                 : "")}

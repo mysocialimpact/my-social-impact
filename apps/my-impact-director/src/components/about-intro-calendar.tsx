@@ -263,7 +263,7 @@ export function AboutIntroCalendar() {
             </p>
             {loadingError ? (
               <p role="status">
-                {loadingError}{" "}
+                <CustomerError message={loadingError}/>
                 <button type="button" onClick={() => setReload((x) => x + 1)}>
                   Retry
                 </button>
@@ -272,8 +272,7 @@ export function AboutIntroCalendar() {
               <p role="status">Checking Marcus’s diary…</p>
             ) : !days.length ? (
               <p>
-                No available times in the current booking window. Email Marcus
-                to get in touch.
+                <CustomerError unexpected={false} message="There are no available times in the current booking window."/>
               </p>
             ) : (
               <>

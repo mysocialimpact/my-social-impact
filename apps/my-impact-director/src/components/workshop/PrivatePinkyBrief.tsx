@@ -1,5 +1,6 @@
 // Adapted from The Ideas Shed PrivatePinkyBrief (7bbecef).
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useState } from "react";
 
 export function PrivatePinkyBrief() {
@@ -65,7 +66,7 @@ export function PrivatePinkyBrief() {
   }, [attempt]);
   return (
     <>
-      {status && <p role="status">{status}</p>}
+      {status && (status==="Opening your private brief…" || deleted ? <p role="status">{status}</p> : <CustomerError message={status}/>)}
       {brief ? (
         <>
           <p style={{ whiteSpace: "pre-wrap" }}>{brief}</p>

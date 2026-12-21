@@ -1,5 +1,7 @@
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 import { ReportContent } from "@/sie/components/ReportContent";
 import type { ReportDetail } from "@/sie/lib/models";
@@ -24,7 +26,7 @@ export function SharedExcellenceReport() {
     })
       .then(async (response) => {
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not open this report.");
+        if (!response.ok) throw new Error(responseMessage(result, "Could not open this report."));
         setReport(result.report);
       })
       .catch((problem: unknown) => setError(problem instanceof Error ? problem.message : "Could not open this report."));
@@ -32,7 +34,7 @@ export function SharedExcellenceReport() {
   return (
     <main className="page-wrap">
       <h1>Shared Maturity Assessment</h1>
-      {report ? <ReportContent report={report} meetingHref="mailto:marcus@mysocialimpact.org?subject=Social%20Impact%20Maturity%20Assessment" /> : <p role="status">{error || "Opening this report…"}</p>}
+      {report ? <ReportContent report={report} meetingHref="mailto:marcus@mysocialimpact.org?subject=Social%20Impact%20Maturity%20Assessment" /> : error ? <CustomerError message={error} /> : <p role="status">Opening this report…</p>}
     </main>
   );
 }

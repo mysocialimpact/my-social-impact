@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 type SpeechResultEvent = Event & { results: { length: number; [index: number]: { 0: { transcript: string }; isFinal: boolean } } };
 type Recognition = {
@@ -108,7 +109,7 @@ export function VoiceTextarea({ value, onChange, onBusyChange, onVoiceError, row
         {state === "listening" ? "Stop" : state === "starting" ? "Connecting…" : state === "transcribing" ? "Transcribing…" : state === "error" ? "Retry dictation" : "Dictate response"}
       </button>}
       {busy && <button type="button" className="text-button" onClick={cancel}>Cancel dictation</button>}
-      <small role="status" aria-live="polite">{state === "listening" && <i className="voice-signal" aria-hidden="true" />}{state === "transcribing" && <i className="voice-processing" aria-hidden="true" />}{supported === false ? "Voice input is unavailable in this browser. Type here, use your device’s keyboard dictation, or try a browser with speech recognition." : message || "Speak your response, or type whenever you prefer."}</small>
+      <small role="status" aria-live="polite">{state === "listening" && <i className="voice-signal" aria-hidden="true" />}{state === "transcribing" && <i className="voice-processing" aria-hidden="true" />}{supported === false ? "Voice input is unavailable in this browser. Type here, use your device’s keyboard dictation, or try a browser with speech recognition." : state === "error" ? <CustomerError message={message} /> : message || "Speak your response, or type whenever you prefer."}</small>
     </div>
   </div>;
 }

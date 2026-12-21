@@ -204,7 +204,7 @@ export function ReviewView({
       (review.framework && !review.result.scores?.[review.framework]))
   )
     return (
-      <div className="alert" role="alert">
+      <div className="alert">
         <CustomerError message="We couldn’t open your saved result." />
         <Link href="/reviews">Return to My Progress</Link>
       </div>
@@ -227,7 +227,7 @@ export function ReviewView({
         <Unwrap
           ready={ready}
           read={review.ingestion?.status === "complete"}
-          message={error || review.processing?.message}
+          error={error} message={review.processing?.message}
           onOpen={() => {
             selectReviewView("results");
             setReading(null);
@@ -247,9 +247,7 @@ export function ReviewView({
             processing={review.processing}
             connectionIssue={
               retryError ||
-              (error
-                ? "We couldn’t refresh the review status. Checking again shortly."
-                : undefined)
+              error || undefined
             }
             failure={review.error_message || review.ingestion?.error_message}
             busy={retrying}
@@ -287,7 +285,7 @@ export function ReviewView({
   }
   if (error)
     return (
-      <div className="alert error" role="alert">
+      <div className="alert error">
         <CustomerError message={error} />{" "}
         <button onClick={() => setBusy(!busy)}>Try again</button>
       </div>
@@ -596,7 +594,7 @@ export function ReviewView({
                 />
               </div>
               {review.error_message && (
-                <div className="alert">{review.error_message}</div>
+                <CustomerError message={review.error_message}/>
               )}
               <ol className="progress-list">
                 {[

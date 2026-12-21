@@ -1,3 +1,4 @@
+import { RuntimeError } from "@/components/runtime-error";
 import { StartDock } from "@/components/start-dock";
 import type { Metadata } from "next";
 import "@fontsource/dm-sans/400.css";
@@ -55,6 +56,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <PublicFeedback />
             <CharityReportNavigation footer={<Footer />} />
             <StartDock />
+            <RuntimeError />
           </ActionShell>
         </SessionProvider>
       </body>

@@ -48,12 +48,12 @@ export function ExcellenceProgress() {
         {!state ? (
           <p role="status">Loading your pathway…</p>
         ) : state === "error" ? (
-          <p role="alert">
+          <p>
             <CustomerError message="We couldn’t load your pathway." />
             <button onClick={() => refresh(retry + 1)}>Try again</button>
           </p>
         ) : state.kind === "disabled" ? (
-          <p>Your assessment workspace is currently unavailable.</p>
+          <CustomerError message="Your assessment workspace is currently unavailable."/>
         ) : state.kind === "login" ? (
           <Link href="/excellence/snapshot">
             Access your Impact Maturity Assessment →

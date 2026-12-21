@@ -7,7 +7,13 @@ export async function GET(
 ) {
   const id = (await ctx.params).id;
   if (!z.uuid().safeParse(id).success)
-    return new Response(null, { status: 404 });
+    return new Response(null, {
+      status: 303,
+      headers: {
+        location: "/download-help?open=1&access=1",
+        "cache-control": "private,no-store",
+      },
+    });
   const path =
     "/reviews/" +
     id +
@@ -19,7 +25,16 @@ export async function GET(
   try {
     await identity(req);
   } catch (e) {
-    if (!(e instanceof AppError) || e.status !== 401) return failure(e);
+    if (!(e instanceof AppError) || e.status !== 401) {
+      const { reference } = await failure(e).json();
+      return new Response(null, {
+        status: 303,
+        headers: {
+          location: "/download-help?open=1&ref=" + reference,
+          "cache-control": "private,no-store",
+        },
+      });
+    }
     dest = "/login?next=" + encodeURIComponent(path);
   }
   return new Response(null, {

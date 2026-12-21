@@ -1,5 +1,7 @@
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 
+import { CustomerError } from "@/components/customer-error";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
@@ -18,22 +20,28 @@ export function OrganisationAccountPanel({ members, invitations, relationships =
     setBusy(true); setError(""); setInviteLink("");
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
+    try {
     const response = await fetch("/excellence/api/account/invitations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: form.get("name"), email: form.get("email"), memberRole: form.get("memberRole") }) });
     const result = await response.json();
-    setBusy(false);
-    if (!response.ok) return setError(result.error || "Unable to create this invitation.");
+    if (!response.ok) return setError(responseMessage(result, "Unable to create this invitation."));
     setInviteLink(result.invitation.url);
     formElement.reset();
     router.refresh();
+    } catch {
+      setError("We couldn’t confirm the change. Refresh the team list before trying again.");
+    } finally { setBusy(false); }
   }
 
   async function cancelInvitation(invitationId: string) {
     setBusy(true); setError("");
+    try {
     const response = await fetch("/excellence/api/account/invitations", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invitationId }) });
     const result = await response.json();
-    setBusy(false);
-    if (!response.ok) return setError(result.error || "Unable to cancel this invitation.");
+    if (!response.ok) return setError(responseMessage(result, "Unable to cancel this invitation."));
     router.refresh();
+    } catch {
+      setError("We couldn’t confirm the change. Refresh the team list before trying again.");
+    } finally { setBusy(false); }
   }
 
   async function copyLink() {
@@ -49,6 +57,6 @@ export function OrganisationAccountPanel({ members, invitations, relationships =
       {inviteLink && <div className="invitation-link" role="status"><strong>Invitation ready</strong><input aria-label="Secure invitation link" readOnly value={inviteLink} onFocus={(event) => event.currentTarget.select()} /><button type="button" className="button button-small button-secondary" onClick={copyLink}>Copy link</button><small>This is shown once. It has not been emailed.</small></div>}
       {invitations.length > 0 && <div className="pending-invitations"><h3>Pending invitations</h3>{invitations.map((invitation) => <div key={invitation.id}><span><strong>{invitation.invitee_name || invitation.email}</strong><small>{invitation.email} · expires {new Date(invitation.expires_at).toLocaleDateString("en-GB")}</small></span><button type="button" disabled={busy} onClick={() => cancelInvitation(invitation.id)}>Cancel</button></div>)}</div>}
     </div>}
-    {error && <p className="form-error" role="alert">{error}</p>}
+    {error && <CustomerError message={error} />}
   </section>;
 }

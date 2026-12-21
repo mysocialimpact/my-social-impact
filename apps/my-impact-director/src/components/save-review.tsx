@@ -155,7 +155,7 @@ export function SaveReview({
           <p className="email-unavailable">
             {enabled === null
               ? "Checking email availability…"
-              : "Email saving isn’t available yet."}{" "}
+              : <CustomerError unexpected={false} message="Saving by email isn’t available right now."/>}{" "}
             {id &&
               "Open your digital report in My Progress. Your browser access continues until the deletion date below."}
           </p>

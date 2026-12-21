@@ -1,4 +1,5 @@
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 
 import Link from "next/link";
 import { AssessmentFrame, Controls, Rating, Panel } from "./AssessmentFrame";
@@ -98,7 +99,7 @@ export function PurposeAssessment({
       });
       const result = await response.json();
       if (!response.ok)
-        throw new Error(result.error || "Unable to save your assessment.");
+        throw new Error(responseMessage(result, "Unable to save your assessment."));
       return result.workspace as PurposeWorkspace;
     } catch (saveError) {
       setError(

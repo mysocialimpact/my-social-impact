@@ -63,7 +63,7 @@ export function Account({
       });
       if (result.error)
         throw new Error(
-          result.error.message || "Sign-in could not be completed.",
+          "We couldn’t complete sign-in. Try again or continue with email.",
         );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");

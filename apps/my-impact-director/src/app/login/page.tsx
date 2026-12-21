@@ -55,7 +55,7 @@ export default async function Login({
       </div>
       <div className="signin-panel">
         {q.auth_error && (
-          <p className="alert error" role="alert">
+          <p className="alert error">
             <CustomerError message="Sign-in wasn’t completed. Please try again or continue with email." />
           </p>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomerError } from "@/components/customer-error";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -173,9 +174,7 @@ export function InvitationClaim({ nonce }: { nonce: string }) {
   return (
     <section className="snapshot-reader">
       <h1>Your digital review</h1>
-      <p role="status">
-        {sessionError || error || "Opening your saved review…"}
-      </p>
+      {sessionError || error ? <CustomerError message={sessionError || error}/> : <p role="status">Opening your saved review…</p>}
       {Boolean(error || sessionError) && (
         <>
           <button

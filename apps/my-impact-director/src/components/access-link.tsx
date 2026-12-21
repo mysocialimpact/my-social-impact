@@ -6,7 +6,7 @@ import { onboardingTestAddress } from "@/lib/onboarding-test";
 import { api } from "./session";
 export function AccessLink() {
   const captured = useRef(false);
-  const [token, setToken] = useState(""),
+  const [token, setToken] = useState<string | null>(null),
     [wrongWindow, setWrongWindow] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -64,16 +64,16 @@ export function AccessLink() {
         {busy ? "Opening your workspace…" : "Confirm email and continue"}
       </button>
       {wrongWindow && (
-        <p role="alert">
-          You’re already signed in here. Copy the original email link into the
-          private window where you started the test.
-        </p>
+        <CustomerError
+          unexpected={false}
+          message="You’re already signed in here. Copy the original email link into the private window where you started the test."
+        />
       )}
-      {!token && !wrongWindow && (
-        <p className="fine-print">
-          Use the complete private link in your email. If you refreshed this
-          page, open the email link again.
-        </p>
+      {token === "" && !wrongWindow && (
+        <CustomerError
+          unexpected={false}
+          message="Use the complete private link in your email. If you refreshed this page, open the email link again."
+        />
       )}
       {error && <CustomerError message={error} />}
       <p>

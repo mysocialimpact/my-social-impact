@@ -108,7 +108,7 @@ export function EmbeddedPayment({
       )}
       <div ref={target} aria-label="Stripe secure checkout" />
       {error ? (
-        <div role="alert">
+        <div>
           <CustomerError message={error} />
           <button
             type="button"

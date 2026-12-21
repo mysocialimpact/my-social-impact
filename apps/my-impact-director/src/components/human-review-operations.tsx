@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import type { PaidReport } from "@/lib/paid-assessments";
 import { useEffect, useState } from "react";
 type Delivery = {
@@ -58,9 +59,7 @@ export function HumanReviewDelivery({ reviewId }: { reviewId: string }) {
   }, [reviewId]);
   if (error)
     return (
-      <p role="status">
-        Your specialist review status could not be loaded. Refresh to try again.
-      </p>
+      <CustomerError message="We couldn’t check your specialist review. Refresh to try again." />
     );
   if (!task) return null;
   return (

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sameOrigin } from "@/lib/security";
+import { failure, sameOrigin } from "@/lib/security";
 import { excellenceEnabled } from "@/sie/lib/auth";
 import { getPublicReport } from "@/sie/lib/database";
 import { readReportAccessToken } from "@/sie/lib/report-access";
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     return report
       ? NextResponse.json({ report }, { headers: noStore })
       : NextResponse.json({ error: "This shared link is invalid, expired or revoked." }, { status: 404, headers: noStore });
-  } catch {
-    return NextResponse.json({ error: "Could not open this report." }, { status: 400, headers: noStore });
+  } catch (error) {
+    return failure(error);
   }
 }

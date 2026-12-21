@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { money } from "@/lib/review-offers";
 import { maximumPackagePence } from "@/lib/commercial-policy-types";
 export function packagePence(
@@ -53,9 +54,7 @@ export function BundlePriceChoice({
         the same at every price within this tier.
       </small>
       {value && packagePence(value, suggested, minimum, maximum) === null && (
-        <p role="alert">
-          Enter a price in this range with up to two decimal places.
-        </p>
+        <CustomerError unexpected={false} message="Enter a price in this range with up to two decimal places." />
       )}
       <p>
         <a href="/contact">Ask about a supported price</a>

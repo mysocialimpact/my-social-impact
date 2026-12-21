@@ -446,7 +446,7 @@ export function MeetingCalendar({
       <div className="meeting-picker">
         {calendarStatus ? (
           <p role="status">
-            {calendarStatus}{" "}
+            {calendarStatus.startsWith("Checking") ? calendarStatus : <CustomerError message={calendarStatus}/> }
             {!calendarStatus.startsWith("Checking") && (
               <button
                 className="text-link"

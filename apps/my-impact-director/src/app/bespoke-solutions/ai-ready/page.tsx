@@ -124,7 +124,7 @@ function Check({ scope }: { scope: string }) {
           </p>
         )}
         {error && (
-          <p role="alert">
+          <p>
             <CustomerError message={error} />{" "}
             {scope !== "guest" &&
               (error.includes("changed") ? (

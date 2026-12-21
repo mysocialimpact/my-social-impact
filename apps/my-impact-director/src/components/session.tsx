@@ -1,4 +1,5 @@
 "use client";
+import { responseMessage } from "@/lib/customer-message";
 import {
   createContext,
   useContext,
@@ -63,15 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     </SessionContext.Provider>
   );
 }
-export function responseMessage(
-  data: { error?: string; reference?: string } | null,
-) {
-  const message =
-    data?.error || "We couldn’t complete this request. Please try again.";
-  return data?.reference && /^MID-[0-9a-f]{12}$/.test(data.reference)
-    ? message + " " + data.reference
-    : message;
-}
+export { responseMessage };
 export async function api(url: string, init?: RequestInit) {
   let r: Response;
   try {

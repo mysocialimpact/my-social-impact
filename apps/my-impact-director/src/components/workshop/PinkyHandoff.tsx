@@ -1,5 +1,6 @@
 // Adapted from The Ideas Shed (7bbecef), UK workshop. See INTEGRATION.md.
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useState, type FormEvent } from "react";
 import { UK_PROJECT_TERMS as offer } from "./project-rules";
 import styles from "./handoff.module.css";
@@ -26,11 +27,12 @@ export function PinkyHandoff({
     setConsent(false);
     setStatus("");
   }
+  const [failed,setFailed]=useState(false);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!audience || !consent || busy) return;
     setBusy(true);
-    setStatus("Saving your request…");
+    setFailed(false); setStatus("Saving your request…");
     try {
       const res = await fetch("/api/we-build/pinky/handoff", {
         method: "POST",
@@ -63,7 +65,7 @@ export function PinkyHandoff({
         );
       }
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Please try again.");
+      setFailed(true); setStatus(error instanceof Error ? error.message : "Please try again.");
     } finally {
       setBusy(false);
     }
@@ -167,7 +169,7 @@ export function PinkyHandoff({
           </button>
         </form>
       )}
-      <p role="status">{status}</p>
+      {status && (failed || /unconfirmed|pending/.test(status) ? <CustomerError unexpected message={status}/> : <p role="status">{status}</p>)}
       {audience && (
         <p>
           <a href="#workshop-privacy">Privacy and deletion</a>

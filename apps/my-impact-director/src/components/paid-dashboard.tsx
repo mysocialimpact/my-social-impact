@@ -1,3 +1,4 @@
+import { CustomerError } from "@/components/customer-error";
 import Image from "next/image";
 import type { PurchasedReport } from "@/lib/paid-assessments";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
@@ -72,9 +73,7 @@ export function PaidDashboard({
         </div>
         {failed && (
           <p role="status">
-            {reason
-              ? stopReasons[reason][1]
-              : "We couldn’t complete all three assessments."}{" "}
+            <CustomerError unexpected message={reason ? stopReasons[reason][1] : "We couldn’t complete all three assessments."} />{" "}
             Your order is saved. Please{" "}
             <a href={"/feedback?from=/reviews/" + reviewId}>
               contact us about a review or refund

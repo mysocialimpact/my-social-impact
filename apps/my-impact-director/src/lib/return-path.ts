@@ -18,6 +18,8 @@ export function safeReturnPath(value?: string, fallback = "/reviews") {
       ) ||
       [
         "/about",
+        "/great-british-impact-challenge",
+        "/great-african-impact-challenge",
         "/bespoke-solutions/ai-ready",
         "/book",
         "/account/research",

@@ -1,5 +1,7 @@
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 
+import { CustomerError } from "@/components/customer-error";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -20,7 +22,7 @@ export function InvitationAcceptance({ token, email, organisationName }: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
       });
-      if (!response.ok) throw new Error((await response.json()).error || "Unable to accept this invitation.");
+      if (!response.ok) throw new Error(responseMessage((await response.json()), "Unable to accept this invitation."));
       router.push("/excellence/dashboard");
       router.refresh();
     } catch (error) {
@@ -41,7 +43,7 @@ export function InvitationAcceptance({ token, email, organisationName }: {
             {busy ? "Joining…" : `Join ${organisationName}`}
           </button>
         </form>
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && <CustomerError message={error} />}
       </section>
     </main>
   );

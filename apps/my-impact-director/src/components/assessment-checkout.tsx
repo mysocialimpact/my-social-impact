@@ -150,7 +150,12 @@ export function EmbeddedAssessmentCheckout({
   }, [session, onComplete, review]);
   return (
     <>
-      {status && <p role="status">{status}</p>}
+      {status &&
+        (status === "Opening secure checkout…" ? (
+          <p role="status">{status}</p>
+        ) : (
+          <CustomerError unexpected message={status} />
+        ))}
       <div ref={mount} />
     </>
   );
@@ -674,7 +679,7 @@ export function AssessmentCheckout({
         benchmark={benchmark}
       />
       {readError && (
-        <p role="alert">
+        <p>
           <CustomerError message={readError} />{" "}
           <button onClick={refreshBooking}>Try again</button>
         </p>
@@ -726,6 +731,7 @@ export function AssessmentCheckout({
         !selected &&
         !reports.length &&
         !readError &&
+        !error &&
         !notice &&
         (live || showcase)
       }
@@ -788,7 +794,7 @@ export function AssessmentCheckout({
                   : "Choose Ultimate AI"}
               </button>
             ) : (
-              <p>Checkout is currently unavailable.</p>
+              <CustomerError message="Checkout is currently unavailable. You can return to your saved report and try again later." />
             )}
             {access.credit > 0 && (
               <p>Your eligible earlier payment is credited in checkout.</p>
@@ -807,7 +813,10 @@ export function AssessmentCheckout({
         <p>Stripe Sandbox. Use a test card.</p>
       ) : null}
       {live && !selling && !founderMode && level === "everyday" && (
-        <p>New paid upgrades are currently unavailable for this account.</p>
+        <CustomerError
+          unexpected={false}
+          message="New paid upgrades are currently unavailable for this account. Email Marcus if you’d like help with access."
+        />
       )}
       {access.bundle && selected && (
         <h3 tabIndex={-1} id="bundle-order-details">
@@ -815,12 +824,17 @@ export function AssessmentCheckout({
         </h3>
       )}
       {readError && (
-        <p role="alert">
+        <p>
           <CustomerError message={readError} />{" "}
           <button onClick={() => setRefresh((n) => n + 1)}>Try again</button>
         </p>
       )}
-      <div role="status">{notice}</div>
+      {notice.startsWith("This checkout expired") ||
+      notice.startsWith("Stripe has not confirmed") ? (
+        <CustomerError unexpected={false} message={notice} />
+      ) : (
+        <div role="status">{notice}</div>
+      )}
       {error && <CustomerError message={error} />}
       {session ? (
         <>
@@ -920,7 +934,10 @@ export function AssessmentCheckout({
           className="button secondary small"
           type="button"
           disabled={completion}
-          onClick={() => setCompletion(true)}
+          onClick={() => {
+            setError("");
+            setCompletion(true);
+          }}
         >
           Check payment status
         </button>

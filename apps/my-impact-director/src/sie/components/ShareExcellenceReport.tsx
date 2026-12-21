@@ -1,5 +1,7 @@
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 
+import { CustomerError } from "@/components/customer-error";
 import { useState } from "react";
 
 export function ShareExcellenceReport({ reportId }: { reportId: string }) {
@@ -12,7 +14,7 @@ export function ShareExcellenceReport({ reportId }: { reportId: string }) {
     try {
       const response = await fetch(`/excellence/api/reports/${reportId}/share`, { method: revoke ? "DELETE" : "POST" });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not update sharing.");
+      if (!response.ok) throw new Error(responseMessage(result, "Could not update sharing."));
       setLink(result.link || "");
       if (revoke) setMessage("Previous shared links have been revoked.");
     } catch (error) {
@@ -28,7 +30,7 @@ export function ShareExcellenceReport({ reportId }: { reportId: string }) {
       <button type="button" className="button button-secondary" disabled={busy} onClick={() => void share(false)}>Create a shared link</button>
       <button type="button" className="button button-secondary" disabled={busy} onClick={() => void share(true)}>Revoke shared links</button>
       {link && <label>Shared report link<input value={link} readOnly onFocus={(event) => event.currentTarget.select()} /></label>}
-      <p role="status">{message}</p>
+      {message && (message === "Previous shared links have been revoked." ? <p role="status">{message}</p> : <CustomerError message={message} />)}
     </section>
   );
 }

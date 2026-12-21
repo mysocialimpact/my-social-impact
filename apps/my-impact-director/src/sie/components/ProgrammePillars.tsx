@@ -1,4 +1,6 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
+import {responseMessage} from "@/lib/customer-message";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,7 +23,7 @@ export function ProgrammePillars({ organisationId, hasMaturity, pillars }: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ organisationId, pillar, active }),
       });
-      if (!response.ok) throw new Error((await response.json()).error || "Could not update the programme.");
+      if (!response.ok) throw new Error(responseMessage((await response.json()), "Could not update the programme."));
       router.refresh();
       setMessage(active ? "Pillar activated." : "Pillar deactivated.");
     } catch (error) {
@@ -38,7 +40,7 @@ export function ProgrammePillars({ organisationId, hasMaturity, pillars }: {
         <button type="button" className="button button-secondary" disabled={busy || (!active && !hasMaturity)}
           onClick={() => void change(key, !active)}>{active ? "Deactivate" : "Activate"} {label}</button>
       </li>)}</ul>
-      <p role="status">{message}</p>
+      {message && !["Pillar activated.", "Pillar deactivated."].includes(message) ? <CustomerError message={message}/> : <p role="status">{message}</p>}
     </section>
   );
 }

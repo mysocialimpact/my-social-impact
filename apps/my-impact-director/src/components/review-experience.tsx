@@ -173,11 +173,9 @@ function EmailInvitation({
               </p>
             ) : delivery?.state === "failed" ? (
               <>
-                <p>
-                  We’re sorry — your report is ready, but email delivery could
-                  not be completed. You can open it in My Progress or retry
-                  delivery.
-                </p>
+                <CustomerError message="Your report is ready, but we couldn’t send the email. You can retry delivery or open the report in My Progress.">
+                  <a href="/reviews">Return to saved results →</a>
+                </CustomerError>
                 <button
                   className="button primary"
                   disabled={busy}
@@ -225,10 +223,12 @@ function EmailInvitation({
           <p role="status">Checking your account…</p>
         ) : user?.emailVerified && !user.anonymous ? (
           <p role="status">
-            {error ||
-              (enabled === false
-                ? "Email delivery is currently unavailable. Your report remains available in My Progress."
-                : "Connecting your verified email to this report…")}
+            {!error &&
+              (enabled === false ? (
+                <CustomerError message="Email delivery is currently unavailable. Your report remains available in My Progress." />
+              ) : (
+                "Connecting your verified email to this report…"
+              ))}
           </p>
         ) : enabled ? (
           <form
@@ -287,7 +287,9 @@ function EmailInvitation({
           <p className="email-unavailable">
             {enabled === null
               ? "Checking email delivery…"
-              : "Email delivery is temporarily unavailable. Your free headline snapshot will remain available in this browser. We can’t send or unlock a detailed report by email until delivery is restored."}
+              : !error && (
+                  <CustomerError message="Email delivery is temporarily unavailable. Your free headline snapshot will remain available in this browser. We can’t send or unlock a detailed report by email until delivery is restored." />
+                )}
           </p>
         )}
         {error && <CustomerError message={error} />}
@@ -521,7 +523,7 @@ export function ReviewExperience({
           <>
             {available !== "claims" && <ExcellenceIntro />}
             {r.status === "failed" ? (
-              <div role="alert">
+              <div>
                 <CustomerError unexpected message={r.error_message} />
                 <button
                   disabled={busy}
@@ -541,7 +543,7 @@ export function ReviewExperience({
               </button>
             ) : (
               <p>
-                New snapshots are currently unavailable.{" "}
+                <CustomerError message="New snapshots are currently unavailable." />
                 <Link href="/reviews">Open My Progress →</Link>
               </p>
             )}
@@ -721,8 +723,11 @@ export function ReviewExperience({
                       : "Your Impact Director is preparing your report."
                     : "Your Impact Director is reading your report."}
                 </strong>{" "}
-                {r.error_message ||
-                  "You can leave this page; processing continues in the background."}
+                {r.error_message ? (
+                  <CustomerError message={r.error_message} />
+                ) : (
+                  "You can leave this page and processing will continue in the background."
+                )}
               </>
             )}
           </div>

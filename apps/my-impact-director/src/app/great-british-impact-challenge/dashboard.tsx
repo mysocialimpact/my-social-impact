@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useProgress } from "./use-progress";
 import { audiences, pillars, type Benchmark } from "@/lib/challenge";
 import { regions, type Region } from "@/lib/challenge-regions";
@@ -31,10 +32,7 @@ export function Dashboard({
             <span>Every report counts.</span>
           </h2>
           {!data ? (
-            <p>
-              Live figures are temporarily unavailable. Please check back
-              shortly.
-            </p>
+            <CustomerError message="Live figures are temporarily unavailable. Please check back shortly."/>
           ) : (
             <>
               {!data.count && <p>We’ve just launched. Be the first to join.</p>}

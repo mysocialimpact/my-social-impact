@@ -1,5 +1,6 @@
 // UK client adapted from The Ideas Shed ProjectBooking (7bbecef). See INTEGRATION.md.
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 import { CustomerError } from "@/components/customer-error";
 import {
   useState,
@@ -39,7 +40,7 @@ import s from "./booking.module.css";
 export async function apiReply(response: Response) {
   const data = await response.json();
   if (!response.ok)
-    throw new Error(data.error || "Please try again or email The Ideas Shed.");
+    throw new Error(responseMessage(data, "Please try again or email The Ideas Shed."));
   return data;
 }
 type Kind = "paid" | "intro";
@@ -581,7 +582,7 @@ export function ProjectBooking({
             <p role="status">Checking the team’s diary…</p>
           ) : !week ? (
             <p role="status">
-              {availabilityError || "There are no times available right now."}{" "}
+              {availabilityError ? <CustomerError message={availabilityError}/> : "There are no times available right now."}{" "}
               <button onClick={() => setRefresh((n) => n + 1)}>
                 Try again
               </button>{" "}
@@ -774,10 +775,7 @@ export function ProjectBooking({
             </label>
           )}
           {project.note && project.note.length > 1000 && (
-            <p role="alert" className={s.error}>
-              Shorten the summary or note by {project.note.length - 1000}{" "}
-              characters.
-            </p>
+            <CustomerError unexpected={false} message={`Shorten the summary or note by ${project.note.length - 1000} characters.`}/>
           )}
           <div className={s.row}>
             <button
@@ -980,16 +978,12 @@ export function ProjectBooking({
                   }}
                 />
                 {discussionError && (
-                  <span role="alert">
-                    Add a short note or share your brief.
-                  </span>
+                  <CustomerError unexpected={false} message="Add a short note or share your brief."/>
                 )}
               </label>
             )}
             {!paid && (project.note?.length ?? 0) > 1000 && (
-              <p role="alert" className={s.error}>
-                Shorten your summary and note to 1,000 characters in total.
-              </p>
+              <CustomerError unexpected={false} message="Shorten your summary and note to 1,000 characters in total."/>
             )}
             <button className={s.primary} disabled={!ready} onClick={reserve}>
               {busy

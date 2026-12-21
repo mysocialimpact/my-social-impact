@@ -1,5 +1,7 @@
 "use client";
+import {responseMessage} from "@/lib/customer-message";
 
+import { CustomerError } from "@/components/customer-error";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { AccountContext } from "@/sie/lib/models";
@@ -20,7 +22,7 @@ export function AccountContextSwitcher({ contexts, currentId, stayOnProgress }: 
         body: JSON.stringify({ contextId })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Unable to switch account.");
+      if (!response.ok) throw new Error(responseMessage(result, "Unable to switch account."));
       if (stayOnProgress) return window.location.reload();
       router.push(result.destination || "/excellence/dashboard");
       router.refresh();
@@ -36,6 +38,6 @@ export function AccountContextSwitcher({ contexts, currentId, stayOnProgress }: 
     <select id="account-context" value={currentId} disabled={busy} onChange={(event) => switchContext(event.target.value)}>
       {contexts.map((context) => <option value={context.id} key={context.id}>{context.type === "founder" ? "Founder Centre" : context.label}</option>)}
     </select>
-    {error && <span role="alert">{error}</span>}
+    {error && <CustomerError message={error} />}
   </div>;
 }

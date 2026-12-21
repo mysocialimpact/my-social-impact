@@ -1,3 +1,5 @@
+import { AssessmentInputError } from "@/sie/lib/database";
+import { failure } from "@/lib/security";
 import { sameOrigin } from "@/lib/security";
 import { NextResponse } from "next/server";
 import { currentUser } from "@/sie/lib/auth";
@@ -26,7 +28,8 @@ export async function POST(request: Request) {
     }, user.organisation_id, body.scope);
     return NextResponse.json({ draft });
   } catch (error) {
+    if (!(error instanceof AssessmentInputError)) return failure(error);
     if (error instanceof AssessmentAlreadyCompletedError) return NextResponse.json({ error: error.message, code: error.code, reportId: error.reportId }, { status: 409 });
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to save assessment progress." }, { status: 400 });
+    return NextResponse.json({ error: error.message }, { status: 400 });
   }
 }

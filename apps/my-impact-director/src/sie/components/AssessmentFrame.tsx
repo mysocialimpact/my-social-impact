@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomerError } from "@/components/customer-error";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { Arrow } from "@/components/icons";
@@ -179,7 +180,7 @@ export function Controls({
           <Arrow /> Back
         </button>
         <div className={s.status}>
-          {error ? <span role="alert">{error}</span> : children}
+          {error ? <CustomerError message={error} /> : children}
         </div>
         <button className={s.next} disabled={disabled} onClick={next}>
           {label}

@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 import { criteria, currentGame, type Slot, type Scores } from "@/lib/arcade";
 import styles from "./arcade.module.css";
@@ -381,7 +382,7 @@ function Cabinet({
       {message &&
         (!featured || !message.startsWith("The game didn’t connect")) && (
           <p role="status">
-            {message}{" "}
+            <CustomerError message={message} />{" "}
             {seenPlay.current === false &&
               !progress.played &&
               message.startsWith("Play was") && (
@@ -538,9 +539,7 @@ function Cabinet({
         </section>
       )}
       {featured && message.startsWith("The game didn’t connect") && (
-        <p role="status" className={styles.featureError}>
-          {message}
-        </p>
+        <CustomerError unexpected message={message} />
       )}
       {featured ? (
         <details className={styles.featureBallot}>

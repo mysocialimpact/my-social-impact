@@ -1,4 +1,6 @@
 "use client";
+import { responseMessage } from "@/lib/customer-message";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useState } from "react";
 
 export function SharePublication({
@@ -35,7 +37,13 @@ export function SharePublication({
     setMessage("");
     fetch(endpoint, { cache: "no-store" })
       .then(async (r) => {
-        if (!r.ok) throw Error();
+        if (!r.ok)
+          throw new Error(
+            responseMessage(
+              { reference: (await r.json().catch(() => null))?.reference },
+              "Sharing status could not be loaded. Reload to try again.",
+            ),
+          );
         const d = await r.json();
         if (alive) {
           setPath(d.path);
@@ -44,10 +52,15 @@ export function SharePublication({
           setReady(true);
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (alive)
           setMessage(
-            "Sharing status could not be loaded. Reload to try again.",
+            error instanceof Error &&
+              error.message.startsWith(
+                "Sharing status could not be loaded. Reload to try again.",
+              )
+              ? error.message
+              : "Sharing status could not be loaded. Reload to try again.",
           );
       });
     return () => {
@@ -63,7 +76,13 @@ export function SharePublication({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: recipient, ultimate }),
       });
-      if (!r.ok) throw Error();
+      if (!r.ok)
+        throw new Error(
+          responseMessage(
+            { reference: (await r.json().catch(() => null))?.reference },
+            "The change could not be confirmed. Reload to check the current status.",
+          ),
+        );
       const d = await r.json();
       setRecipients(d.recipients ?? []);
       if (recipient) {
@@ -82,9 +101,14 @@ export function SharePublication({
           ? "Your read-only link is ready."
           : "Sharing stopped. The previous link has expired.",
       );
-    } catch {
+    } catch (error) {
       setMessage(
-        "The change could not be confirmed. Reload to check the current status.",
+        error instanceof Error &&
+          error.message.startsWith(
+            "The change could not be confirmed. Reload to check the current status.",
+          )
+          ? error.message
+          : "The change could not be confirmed. Reload to check the current status.",
       );
       setReady(false);
     } finally {
@@ -212,7 +236,12 @@ export function SharePublication({
             </button>
           </div>
         ))}
-        <p role="status">{message}</p>
+        {message.includes("could not") ||
+        message.startsWith("Select and copy") ? (
+          <CustomerError unexpected message={message} />
+        ) : (
+          <p role="status">{message}</p>
+        )}
       </div>
     </section>
   );

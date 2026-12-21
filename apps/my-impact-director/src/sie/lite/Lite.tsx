@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useRef, useState, useEffect } from "react";
 import type { overview } from "./store";
 import { api } from "@/components/session";
@@ -283,7 +284,7 @@ export function Lite({
                   value={a.text}
                   onChange={(e) => edit({ text: e.target.value })}
                 />
-                <p>{error || status}</p>
+                {error ? <CustomerError message={error}/> : <p>{status}</p>}
               </Panel>
               {score && <button onClick={() => go(25)}>View result →</button>}
             </div>

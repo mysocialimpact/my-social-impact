@@ -588,7 +588,7 @@ export function PinkyAdviser({
           {announcement}
         </p>
         {error && (
-          <div className={styles.error} role="alert">
+          <div className={styles.error}>
             <CustomerError message={error} />
             {phase === "unavailable" && (
               <button

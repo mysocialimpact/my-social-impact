@@ -1,4 +1,6 @@
 "use client";
+import { responseMessage } from "@/lib/customer-message";
+import { CustomerError } from "@/components/customer-error";
 import type { SharedUltimate } from "@/lib/publication-sharing";
 import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
@@ -32,7 +34,10 @@ export function SharedPublication() {
       const seq = ++sequence;
       const token = window.location.hash.slice(1);
       try {
-        if (!token) throw Error();
+        if (!token)
+          throw new Error(
+            "Use the complete link supplied by the report owner.",
+          );
         const response = await fetch("/api/shared-review", {
           method: "POST",
           cache: "no-store",
@@ -40,7 +45,17 @@ export function SharedPublication() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ token, statusOnly: loaded }),
         });
-        if (!response.ok) throw Error();
+        if (!response.ok) {
+          const { reference } = await response.json().catch(() => ({}));
+          throw new Error(
+            responseMessage(
+              { reference },
+              [401, 403, 404, 410].includes(response.status)
+                ? "This link may have expired. Ask the report owner for a new link."
+                : "We couldn’t open the shared report. Try again in a moment.",
+            ),
+          );
+        }
         const data = await response.json();
         if (active && seq === sequence && data.signInRequired) {
           loaded = false;
@@ -60,7 +75,7 @@ export function SharedPublication() {
           setReport(data.report);
           setUltimate(data.ultimate ?? []);
         }
-      } catch {
+      } catch (error) {
         if (active && seq === sequence) {
           loaded = false;
           setReport(null);
@@ -68,7 +83,9 @@ export function SharedPublication() {
           setSignIn("");
           setInvitation(null);
           setMessage(
-            "This report could not be opened. Check the link with its owner and try again.",
+            error instanceof Error
+              ? error.message
+              : "This report could not be opened. Check the link with its owner and try again.",
           );
         }
       }
@@ -121,7 +138,11 @@ export function SharedPublication() {
     return (
       <PageHero>
         <h1>Shared report</h1>
-        <p role="status">{message}</p>
+        {message === "Opening the shared report…" ? (
+          <p role="status">{message}</p>
+        ) : (
+          <CustomerError message={message} />
+        )}
       </PageHero>
     );
   if (ultimate.length)

@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomerError } from "@/components/customer-error";
 import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useProgress } from "./use-progress";
@@ -282,7 +283,7 @@ function Movement({
                 </details>
               </div>
             ) : (
-              <p>Live figures are unavailable. We’ll check again shortly.</p>
+              <CustomerError message="Live figures are unavailable. We’ll check again shortly."/>
             )}
           </div>
           {building ? (

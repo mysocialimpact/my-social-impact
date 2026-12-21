@@ -50,3 +50,12 @@ test("AI readiness sign-in returns to the assessment and preserves the guest res
   const saveGuest = assessment + "?saveGuest=1";
   assert.equal(safeReturnPath(saveGuest), saveGuest);
 });
+
+test("sign-in returns to the chosen challenge and preserves the upload anchor", () => {
+  for (const region of ["british", "african"]) {
+    const path = "/great-" + region + "-impact-challenge";
+    assert.equal(safeReturnPath(path + "#upload"), path + "#upload");
+    assert.equal(safeReturnPath(path + "/other"), "/reviews");
+    assert.equal(safeReturnPath(path + ".example"), "/reviews");
+  }
+});

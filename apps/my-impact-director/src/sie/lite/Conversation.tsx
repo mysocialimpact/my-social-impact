@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 import { VoiceTextarea } from "../components/VoiceTextarea";
 import { AssessmentFrame, Panel } from "../components/AssessmentFrame";
@@ -299,7 +300,7 @@ export function Conversation({
                       {busy ? "Connecting…" : "Start interview →"}
                     </button>
                   ) : (
-                    <strong>Interviews are temporarily unavailable.</strong>
+                    <CustomerError message="Interviews are temporarily unavailable." />
                   )}
                   <a href={home}>Choose another pillar</a>
                 </div>
@@ -444,8 +445,8 @@ export function Conversation({
         )}
         <div role="status">
           {offline
-            ? "Offline · keep this window open. Reconnect to save."
-            : error || status}
+            ? <CustomerError unexpected={false} message="You’re offline. Keep this window open and reconnect to save." />
+            : error ? <CustomerError message={error} /> : status}
         </div>
       </section>
     </AssessmentFrame>

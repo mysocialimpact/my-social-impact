@@ -18,21 +18,14 @@ export function CustomerError({
     typeof ref === "string" && /^MID-[0-9a-f]{12}$/.test(ref) ? ref : "";
   const detail = raw.replace(/\s*MID-[0-9a-f]{12}$/, "");
   const technical =
-    /failed to fetch|load failed|networkerror|fetch failed|unexpected token|json|typeerror|stack trace|internal server|application error|^error:|^\d{3}\b|undefined|null is not|<html|sqlstate/i.test(
+    /failed to fetch|load failed|networkerror|fetch failed|unexpected token|json|typeerror|stack trace|internal server|application error|^error:|syntaxerror|referenceerror|not a function|cannot read propert|econn|etimedout|postgres|^network request failed|\b(sql|stacktrace)\b|^\d{3}\b|undefined|null is not|<html|sqlstate/i.test(
       detail,
     );
   const expected =
-    /used your free|allowance|already signed|expired|too many requests|permission to|please check|passwords don.t match|enter a valid|larger than|recognise this file|storage is full|still in progress/i.test(
+    /used your free|allowance|already signed|expired|too many requests|permission to|please check|passwords don.t match|enter a valid|larger than|recognise this file|storage is full|still in progress|^choose |^select |^enter |^please (confirm|select|sign|enter|choose)|^sign in|^log in|already complete|not confirmed|hasn.t confirmed|view.only|not currently active|is incomplete|invalid or|refunded|no appointments|try a smaller|too large|not available in this browser|used this consultation|not have access|use the complete|paused|locked|^complete |^answer |^add a |^shorten /i.test(
       detail,
     );
-  const problem =
-    unexpected ??
-    (!expected &&
-      (!detail ||
-        technical ||
-        /couldn.t|went wrong|interrupted|temporar|unavailable|please try again|didn.t load|didn.t work|failed|unable to/i.test(
-          detail,
-        )));
+  const problem = technical || (unexpected ?? !expected);
   const subject = "My Impact Director help" + (safeRef ? " · " + safeRef : "");
   return (
     <span className={styles.panel} role="alert">

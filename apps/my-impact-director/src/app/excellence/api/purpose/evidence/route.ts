@@ -1,3 +1,5 @@
+import { AssessmentInputError } from "@/sie/lib/database";
+import { failure } from "@/lib/security";
 import { sameOrigin } from "@/lib/security";
 import path from "node:path";
 import { NextResponse } from "next/server";
@@ -32,11 +34,11 @@ export async function POST(request: Request) {
     const values = upload.parse(Object.fromEntries(form));
     const fileName = path.basename(values.fileName);
     if (!extensions.has(path.extname(fileName).toLowerCase()))
-      throw new Error("Upload a PDF, Office document, text file or presentation.");
+      throw new AssessmentInputError("Upload a PDF, Office document, text file or presentation.");
     const file = form.get("file");
     const remaining = values.size - values.part * evidencePartBytes;
     if (!(file instanceof File) || remaining <= 0 || file.size !== Math.min(evidencePartBytes, remaining))
-      throw new Error("This part of the evidence file is incomplete.");
+      throw new AssessmentInputError("This part of the evidence file is incomplete.");
     const complete = await storePurposeEvidencePart(user.id, user.organisation_id, {
       ...values, fileName, contents: Buffer.from(await file.arrayBuffer()),
     });
@@ -45,6 +47,7 @@ export async function POST(request: Request) {
       workspace: complete ? await getPurposeWorkspace(user.id, user.organisation_id) : undefined,
     }, { status: complete ? 201 : 202 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof z.ZodError ? "Check file type, size and notes." : error instanceof Error ? error.message : "Unable to upload this document." }, { status: 400 });
+    if (!(error instanceof AssessmentInputError) && !(error instanceof z.ZodError)) return failure(error);
+    return NextResponse.json({ error: error instanceof z.ZodError ? "Check file type, size and notes." : error.message }, { status: 400 });
   }
 }
