@@ -18,9 +18,14 @@ export default async function Page() {
           <EngagementFeed />
           <EngagementRefresh />
           {process.env.MID_EXCELLENCE_ENABLED === "true" && (
-            <Link className="button secondary" href="/excellence/staff">
-              Excellence programmes
-            </Link>
+            <>
+              <Link className="button secondary" href="/excellence/staff">
+                Excellence programmes
+              </Link>
+              <Link className="button secondary" href="/founder/migrations">
+                Account migrations
+              </Link>
+            </>
           )}
         </>
       }

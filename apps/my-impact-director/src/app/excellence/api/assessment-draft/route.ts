@@ -13,6 +13,7 @@ export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const user = await currentUser();
+    if (user?.member_role === "viewer") return NextResponse.json({ error: "This account has view-only access." }, { status: 403 });
     if (!user) return NextResponse.json({ error: "Log in to save assessment progress." }, { status: 401 });
     const body = await request.json();
     const draft = await saveAssessmentDraftForUser(user.id, {

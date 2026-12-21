@@ -170,24 +170,28 @@ export async function getOrganisationAccountDetails(userId: string, organisation
   if (!membership) return null;
   const [organisation, members, invitations, relationships] = await Promise.all([
     query<{ id: string; name: string; slug: string; organisation_type: OrganisationType }>("SELECT id,name,slug,organisation_type FROM organisations WHERE id=$1 AND deleted_at IS NULL", [organisationId]),
-    query<{ id: string; name: string; email: string; job_title: string; member_role: string }>("SELECT u.id,u.name,u.email,u.job_title,om.member_role FROM organisation_members om JOIN users u ON u.id=om.user_id WHERE om.organisation_id=$1 ORDER BY (om.member_role='owner') DESC,u.name", [organisationId]),
+    query<{ id: string; name: string; email: string; job_title: string; member_role: string }>("SELECT u.id,u.name,CASE WHEN $2 OR u.id=$3 THEN u.email ELSE '' END email,u.job_title,om.member_role FROM organisation_members om JOIN users u ON u.id=om.user_id WHERE om.organisation_id=$1 ORDER BY (om.member_role='owner') DESC,u.name", [organisationId, membership.member_role !== "viewer", userId]),
     membership.member_role === "owner" ? query<{ id: string; email: string; invitee_name: string; member_role: string; status: string; created_at: string; expires_at: string }>("SELECT id,email,invitee_name,member_role,status,created_at::text,expires_at::text FROM organisation_invitations WHERE organisation_id=$1 AND status='pending' AND expires_at>now() ORDER BY created_at DESC", [organisationId]) : Promise.resolve({ rows: [] }),
     query<{ id: string; name: string; slug: string; status: string }>(`SELECT client.id,client.name,client.slug,relationship.status
       FROM adviser_client_relationships relationship JOIN organisations client ON client.id=relationship.client_organisation_id AND client.deleted_at IS NULL
       WHERE relationship.adviser_organisation_id=$1 AND relationship.status='active' ORDER BY client.name`, [organisationId])
   ]);
   if (!organisation.rows[0]) return null;
-  return { organisation: organisation.rows[0], membershipRole: membership.member_role, members: members.rows, invitations: invitations.rows, relationships: relationships.rows };
+  const staging = await query("SELECT 1 FROM restricted_notes WHERE organisation_id=$1 AND source='legacy-sie-private-migration'", [organisationId]);
+  return { organisation: organisation.rows[0], membershipRole: membership.member_role, members: members.rows, invitations: invitations.rows, relationships: relationships.rows, staging: Boolean(staging.rowCount) };
 }
 
 export async function createOrganisationInvitation(userId: string, organisationId: string, input: { name?: string; email: string; memberRole?: string }) {
   const email = input.email.trim().toLowerCase();
   const name = String(input.name || "").trim();
-  const memberRole = input.memberRole === "owner" ? "owner" : "member";
+  const memberRole = input.memberRole === "viewer" ? "viewer" : "member";
+  if (input.memberRole && !["member","viewer"].includes(input.memberRole)) throw new Error("Choose Contributor or Viewer.");
   if (!email.includes("@")) throw new Error("Enter a valid email address.");
   return transaction(async (db) => {
     const owner = await db.query("SELECT 1 FROM organisation_members WHERE user_id=$1 AND organisation_id=$2 AND member_role='owner'", [userId, organisationId]);
     if (!owner.rowCount) throw new Error("Only an organisation owner can create colleague invitations.");
+    const staged = await db.query("SELECT 1 FROM restricted_notes WHERE organisation_id=$1 AND source='legacy-sie-private-migration'", [organisationId]);
+    if (staged.rowCount) throw new Error("This migration is private. Activate the workspace in Founder before inviting colleagues.");
     const existingMember = await db.query("SELECT 1 FROM users u JOIN organisation_members om ON om.user_id=u.id WHERE om.organisation_id=$1 AND u.email=$2", [organisationId, email]);
     if (existingMember.rowCount) throw new Error("That person is already a member of this account.");
     await db.query("UPDATE organisation_invitations SET status='replaced' WHERE organisation_id=$1 AND email=$2 AND status='pending'", [organisationId, email]);
@@ -214,14 +218,71 @@ export async function getOrganisationInvitation(token: string) {
     WHERE i.token_hash=$1 AND i.status='pending' AND i.expires_at>now()`, [hash])).rows[0] || null;
 }
 
+export async function prepareBrainstrustOwnerHandover() {
+  return transaction(async (db) => {
+    const stage = (await db.query<{ organisation_id: string; id: string; body: string }>(`
+      SELECT n.organisation_id,n.id,n.body FROM restricted_notes n JOIN organisations o ON o.id=n.organisation_id
+      WHERE o.slug='brainstrust' AND o.deleted_at IS NULL AND n.source='legacy-sie-private-migration' FOR UPDATE OF n
+    `)).rows[0];
+    if (!stage) throw new Error("No private Brainstrust migration is staged.");
+    const contacts = JSON.parse(stage.body).people as { email: string; name: string; role: string | null }[];
+    const owner = contacts.find((person) => person.role === "owner");
+    const holder = (await db.query<{ user_id: string }>(`
+      SELECT m.user_id FROM organisation_members m JOIN mid_account_links l ON l.user_id=m.user_id
+      WHERE m.organisation_id=$1 AND m.member_role='owner' AND l.mid_subject=$2
+        AND (SELECT count(*) FROM organisation_members WHERE organisation_id=$1)=1
+    `, [stage.organisation_id, "mid:" + FOUNDER_OWNER])).rows[0];
+    if (!owner || owner.email !== "will@brainstrust.org.uk" || !holder) throw new Error("Staged ownership did not validate.");
+    await db.query("UPDATE organisation_invitations SET status='replaced' WHERE organisation_id=$1 AND email=$2 AND status='pending' AND member_role='owner'", [stage.organisation_id, owner.email]);
+    const token = randomBytes(32).toString("hex");
+    await db.query(`INSERT INTO organisation_invitations (id,organisation_id,email,invitee_name,member_role,token_hash,status,invited_by,created_at,expires_at)
+      VALUES($1,$2,$3,$4,'owner',$5,'pending',$6,now(),now()+interval '14 days')`,
+    [randomUUID(),stage.organisation_id,owner.email,owner.name,createHash("sha256").update(token).digest("hex"),holder.user_id]);
+    return token;
+  });
+}
+
 export async function acceptOrganisationInvitation(token: string, userId: string, verifiedEmail: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("This invitation is invalid or has expired.");
   const hash = createHash("sha256").update(token).digest("hex");
   return transaction(async (db) => {
+    const pending = (await db.query<{ organisation_id: string }>("SELECT organisation_id FROM organisation_invitations WHERE token_hash=$1 AND status='pending'", [hash])).rows[0];
+    if (!pending) throw new Error("This invitation is invalid or has expired.");
+    await db.query("SELECT id FROM restricted_notes WHERE organisation_id=$1 AND source IN ('legacy-sie-private-migration','legacy-sie-activated-migration') FOR UPDATE", [pending.organisation_id]);
     const invitation = (await db.query<{ id: string; organisation_id: string; email: string; invitee_name: string; member_role: string }>("SELECT id,organisation_id,email,invitee_name,member_role FROM organisation_invitations WHERE token_hash=$1 AND status='pending' AND expires_at>now() FOR UPDATE", [hash])).rows[0];
     if (!invitation) throw new Error("This invitation is invalid or has expired.");
     if (verifiedEmail.trim().toLowerCase() !== invitation.email)
       throw new Error("Sign in to MID with the email address that was invited.");
+    // A legacy owner invitation is valid only against the still-private migration.
+    const migration = (await db.query<{ id: string; source: string; body: string }>(`SELECT id,source,body
+      FROM restricted_notes WHERE organisation_id=$1 AND source IN ('legacy-sie-private-migration','legacy-sie-activated-migration')
+      FOR UPDATE`, [invitation.organisation_id])).rows[0];
+    if (migration?.source === "legacy-sie-private-migration") {
+      const pack = JSON.parse(migration.body) as {people: {id: string; email: string; role: string}[]; data: {id: string; contact_profile_id: string; current_question: number; updated_at: string; ratings: [number, number|null][]; written_count: number}[]};
+      if (invitation.member_role !== "owner" || !pack.people.some(p => p.role==="owner" && p.email===invitation.email))
+        throw new Error("This migration can only be opened by its nominated owner.");
+      const temporary = (await db.query<{ user_id: string }>(`SELECT m.user_id FROM organisation_members m JOIN mid_account_links l ON l.user_id=m.user_id
+        WHERE m.organisation_id=$1 AND m.member_role='owner' AND l.mid_subject=$2
+        AND (SELECT count(*) FROM organisation_members WHERE organisation_id=$1)=1`,
+      [invitation.organisation_id,"mid:"+FOUNDER_OWNER])).rows[0];
+      if (!temporary || temporary.user_id === userId) throw new Error("The temporary owner record has changed.");
+      const person = pack.people.find(p => p.email===invitation.email);
+      const draft = pack.data.find(d => d.contact_profile_id===person?.id);
+      if (draft && draft.written_count===0) {
+        await db.query(`INSERT INTO data_assessments (id,organisation_id,user_id,status,current_question,updated_at)
+          VALUES($1,$2,$3,'draft',$4,$5) ON CONFLICT DO NOTHING`,
+        [draft.id,invitation.organisation_id,userId,draft.current_question,draft.updated_at]);
+        for (const [number,score] of draft.ratings.filter((item)=>item[1]!==null)) {
+          await db.query(`INSERT INTO data_responses (data_assessment_id,question_number,score,updated_at)
+            SELECT id,$2,$3,$4 FROM data_assessments WHERE id=$1 AND organisation_id=$5 AND user_id=$6
+            ON CONFLICT DO NOTHING`,[draft.id,number,score,draft.updated_at,invitation.organisation_id,userId]);
+        }
+        await db.query(`INSERT INTO organisation_pillars (organisation_id,pillar,active,activated_at,activated_by)
+          VALUES($1,'data',true,now(),$2) ON CONFLICT DO NOTHING`, [invitation.organisation_id,userId]);
+      }
+      await db.query("DELETE FROM organisation_members WHERE organisation_id=$1 AND user_id=$2", [invitation.organisation_id,temporary.user_id]);
+      await db.query("UPDATE restricted_notes SET source='legacy-sie-activated-migration' WHERE id=$1", [migration.id]);
+    }
     await db.query("INSERT INTO organisation_members (user_id,organisation_id,member_role,created_at) VALUES ($1,$2,$3,now()) ON CONFLICT(user_id,organisation_id) DO NOTHING", [userId, invitation.organisation_id, invitation.member_role]);
     await db.query("INSERT INTO contact_organisations (contact_profile_id,organisation_id,relationship,created_at) SELECT contact_profile_id,$2,'invited-member',now() FROM users WHERE id=$1 ON CONFLICT DO NOTHING", [userId, invitation.organisation_id]);
     await db.query("UPDATE organisation_invitations SET status='accepted',accepted_at=now(),accepted_by=$1 WHERE id=$2", [userId, invitation.id]);
@@ -571,13 +632,16 @@ export async function getClientDashboard(userId: string, organisationId?: string
 async function getOrganisationAssessments(organisationId: string, reportViewerId: string | null = null): Promise<TeamAssessment[]> {
   return (await query<TeamAssessment>(`SELECT a.id,a.contact_profile_id "respondentId",COALESCE(NULLIF(cp.full_name,''),u.name) "respondentName",
     u.id "userId",a.submitted_at::text "submittedAt",a.status,a.assessment_version version,a.overall_score score,r.id "reportId",
-    ($2::text IS NULL OR u.id=$2) "canViewReport",
+    ($2::text IS NULL OR (u.id=$2 AND om.user_id IS NOT NULL)) "canViewReport",
     COALESCE((SELECT jsonb_agg(jsonb_build_object('questionId',response.question_id,'score',response.score) ORDER BY response.question_id)
       FROM responses response WHERE response.assessment_id=a.id),'[]'::jsonb) responses
-    FROM assessments a JOIN users u ON u.contact_profile_id=a.contact_profile_id
-    JOIN organisation_members om ON om.user_id=u.id AND om.organisation_id=a.organisation_id
+    FROM assessments a LEFT JOIN users u ON u.contact_profile_id=a.contact_profile_id
+    LEFT JOIN organisation_members om ON om.user_id=u.id AND om.organisation_id=a.organisation_id
     LEFT JOIN contact_profiles cp ON cp.id=a.contact_profile_id LEFT JOIN reports r ON r.assessment_id=a.id
-    WHERE a.organisation_id=$1 AND a.status<>'archived' ORDER BY a.submitted_at DESC,a.id DESC`, [organisationId,reportViewerId])).rows;
+    WHERE a.organisation_id=$1 AND a.status<>'archived'
+      AND (om.user_id IS NOT NULL OR (a.source='legacy-sie' AND EXISTS (
+        SELECT 1 FROM contact_organisations co WHERE co.organisation_id=a.organisation_id AND co.contact_profile_id=a.contact_profile_id
+      ))) ORDER BY a.submitted_at DESC,a.id DESC`, [organisationId,reportViewerId])).rows;
 }
 
 export type OrganisationTeamMember = { id: string; name: string; email: string; memberRole: string; completedAt: string | null; inProgress: boolean };
@@ -591,7 +655,9 @@ async function getOrganisationTeam(organisationId: string, includeEmail = true):
     FROM organisation_members om JOIN users u ON u.id=om.user_id LEFT JOIN contact_profiles cp ON cp.id=u.contact_profile_id
     WHERE om.organisation_id=$1
     UNION ALL
-    SELECT cp.id,cp.full_name,CASE WHEN $2 THEN cp.email ELSE '' END,'expected-participant',NULL::text,false
+    SELECT cp.id,cp.full_name,CASE WHEN $2 THEN cp.email ELSE '' END,'expected-participant',
+    (SELECT MAX(a.submitted_at)::text FROM assessments a WHERE a.organisation_id=co.organisation_id AND a.contact_profile_id=cp.id
+      AND a.status='completed' AND a.assessment_version='snapshot-v1' AND a.source='legacy-sie'),false
     FROM contact_organisations co JOIN contact_profiles cp ON cp.id=co.contact_profile_id
     WHERE co.organisation_id=$1 AND co.relationship='expected-participant'
       AND NOT EXISTS(SELECT 1 FROM users u JOIN organisation_members om ON om.user_id=u.id WHERE u.contact_profile_id=cp.id AND om.organisation_id=co.organisation_id)

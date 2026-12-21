@@ -8,6 +8,7 @@ export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const user = await currentUser();
+    if (user?.member_role === "viewer") return NextResponse.json({ error: "This account has view-only access." }, { status: 403 });
     if (!user) return NextResponse.json({ error: "Log in before completing an assessment." }, { status: 401 });
     const body = await request.json();
     if (body.requestId !== undefined && (typeof body.requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.requestId))) throw new Error("Invalid assessment retry key.");

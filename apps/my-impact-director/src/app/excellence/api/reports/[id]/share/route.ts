@@ -8,6 +8,7 @@ async function change(request: Request, id: string, revoke: boolean) {
   try {
     sameOrigin(request);
     const user = await currentUser();
+    if (user?.member_role === "viewer") return NextResponse.json({ error: "This account has view-only access." }, { status: 403 });
     if (!user?.organisation_id) return NextResponse.json({ error: "Sign in to your workspace." }, { status: 401 });
     const version = await authorShareVersion(user.id, user.organisation_id, id, revoke);
     if (version === null) return NextResponse.json({ error: "Report not found." }, { status: 404 });

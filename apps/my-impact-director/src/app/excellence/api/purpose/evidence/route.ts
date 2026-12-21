@@ -24,6 +24,7 @@ export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const user = await currentUser();
+    if (user?.member_role === "viewer") return NextResponse.json({ error: "This account has view-only access." }, { status: 403 });
     if (!user) return NextResponse.json({ error: "Log in to upload supporting evidence." }, { status: 401 });
     const form = await request.formData();
     if (!user.organisation_id || form.get("organisationId") !== user.organisation_id || form.get("principalId") !== user.id)

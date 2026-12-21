@@ -62,6 +62,7 @@ export async function POST(req: Request) {
     sameOrigin(req);
     const u = await currentUser();
     if (!u) throw new AppError(401, "Please sign in again.");
+    if (u.member_role === "viewer") throw new AppError(403, "This account has view-only access.");
     await rateLimit("lite:" + u.id, 180, 60);
     const c = request.parse(await readJson(req, 400000));
     if (

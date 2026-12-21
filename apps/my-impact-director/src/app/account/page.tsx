@@ -26,6 +26,7 @@ export default async function AccountPage() {
           <h2>Social Impact Excellence</h2>
           <p>
             <a href="/excellence/dashboard">Open your Excellence workspace</a>
+            {" · "}<a href="/excellence/account">Manage team and permissions</a>
           </p>
         </section>
       )}

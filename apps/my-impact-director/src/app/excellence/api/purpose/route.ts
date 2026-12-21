@@ -16,6 +16,7 @@ export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const user = await currentUser();
+    if (user?.member_role === "viewer") return NextResponse.json({ error: "This account has view-only access." }, { status: 403 });
     if (!user) return NextResponse.json({ error: "Log in to access the Purpose pathway." }, { status: 401 });
     if (!await userHasActivePillar(user.id, "purpose", user.organisation_id)) return NextResponse.json({ error: "Purpose is not currently active in your programme." }, { status: 403 });
     const body = await request.json();
