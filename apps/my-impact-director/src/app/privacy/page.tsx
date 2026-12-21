@@ -41,10 +41,12 @@ export default function Privacy() {
             invitation without a referral link.
           </p>
           <p>
-            We publish participation totals. Tick the optional box before
-            uploading to include your verified scores in anonymous benchmarks.
-            Leaving it unticked keeps your scores out and you still get the free
-            review. Comparisons use groups of at least five verified results
+            We publish participation totals. When you enter the British
+            Challenge, eligible verified scores automatically contribute to
+            anonymous benchmarks. We never publish your individual results or
+            identify you without permission. The African Challenge includes
+            scores only if you tick its optional benchmarking box before
+            uploading. Comparisons use groups of at least five verified results
             under the same methodology. The UK milestone also counts comparable
             authorised public reports and eligible UK reports with current
             research permission, excluding duplicate documents. We wait for 50

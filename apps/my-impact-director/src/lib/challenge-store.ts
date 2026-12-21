@@ -24,7 +24,23 @@ export const campaignStart = z
     suggestedTypes: z.array(audience).max(3).optional(),
   })
   .strict();
-type Start = z.infer<typeof campaignStart>;
+type Start = z.infer<typeof campaignStart> & {
+  benchmarkPolicy?: "uk-automatic-v1";
+};
+
+// Stamp the rule at submission. An older record with no recorded choice
+// must not acquire a new permission when a guest later confirms their profile.
+export function submissionPolicy(start: z.infer<typeof campaignStart>): Start {
+  return start.region === "uk" && start.benchmarkOptIn === undefined
+    ? { ...start, benchmarkPolicy: "uk-automatic-v1" }
+    : start;
+}
+export function includesBenchmark(start: Start) {
+  return (
+    start.benchmarkOptIn ??
+    (start.region === "uk" && start.benchmarkPolicy === "uk-automatic-v1")
+  );
+}
 
 export const challengeProfile = z
   .object({
@@ -93,7 +109,7 @@ export async function startChallenge(id: string, actor: string, start: Start) {
     await c.query(
       `insert into director.audit(actor_id,action,event_key,resource_id,metadata)
       values($1,'gbic-start','gbic-start:'||$2,$2,$3) on conflict(event_key) do nothing`,
-      [actor, id, { ...start, report: review.report }],
+      [actor, id, { ...submissionPolicy(start), report: review.report }],
     );
     if (review.status === "complete") await completeChallenge(c, id);
   });
@@ -144,7 +160,7 @@ export async function saveChallengeProfile(
         ...profile,
         region,
         visit,
-        contribute: start.metadata.benchmarkOptIn === true,
+        contribute: includesBenchmark(start.metadata),
       },
       "account",
     );
@@ -280,7 +296,7 @@ async function matchReport(
       ...verified.data,
       region,
       visit,
-      contribute: start.metadata.benchmarkOptIn === true,
+      contribute: includesBenchmark(start.metadata),
     },
     "directory",
   );
@@ -553,7 +569,7 @@ export async function membership(id: string): Promise<Membership | undefined> {
     const { region, suggestedTypes = [] } = start.metadata;
     return {
       pending: true,
-      contribute: start.metadata.benchmarkOptIn === true,
+      contribute: includesBenchmark(start.metadata),
       region,
       types: suggestedTypes,
       festive: region === "uk" && festiveChallenge(),

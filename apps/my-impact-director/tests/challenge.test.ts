@@ -11,6 +11,8 @@ import {
   offer,
 } from "../src/lib/challenge";
 import {
+  includesBenchmark,
+  submissionPolicy,
   challengeConsent,
   challengeProfile,
   completeChallenge,
@@ -58,6 +60,30 @@ test("the research milestone counts each document once across active and histori
     historic: 1,
   });
   assert.deepEqual(combineHistory([], []), { comparable: 0, historic: 0 });
+});
+test("anonymous benchmarking applies to new UK submissions only and retains earlier exclusions", () => {
+  const uk = { region: "uk" } as const;
+  const africa = { region: "africa" } as const;
+  assert.equal(includesBenchmark(submissionPolicy(uk)), true);
+  assert.equal(includesBenchmark(uk), false);
+  assert.equal(
+    includesBenchmark(submissionPolicy({ ...uk, benchmarkOptIn: false })),
+    false,
+  );
+  assert.equal(includesBenchmark(submissionPolicy(africa)), false);
+  assert.equal(
+    includesBenchmark(submissionPolicy({ ...africa, benchmarkOptIn: true })),
+    true,
+  );
+  assert.equal(
+    finishSchema.safeParse({
+      consent: true,
+      qualityConsent: false,
+      campaign: { ...africa, benchmarkPolicy: "uk-automatic-v1" },
+    }).success,
+    false,
+  );
+  assert.doesNotMatch(invitation, /opt in/i);
 });
 test("a free review starts without author details or a benchmark vote", () => {
   const upload = { consent: true, qualityConsent: false };

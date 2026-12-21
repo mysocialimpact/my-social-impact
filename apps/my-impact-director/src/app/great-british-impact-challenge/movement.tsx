@@ -1,7 +1,8 @@
 "use client";
+
 import Image from "next/image";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useProgress } from "./use-progress";
-import { useState, type ReactNode } from "react";
 import { audiences, groupOf, type Group, pillars } from "@/lib/challenge";
 import { founding50Path } from "@/lib/founding-50-copy";
 import type { Progress } from "@/lib/uk-challenge";
@@ -11,33 +12,142 @@ import s from "./british.module.css";
 import studio from "./style.module.css";
 
 const groups = Object.keys(audiences) as Group[];
-const sizes = { bcorp: "3,000+", enterprise: "≈100,000", charity: "≈200,000" };
 function start() {
   document.getElementById("upload")?.scrollIntoView({ block: "center" });
   document.getElementById("hero-report-file")?.focus({ preventScroll: true });
 }
+
+export function ReviewButton({ children }: { children: ReactNode }) {
+  return (
+    <button type="button" className={s.cta} onClick={start}>
+      {children} →
+    </button>
+  );
+}
+
+function Voucher({
+  remaining,
+  festive,
+}: {
+  remaining: number | null;
+  festive: boolean;
+}) {
+  const available = remaining != null && remaining > 0;
+  return (
+    <section
+      className={s.bonus}
+      id="consultation-offer"
+      aria-labelledby="bonus-title"
+    >
+      <div className={s.ticket}>
+        <Image
+          src="/brand/marcus-warry.jpg"
+          alt="Marcus Warry ACA"
+          width={440}
+          height={550}
+          sizes="(max-width: 680px) 85px, 155px"
+        />
+        <div className={s.giftCopy}>
+          <span className={s.kicker}>
+            {festive && available
+              ? "A little extra Christmas present"
+              : "Optional upgrade"}
+          </span>
+          <h2 id="bonus-title">Ultimate AI · £29</h2>
+          <p>
+            Three digital assessments.
+            {available && (
+              <>
+                {" "}
+                <strong>Plus 30 minutes with me, free.</strong>
+              </>
+            )}
+          </p>
+          <b>Marcus Warry ACA</b>
+        </div>
+        <div className={s.stub}>
+          {available ? (
+            <>
+              <p>
+                My report review usually costs <strong>£150</strong>. It’s
+                included for the first 50 eligible organisations to upgrade.
+              </p>
+              <b>{remaining} of 50 left</b>
+            </>
+          ) : (
+            <p>
+              {remaining === 0
+                ? "All 50 complimentary reviews have been allocated."
+                : "Check availability before upgrading."}
+            </p>
+          )}
+          <details>
+            <summary>What’s included?</summary>
+            <p>
+              Social Impact Claims Code, Social Impact Excellence and The Impact
+              Design Review.
+            </p>
+            {available && (
+              <p>
+                One 30-minute report review per eligible organisation across the
+                site. Book in My Progress when all three assessments are ready.
+              </p>
+            )}
+            <a href={founding50Path}>Founding 50 terms →</a>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function BritishHero({
   requested,
   enabled,
   festive,
   children,
+  initial,
 }: {
   requested?: string;
   enabled: boolean;
   festive: boolean;
   children: ReactNode;
+  initial: Progress | null;
 }) {
   const group = groupOf(requested);
-  const [types, select] = useState<Group[]>(requested === group ? [group] : []);
+  const data = useProgress(initial, "uk");
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (
+      !stage.current ||
+      !window.IntersectionObserver ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute("data-revealed", "true");
+            observer.unobserve(entry.target);
+          }
+        }),
+      { threshold: 0.3 },
+    );
+    stage.current
+      .querySelectorAll("[data-book],[data-celebrate]")
+      .forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
   return (
-    <>
+    <div ref={stage}>
       <header>
         <div className={s.prologue}>
           <div className={s.wrap}>
             <strong>Great impact doesn’t need a great big budget.</strong>
             <span>
-              No reporting team? You’re welcome here. Your score reflects your
-              report, never the value of your work.
+              No reporting team? You’re welcome here. We score your report,
+              never the value of your work.
             </span>
           </div>
         </div>
@@ -57,7 +167,7 @@ export function BritishHero({
               </h1>
               <h2>Five minutes. Everyone wins.</h2>
               <p>
-                {festive ? "An early Christmas present. " : ""}
+                {festive && <>An early Christmas present. </>}
                 <strong>A free review of your impact report.</strong>
               </p>
             </div>
@@ -69,7 +179,7 @@ export function BritishHero({
                   height={1254}
                   alt="Father Christmas offering a wrapped present"
                   preload
-                  sizes="(max-width: 740px) 33vw, 40vw"
+                  sizes="(max-width:820px) 33vw, 37vw"
                 />
                 <figcaption>No need to sit on my knee.</figcaption>
               </figure>
@@ -82,17 +192,16 @@ export function BritishHero({
             )}
             <div className={s.desk}>
               <div className={s.how}>
-                <strong>Your score stays private.</strong>
-                <p>
-                  See your Social Impact Excellence score. Sign in free for the
-                  full review. No purchase needed.
-                </p>
+                <strong>
+                  {festive ? "Unwrap your score." : "Get your score."}
+                </strong>
+                <p>No purchase needed. Sign in free to save your review.</p>
               </div>
               <div className={studio.intake}>
                 <Intake
                   challenge
                   region="uk"
-                  selection={types}
+                  selection={requested === group ? [group] : []}
                   initialGroup={group}
                   hero
                   festive={festive}
@@ -100,79 +209,26 @@ export function BritishHero({
                 />
               </div>
             </div>
+            <p id="challenge-privacy" className={s.disclosure}>
+              Your score stays private. Eligible scores automatically contribute
+              to anonymous benchmarks.
+            </p>
           </div>
         </div>
       </header>
+      <Voucher remaining={data?.remaining ?? null} festive={festive} />
       {children}
-      <section className={s.who} id="who">
-        <div className={s.wrap}>
-          <div className={s.editorial}>
-            <h2>Who’s it for?</h2>
-            <p>Choose all that apply. These UK sectors overlap.</p>
-          </div>
-          <div className={s.groups}>
-            {groups.map((k) => {
-              const picked = types.includes(k);
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={picked}
-                  onClick={() =>
-                    select(
-                      picked ? types.filter((t) => t !== k) : [...types, k],
-                    )
-                  }
-                >
-                  <b>{audiences[k]}</b>
-                  <span>{sizes[k]}</span>
-                  <small>
-                    {k === "charity" ? "UK charities" : "in the UK"}
-                  </small>
-                  <i aria-hidden>{picked ? "✓" : "+"}</i>
-                </button>
-              );
-            })}
-          </div>
-          <div className={s.sourceRow}>
-            <details>
-              <summary>Estimated UK sector sizes · Sources</summary>
-              <p>
-                These groups overlap. The figures describe sector size, not
-                participation targets. See{" "}
-                <a href="https://bcorporation.uk/">B Lab UK</a>,{" "}
-                <a href="https://www.socialenterprise.org.uk/all-about-social-enterprise/">
-                  Social Enterprise UK
-                </a>{" "}
-                and charity registers for{" "}
-                <a href="https://register-of-charities.charitycommission.gov.uk/en/sector-data">
-                  England and Wales
-                </a>
-                , <a href="https://www.oscr.org.uk/">Scotland</a> and{" "}
-                <a href="https://www.charitycommissionni.org.uk/charity-search/">
-                  Northern Ireland
-                </a>
-                .
-              </p>
-            </details>
-            <button type="button" className={s.cta} onClick={start}>
-              Start my free review ↑
-            </button>
-          </div>
-        </div>
-      </section>
-    </>
+      <Movement data={data} festive={festive} />
+    </div>
   );
 }
-
-export function Movement({
-  initial,
+function Movement({
+  data,
   festive,
 }: {
-  initial: Progress | null;
+  data: Progress | null;
   festive: boolean;
 }) {
-  const data = useProgress(initial, "uk");
   const building = data?.comparable == null || data.comparable < data.milestone;
   return (
     <>
@@ -249,7 +305,7 @@ export function Movement({
                     {data.historic == null
                       ? "The historical count is unavailable."
                       : data.historic +
-                        " eligible historical reports, including independently scored public reports, plus verified opt-ins. One per document, same methodology. Web pages and provisional scores are excluded."}
+                        " eligible historical reports, including independently scored public reports, plus eligible verified entries. One per document, same methodology. Web pages and provisional scores are excluded."}
                   </p>
                   <p>
                     Customers made a qualifying purchase on a challenge report.
@@ -264,9 +320,19 @@ export function Movement({
           </div>
           {building ? (
             <p className={s.building}>
-              We’re building the benchmark. Our goal is{" "}
+              {festive
+                ? "Our New Year’s Eve goal is "
+                : "We’re building the benchmark. Our goal is "}
               <strong>50 comparable reviews.</strong>{" "}
-              <a href="#reports">See three examples ↑</a>
+              <a
+                href="#upload"
+                onClick={(e) => {
+                  e.preventDefault();
+                  start();
+                }}
+              >
+                Join the challenge ↑
+              </a>
             </p>
           ) : (
             data && (
@@ -275,7 +341,7 @@ export function Movement({
                 {data.averages ? (
                   <>
                     <strong>Participant average {data.averages[0]}/100</strong>{" "}
-                    · {data.sample} verified UK opt-ins · {data.date}
+                    · {data.sample} verified UK contributions · {data.date}
                     <p>
                       {pillars
                         .map((p, i) => p + " " + data.averages![i + 1])
@@ -283,115 +349,132 @@ export function Movement({
                     </p>
                   </>
                 ) : (
-                  "We’ll share participant averages once enough verified organisations opt in."
+                  "We’ll share participant averages once enough verified results are available."
                 )}
               </div>
             )
           )}
+
           <div className={s.privacy}>
             <h3>
-              Your individual results are private.
-              <br />
-              <em>Our collective insights are anonymous.</em>
+              Your results are private. <em>Our insights are anonymous.</em>
             </h3>
             <p>
-              Opt in to help us spot common challenges and share good practice.
-              No public league table.{" "}
-              <a href="/privacy#challenge">Your choices →</a>
+              We share common challenges and good practice. No public league
+              table.
             </p>
           </div>
         </div>
       </section>
-      <section className={s.plan}>
+      <section
+        className={s.resolution}
+        id="who"
+        aria-labelledby="resolution-title"
+      >
         <div className={s.wrap}>
-          {festive && (
-            <div>
-              <span>Christmas</span>
-              <h3>Join the challenge.</h3>
-              <p>Get your free review.</p>
-            </div>
-          )}
-          {festive && (
-            <div>
-              <span>New Year’s Eve</span>
-              <h3>Our first milestone.</h3>
-              <p>
-                {building
-                  ? "Help us reach 50 comparable reviews."
-                  : "50 comparable reviews reached."}
-              </p>
-            </div>
-          )}
-          <div>
-            <span>2027 · Our resolution</span>
-            <h3>Better reporting for everyone.</h3>
-            <p>
-              Every UK B Corp, social enterprise, charity and NGO is invited.
-              We’ll share what works through open research and workshops.
-            </p>
-          </div>
-          <a className={s.sdg} href="/impact#partnerships">
-            <Image
-              src="/impact/un-sdg-17.jpg"
-              unoptimized
-              width={466}
-              height={466}
-              alt="SDG 17 · Partnerships for the Goals"
-            />
-            <span>
-              SDG 17 · Partnerships for the Goals. Our goal is to work together
-              to improve how we define, manage, measure and report social
-              impact. <b>Track our goals →</b>
+          <div className={s.countdown} data-celebrate="">
+            <span className={s.kicker}>
+              {festive ? "Our New Year’s resolution" : "Our ambition for"}
             </span>
-          </a>
+            <div className={s.digits} aria-label="2027" role="img">
+              {["2", "0", "2", "7"].map((n, i) => (
+                <span key={i} aria-hidden>
+                  <b>{n}</b>
+                </span>
+              ))}
+              <div className={s.burst} aria-hidden>
+                {Array.from({ length: 28 }, (_, i) => (
+                  <i
+                    key={i}
+                    style={{ transform: "rotate(" + (i * 360) / 28 + "deg)" }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className={s.ambition}>
+            <h2 id="resolution-title">What if every single one took part?</h2>
+            <p>Let’s make impact reporting better for everyone in the UK.</p>
+          </div>
+          <dl className={s.sectors}>
+            <div>
+              <dt>B Corps</dt>
+              <dd>3,000+</dd>
+            </div>
+            <div>
+              <dt>Social enterprises</dt>
+              <dd>≈100,000</dd>
+            </div>
+            <div>
+              <dt>Charities</dt>
+              <dd>≈200,000</dd>
+            </div>
+          </dl>
+          <details>
+            <summary>
+              Estimated UK sector sizes · Groups overlap · Sources
+            </summary>
+            <p>
+              These groups overlap. The figures describe sector size, not
+              participation targets. See{" "}
+              <a href="https://bcorporation.uk/">B Lab UK</a>,{" "}
+              <a href="https://www.socialenterprise.org.uk/all-about-social-enterprise/">
+                Social Enterprise UK
+              </a>{" "}
+              and charity registers for{" "}
+              <a href="https://register-of-charities.charitycommission.gov.uk/en/sector-data">
+                England and Wales
+              </a>
+              , <a href="https://www.oscr.org.uk/">Scotland</a> and{" "}
+              <a href="https://www.charitycommissionni.org.uk/charity-search/">
+                Northern Ireland
+              </a>
+              .
+            </p>
+          </details>
         </div>
       </section>
-      <section id="consultation-offer" className={s.extra}>
+      <section className={s.mission}>
         <div className={s.wrap}>
-          {festive && (
-            <figure>
-              <Image
-                src="/carols.webp"
-                alt="Rudolf singing carols"
-                width={1254}
-                height={1254}
-                sizes="(max-width:740px) 34vw, 20vw"
-              />
-              <figcaption>Deck the halls with boughs of holly!</figcaption>
-            </figure>
-          )}
           <div>
-            <b>
-              {festive && data?.remaining !== 0
-                ? "A little extra Christmas present"
-                : "Optional upgrade"}
-            </b>
-            <h2>Ultimate AI · £29</h2>
-            <p>
-              Optional upgrade. Three digital reports covering Social Impact
-              Claims Code, Social Impact Excellence and The Impact Design
-              Review.
-            </p>
+            <h2>
+              Five minutes.
+              <br />
+              Everyone wins.
+            </h2>
+            <dl>
+              <div>
+                <dt>You.</dt>
+                <dd>Spot strengths and ways to improve.</dd>
+              </div>
+              <div>
+                <dt>Us.</dt>
+                <dd>Meet our partnership goals.</dd>
+              </div>
+              <div>
+                <dt>Everyone.</dt>
+                <dd>Learn from a shared UK benchmark.</dd>
+              </div>
+            </dl>
+            <ReviewButton>Start my free review</ReviewButton>
           </div>
-          <div>
-            {data?.remaining === 0 ? (
-              <p>All 50 complimentary reviews have been allocated.</p>
-            ) : (
-              <>
-                <p>
-                  The first 50 eligible organisations to upgrade get a{" "}
-                  <b>free 30-minute report review with Marcus Warry ACA</b>,
-                  normally £150. Book when all three reports are ready.
-                </p>
-                <strong>
-                  {data?.remaining == null
-                    ? "Check availability before upgrading."
-                    : data.remaining +
-                      " of 50 places left sitewide · One per organisation"}
-                </strong>
-              </>
-            )}
-            <a href={founding50Path}>Founding 50 eligibility →</a>
+          <div className={s.purpose}>
+            <h3>Imagine if every organisation had an Impact Director.</h3>
+            <p>Human-led. AI-powered. Expert tools for every budget.</p>
+            <a href="/impact#partnerships">
+              <Image
+                src="/impact/un-sdg-17.jpg"
+                unoptimized
+                width={466}
+                height={466}
+                alt="SDG 17 · Partnerships for the Goals"
+              />
+              <span>
+                We plan to share open research and run workshops on how we
+                define, manage, measure and report impact.{" "}
+                <b>Track our SDG 17 goals →</b>
+              </span>
+            </a>
           </div>
         </div>
       </section>

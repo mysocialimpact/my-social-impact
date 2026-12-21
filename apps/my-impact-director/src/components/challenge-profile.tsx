@@ -30,7 +30,7 @@ export function ChallengeProfile({
       <h2>Welcome to {regions[region].name}.</h2>
       <p>
         {contribute
-          ? "You opted in to anonymous benchmarking. We’ll include eligible scores once we verify your organisation."
+          ? "Once we verify your organisation, eligible scores contribute anonymously to the benchmark."
           : "Your score is private and excluded from benchmarking."}{" "}
         <a href={regions[region].path + "#benchmark"}>See live progress →</a>
       </p>

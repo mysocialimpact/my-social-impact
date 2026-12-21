@@ -47,7 +47,7 @@ export function Gift({
           <stop stopColor="#ac1909" />
           <stop offset="1" stopColor="#fc4714" />
         </linearGradient>
-        <linearGradient id={id + "gold"}>
+        <linearGradient className={s.gold} id={id + "gold"}>
           <stop stopColor="#ffad17" />
           <stop offset=".28" stopColor="#fff1aa" />
           <stop offset=".54" stopColor="#ffd650" />

@@ -132,6 +132,11 @@ export function Intake({
     const visit = trackVisit("started");
     setBusy(true);
     setError("");
+    // Start work immediately. Let the lid close before navigating on fast uploads.
+    const wrapped =
+      festive && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? new Promise<void>((done) => window.setTimeout(done, 1300))
+        : undefined;
     try {
       await api("/api/visitor", { method: "POST" });
       if (!transfer.current || transfer.current.file !== file)
@@ -147,10 +152,17 @@ export function Intake({
           qualityConsent: false,
           sourcePlatform: challenge ? "mid" : entryPlatform,
           campaign: challenge
-            ? { region, visit, suggestedTypes: chosenTypes, benchmarkOptIn }
+            ? {
+                region,
+                visit,
+                suggestedTypes: chosenTypes,
+                benchmarkOptIn:
+                  region === "africa" ? benchmarkOptIn : undefined,
+              }
             : undefined,
         }),
       });
+      await wrapped;
       window.location.assign(
         reviewJourneyPath(review.id, fromFunders) +
           (festive ? "?unwrap=1" : ""),
@@ -228,7 +240,7 @@ export function Intake({
           {user?.email && <span>Signed in as {user.email}</span>}
         </div>
       )}
-      {challenge && !busy && (
+      {challenge && region === "africa" && !busy && (
         <label className="benchmark-choice">
           <input
             type="checkbox"
@@ -315,7 +327,7 @@ export function Intake({
               {festive && (
                 <Gift
                   key={file?.name ?? "empty"}
-                  state={busy ? "waiting" : file ? "wrap" : "idle"}
+                  state={busy ? "wrap" : "idle"}
                 />
               )}
               <strong>
@@ -357,7 +369,11 @@ export function Intake({
           <input
             id={hero ? "hero-report-file" : "report-file"}
             aria-label="Choose your impact report"
-            aria-describedby="upload-terms"
+            aria-describedby={
+              challenge && region === "uk"
+                ? "challenge-privacy upload-terms"
+                : "upload-terms"
+            }
             type="file"
             accept="application/pdf,.pdf"
             disabled={!enabled || busy}
@@ -430,8 +446,11 @@ export function Intake({
       )}
       {!busy && (
         <p className="upload-terms" id="upload-terms">
-          {find ? "By starting your review," : "By uploading,"} you confirm you
-          have permission for AI review.{" "}
+          {challenge && region === "uk"
+            ? "Upload only with permission for AI review. "
+            : find
+              ? "By starting your review, you confirm you have permission for AI review. "
+              : "By uploading, you confirm you have permission for AI review. "}
           <a href={challenge ? "/privacy#challenge" : "/privacy#processing"}>
             Privacy notice
           </a>

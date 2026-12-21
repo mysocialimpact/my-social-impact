@@ -31,7 +31,7 @@ export const invitation = `An early Christmas gift for your team. I’m inviting
 
 Five minutes. Everyone wins.
 
-Upload your impact report for a free Social Impact Excellence Snapshot. It’s a private digital review you can explore online. You’ll see where your reporting is strongest and what to improve for 2027. If you opt in, your anonymised results will help build a UK benchmark for B Corps, social enterprises, NGOs and charities.
+Upload your impact report for a free Social Impact Excellence Snapshot. It’s a private digital review you can explore online. You’ll see where your reporting is strongest and what to improve for 2027. Eligible scores automatically contribute to an anonymous UK benchmark for B Corps, social enterprises, NGOs and charities.
 
 Join here
 ${challengeUrl}

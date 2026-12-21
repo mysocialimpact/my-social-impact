@@ -4,20 +4,47 @@ import { pwcCohort, publicPwcPath } from "@/lib/pwc-impact-cohort";
 import { Brand } from "../pwc-impact-reporting/score";
 import { PassItOn } from "@/components/challenge-journey";
 import { ready } from "@/lib/reviews";
-import { BritishHero, Movement } from "./movement";
+import { BritishHero, ReviewButton } from "./movement";
 import s from "./british.module.css";
 
-function Shelf({ examples }: { examples: Example[] }) {
+function Shelf({
+  examples,
+  festive,
+}: {
+  examples: Example[];
+  festive: boolean;
+}) {
   return (
-    <section id="reports" className={s.shelf}>
+    <section
+      id="reports"
+      className={s.shelf}
+      data-season={festive ? "festive" : "regular"}
+    >
       <div className={s.wrap}>
         <div className={s.editorial}>
-          <h2>How does your report compare with some of the UK’s best?</h2>
-          <p>
-            Recognised at PwC’s November 2026 Building Trust Awards. Take
-            inspiration from these organisations. There’s no score to beat.
-          </p>
+          <div>
+            <span className={s.ribbon}>
+              {festive ? "A little Christmas challenge" : "Your challenge"}
+            </span>
+            <h2>How does your report compare with some of the UK’s best?</h2>
+          </div>
+          {festive && (
+            <figure>
+              <Image
+                src="/carols.webp"
+                alt="Rudolf singing carols"
+                width={1254}
+                height={1254}
+                sizes="(max-width:700px) 25vw, 200px"
+              />
+              <figcaption>Deck the halls with boughs of holly!</figcaption>
+            </figure>
+          )}
         </div>
+        <p>
+          Three organisations recognised at PwC’s November 2026 Building Trust
+          Awards. Take inspiration. There’s no score to beat.
+        </p>
         <div className={s.books}>
           {examples.map(({ key, score }) => {
             const org = pwcCohort.find((e) => e.key === key)!;
@@ -59,11 +86,14 @@ function Shelf({ examples }: { examples: Example[] }) {
             );
           })}
         </div>
-        <p className={s.footnote}>
-          My Impact Director’s independent Social Impact Excellence scores for
-          public 2024–25 reports. Award submissions may differ. PwC doesn’t
-          endorse these scores or this challenge.
-        </p>
+        <div className={s.invite}>
+          <ReviewButton>How does mine compare?</ReviewButton>
+          <p className={s.footnote}>
+            My Impact Director’s independent Social Impact Excellence scores for
+            public 2024–25 reports. Award submissions may differ. PwC doesn’t
+            endorse these scores or this challenge.
+          </p>
+        </div>
       </div>
     </section>
   );
@@ -79,37 +109,14 @@ export async function British({
   const { examples, progress } = await ukChallenge();
   return (
     <article className={s.page} data-region="uk">
-      <BritishHero requested={requested} enabled={ready()} festive={festive}>
-        <section className={s.purpose}>
-          <div className={s.wrap}>
-            <div>
-              <h2>Imagine if every organisation had an Impact Director.</h2>
-              <p>
-                Human-led. AI-powered. Expert advice and tools for every budget.
-              </p>
-            </div>
-            <dl>
-              <div>
-                <dt>For you.</dt>
-                <dd>See your strengths and where to improve.</dd>
-              </div>
-              <div>
-                <dt>For us.</dt>
-                <dd>
-                  Help us meet our{" "}
-                  <a href="/impact#partnerships">SDG 17 goals</a>.
-                </dd>
-              </div>
-              <div>
-                <dt>For everyone.</dt>
-                <dd>Compare and learn from similar UK organisations.</dd>
-              </div>
-            </dl>
-          </div>
-        </section>
-        <Shelf examples={examples} />
+      <BritishHero
+        requested={requested}
+        enabled={ready()}
+        festive={festive}
+        initial={progress}
+      >
+        <Shelf examples={examples} festive={festive} />
       </BritishHero>
-      <Movement initial={progress} festive={festive} />
       <div className={s.relay} id="pass-it-on">
         <PassItOn festive={festive} region="uk" />
       </div>
