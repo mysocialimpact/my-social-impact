@@ -73,6 +73,8 @@ type State = {
   tokens: { label: string; id: string; expires: string }[];
   config: typeof defaults;
   gmail: boolean;
+  gmailAddresses: string[];
+  gmailReadOnly: boolean;
   send: boolean;
   companies: boolean;
   sheet?: string;
@@ -217,6 +219,7 @@ export default function Board() {
     id: string;
     evidence: Item["evidence"];
   }>();
+  const [checks, setChecks] = useState<{ email: string; ok: boolean }[]>([]);
   const [region, setRegion] = useState<Region>("uk");
   const [mapArea, setArea] = useState("World");
   async function run(fn: () => Promise<void>) {
@@ -253,6 +256,7 @@ export default function Board() {
         T(17);
       }
       if (tab === "today") T(1);
+      if (tab === "settings") T(10);
       if (tab === "mission") T(0);
       if (tab === "activity") T(15);
       if (tab === "network") T(16);
@@ -1255,6 +1259,36 @@ export default function Board() {
             Gmail · {state?.gmail ? "Configured" : "Not configured"} · Sending{" "}
             {state?.send ? "enabled with approval" : "off"}
           </p>
+          {state?.gmailReadOnly && state.gmail && (
+            <>
+              <p>
+                Read-only · {state.gmailAddresses.length} inboxes. Contact
+                checks use thread headers and dates. Gmail stays unchanged.
+              </p>
+              {state.gmailAddresses.map((email) => (
+                <p key={email}>
+                  {email} ·{" "}
+                  {checks.find((c) => c.email === email)?.ok === true
+                    ? "Verified read-only"
+                    : checks.find((c) => c.email === email)
+                      ? "Check access with Google"
+                      : "Awaiting access check"}
+                </p>
+              ))}
+              <button
+                className="bi-primary"
+                onClick={() =>
+                  run(async () => {
+                    setChecks([]);
+                    const result = await request("", { action: "gmailHealth" });
+                    setChecks(result.accounts);
+                  })
+                }
+              >
+                Check inbox access without reading messages
+              </button>
+            </>
+          )}
           <p>
             Companies House ·{" "}
             {state?.companies ? "Lookup configured" : "Manual registry links"}
