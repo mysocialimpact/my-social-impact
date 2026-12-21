@@ -1,44 +1,19 @@
 "use client";
-import { useState, useEffect } from "react";
-import {
-  audiences,
-  pillars,
-  challengePath,
-  type Benchmark,
-} from "@/lib/challenge";
+import { useProgress } from "./use-progress";
+import { audiences, pillars, type Benchmark } from "@/lib/challenge";
 import { regions, type Region } from "@/lib/challenge-regions";
-import Image from "next/image";
+
 import { founding50Path } from "@/lib/founding-50-copy";
 import s from "./style.module.css";
 export function Dashboard({
   region,
   initial,
-  festive,
 }: {
   region: Region;
-  festive: boolean;
+
   initial: Benchmark | null;
 }) {
-  const [data, set] = useState(initial);
-  useEffect(() => {
-    const refresh = async () => {
-      if (document.hidden) return;
-      try {
-        const r = await fetch("/api" + challengePath + "?region=" + region, {
-          cache: "no-store",
-        });
-        set(r.ok ? await r.json() : null);
-      } catch {
-        set(null);
-      }
-    };
-    const timer = setInterval(refresh, 60000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [region]);
+  const data = useProgress(initial, region);
   return (
     <>
       <section
@@ -122,27 +97,9 @@ export function Dashboard({
       </section>
       <section className={s.bonus} id="consultation-offer">
         <div>
-          {festive && (
-            <figure>
-              <Image
-                src="/carols.webp"
-                alt="Rudolf, the red-nosed reindeer, singing from his carol book"
-                width={1254}
-                height={1254}
-                sizes="(max-width:760px) 72vw, 33vw"
-              />
-              <figcaption>Deck the halls with boughs of holly!</figcaption>
-              <b aria-hidden>♫</b>
-              <b aria-hidden>♪</b>
-            </figure>
-          )}
           <div className={s.package}>
             <div>
-              <div className={s.label}>
-                {festive && data?.remaining !== 0
-                  ? "An extra Christmas bonus"
-                  : "Optional upgrade"}
-              </div>
+              <div className={s.label}>Optional upgrade</div>
               <h2>Ultimate AI · £29</h2>
               <p>One upload. Three digital reports.</p>
               <ul className={s.assessments}>

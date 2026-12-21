@@ -166,8 +166,8 @@ export function PassItOn({
   const invitation =
     (reviewId ? "We’ve joined " + regions[region].name + ". " : "") +
     (elf
-      ? "I’m on elf duty this Christmas and thought of your team. Take five minutes to submit your impact report for a free, private digital review. Verified scores help build the UK "
-      : "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private digital review and help build the ") +
+      ? "I’m on elf duty this Christmas and thought of your team. Take five minutes to submit your impact report for a free, private digital review. You can opt in to help build the UK "
+      : "I thought your team might find this useful. Take five minutes to submit your impact report for a free, private digital review and choose whether to help build the ") +
     (region === "africa"
       ? "African " + groups[group].toLowerCase()
       : benchmarkNames[group]) +
@@ -196,14 +196,14 @@ export function PassItOn({
             ? "Pass it on."
             : reviewId
               ? "Your turn to play elf."
-              : "Fancy being one of our elves this Christmas?"}
+              : "Fancy a shift as an elf?"}
         </h2>
         <p>
           {!elf
             ? "Know a B Corp, social enterprise, NGO or charity that would find this useful? Invite one. Each group builds its own benchmark."
             : reviewId
               ? "You’ve unwrapped your review. Give another team a free one of their own. Only the invitation is shared. Your score stays private."
-              : "Give a B Corp, social enterprise, NGO or charity a free digital review of their impact report. Who’s on your list?"}
+              : "Give another organisation a free review this Christmas."}
         </p>
         {elf && mode !== "ready" ? (
           <>
@@ -229,8 +229,8 @@ export function PassItOn({
               </button>
             </div>
             <small className={s.notice}>
-              We count gift link visits and completed reviews. Your contacts
-              stay private. <a href="/privacy#challenge">How it works</a>
+              We count visits and reviews. Your contacts stay private.{" "}
+              <a href="/privacy#challenge">How it works</a>
             </small>
             {mode === "error" && (
               <p role="alert">

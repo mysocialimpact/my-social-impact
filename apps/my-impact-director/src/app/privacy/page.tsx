@@ -41,13 +41,17 @@ export default function Privacy() {
             invitation without a referral link.
           </p>
           <p>
-            We publish participation totals. Eligible scores from new Challenge
-            entries automatically contribute after verification to anonymous
-            averages by organisation type, country, region and internationally,
-            in batches of five using the same methodology. We keep the anonymous
-            totals after reports expire. Earlier exclusions still apply. Contact
-            us above to withdraw. Scores already anonymised cannot be separated
-            from the totals.
+            We publish participation totals. Tick the optional box before
+            uploading to include your verified scores in anonymous benchmarks.
+            Leaving it unticked keeps your scores out and you still get the free
+            review. Comparisons use groups of at least five verified results
+            under the same methodology. The UK milestone also counts comparable
+            authorised public reports and eligible UK reports with current
+            research permission, excluding duplicate documents. We wait for 50
+            comparable reviews before publishing UK Challenge averages. We keep
+            the anonymous totals after reports expire. Earlier exclusions still
+            apply. Contact us above to withdraw. Scores already anonymised
+            cannot be separated from the totals.
           </p>
           <h2>Diagnostic Lite</h2>
           <p>

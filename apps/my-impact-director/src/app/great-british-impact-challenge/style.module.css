@@ -812,3 +812,19 @@
 .graphic {
   font-size: clamp(42px, 5vw, 72px) !important;
 }
+.page[data-region="africa"] .intake :global(.benchmark-choice) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  font-size: 14px;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+.intake :global(.benchmark-choice input) {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--orange);
+}

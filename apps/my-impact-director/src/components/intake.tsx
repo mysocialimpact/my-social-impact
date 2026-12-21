@@ -53,6 +53,7 @@ export function Intake({
   sourcePlatform?: "mid" | "sorp2026";
 }) {
   const { user, loading } = useSession();
+  const [benchmarkOptIn, optIn] = useState(false);
   const trackVisit = useChallengeVisit(
     challenge && !loading && !user?.founder && !user?.founderInUserMode,
     initialGroup,
@@ -146,7 +147,7 @@ export function Intake({
           qualityConsent: false,
           sourcePlatform: challenge ? "mid" : entryPlatform,
           campaign: challenge
-            ? { region, visit, suggestedTypes: chosenTypes }
+            ? { region, visit, suggestedTypes: chosenTypes, benchmarkOptIn }
             : undefined,
         }),
       });
@@ -226,6 +227,16 @@ export function Intake({
           <span>Your draft or finished report</span>
           {user?.email && <span>Signed in as {user.email}</span>}
         </div>
+      )}
+      {challenge && !busy && (
+        <label className="benchmark-choice">
+          <input
+            type="checkbox"
+            checked={benchmarkOptIn}
+            onChange={(e) => optIn(e.target.checked)}
+          />{" "}
+          Include my verified scores in anonymous benchmarks (optional)
+        </label>
       )}
       {!find ? (
         <label
@@ -357,7 +368,8 @@ export function Intake({
           />
           {(!challenge || !file) && (
             <small>
-              PDF · Up to {MAX_FILE_LABEL} · Up to {MAX_PAGES} pages
+              {!challenge && "PDF · "}Up to {MAX_FILE_LABEL} · Up to {MAX_PAGES}{" "}
+              pages
             </small>
           )}
         </label>
@@ -418,12 +430,8 @@ export function Intake({
       )}
       {!busy && (
         <p className="upload-terms" id="upload-terms">
-          {find
-            ? "By starting your review,"
-            : "By choosing or dropping your PDF,"}{" "}
-          you confirm you have permission to submit it for AI review.{" "}
-          {challenge &&
-            "Verified scores count automatically towards anonymous Challenge averages. "}
+          {find ? "By starting your review," : "By uploading,"} you confirm you
+          have permission for AI review.{" "}
           <a href={challenge ? "/privacy#challenge" : "/privacy#processing"}>
             Privacy notice
           </a>
@@ -445,7 +453,7 @@ export function Intake({
             {progress === 100
               ? "Preparing your free Snapshot…"
               : progress
-                ? `Uploading your PDF · ${progress}%`
+                ? `Uploading your report · ${progress}%`
                 : "Starting your upload…"}
           </p>
         </div>
@@ -456,9 +464,7 @@ export function Intake({
           className="alert error upload-failure"
           role="alert"
         >
-          <h3>
-            We’re really sorry — we haven’t been able to do what you wanted.
-          </h3>
+          <h3>We couldn’t start your review.</h3>
           <p>{error}</p>
           {file && !find && (
             <button
@@ -472,7 +478,7 @@ export function Intake({
           <Link
             href={`/feedback?from=${encodeURIComponent(path)}&issue=upload`}
           >
-            Help us make this better <Arrow />
+            Get upload help <Arrow />
           </Link>
           <p className="failure-help">
             Please tell us what went wrong so we can improve it. Your report

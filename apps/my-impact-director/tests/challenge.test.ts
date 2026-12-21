@@ -1,3 +1,4 @@
+import { combineHistory } from "../src/lib/uk-challenge";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -51,6 +52,13 @@ test("the Christmas gift covers three audiences with a single consultation offer
   assert.match(invitation, /NGOs and charities/);
   assert.ok(!invitation.includes("first 50 UK B Corps"));
 });
+test("the research milestone counts each document once across active and historical reviews", () => {
+  assert.deepEqual(combineHistory(["a", "a", "b"], ["a", "c", "c", ""]), {
+    comparable: 3,
+    historic: 1,
+  });
+  assert.deepEqual(combineHistory([], []), { comparable: 0, historic: 0 });
+});
 test("a free review starts without author details or a benchmark vote", () => {
   const upload = { consent: true, qualityConsent: false };
   assert.deepEqual(finishSchema.parse(upload), upload);
@@ -61,7 +69,12 @@ test("a free review starts without author details or a benchmark vote", () => {
   for (const region of ["uk", "africa"]) {
     const input = { ...upload, campaign: { region } };
     assert.deepEqual(finishSchema.parse(input), input);
+    for (const benchmarkOptIn of [true, false]) {
+      const submitted = { ...upload, campaign: { region, benchmarkOptIn } };
+      assert.deepEqual(finishSchema.parse(submitted), submitted);
+    }
     for (const extra of [
+      { benchmarkOptIn: "yes" },
       { contribute: true },
       { join: true },
       { organisation: "Unverified" },

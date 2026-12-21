@@ -16,8 +16,8 @@ export async function issueGifts(user: Identity, review?: string) {
     if (review) {
       const { rowCount } = await c.query(
         `select 1 from director.reviews v join director.reports r on r.id=v.report_id
- join director.audit e on e.event_key='gbic-entry:'||v.id::text
- where v.id=$1 and v.status='complete' and r.owner_id=any($2::text[]) and r.expires_at>now()
+ join director.audit e on e.event_key in ('gbic-entry:'||v.id::text,'gbic-start:'||v.id::text)
+ where v.id=$1 and v.status='complete' and (r.owner_id=any($2::text[]) or exists(select 1 from director.review_grants g join director.reviews gv on gv.id=g.review_id where gv.report_id=r.id and g.owner_id=any($2::text[]))) and r.expires_at>now()
  and coalesce(e.metadata->>'region','uk')='uk'`,
         [review, ids],
       );

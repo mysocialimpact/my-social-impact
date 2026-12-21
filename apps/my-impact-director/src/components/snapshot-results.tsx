@@ -214,15 +214,11 @@ export function SnapshotResults({
       <SnapshotEdition
         extras={
           review.challenge?.pending ? (
-            review.full ? (
-              <ChallengeProfile
-                reviewId={review.id}
-                membership={review.challenge}
-                organisation={
-                  review.organisation || result.context.organisation
-                }
-              />
-            ) : undefined
+            <ChallengeProfile
+              reviewId={review.id}
+              membership={review.challenge}
+              organisation={review.organisation || result.context.organisation}
+            />
           ) : review.challenge ? (
             <ChallengeWelcome
               membership={review.challenge}

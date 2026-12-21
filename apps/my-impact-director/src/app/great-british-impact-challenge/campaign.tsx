@@ -1,3 +1,4 @@
+import { British } from "./british";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ready } from "@/lib/reviews";
@@ -55,16 +56,20 @@ export async function Campaign({
   region,
   searchParams,
 }: Props & { region: Region }) {
-  const africa = region === "africa",
-    festive = !africa && festiveChallenge(),
-    other = regions[africa ? "uk" : "africa"];
+  const other = regions.uk;
+  if (region === "uk")
+    return (
+      <British
+        requested={(await searchParams).group}
+        festive={festiveChallenge()}
+      />
+    );
   const data = await benchmark(region).catch(() => null);
   return (
     <article className={s.page} data-region={region}>
       <CampaignHero
         region={region}
         requested={(await searchParams).group}
-        festive={festive}
         enabled={ready()}
       />
       <section className={s.benefits}>
@@ -73,46 +78,29 @@ export async function Campaign({
             <div className={s.label}>
               Your free Social Impact Excellence Snapshot
             </div>
-            <h2>{festive ? "What’s inside?" : "What you get."}</h2>
+            <h2>What you get.</h2>
             <ol>
               <li>A score across five pillars.</li>
               <li>Practical ways to improve your report.</li>
               <li>
-                Compare with similar organisations as{" "}
-                {africa
-                  ? "national and regional benchmarks grow."
-                  : "the UK benchmark grows."}
+                Compare with similar organisations as national and regional
+                benchmarks grow.
               </li>
             </ol>
             <p>
-              Verified scores automatically help build anonymous benchmarks.
-              Your PDF and individual results stay private unless you share
-              them.
+              With your permission, verified scores help build anonymous
+              benchmarks. Your report and individual results stay private unless
+              you share them.
             </p>
           </div>
-          {festive ? (
-            <figure>
-              <Image
-                src="/father-christmas-gift.webp"
-                alt="Father Christmas with a green Christmas present tied with a gold bow"
-                width={1254}
-                height={1254}
-                sizes="(max-width:760px) 70vw, 33vw"
-              />
-              <figcaption>
-                Don’t worry, you don’t have to sit on my knee!
-              </figcaption>
-            </figure>
-          ) : (
-            <strong className={s.graphic}>
-              5 pillars.
-              <br />
-              One digital review.
-            </strong>
-          )}
+          <strong className={s.graphic}>
+            5 pillars.
+            <br />
+            One digital review.
+          </strong>
         </div>
       </section>
-      <Dashboard region={region} initial={data} festive={festive} />
+      <Dashboard region={region} initial={data} />
       <section className={s.goals}>
         <Image
           src="/impact/un-sdg-17.jpg"
@@ -124,14 +112,15 @@ export async function Campaign({
         <div>
           <div className={s.label}>SDG 17 · Partnerships for the Goals</div>
           <h2>
-            {africa ? "Shared learning." : "Here’s to 2027."}
+            Shared learning.
             <br />
-            {africa ? "Wider access." : "Better impact, together."}
+            Wider access.
           </h2>
           <p>
-            {africa
-              ? "My Impact Director works across the UK and East Africa. We want every organisation to have access to impact intelligence and expertise. By sharing what works across Africa, we can learn from each other and build local partnerships."
-              : "Help make 2027 a year of better impact reporting across the UK. We’re transparent about our goals. Your participation supports SDG 17 and helps us publish open insights on how organisations measure and report change."}
+            My Impact Director works across the UK and East Africa. We want
+            every organisation to have access to impact intelligence and
+            expertise. By sharing what works across Africa, we can learn from
+            each other and build local partnerships.
           </p>
           <a href="/impact#partnerships">Our impact goals and progress →</a>
           <small>
@@ -142,7 +131,7 @@ export async function Campaign({
         </div>
       </section>
       <div className={s.relay} id="pass-it-on">
-        <PassItOn festive={festive} region={region} />
+        <PassItOn festive={false} region={region} />
       </div>
       <footer className={s.note}>
         An independent My Impact Director initiative. No B Lab endorsement.{" "}

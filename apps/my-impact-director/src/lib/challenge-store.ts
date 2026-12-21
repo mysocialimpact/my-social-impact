@@ -20,6 +20,7 @@ export const campaignStart = z
   .object({
     region: z.enum(["uk", "africa"]),
     visit: z.uuid().optional(),
+    benchmarkOptIn: z.boolean().optional(),
     suggestedTypes: z.array(audience).max(3).optional(),
   })
   .strict();
@@ -139,7 +140,12 @@ export async function saveChallengeProfile(
       c,
       id,
       start.actor_id,
-      { ...profile, region, visit, contribute: true },
+      {
+        ...profile,
+        region,
+        visit,
+        contribute: start.metadata.benchmarkOptIn === true,
+      },
       "account",
     );
     await completeChallenge(c, id);
@@ -270,7 +276,12 @@ async function matchReport(
     c,
     id,
     start.actor_id,
-    { ...verified.data, region, visit, contribute: true },
+    {
+      ...verified.data,
+      region,
+      visit,
+      contribute: start.metadata.benchmarkOptIn === true,
+    },
     "directory",
   );
   return true;
@@ -542,6 +553,7 @@ export async function membership(id: string): Promise<Membership | undefined> {
     const { region, suggestedTypes = [] } = start.metadata;
     return {
       pending: true,
+      contribute: start.metadata.benchmarkOptIn === true,
       region,
       types: suggestedTypes,
       festive: region === "uk" && festiveChallenge(),

@@ -31,7 +31,7 @@ export const invitation = `An early Christmas gift for your team. I’m inviting
 
 Five minutes. Everyone wins.
 
-Upload your impact report for a free Social Impact Excellence Snapshot. It’s a private digital review you can explore online. You’ll see where your reporting is strongest and what to improve for 2027. Verified scores automatically help build a UK benchmark for B Corps, social enterprises, NGOs and charities.
+Upload your impact report for a free Social Impact Excellence Snapshot. It’s a private digital review you can explore online. You’ll see where your reporting is strongest and what to improve for 2027. If you opt in, your anonymised results will help build a UK benchmark for B Corps, social enterprises, NGOs and charities.
 
 Join here
 ${challengeUrl}
@@ -44,7 +44,7 @@ My Impact Director
 
 An independent initiative, without B Lab endorsement.
 Reply “no further emails” to opt out.`;
-export const africaInvitation = `We’re inviting organisations across Africa to join The Great African Impact Challenge. In five minutes you can submit your report for a free, private digital review and see your first results before sign-in. Verified scores automatically contribute to anonymous national and regional benchmarks.
+export const africaInvitation = `We’re inviting organisations across Africa to join The Great African Impact Challenge. In five minutes you can submit your report for a free, private digital review and see your first results before sign-in. With your consent, verified scores contribute to anonymous national and regional benchmarks.
 
 https://www.myimpactdirector.com${regions.africa.path}
 
@@ -70,6 +70,7 @@ export type Benchmark = Sample & {
 export type Membership =
   | {
       pending: true;
+      contribute?: boolean;
       region: Region;
       types: Group[];
       festive: boolean;
