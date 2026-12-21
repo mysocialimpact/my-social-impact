@@ -37,7 +37,13 @@ import {
   block,
   current,
 } from "@/lib/bi/store";
-import { mailbox, company, gmailReady, sending } from "@/lib/bi/google";
+import {
+  mailbox,
+  company,
+  gmailReady,
+  sending,
+  lookupCorrespondence,
+} from "@/lib/bi/google";
 import type { Item, Data } from "@/lib/bi/model";
 const json = (value: unknown) =>
   Response.json(value, { headers: { "cache-control": "private,no-store" } });
@@ -146,12 +152,9 @@ export async function POST(req: Request) {
         (!x.data.sent || x.data.sender !== process.env.BI_GOOGLE_EMAIL)
       )
         bad("Check sending account");
-      const events = await (
-        await mailbox()
-      ).lookup(
-        draft ? x.data.recipient : x.data.email,
-        draft ? x.data.threadId : undefined,
-      );
+      const events = draft
+        ? await (await mailbox()).lookup(x.data.recipient, x.data.threadId)
+        : await lookupCorrespondence(x.data.email);
       const exchange = events.find(
         (e) =>
           e.incoming &&

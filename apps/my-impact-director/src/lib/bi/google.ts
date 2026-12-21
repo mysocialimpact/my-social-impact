@@ -2,26 +2,60 @@ import { z } from "zod";
 import { AppError } from "../security";
 import { bad } from "./store";
 import type { Item } from "./model";
-export const gmailReady = () =>
-  !!(
-    process.env.BI_GOOGLE_REFRESH &&
-    process.env.BI_GOOGLE_CLIENT &&
-    process.env.BI_GOOGLE_SECRET &&
-    process.env.BI_GOOGLE_EMAIL
-  );
+function gmailConfig(secondary = false) {
+  const email = secondary
+    ? process.env.BI_GOOGLE_SECONDARY_EMAIL
+    : process.env.BI_GOOGLE_EMAIL;
+  const refresh = secondary
+    ? process.env.BI_GOOGLE_SECONDARY_REFRESH
+    : process.env.BI_GOOGLE_REFRESH;
+  const client = secondary
+    ? process.env.BI_GOOGLE_SECONDARY_CLIENT || process.env.BI_GOOGLE_CLIENT
+    : process.env.BI_GOOGLE_CLIENT;
+  const secret = secondary
+    ? process.env.BI_GOOGLE_SECONDARY_SECRET || process.env.BI_GOOGLE_SECRET
+    : process.env.BI_GOOGLE_SECRET;
+  return email && refresh && client && secret
+    ? { email, refresh, client, secret }
+    : undefined;
+}
+function searchMailboxes() {
+  const primary = gmailConfig();
+  const secondary = gmailConfig(true);
+  return [
+    ...(primary ? [false] : []),
+    ...(secondary &&
+    secondary.email.toLowerCase() !== primary?.email.toLowerCase()
+      ? [true]
+      : []),
+  ];
+}
+export const gmailReady = () => searchMailboxes().length > 0;
 export const sending = () =>
-  gmailReady() &&
+  Boolean(gmailConfig()) &&
   process.env.BI_ENABLE_SEND === "true" &&
   process.env.VERCEL_ENV === "production";
-export async function mailbox() {
-  if (!gmailReady())
+
+export async function lookupCorrespondence(email: string) {
+  const accounts = searchMailboxes();
+  if (!accounts.length)
+    throw new AppError(503, "Gmail authorisation is not configured.");
+  const found = await Promise.all(
+    accounts.map(async (secondary) => (await mailbox(secondary)).lookup(email)),
+  );
+  return found.flat().sort((a, b) => b.time.localeCompare(a.time));
+}
+
+export async function mailbox(secondary = false) {
+  const config = gmailConfig(secondary);
+  if (!config)
     throw new AppError(503, "Gmail authorisation is not configured.");
   const auth = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
-      client_id: process.env.BI_GOOGLE_CLIENT!,
-      client_secret: process.env.BI_GOOGLE_SECRET!,
-      refresh_token: process.env.BI_GOOGLE_REFRESH!,
+      client_id: config.client,
+      client_secret: config.secret,
+      refresh_token: config.refresh,
       grant_type: "refresh_token",
     }),
     signal: AbortSignal.timeout(8000),
@@ -49,10 +83,11 @@ export async function mailbox() {
     return r.json();
   }
   const from = z.email().parse((await call("profile")).emailAddress);
-  if (from !== process.env.BI_GOOGLE_EMAIL) bad("Unexpected mailbox");
+  if (from.toLowerCase() !== config.email.toLowerCase())
+    bad("Unexpected mailbox");
   return {
     async send(draft: Item) {
-      if (!sending()) bad("Sending is disabled");
+      if (secondary || !sending()) bad("Sending is disabled for this mailbox");
       const { recipient, subject, body } = draft.data;
       const raw = Buffer.from(
         [
@@ -82,14 +117,21 @@ export async function mailbox() {
     },
     async lookup(email: string, threadId?: string) {
       z.email().parse(email);
-      const list = threadId
-        ? [{ id: threadId }]
-        : (
-            await call(
-              "threads?maxResults=5&q=" +
-                encodeURIComponent("{from:" + email + " to:" + email + "}"),
-            )
-          ).threads || [];
+      const list: { id: string }[] = threadId ? [{ id: threadId }] : [];
+      if (!threadId) {
+        let pageToken: string | undefined;
+        let count = 0;
+        do {
+          const params = new URLSearchParams({
+            maxResults: "5",
+            q: "{from:" + email + " to:" + email + "}",
+          });
+          if (pageToken) params.set("pageToken", pageToken);
+          const page = await call("threads?" + params);
+          list.push(...(page?.threads || []));
+          pageToken = page?.nextPageToken;
+        } while (pageToken && ++count < 4);
+      }
       const results = [];
       for (const { id } of list) {
         const { messages } = await call(

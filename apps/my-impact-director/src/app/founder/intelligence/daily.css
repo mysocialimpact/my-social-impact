@@ -1,0 +1,106 @@
+.daily {
+  border: 1px solid #bfc9b8;
+  background: #f7f4ea;
+  color: #182923;
+  margin-bottom: 1.25rem;
+}
+.daily-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  background: #102a22;
+  color: #f7f4ea;
+}
+.daily-header h2 {
+  margin: 0;
+  color: inherit;
+}
+.daily-header p {
+  margin: 0.4rem 0 0;
+  color: #c1ddc0;
+}
+.daily-header button {
+  text-align: left;
+  border: 1px solid #89a88e;
+  background: #18382d;
+  color: #fff;
+}
+.daily-header strong {
+  display: block;
+  margin-top: 0.25rem;
+  color: #d2ebce;
+}
+.daily-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem;
+  border-top: 1px solid #cbd2c4;
+}
+.daily-row p {
+  margin: 0.35rem 0;
+}
+.daily-row .daily-name {
+  font-weight: 750;
+  font-size: 1.05rem;
+  text-align: left;
+}
+.daily-evidence {
+  color: #3d5a4c;
+  font-size: 0.9rem;
+}
+.daily-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  margin-top: 0.35rem;
+}
+.daily-links small {
+  overflow-wrap: anywhere;
+}
+.daily-reason strong {
+  color: #225e41;
+}
+.daily-actions {
+  text-align: left;
+}
+.daily-form {
+  grid-column: 1 / -1;
+  padding: 0.8rem;
+  background: #eef1e7;
+}
+.daily-form textarea {
+  display: block;
+  width: 100%;
+}
+.daily-form button,
+.daily-form a {
+  margin: 0.35rem 0.45rem 0.15rem 0;
+}
+.daily-empty,
+.daily-leads {
+  padding: 0.9rem 1rem;
+  margin: 0;
+  border-top: 1px solid #cbd2c4;
+}
+.daily-leads div {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+@media (max-width: 760px) {
+  .daily-row {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+}
+.daily-draft {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

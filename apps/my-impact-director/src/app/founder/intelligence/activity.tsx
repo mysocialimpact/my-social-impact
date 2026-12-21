@@ -610,6 +610,8 @@ export function Network({
     const labels = [
       "All",
       x.person && x.method !== "Check employer" ? "Matched" : "Needs review",
+      x.method === "Check employer" && "Employer conflict",
+      !x.person && "Unmatched",
       historicalConnection(x.data) ? "Historical" : "Export",
       o?.org.data.certification === "Certified" && "B Corps",
       o?.ea && "East Africa",
@@ -733,6 +735,8 @@ export function Network({
           "Reports",
           "Reconnect",
           "Needs review",
+          "Employer conflict",
+          "Unmatched",
         ].map((k) => (
           <button
             key={k}

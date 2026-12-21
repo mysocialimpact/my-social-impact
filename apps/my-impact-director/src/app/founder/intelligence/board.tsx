@@ -20,6 +20,7 @@ import { Target, Pipeline, Work } from "./mission";
 import { lead, missionNote, type Mission } from "@/lib/bi/mission";
 import { changes, type Change } from "@/lib/bi/capital";
 import { Morning, Discovery, Deck, Health } from "./morning";
+import { Daily } from "./daily";
 import Atlas from "./atlas";
 import "./explorer.css";
 import Papa from "papaparse";
@@ -196,7 +197,7 @@ function download(name: string, rows: object[]) {
 }
 export default function Board() {
   const [state, set] = useState<State>(),
-    [tab, T] = useState(0),
+    [tab, T] = useState(1),
     [profile, P] = useState(""),
     [q, Q] = useState<Data>({}),
     [views, V] = useState<Record<string, Data>>({}),
@@ -249,6 +250,7 @@ export default function Board() {
         setRegion(regionOf(new URLSearchParams(location.search).get("region")));
         T(17);
       }
+      if (tab === "mission") T(0);
       if (tab === "activity") T(15);
       if (tab === "network") T(16);
       P(location.hash.slice(1));
@@ -306,7 +308,9 @@ export default function Board() {
             ? "?view=activity"
             : next === 16
               ? "?view=network"
-              : "") +
+              : next === 0
+                ? "?view=mission"
+                : "") +
         (id ? "#" + id : ""),
     );
     window.scrollTo(0, 0);
@@ -431,7 +435,34 @@ export default function Board() {
       ? missionNote(r, p, deal.report)
       : introduction(r, p);
   }
-  function draft(r: O, p = r.person) {
+  function saveDaily(
+    kind: string,
+    org: string,
+    data: Data,
+    item?: Item,
+    person?: string,
+    message?: string,
+  ) {
+    void run(async () => {
+      await request("", {
+        action: "save",
+        value: {
+          kind,
+          org,
+          data,
+          person,
+          id: item?.id,
+          revision: item?.revision,
+          source: "Founder",
+          confidence: 100,
+          request: crypto.randomUUID(),
+        },
+      });
+      await refresh();
+      M(message || "Saved");
+    });
+  }
+  function draft(r: O, p = r.person, initial?: Data) {
     if (p) {
       if (lead(r).paused || p.blocked) {
         E("Outreach is on hold for this contact.");
@@ -452,7 +483,7 @@ export default function Board() {
         r.org.id,
         existing,
         p.id,
-        existing ? {} : missionIntro(r, p),
+        existing ? {} : initial || missionIntro(r, p),
       );
     }
   }
@@ -1466,7 +1497,7 @@ export default function Board() {
       </header>
       <div className="bi-shell">
         <nav>
-          {[0, 17, 15, 16, 4, 6, 8, 2, 3, 1, 11, 5, 13, 12, 7, 14, 9, 10].map(
+          {[1, 0, 17, 15, 16, 4, 6, 8, 2, 3, 11, 5, 13, 12, 7, 14, 9, 10].map(
             (i, position) => (
               <button
                 key={i}
@@ -1565,12 +1596,25 @@ export default function Board() {
                     </details>
                   </>
                 )}
+                {tab === 1 && (
+                  <Daily
+                    rows={rows}
+                    places={state.mission.places}
+                    choices={choices}
+                    today={today()}
+                    matchesView={(o) => matches(o, q)}
+                    open={open}
+                    draft={draft}
+                    save={saveDaily}
+                    approve={(item) => act("approve", item)}
+                  />
+                )}
                 <div className="bi-row mission">
                   <h2>
                     {tab === 0
                       ? "Commercial pipeline"
                       : tab === 1
-                        ? "Who should I contact today?"
+                        ? "Filter the daily queue"
                         : tabs[tab]}
                   </h2>
                   <button
@@ -1670,15 +1714,14 @@ export default function Board() {
                     </p>
                   </div>
                 )}
-                {(tab === 1 || [12, 13, 14].includes(tab)) && (
+                {[12, 13, 14].includes(tab) && (
                   <>
                     <h3>
-                      {tab < 2 ? "Today’s opportunities" : tabs[tab]} ·{" "}
-                      {tab < 2 ? Math.min(10, visible.length) : visible.length}
+                      {tabs[tab]} · {visible.length}
                     </h3>
                     <Deck
                       key={tab}
-                      rows={tab < 2 ? visible.slice(0, 10) : visible}
+                      rows={visible}
                       choices={choices}
                       choose={choose}
                       open={open}

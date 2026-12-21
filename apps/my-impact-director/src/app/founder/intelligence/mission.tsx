@@ -12,6 +12,7 @@ import {
   type Mission,
   type Evidence,
 } from "@/lib/bi/mission";
+import { commercialActivity } from "@/lib/bi/daily";
 import "./mission.css";
 type Actions = {
   open: (id: string) => void;
@@ -131,6 +132,11 @@ export function Target({
   const [selected, select] = useState(0);
   const current = places.find((p) => p.place === selected);
   const t = totals(places);
+  const activity = commercialActivity(
+    rows,
+    places,
+    new Date().toISOString().slice(0, 10),
+  );
   return (
     <>
       <section className="m50">
@@ -193,6 +199,22 @@ export function Target({
           </div>
         </div>
       </section>
+      <details className="receipts">
+        <summary>Outreach conversion · last 30 days</summary>
+        <p>
+          {activity.contacted} organisations with recorded outreach ·{" "}
+          {activity.replied} with replies · {activity.converted} with linked
+          paid reviews · {activity.warmConverted} warm relationships converted
+        </p>
+        <p>
+          {activity.contacted
+            ? ((100 * activity.converted) / activity.contacted).toFixed(1) +
+              "% of contacted organisations have a qualifying linked purchase."
+            : "Conversion is available after the first recorded outreach."}{" "}
+          Purchases count here only after recorded outreach to the matched
+          organisation.
+        </p>
+      </details>
       <details className="receipts" open={!!current}>
         <summary>
           Payments & meetings · {places.filter((p) => !p.org).length} to match
