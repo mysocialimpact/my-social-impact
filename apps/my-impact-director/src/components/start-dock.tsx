@@ -23,7 +23,9 @@ const pages = new Set([
   "/terms",
 ]);
 export function StartDock() {
-  const path = usePathname();
+  // Vercel can revalidate the homepage under /index. Match the header on both paths.
+  const pathname = usePathname();
+  const path = pathname === "/index" ? "/" : pathname;
   if (!pages.has(path) && !path.startsWith("/services/")) return null;
   return (
     <nav aria-label="Get started" className={s.dock}>
