@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -205,7 +206,7 @@ export function SnapshotOffers({
                 : "Checkout is currently unavailable."}
             </span>
           )}
-          {switchError && <p role="alert">{switchError}</p>}
+          {switchError && <CustomerError message={switchError} />}
         </div>
       </section>
       {checkout}

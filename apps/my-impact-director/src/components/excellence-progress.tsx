@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import type { Progress } from "@/app/api/progress/route";
@@ -48,7 +49,7 @@ export function ExcellenceProgress() {
           <p role="status">Loading your pathway…</p>
         ) : state === "error" ? (
           <p role="alert">
-            We couldn’t load your pathway.{" "}
+            <CustomerError message="We couldn’t load your pathway." />
             <button onClick={() => refresh(retry + 1)}>Try again</button>
           </p>
         ) : state.kind === "disabled" ? (
@@ -535,7 +536,7 @@ function ReviewRequest() {
           email. No answers or notes are attached.
         </label>
         <button disabled={busy}>Send request →</button>
-        {error && <p role="alert">{error}</p>}
+        {error && <CustomerError message={error} />}
       </form>
     </details>
   );

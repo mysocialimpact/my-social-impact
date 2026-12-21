@@ -112,11 +112,32 @@ export function secretMatches(actual: string, expected: string) {
   return !!expected && a.length === b.length && timingSafeEqual(a, b);
 }
 export function failure(e: unknown) {
+  const reference =
+    "MID-" + crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+  const code =
+    e instanceof AppError
+      ? e.code
+      : e instanceof Error && e.name === "ZodError"
+        ? "INVALID_INPUT"
+        : "UNEXPECTED";
+  console.warn(
+    JSON.stringify({
+      event: "request_failure",
+      reference,
+      code,
+      status:
+        e instanceof AppError ? e.status : code === "INVALID_INPUT" ? 400 : 503,
+    }),
+  );
+  const respond = (
+    body: { error: string; code?: string },
+    init: ResponseInit,
+  ) => Response.json({ ...body, reference }, init);
   if (e && typeof e === "object" && "code" in e && e.code === "53000")
-    return Response.json(
+    return respond(
       {
         error:
-          "We’re sorry — our database service is temporarily unavailable. We’re restoring access. Your form details have been kept; please try again shortly.",
+          "This service is temporarily unavailable. Please try again in a minute.",
         code: "DATABASE_UNAVAILABLE",
       },
       {
@@ -126,7 +147,7 @@ export function failure(e: unknown) {
     );
 
   if (e instanceof AppError)
-    return Response.json(
+    return respond(
       { error: e.message, code: e.code },
       {
         status: e.status,
@@ -139,14 +160,13 @@ export function failure(e: unknown) {
       },
     );
   if (e instanceof Error && e.name === "ZodError")
-    return Response.json(
+    return respond(
       { error: "Please check the information and try again." },
       { status: 400 },
     );
-  return Response.json(
+  return respond(
     {
-      error:
-        "We couldn’t complete this request. Your saved work is safe. Please try again.",
+      error: "We couldn’t finish that step. Please try again.",
     },
     { status: 503 },
   );

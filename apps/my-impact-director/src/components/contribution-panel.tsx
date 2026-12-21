@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { clientRequestId } from "@/lib/client-request-id";
 import { useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
@@ -409,11 +410,7 @@ export function ContributionPanel({ reviewId }: { reviewId: string }) {
             </div>
           </div>
         )}
-        {error && (
-          <p className="contribution-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <CustomerError message={error} />}
         <p className="contribution-reassurance">
           <strong>Entirely optional.</strong> Your contribution supports free
           access. A paid upgrade is a separate purchase.

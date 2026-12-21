@@ -75,8 +75,9 @@ test(
           }),
         }),
       );
-      assert.equal(anonymousAttempt.status, 401);
-      assert.equal((await anonymousAttempt.json()).code, "ACCOUNT_REQUIRED");
+      // The Challenge now supports a private guest upload before registration.
+      assert.equal(anonymousAttempt.status, 201);
+      assert.ok((await anonymousAttempt.json()).id);
       for (let i = 0; i < 5; i++)
         await beginUpload(a.user, {
           name: "abandoned.pdf",

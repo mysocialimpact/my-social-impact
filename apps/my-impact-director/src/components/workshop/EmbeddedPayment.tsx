@@ -1,5 +1,6 @@
 // Adapted from The Ideas Shed (7bbecef), UK workshop. See INTEGRATION.md.
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import styles from "./booking.module.css";
@@ -108,7 +109,7 @@ export function EmbeddedPayment({
       <div ref={target} aria-label="Stripe secure checkout" />
       {error ? (
         <div role="alert">
-          <p>{error}</p>
+          <CustomerError message={error} />
           <button
             type="button"
             onClick={() => {

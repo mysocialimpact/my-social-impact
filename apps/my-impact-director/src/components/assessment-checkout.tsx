@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { SnapshotOffers, type SessionOffer } from "./snapshot-offers";
 import {
   completedUltimate,
@@ -674,7 +675,8 @@ export function AssessmentCheckout({
       />
       {readError && (
         <p role="alert">
-          {readError} <button onClick={refreshBooking}>Try again</button>
+          <CustomerError message={readError} />{" "}
+          <button onClick={refreshBooking}>Try again</button>
         </p>
       )}
       {customerLevel === "human" && <HumanReviewDelivery reviewId={review} />}
@@ -793,7 +795,7 @@ export function AssessmentCheckout({
             )}
           </div>
         )}
-      {switchError && !showcase && <p role="alert">{switchError}</p>}
+      {switchError && !showcase && <CustomerError message={switchError} />}
       {founderMode ? (
         <p>Founder mode applies a 100% discount at checkout.</p>
       ) : live && !founderInUserMode ? (
@@ -814,12 +816,12 @@ export function AssessmentCheckout({
       )}
       {readError && (
         <p role="alert">
-          {readError}{" "}
+          <CustomerError message={readError} />{" "}
           <button onClick={() => setRefresh((n) => n + 1)}>Try again</button>
         </p>
       )}
       <div role="status">{notice}</div>
-      {error && <p role="alert">{error}</p>}
+      {error && <CustomerError message={error} />}
       {session ? (
         <>
           <EmbeddedAssessmentCheckout

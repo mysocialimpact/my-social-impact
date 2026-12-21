@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -115,11 +116,7 @@ export function PasswordRecovery({ reset = false }: { reset?: boolean }) {
                   />
                 </label>
               )}
-              {error && (
-                <p className="alert error" role="alert">
-                  {error}
-                </p>
-              )}
+              {error && <CustomerError message={error} />}
               <button
                 className="button primary"
                 disabled={busy || (reset && !token)}

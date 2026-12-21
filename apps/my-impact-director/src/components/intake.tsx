@@ -1,11 +1,12 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import type { Region } from "@/lib/challenge-regions";
 import type { Group } from "@/lib/challenge";
 import { useChallengeVisit } from "./challenge-activity";
 import { Gift } from "./challenge-gift";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+
 import { reviewJourneyPath } from "@/lib/funder-journey";
 import { MAX_FILE, MAX_FILE_LABEL, MAX_PAGES } from "@/lib/file-limits";
 import {
@@ -92,6 +93,7 @@ export function Intake({
     [candidates, setCandidates] = useState<Candidate[] | null>(null),
     [selection, setSelection] = useState<Candidate | null>(null),
     [find, setFind] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const errorPanel = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (error)
@@ -101,10 +103,11 @@ export function Intake({
       });
   }, [error]);
   const transfer = useRef<Transfer | null>(null),
-    path = usePathname();
+    picker = useRef<HTMLInputElement>(null);
   function choose(value: File | undefined) {
     if (!enabled || busy || !value) return;
     setError("");
+    setBlocked(false);
     setSelection(null);
     if (!value.name.toLowerCase().endsWith(".pdf") || value.size < 40) {
       setFile(null);
@@ -146,6 +149,7 @@ export function Intake({
         () => {},
       );
     setLinked(null);
+    setBlocked(false);
     setError("");
   }
   function toggleLink() {
@@ -194,6 +198,7 @@ export function Intake({
     const visit = trackVisit("started");
     setBusy(true);
     setError("");
+    setBlocked(false);
     // Start work immediately. Let the lid close before navigating on fast uploads.
     const wrapped =
       festive && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -234,6 +239,20 @@ export function Intake({
           (festive && challenge ? "?unwrap=1" : ""),
       );
     } catch (e) {
+      if (e instanceof Error && "code" in e) {
+        setBlocked(
+          [
+            "REVIEW_ALLOWANCE",
+            "REPORT_STORAGE_LIMIT",
+            "REVIEWS_IN_PROGRESS",
+            "FREE_PERSPECTIVE_UNAVAILABLE",
+          ].includes(String(e.code)),
+        );
+        if ("status" in e && (e.status === 404 || e.status === 410)) {
+          transfer.current = null;
+          if (linkMode) clearLink();
+        }
+      }
       setError(
         e instanceof Error
           ? e.message
@@ -247,6 +266,7 @@ export function Intake({
     const organisation = new FormData(e.currentTarget).get("organisation");
     setBusy(true);
     setError("");
+    setBlocked(false);
     setCandidates(null);
     setSelection(null);
     try {
@@ -267,6 +287,7 @@ export function Intake({
     if (!selection || busy || !enabled) return;
     setBusy(true);
     setError("");
+    setBlocked(false);
     try {
       const d = await api("/api/discovery", {
         method: "POST",
@@ -515,6 +536,7 @@ export function Intake({
                 ? "challenge-privacy upload-terms"
                 : "upload-terms"
             }
+            ref={picker}
             type="file"
             accept="application/pdf,.pdf"
             disabled={!enabled || busy}
@@ -631,31 +653,46 @@ export function Intake({
         </div>
       )}
       {error && (
-        <section
-          ref={errorPanel}
-          className="alert error upload-failure"
-          role="alert"
-        >
-          <h3>We couldn’t start your review.</h3>
-          <p>{error}</p>
-          {file && !find && (
-            <button
-              className="button primary"
-              disabled={busy || !enabled}
-              onClick={() => void upload(file)}
-            >
-              Retry upload <Arrow />
-            </button>
-          )}
-          <Link
-            href={`/feedback?from=${encodeURIComponent(path)}&issue=upload`}
+        <section ref={errorPanel} className="upload-failure">
+          <CustomerError
+            message={error}
+            unexpected={
+              blocked || (!file && !find && !linkMode) ? false : undefined
+            }
           >
-            Get upload help <Arrow />
-          </Link>
-          <p className="failure-help">
-            Please tell us what went wrong so we can improve it. Your report
-            won’t be shared through this feedback link.
-          </p>
+            {linked && linkMode && !blocked && (
+              <button
+                type="button"
+                className="button primary"
+                disabled={busy || !enabled}
+                onClick={() => void upload(linked)}
+              >
+                Resume assessment →
+              </button>
+            )}
+            {file && !find && !blocked && (
+              <button
+                className="button primary"
+                disabled={busy || !enabled}
+                onClick={() => void upload(file)}
+              >
+                {transfer.current && progress === 100
+                  ? "Resume assessment"
+                  : "Retry upload"}{" "}
+                <Arrow />
+              </button>
+            )}
+            <Link href="/reviews">Return to saved results →</Link>
+            {!find && !blocked && !linkMode && (
+              <button
+                className="subtle-button"
+                disabled={busy || !enabled}
+                onClick={() => picker.current?.click()}
+              >
+                Change report
+              </button>
+            )}
+          </CustomerError>
         </section>
       )}
       {!challenge && !linkMode && (
@@ -668,6 +705,7 @@ export function Intake({
                 onClick={() => {
                   setFind(!find);
                   setError("");
+                  setBlocked(false);
                 }}
               >
                 {find ? "Upload a PDF instead" : "Find a published report"}

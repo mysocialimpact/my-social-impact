@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/session";
@@ -54,7 +55,7 @@ function Check({ scope }: { scope: string }) {
       <div className={s.page}>
         {error ? (
           <>
-            <p role="alert">{error}</p>
+            <CustomerError message={error} />
             <button onClick={() => location.reload()}>Reload assessment</button>
           </>
         ) : (
@@ -124,7 +125,7 @@ function Check({ scope }: { scope: string }) {
         )}
         {error && (
           <p role="alert">
-            {error}{" "}
+            <CustomerError message={error} />{" "}
             {scope !== "guest" &&
               (error.includes("changed") ? (
                 <button onClick={() => location.reload()}>

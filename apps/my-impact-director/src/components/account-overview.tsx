@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { useState } from "react";
@@ -35,7 +36,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
       <PageHero className="account-entry">
         <h1>Your account</h1>
         <div>
-          <p role="alert">{error}</p>
+          <CustomerError message={error} />
           <button
             className="button secondary"
             onClick={() => window.location.reload()}
@@ -73,7 +74,7 @@ export function AccountOverview({ upgrades }: { upgrades: React.ReactNode }) {
             >
               {loggingOut ? "Logging out…" : "Log out"}
             </button>
-            {logoutError && <p role="alert">{logoutError}</p>}
+            {logoutError && <CustomerError message={logoutError} />}
           </div>
         }
       >

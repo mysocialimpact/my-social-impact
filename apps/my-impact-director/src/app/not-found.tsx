@@ -14,7 +14,8 @@ export default function NotFound() {
         </p>
         <Link className="button primary" href="/reviews">
           My reviews →
-        </Link>
+        </Link>{" "}
+        <a href="mailto:marcus@mysocialimpact.org">Email Marcus →</a>
       </div>
     </PageHero>
   );

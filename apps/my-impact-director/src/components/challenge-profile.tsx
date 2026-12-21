@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useState, type FormEvent } from "react";
 import { PassItOn } from "./challenge-journey";
 import { groups, type Membership } from "@/lib/challenge";
@@ -147,7 +148,7 @@ export function ChallengeProfile({
                   </label>
                 ))}
               </fieldset>
-              {error && <p role="alert">{error}</p>}
+              {error && <CustomerError message={error} />}
               <button disabled={busy}>
                 {busy ? "Saving…" : "Save organisation details →"}
               </button>

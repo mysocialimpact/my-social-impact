@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import type { Membership } from "@/lib/challenge";
 import { Unwrap } from "./challenge-journey";
 import { ChallengeProfile } from "./challenge-profile";
@@ -177,7 +178,7 @@ export function ReviewView({
   }, [id, review, setReportAction, user?.founder, audience]);
   useEffect(() => () => setReportAction(null), [id, setReportAction]);
   if (loading) return <p role="status">Opening your private review…</p>;
-  if (sessionError) return <div className="alert error">{sessionError}</div>;
+  if (sessionError) return <CustomerError message={sessionError} />;
   if (!user)
     return (
       <>
@@ -204,7 +205,7 @@ export function ReviewView({
   )
     return (
       <div className="alert" role="alert">
-        This review is marked complete, but its saved result is unavailable.{" "}
+        <CustomerError message="We couldn’t open your saved result." />
         <Link href="/reviews">Return to My Progress</Link>
       </div>
     );
@@ -287,7 +288,8 @@ export function ReviewView({
   if (error)
     return (
       <div className="alert error" role="alert">
-        {error} <button onClick={() => setBusy(!busy)}>Try again</button>
+        <CustomerError message={error} />{" "}
+        <button onClick={() => setBusy(!busy)}>Try again</button>
       </div>
     );
   if (review?.id !== id) return <p role="status">Loading your review…</p>;
@@ -546,7 +548,7 @@ export function ReviewView({
             <>
               <span className="badge failed">Needs attention</span>
               <h2>We couldn’t complete a reliable review.</h2>
-              <p>{review.error_message}</p>
+              <CustomerError unexpected message={review.error_message} />
               <p>
                 Your document is saved. No illustrative or incomplete scores
                 have been published.
@@ -569,13 +571,7 @@ export function ReviewView({
               >
                 Retry from the saved stage
               </button>
-              <p className="fine-print">
-                Still having trouble?{" "}
-                <a href="mailto:marcus@mysocialimpact.org?subject=Impact%20review%20help">
-                  Contact My Social Impact
-                </a>
-                .
-              </p>
+              <Link href="/reviews">Return to saved results →</Link>
             </>
           ) : (
             <>

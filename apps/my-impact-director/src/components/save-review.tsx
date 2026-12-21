@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useState } from "react";
 import { api, useSession } from "./session";
 import { Arrow } from "./icons";
@@ -159,11 +160,7 @@ export function SaveReview({
               "Open your digital report in My Progress. Your browser access continues until the deletion date below."}
           </p>
         )}
-        {error && (
-          <p className="alert error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <CustomerError message={error} />}
       </div>
       {!returning && (!user || user.anonymous) && (
         <p className="save-account-options">

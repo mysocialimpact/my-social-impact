@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "./session";
 type Receipt = {
@@ -399,7 +400,7 @@ export function AboutIntroCalendar() {
         )
       )}
       {busy && <p role="status">Checking your request…</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <CustomerError message={error} />}
     </div>
   );
 }

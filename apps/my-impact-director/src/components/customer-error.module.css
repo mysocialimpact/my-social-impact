@@ -1,0 +1,30 @@
+.panel {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  margin-block: 0.9rem;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  background: var(--soft, #eaf0e7);
+  color: var(--ink, #16362f);
+  border-left: 4px solid var(--forest, #163e32);
+  border-radius: 12px;
+  font: 400 1rem/1.5 var(--sans, sans-serif);
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 42rem;
+  white-space: normal;
+}
+.panel > strong {
+  font: 400 clamp(1.5rem, 3vw, 2rem)/1.1 var(--serif, Georgia, serif);
+  color: inherit;
+}
+.panel > a {
+  color: var(--forest, #163e32);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.panel > small {
+  font-size: 0.8rem;
+  color: inherit;
+}

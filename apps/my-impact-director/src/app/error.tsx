@@ -1,19 +1,14 @@
 "use client";
-import { PageHero } from "@/components/page-hero";
+import { CustomerError } from "@/components/customer-error";
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
-    <PageHero>
-      <div>
-        <h1>Something didn’t load.</h1>
-      </div>
-      <div>
-        <p className="intro-copy">
-          Please try again. Your saved reviews remain private.
-        </p>
+    <main className="account-wrap">
+      <CustomerError>
         <button className="button primary" onClick={reset}>
           Try again
         </button>
-      </div>
-    </PageHero>
+        <a href="/reviews">Return to saved results →</a>
+      </CustomerError>
+    </main>
   );
 }

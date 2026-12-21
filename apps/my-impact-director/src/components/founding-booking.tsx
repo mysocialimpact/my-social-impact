@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, useSession } from "./session";
 import "./founding-booking.css";
@@ -253,7 +254,7 @@ export function FoundingBooking({
         </form>
       )}
       {slot && paid && paid(slot, setLocked)}
-      {error && <p role="alert">{error}</p>}
+      {error && <CustomerError message={error} />}
       {!busy && (error || (data?.state === "unbooked" && !days.length)) && (
         <button
           type="button"

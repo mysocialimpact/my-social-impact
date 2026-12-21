@@ -30,6 +30,58 @@ export async function availableFreePerspectives(
   return policy.freeReports ? freePerspectives(policy) : [];
 }
 
+// Only a verified founder using the normal PDF uploader can rehearse the
+// customer journey. URL imports retain the benchmark authorisation check.
+export function founderUpload(user: Identity) {
+  return (
+    user.id === FOUNDER_OWNER &&
+    user.emailVerified &&
+    (user.founder || user.founderInUserMode === true)
+  );
+}
+
+export async function checkSnapshotCapacity(
+  client: PoolClient,
+  owners: string[],
+  limit: number,
+) {
+  // Choices preserve the perspective across retries. Only published results
+  // enter the durable ledger, which survives deletion. Include adopted guests.
+  const {
+    rows: [usage],
+  } = await client.query<{ used: number; active: number }>(
+    `
+    WITH accessible AS (
+      SELECT r.id,r.sha256,r.free_perspective FROM director.reports r
+      WHERE r.owner_id=ANY($1::text[]) OR EXISTS (
+        SELECT 1 FROM director.review_grants g JOIN director.reviews d ON d.id=g.review_id
+        WHERE d.report_id=r.id AND g.owner_id=ANY($1::text[]))
+    )
+    SELECT (SELECT count(DISTINCT coalesce(a.sha256,c.report_id::text))::int
+      FROM director.completed_reports c LEFT JOIN accessible a ON a.id=c.report_id
+      WHERE (c.owner_id=ANY($1::text[]) OR a.id IS NOT NULL)
+      AND c.completed_at>now()-interval '24 hours') AS used,
+      (SELECT count(DISTINCT a.sha256)::int FROM accessible a JOIN director.reviews v
+       ON v.report_id=a.id AND v.framework=a.free_perspective
+       WHERE v.status IN ('queued','running') AND v.updated_at>now()-interval '1 hour'
+       AND NOT EXISTS (SELECT 1 FROM director.completed_reports c WHERE c.report_id=a.id)) AS active`,
+    [owners],
+  );
+  if (usage.used >= limit)
+    throw new AppError(
+      429,
+      "You’ve used your free reviews for the last 24 hours. You can open your saved results now, or try again 24 hours after your earliest review in that period.",
+      "REVIEW_ALLOWANCE",
+    );
+  if (usage.used + usage.active >= limit)
+    throw new AppError(
+      429,
+      "Your other reviews are still in progress. Open My Progress to continue them. Only finished reviews count towards your allowance.",
+      "REVIEWS_IN_PROGRESS",
+      60,
+    );
+}
+
 export async function reserveSnapshot(
   client: PoolClient,
   user: Identity,
@@ -47,10 +99,11 @@ export async function reserveSnapshot(
     rows: [report],
   } = await client.query<{
     sha256: string;
+    rehearsal: boolean;
     free_perspective: FreePerspective | null;
   }>(
-    "SELECT sha256,free_perspective FROM director.reports WHERE id=$1 FOR UPDATE",
-    [reportId],
+    "SELECT sha256,free_perspective,(origin='founder' AND owner_id=$2 AND source_url IS NULL) AS rehearsal FROM director.reports WHERE id=$1 FOR UPDATE",
+    [reportId, user.id],
   );
   if (!report) throw new AppError(404, "Report unavailable.");
   if (report.free_perspective && report.free_perspective !== framework)
@@ -76,12 +129,12 @@ export async function reserveSnapshot(
         "FREE_PERSPECTIVE_UNAVAILABLE",
       );
     }
-    const {
-      rows: [usage],
-    } = await client.query<{ used: number }>(
-      "SELECT count(DISTINCT sha256)::int AS used FROM director.free_snapshot_choices WHERE owner_id=ANY($1::text[]) AND created_at>now()-interval '24 hours'",
-      [owners],
-    );
+    if (!policy.freeReports)
+      throw new AppError(
+        403,
+        "Free reviews are paused. You can still open your saved results.",
+        "FREE_PERSPECTIVE_UNAVAILABLE",
+      );
     const benchmark =
       framework === "excellence" &&
       user.id === FOUNDER_OWNER &&
@@ -98,12 +151,8 @@ export async function reserveSnapshot(
           [reportId, FOUNDER_OWNER, pwcCohort.map((entry) => entry.source)],
         )
       ).rows.length > 0;
-    if (usage.used >= policy.freeReports && !benchmark)
-      throw new AppError(
-        429,
-        "Your free snapshot allowance for the last 24 hours has been used. Your saved results are available in My Reports.",
-        "REVIEW_ALLOWANCE",
-      );
+    if (!benchmark && !(report.rehearsal && founderUpload(user)))
+      await checkSnapshotCapacity(client, owners, policy.freeReports);
   }
   if (!choices.length)
     await client.query(

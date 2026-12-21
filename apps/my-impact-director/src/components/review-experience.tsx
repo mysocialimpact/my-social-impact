@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { designReviewPath } from "@/lib/service-journeys";
 import { ExcellenceIntro } from "./excellence-intro";
 import { SnapshotResults } from "./snapshot-results";
@@ -289,7 +290,7 @@ function EmailInvitation({
               : "Email delivery is temporarily unavailable. Your free headline snapshot will remain available in this browser. We can’t send or unlock a detailed report by email until delivery is restored."}
           </p>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <CustomerError message={error} />}
       </div>
     </section>
   );
@@ -521,7 +522,7 @@ export function ReviewExperience({
             {available !== "claims" && <ExcellenceIntro />}
             {r.status === "failed" ? (
               <div role="alert">
-                <p>{r.error_message || "Your PDF could not be prepared."}</p>
+                <CustomerError unexpected message={r.error_message} />
                 <button
                   disabled={busy}
                   className="button primary"
@@ -546,7 +547,7 @@ export function ReviewExperience({
             )}
           </>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <CustomerError message={error} />}
       </section>
     );
   }
@@ -582,7 +583,7 @@ export function ReviewExperience({
         {r.status === "failed" && (
           <div className="alert error">
             <h2>We’re really sorry — we couldn’t read your report.</h2>
-            <p>{r.error_message}</p>
+            <CustomerError unexpected message={r.error_message} />
             <button
               className="button primary"
               disabled={busy || accountLoading}
@@ -638,7 +639,7 @@ export function ReviewExperience({
             ? "Your document understanding is ready to reuse."
             : "We’re reading and indexing your document in the background."}
         </p>
-        {error && <p role="alert">{error}</p>}
+        {error && <CustomerError message={error} />}
       </div>
     );
   return (
@@ -689,7 +690,10 @@ export function ReviewExperience({
                 <strong>
                   We’re really sorry — we couldn’t complete this review.
                 </strong>{" "}
-                {r.error_message || r.ingestion?.error_message}{" "}
+                <CustomerError
+                  unexpected
+                  message={r.error_message || r.ingestion?.error_message}
+                />
                 <button
                   disabled={busy || accountLoading}
                   onClick={() =>

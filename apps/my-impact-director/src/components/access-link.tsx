@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { onboardingTestAddress } from "@/lib/onboarding-test";
@@ -74,11 +75,7 @@ export function AccessLink() {
           page, open the email link again.
         </p>
       )}
-      {error && (
-        <p role="alert" className="alert error">
-          {error}
-        </p>
-      )}
+      {error && <CustomerError message={error} />}
       <p>
         <Link href="/login">Log in or recover access</Link>
       </p>

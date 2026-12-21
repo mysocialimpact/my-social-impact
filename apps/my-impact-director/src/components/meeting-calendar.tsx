@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { clientRequestId } from "@/lib/client-request-id";
 import {
   assessmentPrices,
@@ -694,7 +695,7 @@ export function MeetingCalendar({
           <p role="status">Confirming your deposit and diary booking…</p>
         )}
         {receipt && <p role="status">{receipt}</p>}
-        {error && <p role="alert">{error}</p>}
+        {error && <CustomerError message={error} />}
         {!!options?.appointments.length && (
           <div>
             <h3>Your appointments</h3>

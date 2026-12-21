@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useState } from "react";
 import { useSession, api } from "./session";
 import { activeServices, type Service } from "@/lib/services";
@@ -120,11 +121,7 @@ export function Enquiry({
               This doesn’t subscribe me to marketing.
             </span>
           </label>
-          {error && (
-            <p className="alert error" role="alert">
-              {error}
-            </p>
-          )}
+          {error && <CustomerError message={error} />}
           <button className="button primary" disabled={busy}>
             {busy ? "Saving your enquiry…" : "Send my enquiry"}
             <Arrow />

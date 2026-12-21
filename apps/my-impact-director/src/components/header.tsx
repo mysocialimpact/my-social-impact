@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -453,7 +454,7 @@ function HeaderContents({
                   >
                     Founder
                   </button>
-                  {switchError && <span role="alert">{switchError}</span>}
+                  {switchError && <CustomerError message={switchError} />}
                 </div>
               )}
           </nav>

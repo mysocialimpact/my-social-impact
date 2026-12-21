@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { api } from "./session";
@@ -213,11 +214,7 @@ export function Account({
           </button>
         </>
       )}
-      {error && (
-        <p role="alert" className="alert error">
-          {error}
-        </p>
-      )}
+      {error && <CustomerError message={error} />}
       <p className="fine-print">
         Your account and first one-perspective snapshot are free. By continuing,
         you agree to our <Link href="/terms">terms</Link> and{" "}

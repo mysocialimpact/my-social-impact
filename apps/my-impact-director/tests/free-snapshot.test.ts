@@ -25,6 +25,8 @@ import { database, query, transaction } from "../src/lib/db";
 import { processOne, type ReviewResult } from "../src/lib/pipeline";
 import {
   availableFreePerspectives,
+  checkSnapshotCapacity,
+  founderUpload,
   reserveSnapshot,
   type FreePerspective,
 } from "../src/lib/snapshot-choice";
@@ -348,6 +350,24 @@ test(
       const child = await startFramework(user, root.id, selected);
       assert.equal((await startUploadSnapshot(user, root.id))?.id, child.id);
       assert.equal(child.created, false);
+      await transaction(async (c) => {
+        await assert.rejects(checkSnapshotCapacity(c, [owner], 1), {
+          code: "REVIEWS_IN_PROGRESS",
+        });
+        await c.query(
+          "UPDATE director.reviews SET updated_at=now()-interval '2 hours' WHERE id=$1",
+          [child.id],
+        );
+        await checkSnapshotCapacity(c, [owner], 1);
+        await c.query(
+          "UPDATE director.reviews SET status='failed' WHERE id=$1",
+          [child.id],
+        );
+        await checkSnapshotCapacity(c, [owner], 1);
+      });
+      assert.equal((await startUploadSnapshot(user, root.id))?.id, child.id);
+      assert.equal((await getReview(user, child.id)).status, "queued");
+
       assert.equal(await processOne(child.id), true);
       assert.equal(await processOne(child.id), true);
       assert.equal(await processOne(child.id), false);
@@ -647,4 +667,19 @@ test("a strong pillar can also have a specific, consequential reporting gap", ()
   assert.equal(gap.strength, false);
   assert.equal(gap.heading, gap.question);
   assert.equal(gap.criterionScore, 0);
+});
+
+test("Only verified founder identities can rehearse in customer mode", () => {
+  const user = {
+    id: "founder_marcus_warry",
+    email: "test@example.test",
+    name: "Test",
+    founder: false,
+    founderInUserMode: true as const,
+    emailVerified: true,
+  };
+  assert.equal(founderUpload(user), true);
+  assert.equal(founderUpload({ ...user, id: "customer" }), false);
+  assert.equal(founderUpload({ ...user, emailVerified: false }), false);
+  assert.equal(founderUpload({ ...user, founderInUserMode: undefined }), false);
 });

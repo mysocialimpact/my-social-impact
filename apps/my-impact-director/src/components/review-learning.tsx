@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import {
   useCallback,
   useEffect,
@@ -210,7 +211,7 @@ export function ReviewLearning({
               </strong>
             )}
           </div>
-          {connectionIssue && <span role="status">{connectionIssue}</span>}
+          {connectionIssue && <CustomerError message={connectionIssue} />}
           {state === "ready" ? (
             <button onClick={onViewResults} className="learning-results">
               {snapshot ? "View free snapshot →" : "View results →"}
@@ -230,13 +231,10 @@ export function ReviewLearning({
               <button onClick={onRetry} disabled={busy}>
                 {busy ? "Retrying…" : "Retry saved review"}
               </button>
-              {failure && (
-                <details>
-                  <summary>What happened?</summary>
-                  <p>{failure}</p>
-                  <Link href="/about#contact">Contact us</Link>
-                </details>
-              )}
+              <CustomerError unexpected message={failure}>
+                <Link href="/reviews">Return to saved results →</Link>
+                <Link href="/review">Change report →</Link>
+              </CustomerError>
             </>
           ) : (
             <span>Processing continues if you leave.</span>

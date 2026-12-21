@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 export default function SourceReader({ url }: { url: string }) {
@@ -83,7 +84,7 @@ export default function SourceReader({ url }: { url: string }) {
   return (
     <div className="lib-reader">
       {error ? (
-        <p role="alert">{error}</p>
+        <CustomerError message={error} />
       ) : (
         <>
           <div className="lib-source">

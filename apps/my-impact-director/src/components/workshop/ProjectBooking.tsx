@@ -1,5 +1,6 @@
 // UK client adapted from The Ideas Shed ProjectBooking (7bbecef). See INTEGRATION.md.
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import {
   useState,
   useEffect,
@@ -1030,11 +1031,7 @@ export function ProjectBooking({
           </p>
         </div>
       )}
-      {message && (
-        <p className={s.error} role="alert">
-          {message}
-        </p>
-      )}
+      {message && <CustomerError message={message} />}
       {referenceLabel && <small>Reservation reference {referenceLabel}</small>}
     </div>
   );

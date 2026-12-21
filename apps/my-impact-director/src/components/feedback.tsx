@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { clientRequestId } from "@/lib/client-request-id";
 import { Arrow } from "./icons";
 import { upgradeBarriers } from "@/lib/feedback-input";
@@ -165,7 +166,13 @@ export function Feedback({
   }
   const Heading = dedicated ? "h1" : "h2";
   const compact =
-    !dedicated && Boolean(reviewId || from === "/" || from === "/get-started" || from === "/bespoke-solutions");
+    !dedicated &&
+    Boolean(
+      reviewId ||
+      from === "/" ||
+      from === "/get-started" ||
+      from === "/bespoke-solutions",
+    );
   const form = (
     <section
       className="listening"
@@ -377,11 +384,7 @@ export function Feedback({
                 Website
                 <input tabIndex={-1} name="website" autoComplete="off" />
               </label>
-              {error && (
-                <p role="alert" className="alert error">
-                  {error}
-                </p>
-              )}
+              {error && <CustomerError message={error} />}
               <button
                 disabled={
                   preview ||

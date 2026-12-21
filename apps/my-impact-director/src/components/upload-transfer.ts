@@ -1,4 +1,4 @@
-import { api } from "./session";
+import { api, responseMessage } from "./session";
 export type Transfer = {
   file: File;
   id: string;
@@ -38,7 +38,7 @@ function sendPart(
       }
       let message = "The upload was interrupted. Please try again.";
       try {
-        message = JSON.parse(xhr.responseText).error || message;
+        message = responseMessage(JSON.parse(xhr.responseText));
       } catch {}
       const retryAfter = Number(xhr.getResponseHeader("retry-after") || 0);
       reject(

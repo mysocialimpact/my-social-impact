@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { assessmentTierNames } from "@/lib/assessment-pricing";
@@ -399,11 +400,7 @@ function ReportTracker() {
           />
         </dialog>
       )}
-      {error && (
-        <p className="workspace-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <CustomerError message={error} />}
     </section>
   );
 }

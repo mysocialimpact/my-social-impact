@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import Image from "next/image";
 import { regions, type Region } from "@/lib/challenge-regions";
 import { resultAction } from "./challenge-activity";
@@ -236,8 +237,7 @@ export function PassItOn({
             </small>
             {mode === "error" && (
               <p role="alert">
-                We couldn’t create your gift links. Try again or share the
-                public invitation.
+                <CustomerError message="We couldn’t create your gift links. Try again or share the public invitation." />
               </p>
             )}
           </>

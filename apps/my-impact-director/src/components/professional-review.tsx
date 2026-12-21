@@ -1,3 +1,4 @@
+import { CustomerError } from "@/components/customer-error";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { consultationDeposit } from "@/lib/assessment-pricing";
@@ -177,7 +178,7 @@ function Deposit({
           {busy ? "Checking your booking…" : "Pay £50 deposit"}
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <CustomerError message={error} />}
     </div>
   );
 }

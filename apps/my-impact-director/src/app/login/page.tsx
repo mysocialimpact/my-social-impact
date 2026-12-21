@@ -1,3 +1,4 @@
+import { CustomerError } from "@/components/customer-error";
 import { safeReturnPath } from "@/lib/return-path";
 import { onboardingTestAddress } from "@/lib/onboarding-test";
 import { Account } from "@/components/account";
@@ -55,7 +56,7 @@ export default async function Login({
       <div className="signin-panel">
         {q.auth_error && (
           <p className="alert error" role="alert">
-            Sign-in wasn’t completed. Please try again or continue with email.
+            <CustomerError message="Sign-in wasn’t completed. Please try again or continue with email." />
           </p>
         )}
         {q.connect && (

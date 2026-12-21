@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { safeReturnPath } from "@/lib/return-path";
@@ -28,7 +29,7 @@ function Complete() {
       </h1>
       {error ? (
         <>
-          <p role="alert">{error}</p>
+          <CustomerError message={error} />
           <a
             href={
               "/login?next=" +

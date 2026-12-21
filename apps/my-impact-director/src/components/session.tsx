@@ -30,7 +30,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       fetch("/api/account", { signal: request.signal })
         .then(async (r) => {
           const d = await r.json();
-          if (!r.ok) throw new Error(d.error);
+          if (!r.ok) throw new Error(responseMessage(d));
           if (!request.signal.aborted) {
             setUser(d.user);
             setError("");
@@ -63,6 +63,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     </SessionContext.Provider>
   );
 }
+export function responseMessage(
+  data: { error?: string; reference?: string } | null,
+) {
+  const message =
+    data?.error || "We couldn’t complete this request. Please try again.";
+  return data?.reference && /^MID-[0-9a-f]{12}$/.test(data.reference)
+    ? message + " " + data.reference
+    : message;
+}
 export async function api(url: string, init?: RequestInit) {
   let r: Response;
   try {
@@ -74,9 +83,10 @@ export async function api(url: string, init?: RequestInit) {
   }
   const d = await r.json().catch(() => null);
   if (!r.ok)
-    throw new Error(
-      d?.error || "We couldn’t complete this request. Please try again.",
-    );
+    throw Object.assign(new Error(responseMessage(d)), {
+      code: d?.code,
+      status: r.status,
+    });
   if (d === null)
     throw new Error("We couldn’t read the response. Please try again.");
   return d;

@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import Link from "next/link";
 import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
@@ -30,7 +31,7 @@ export function AccountSettings() {
   if (error && !user)
     return (
       <div className="simple-account" role="alert">
-        {error}{" "}
+        <CustomerError message={error} />{" "}
         <button
           className="button secondary"
           onClick={() => window.location.reload()}
@@ -202,11 +203,7 @@ export function AccountSettings() {
       <p>
         <Link href="/reviews">Manage your reports and retention →</Link>
       </p>
-      {(error || failure) && (
-        <p className="alert error" role="alert">
-          {failure || error}
-        </p>
-      )}
+      {(error || failure) && <CustomerError message={failure || error} />}
     </div>
   );
 }

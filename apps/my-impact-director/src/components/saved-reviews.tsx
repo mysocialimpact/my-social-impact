@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { RecentProjects } from "./workshop/RecentProjects";
 import { PageHero } from "@/components/page-hero";
 import { useEffect, useState } from "react";
@@ -87,7 +88,7 @@ export function SavedReviews() {
           </h1>
         </div>
         <div>
-          <p role="alert">{sessionError}</p>
+          <CustomerError message={sessionError} />
           <button
             className="button primary"
             onClick={() =>

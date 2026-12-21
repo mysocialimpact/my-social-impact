@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { ConsultationCode } from "@/lib/consultation-promotions";
@@ -134,7 +135,7 @@ export function ConsultationCodeForm({ code }: { code?: Code }) {
         {busy ? "Saving…" : code ? "Save changes" : "Create promo code"}
       </button>
       {message && <p role="status">{message}</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <CustomerError message={error} />}
     </form>
   );
 }

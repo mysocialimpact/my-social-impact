@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomerError } from "@/components/customer-error";
 import { useEffect, useState } from "react";
 import { frameworkNames, type Framework } from "@/lib/rubric";
 import { api, useSession } from "./session";
@@ -61,7 +62,7 @@ export function AssessmentProjectCredits() {
       </p>
       <p>Stripe Sandbox account view.</p>
       {result.error ? (
-        <p role="alert">{result.error}</p>
+        <CustomerError message={result.error} />
       ) : result.credits?.length ? (
         <ul>
           {result.credits.map((credit) => (

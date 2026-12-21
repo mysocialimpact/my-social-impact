@@ -1,3 +1,4 @@
+import { CustomerError } from "@/components/customer-error";
 import { PaidDashboard } from "./paid-dashboard";
 import { useEffect, useState, useRef } from "react";
 import { ProcessingStatus } from "./processing-status";
@@ -314,12 +315,18 @@ function PaidPerspective({
         </div>
       ) : report.status === "needs_help" ? (
         <div>
-          <p role="status">
-            {report.stopReason
-              ? stopReasons[report.stopReason][1]
-              : "We couldn’t finish the assessment. Processing has stopped."}{" "}
-            Your order is saved. You don’t need to upload or pay again.
-          </p>
+          <CustomerError
+            unexpected
+            message={
+              report.stopReason
+                ? stopReasons[report.stopReason][1]
+                : "We couldn’t finish this assessment."
+            }
+          >
+            <span>
+              Your order is saved. You don’t need to upload or pay again.
+            </span>
+          </CustomerError>
           {!report.qualityHold &&
           !report.stopReason &&
           onRetry &&
@@ -352,7 +359,7 @@ function PaidPerspective({
               Contact us about this assessment.
             </a>
           )}
-          {retryError && <p role="alert">{retryError}</p>}
+          {retryError && <CustomerError message={retryError} />}
         </div>
       ) : !report.processing ? (
         <p role="status">

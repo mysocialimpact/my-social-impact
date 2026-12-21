@@ -2,7 +2,13 @@ import type { ReportContext } from "./report-context";
 import { displayScore } from "./publication";
 import { reportTotal, reportScoreProjection } from "./report-total";
 import type { ReviewResult } from "./pipeline";
-import { availableFreePerspectives, reserveSnapshot } from "./snapshot-choice";
+import { readCommercialPolicy } from "./commercial-policy";
+import {
+  availableFreePerspectives,
+  checkSnapshotCapacity,
+  founderUpload,
+  reserveSnapshot,
+} from "./snapshot-choice";
 import { activityOrigin } from "./founder-scopes";
 import { assessmentStripeConfig } from "./assessment-stripe";
 import { ARCHIVED_DESIGN_VERSION } from "./report-methodology";
@@ -97,6 +103,25 @@ export async function createReview(
        FROM director.reports r WHERE r.owner_id=ANY($1::text[]) AND r.expires_at>now()`,
       [user.accessIds || [user.id]],
     );
+    // Check before storing a new PDF. Recheck under the reservation lock
+    // when starting the assessment to cover simultaneous submissions.
+    if (snapshot && !sourceUrl && !founderUpload(user)) {
+      const owners = user.accessIds?.length ? user.accessIds : [user.id];
+      const known = await c.query(
+        "SELECT 1 FROM director.free_snapshot_choices WHERE owner_id=ANY($1::text[]) AND sha256=$2",
+        [owners, sha],
+      );
+      if (!known.rows.length) {
+        const policy = await readCommercialPolicy(c);
+        if (!policy.freeReports || !policy.freeExcellence)
+          throw new AppError(
+            403,
+            "Free reviews are paused. You can still open your saved results.",
+            "FREE_PERSPECTIVE_UNAVAILABLE",
+          );
+        await checkSnapshotCapacity(c, owners, policy.freeReports);
+      }
+    }
     const sandbox = assessmentStripeConfig()?.live === false;
     if (!snapshot && sandbox && !user.founder) {
       const allowanceOwner = user.emailVerified
@@ -113,7 +138,7 @@ export async function createReview(
            UNION ALL
            SELECT 1 FROM director.reports r JOIN director.reviews v ON v.report_id=r.id
            WHERE r.owner_id=ANY($1::text[]) AND r.expires_at>now()
-           AND v.status IN ('queued','running')
+           AND v.status IN ('queued','running') AND v.updated_at>now()-interval '1 hour'
          ) AS used`,
         [user.accessIds || [user.id]],
       );
@@ -275,6 +300,13 @@ export async function recordedAssessmentModels(
 
 export async function retryReview(user: Identity, id: string) {
   const review = await getReview(user, id);
+  if (review.status !== "failed") return;
+  if (Number(review.attempts) >= 50)
+    throw new AppError(
+      409,
+      "We couldn’t restart this review safely. Please email Marcus for help.",
+      "RETRY_EXHAUSTED",
+    );
   await rateLimit(`retry:${user.id}`, 3, 86400);
   await transaction(async (c) => {
     // A snapshot cannot restart if its saved document preparation is still failed.
@@ -330,7 +362,11 @@ export async function startUploadSnapshot(user: Identity, id: string) {
     [id],
   );
   if (!document) return null;
-  if (document.child_id) return { id: document.child_id };
+  if (document.child_id) {
+    const child = await getReview(user, document.child_id);
+    if (child.status === "failed") await retryReview(user, document.child_id);
+    return { id: document.child_id };
+  }
   const [framework] = document.free_perspective
     ? [document.free_perspective]
     : await availableFreePerspectives(user, document.report_id);

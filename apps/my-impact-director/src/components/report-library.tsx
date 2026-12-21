@@ -1,4 +1,5 @@
 "use client";
+import { CustomerError } from "@/components/customer-error";
 import { assessmentTierNames, assessmentTiers } from "@/lib/assessment-pricing";
 import {
   assessmentProgressActive,
@@ -279,7 +280,7 @@ export function ReportLibrary({ founder }: { founder: boolean }) {
           </p>
           {state?.error ? (
             <p role="alert">
-              {state.error}{" "}
+              <CustomerError message={state.error} />{" "}
               <button onClick={() => reload((n) => n + 1)}>Retry</button>
             </p>
           ) : !state?.value ? (
@@ -406,7 +407,11 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
   if (!w)
     return (
       <p role="status">
-        {state?.error || "Opening report…"}{" "}
+        {state?.error ? (
+          <CustomerError message={state.error} />
+        ) : (
+          "Opening report…"
+        )}{" "}
         {state?.error && (
           <button onClick={() => reload((n) => n + 1)}>Retry</button>
         )}
@@ -691,7 +696,7 @@ function Detail({ id, onRemove }: { id: string; onRemove: () => void }) {
           Delete document &amp; reviews
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <CustomerError message={error} />}
     </>
   );
 }

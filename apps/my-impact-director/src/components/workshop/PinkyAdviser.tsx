@@ -1,5 +1,6 @@
 // Adapted from The Ideas Shed (7bbecef), UK workshop. See INTEGRATION.md.
 "use client";
+import { CustomerError } from "@/components/customer-error";
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -588,7 +589,7 @@ export function PinkyAdviser({
         </p>
         {error && (
           <div className={styles.error} role="alert">
-            <p>{error}</p>
+            <CustomerError message={error} />
             {phase === "unavailable" && (
               <button
                 type="button"
