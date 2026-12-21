@@ -333,6 +333,14 @@ export async function researchWebsite(website: string, timeout = 30_000) {
     const first = await Promise.all(selected(home, 7).map(read));
     const deeper = new Map(first.flatMap((pages) => [...(pages || [])]));
     await Promise.all(selected(deeper, 4).map(read));
+    if (!findings.some((page) => page.result.people.length)) {
+      const origin = new URL(findings[0]?.url || website).origin;
+      await Promise.all(
+        ["our-team", "the-team", "leadership", "team"].map((path) =>
+          read(origin + "/" + path),
+        ),
+      );
+    }
   }
   const fields = new Map<string, { value: string; source: string }>();
   const people = new Map<string, PublicPerson>();
