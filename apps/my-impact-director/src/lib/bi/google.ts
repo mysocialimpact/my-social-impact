@@ -150,6 +150,15 @@ export async function mailbox(secondary: boolean | number = false) {
   if (from.toLowerCase() !== config.email.toLowerCase())
     bad("Unexpected mailbox");
   return {
+    async evidence(id: string) {
+      if (!readOnly || !/^[0-9a-f]{10,32}$/i.test(id))
+        return bad("Read-only Gmail evidence required");
+      return call(
+        "messages/" +
+          id +
+          "?format=full&fields=id,threadId,internalDate,labelIds,payload",
+      );
+    },
     async send(draft: Item) {
       if (readOnly || secondary || !sending())
         bad("Sending is disabled for this mailbox");

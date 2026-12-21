@@ -1,4 +1,5 @@
 "use client";
+import {Byoi} from "./byoi";
 import { reportTypes, readyReport } from "@/lib/bi/reports";
 import { PublicationRecords } from "./reports";
 import { Campaign } from "./challenge";
@@ -1584,6 +1585,7 @@ export default function Board() {
           })}{" "}
           &nbsp; / &nbsp; Private workspace
         </p>
+        <Byoi />
       </header>
       <div className="bi-shell">
         <nav>
