@@ -1,3 +1,11 @@
+import {
+  reportAccess,
+  reportFormats,
+  reportTypes,
+  reportVerification,
+  samePublication,
+  verifiedReport,
+} from "./reports";
 import { countries, countryLabel, regions } from "../challenge-regions";
 import { challengePath, invitation, africaInvitation } from "../challenge";
 import { capture } from "./ledger";
@@ -220,7 +228,34 @@ export function validate(kind: string, d: Data) {
     if (d.rateToGBP && (!d.conversionDate || +d.rateToGBP <= 0))
       bad("Provide rate and conversion date");
   }
-  if (kind === "report" && !d.url) bad("Report URL required");
+  if (kind === "report") {
+    if (!d.url) bad("Report URL required");
+    if (d.format) z.enum(reportFormats).parse(d.format);
+    if (d.accessibility) z.enum(reportAccess).parse(d.accessibility);
+    if (d.verification) z.enum(reportVerification).parse(d.verification);
+    if (
+      d.verification === "Verified" &&
+      (!verifiedReport(d) || !d.methodology || !d.format || !d.accessibility)
+    )
+      bad(
+        "Supply the checked date, format, access and evidence for the classification.",
+      );
+    if (d.verification && d.type) z.enum(reportTypes).parse(d.type);
+    if (d.imagePages) {
+      const pages = d.imagePages.split(/\r?\n/);
+      z.array(url).min(1).max(40).parse(pages);
+      if (
+        d.format !== "Embedded report images" ||
+        new Set(pages).size !== pages.length
+      )
+        bad("Supply distinct image URLs in publication order.");
+    }
+    if (d.duplicateOf) uuid.parse(d.duplicateOf);
+    if (d.fingerprint)
+      z.string()
+        .regex(/^[a-f0-9]{64}$/)
+        .parse(d.fingerprint);
+  }
   if (
     kind === "trigger" &&
     (!d.url ||
@@ -253,7 +288,11 @@ export async function save(actor: string, raw: unknown) {
     if (["Correspondence", "LinkedIn export"].includes(a.data.emailStatus))
       bad("Public sources only");
     url.parse(a.source);
-    if (new URL(a.source).hostname === "mail.google.com")
+    if (
+      [a.source, a.data.url, a.data.originalUrl].some(
+        (link) => link && /^https:\/\/mail\.google\.com\//i.test(link),
+      )
+    )
       bad("Public sources only");
     if (
       kind === "person" &&
@@ -331,8 +370,11 @@ export async function save(actor: string, raw: unknown) {
     }
     if (
       old?.data.reportId &&
-      keys.includes("url") &&
-      a.data.url !== old.data.url
+      keys.some(
+        (k) =>
+          (k === "url" || (k === "originalUrl" && old.data.originalUrl)) &&
+          a.data[k] !== old.data[k],
+      )
     )
       bad("Linked reports cannot change source");
     if (
@@ -359,7 +401,7 @@ export async function save(actor: string, raw: unknown) {
           (evidence[k] &&
             evidence[k].confidence >= a.confidence &&
             !(
-              (k === "checked" || k === "verified") &&
+              ["checked", "verified"].includes(k) &&
               a.data[k] > d[k] &&
               evidence[k].confidence === a.confidence
             ) &&
@@ -472,6 +514,28 @@ export async function save(actor: string, raw: unknown) {
         : previous || contact!.data.email || "";
     }
     validate(kind, d);
+    if (kind === "report") {
+      const siblings = (
+        await c.query<Item>(
+          "select * from director.bi_records where kind='report' and org=$1 and id is distinct from $2",
+          [org, a.id],
+        )
+      ).rows;
+      if (
+        d.duplicateOf &&
+        (old?.data.reportId ||
+          !siblings.some(
+            (r) =>
+              r.id === d.duplicateOf &&
+              !r.data.duplicateOf &&
+              samePublication(d, r.data),
+          ) ||
+          siblings.some((r) => r.data.duplicateOf === old?.id))
+      )
+        bad("Choose the original matching report and preserve linked reviews.");
+      if (!old && siblings.some((r) => samePublication(d, r.data)))
+        throw new AppError(409, "This publication is already recorded.");
+    }
     if (old?.data.labId)
       for (const k of ["domain", "identity"])
         if (old.data[k] === d[k] + ":" + old.data.labId) d[k] = old.data[k];
@@ -548,7 +612,11 @@ export async function save(actor: string, raw: unknown) {
       ],
     );
     const stream =
-      kind === "report"
+      kind === "report" &&
+      verifiedReport(d) &&
+      !d.duplicateOf &&
+      d.accessibility === "Accessible" &&
+      d.type !== reportTypes[4]
         ? "Reports"
         : kind === "trigger" && d.read === "Yes"
           ? "News"
@@ -565,7 +633,7 @@ export async function save(actor: string, raw: unknown) {
                   : undefined;
     if (stream)
       await c.query(
-        "update director.bi_work set status='Found',checked=now() where org=$1 and stream=$2",
+        "insert into director.bi_work(org,stream,status,checked) values($1,$2,'Found',now()) on conflict(org,stream) do update set status='Found',checked=now()",
         [org || item.id, stream],
       );
     if (kind === "relationship" && person)

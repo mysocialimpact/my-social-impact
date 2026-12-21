@@ -1,3 +1,4 @@
+import { PublicationRecords } from "./reports";
 import { useState } from "react";
 import {
   dailyLimit,
@@ -103,14 +104,7 @@ function DailyRow({
               {linkedinThread ? "LinkedIn conversation" : "LinkedIn profile"} ↗
             </a>
           )}
-          {report && (
-            <button onClick={() => open(report.org || o.org.id)}>
-              {report.data.reviewStatus === "Reviewed"
-                ? "Private review"
-                : "Report evidence"}{" "}
-              →
-            </button>
-          )}
+          <PublicationRecords organisation={o} />
           {direct && <small>{direct}</small>}
         </div>
       </div>

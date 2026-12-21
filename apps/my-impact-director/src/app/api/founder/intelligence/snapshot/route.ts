@@ -1,3 +1,4 @@
+import { readyReport, reportSource, reportTypes } from "@/lib/bi/reports";
 import { after } from "next/server";
 import { z } from "zod";
 import { founder, assertReviewAccount } from "@/lib/auth";
@@ -31,14 +32,18 @@ export async function POST(req: Request) {
     if (
       report.kind !== "report" ||
       report.data.reportId ||
-      report.data.reviewStatus !== "Queued" ||
+      !readyReport(report.data) ||
+      report.data.type === reportTypes[2] ||
       a.revision !== report.revision
     )
-      throw new AppError(409, "Refresh and select a queued public report.");
+      throw new AppError(
+        409,
+        "Refresh and select a verified public PDF ready for review.",
+      );
     await protectUpload(req, user);
     await rateLimit("retrieve:" + user.id, 10, 3600);
     await rateLimit("private-snapshot:" + a.id, 2, 3600);
-    const file = await publicFetch(report.data.url).catch(() => null);
+    const file = await publicFetch(reportSource(report.data)).catch(() => null);
     if (
       !file ||
       file.status !== 200 ||

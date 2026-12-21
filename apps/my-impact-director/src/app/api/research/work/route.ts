@@ -37,7 +37,10 @@ export async function POST(req: Request) {
       if (org.kind !== "organisation" || org.blocked)
         throw new AppError(403, "Restricted");
       const changed = await c.query(
-        "update director.bi_work set status=$3,checked=now(),detail=$4 where org=$1 and stream=$2 and status<>'Found'",
+        `insert into director.bi_work(org,stream,status,checked,detail)
+         values($1,$2,$3,now(),$4)
+         on conflict(org,stream) do update set status=excluded.status,checked=now(),detail=director.bi_work.detail||excluded.detail
+         where director.bi_work.status<>'Found'`,
         [a.org, a.stream, a.status, { source: a.source, note: a.note }],
       );
       if (!changed.rowCount)

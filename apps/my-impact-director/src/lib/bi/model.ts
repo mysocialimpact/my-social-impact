@@ -1,3 +1,11 @@
+import {
+  accessibleImpactReport,
+  reportAccess,
+  reportFormats,
+  reportVerification,
+  reportYear,
+  uniqueReports,
+} from "./reports";
 import { capital } from "./capital";
 export const africa =
   "Algeria|Angola|Benin|Botswana|Burkina Faso|Burundi|Cabo Verde|Cameroon|Central African Republic|Chad|Comoros|Congo|Cote D Ivoire|Ivory Coast|Democratic Republic of the Congo|Djibouti|Egypt|Equatorial Guinea|Eritrea|Eswatini|Ethiopia|Gabon|Gambia|Ghana|Guinea|Guinea-Bissau|Kenya|Lesotho|Liberia|Libya|Madagascar|Malawi|Mali|Mauritania|Mauritius|Morocco|Mozambique|Namibia|Niger|Nigeria|Rwanda|Sao Tome and Principe|Senegal|Seychelles|Sierra Leone|Somalia|South Africa|South Sudan|Sudan|Tanzania|Togo|Tunisia|Uganda|Zambia|Zimbabwe".split(
@@ -61,7 +69,8 @@ export const fields: Record<string, string> = {
     "name tradingName legalName categories description industry sector website linkedin social headquarters country operations region county town africaCountries connection certification directory certifiedSince score previousScores recertification communities checked registration registry companyStatus incorporated directors ownership accounts accountsUrl turnover profit employees currency period yearEnd size turnoverStatus profitStatus employeesStatus rateToGBP conversionDate methodology impactTeam commitments maturity need value businessEmail contactUrl",
   person:
     "name title seniority relevance linkedin email emailStatus emailSource phone whatsapp contactUrl verified ended",
-  report: "name url type period published frequency methodology",
+  report:
+    "name url originalUrl type format period published verification verified accessibility frequency methodology fingerprint duplicateOf outreachStatus imagePages",
   trigger:
     "name url category published relevance opener read urgency expires used",
   progress: "name status blocker nextAction researchCostGBP",
@@ -86,6 +95,9 @@ export const options: Data = {
   used: "Yes|No",
   status: "Researching|Blocked|Complete",
   type: "",
+  format: reportFormats.join("|"),
+  verification: reportVerification.join("|"),
+  accessibility: reportAccess.join("|"),
   stage: stages,
   subscriber: "Corporate|Individual|Unknown",
   permission: "Reviewed",
@@ -97,7 +109,7 @@ export const dates =
     " ",
   );
 export const links =
-  "website linkedin directory registry accountsUrl emailSource url contactUrl thread".split(
+  "website linkedin directory registry accountsUrl emailSource url originalUrl contactUrl thread".split(
     " ",
   );
 export const numbers =
@@ -160,7 +172,8 @@ export function analyse(
       stage: rel.find((x) => x.data.stage)?.data.stage || "",
     },
     policy = of("policy")[0]?.data || {},
-    reports = of("report");
+    reports = uniqueReports(of("report")),
+    verifiedReports = reports.filter((r) => accessibleImpactReport(r.data));
   const connected = (id?: string) => linkedin(rel, id) === "Connected";
   const rank = (p: Item) =>
     Number(usable(p)) * 8 +
@@ -244,7 +257,7 @@ export function analyse(
     Date.parse(d.recertification) - now < 60 * day;
   const recent = (s: string) =>
     Date.parse(s) <= now && now - Date.parse(s) < 30 * day;
-  const recentReport = reports.some((r) => recent(r.data.published));
+  const recentReport = verifiedReports.some((r) => recent(r.data.published));
   const recentlyCertified =
     d.certification === "Certified" &&
     /^\d{4}-\d{2}-\d{2}$/.test(d.certifiedSince) &&
@@ -269,7 +282,12 @@ export function analyse(
       "Priority geography": ea || sw ? 18 : 0,
       "UK–Africa": africa ? 20 : 0,
       Certified: d.certification === "Certified" ? 10 : 0,
-      "Impact reports": reports.length ? 12 : 0,
+      "Impact reports": verifiedReports.length ? 12 : 0,
+      "Current reporting": verifiedReports.some(
+        (r) => +reportYear(r.data) >= +today.slice(0, 4) - 1,
+      )
+        ? 5
+        : 0,
       "Decision-maker": people.some(
         (p) => p.data.relevance === "Decision-maker",
       )
@@ -450,13 +468,20 @@ export function introduction(o: Opportunity, p: Item) {
   const hook = o.active.find(
     (t) => t.data.read === "Yes" && (!t.person || t.person === p.id),
   )?.data.opener;
+  const report = o.reports.find((r) => accessibleImpactReport(r.data));
+  const reference = report
+    ? "I came across " +
+      report.data.name +
+      (report.data.period ? " (" + report.data.period + ")" : "") +
+      "."
+    : "";
   return {
     subject: "Impact reporting at " + o.org.data.name,
     body:
       "Hi " +
       p.data.name.split(" ")[0] +
       ",\n\n" +
-      (hook || "") +
+      (hook || reference) +
       "\n\nWould a short conversation about how My Impact Director could help " +
       o.proposition +
       " be useful?\n\nMarcus Warry\nThe Ideas Shed · My Impact Director\nIf you’d prefer no further messages, please reply to let me know.",

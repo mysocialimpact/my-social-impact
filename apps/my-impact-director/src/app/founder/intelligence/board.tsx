@@ -1,4 +1,5 @@
 "use client";
+import { reportTypes, readyReport } from "@/lib/bi/reports";
 import { Campaign } from "./challenge";
 import {
   regions as campaigns,
@@ -506,6 +507,12 @@ export default function Board() {
         E("Check Gmail before preparing a new message.");
         return;
       }
+      if (existing && initial) {
+        E(
+          "An unsent draft already exists for this contact. Open it before starting a new request.",
+        );
+        return;
+      }
       editor(
         "draft",
         r.org.id,
@@ -612,7 +619,7 @@ export default function Board() {
           )}
           {x.kind === "report" && (
             <>
-              {!d.reportId && (
+              {readyReport(d) && d.type !== reportTypes[2] && (
                 <button onClick={() => act("review", x, {})}>
                   Queue private review
                 </button>
@@ -949,24 +956,26 @@ export default function Board() {
                 k,
                 data[k],
                 (v) => A({ ...e, data: { ...data, [k]: v } }),
-                kind === "trigger" && k === "relevance"
-                  ? []
-                  : kind === "relationship" && k === "type"
-                    ? [
-                        "Mutual correspondence",
-                        "Commitment kept",
-                        "Commitment missed",
-                        "Collaboration",
-                        "Goodwill",
-                        "Existing",
-                        "Email",
-                        "Introduction",
-                        "Meeting",
-                        "Interest",
-                        "Proposal",
-                        "Other",
-                      ]
-                    : options[k]?.split("|").filter(Boolean),
+                kind === "report" && k === "type"
+                  ? [...reportTypes]
+                  : kind === "trigger" && k === "relevance"
+                    ? []
+                    : kind === "relationship" && k === "type"
+                      ? [
+                          "Mutual correspondence",
+                          "Commitment kept",
+                          "Commitment missed",
+                          "Collaboration",
+                          "Goodwill",
+                          "Existing",
+                          "Email",
+                          "Introduction",
+                          "Meeting",
+                          "Interest",
+                          "Proposal",
+                          "Other",
+                        ]
+                      : options[k]?.split("|").filter(Boolean),
                 [
                   "body",
                   "description",
@@ -1547,7 +1556,9 @@ export default function Board() {
             ? "draft"
             : "";
   const listed = visible.flatMap((r) =>
-    r.children.filter((y) => y.kind === listing),
+    listing === "report"
+      ? r.reports
+      : r.children.filter((y) => y.kind === listing),
   );
   return (
     <main className={tab === 18 && !selected ? "bi bi-home" : "bi"}>
@@ -1847,6 +1858,25 @@ export default function Board() {
                     First certified within the past 30 days. Verify the B Lab
                     profile and personalise each congratulations note.
                   </p>
+                )}
+                {tab === 6 && (
+                  <div className="bi-metrics">
+                    {[
+                      "Verified dedicated reports · organisations",
+                      "Unique impact reports",
+                      "Digital impact reports",
+                      "Other impact-related publications",
+                      "Ready for review",
+                      "Reviewed",
+                      "Sources to verify",
+                      "Qualified report opportunities",
+                    ].map((name) => (
+                      <div key={name}>
+                        <strong>{stats[name]}</strong>
+                        {name}
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {tab === 9 && (
                   <div className="bi-panel">
