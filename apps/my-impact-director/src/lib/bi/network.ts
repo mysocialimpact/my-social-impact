@@ -131,7 +131,14 @@ export const states = [
 ] as const;
 export type Status = (typeof states)[number];
 export type Checks = Record<Stream, Status>;
+export type EnrichmentState = {
+  status?: string;
+  checked?: string;
+  running?: boolean;
+  writes?: number;
+};
 export type Activity = {
+  enrichment?: Record<string, EnrichmentState>;
   checks: Record<string, Checks>;
   feed: {
     org: string;
@@ -151,6 +158,13 @@ export type Worklog = {
   detail: {
     source?: string;
     error?: string;
+    enrichmentStatus?: string;
+    profileSearch?: string;
+    relationshipCheck?: string;
+    reportResearch?: string;
+    steps?: string[];
+    fields?: string[];
+    failures?: { url: string; reason: string }[];
     pages?: string[];
     candidates?: string[];
     news?: string;

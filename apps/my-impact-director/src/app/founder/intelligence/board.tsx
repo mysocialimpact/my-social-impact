@@ -12,6 +12,7 @@ import { invitation, africaInvitation } from "@/lib/challenge";
 import { useEffect, useState, useMemo } from "react";
 import {
   Brief,
+  EnrichmentProgress,
   ActivityBoard,
   Network,
   PeopleTable,
@@ -744,6 +745,15 @@ export default function Board() {
           <p>
             <button onClick={() => open(person.id)}>{person.data.name}</button>{" "}
             · {person.data.title}
+            {person.data.linkedin && (
+              <>
+                {" "}
+                ·{" "}
+                <a href={person.data.linkedin} target="_blank" rel="noreferrer">
+                  LinkedIn ↗
+                </a>
+              </>
+            )}
             <br />
             {channel(r, person).email} {channel(r, person).label} · LinkedIn{" "}
             {linkedin(r.rel, person.id)}
@@ -820,7 +830,7 @@ export default function Board() {
           ))}
         </div>
         <p>
-          {r.completeness}% researched ·{" "}
+          {r.completeness}% profile fields covered ·{" "}
           {r.ready ? "Permission reviewed" : r.stage}
         </p>
         {tab === 9 && (
@@ -1368,6 +1378,11 @@ export default function Board() {
           <button onClick={() => open(person ? r.org.id : "")}>
             ← {person ? r.org.data.name : tabs[tab]}
           </button>
+          {!person && !r.org.blocked && (
+            <button onClick={() => act("enrich", r.org)}>
+              Research website and decision-makers
+            </button>
+          )}
           {!person &&
             [
               "person",
@@ -1400,7 +1415,15 @@ export default function Board() {
               ? "LinkedIn connection confirmed"
               : "No confirmed LinkedIn connection"}
         </p>
-        <RecordLog key={r.org.id} id={r.org.id} request={request} />
+        <RecordLog
+          key={
+            r.org.id +
+            ":" +
+            (state?.activity.enrichment?.[r.org.id]?.checked || "")
+          }
+          id={r.org.id}
+          request={request}
+        />
         <Health o={r} id={person ? x.id : undefined} />
         {!person && state && (
           <Work o={r} mission={state.mission} actions={actions} />
@@ -1887,6 +1910,9 @@ export default function Board() {
                       </div>
                     ))}
                   </div>
+                )}
+                {tab === 9 && (
+                  <EnrichmentProgress rows={rows} a={state.activity} />
                 )}
                 {tab === 9 && (
                   <div className="bi-panel">

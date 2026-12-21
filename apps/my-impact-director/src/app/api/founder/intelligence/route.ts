@@ -1,3 +1,4 @@
+import { runEnrichment } from "@/lib/bi/enrichment";
 import {
   manualReady,
   founderSender,
@@ -153,6 +154,26 @@ export async function POST(req: Request) {
           "Sending permission verified for " +
           founderSender +
           ". No email was sent.",
+      });
+    }
+    if (action === "enrich") {
+      const org = z.uuid().parse(id);
+      const result = await runEnrichment(org);
+      const info = result.saved[0];
+      if (!info)
+        throw new AppError(
+          503,
+          "The research run failed and is queued to retry.",
+        );
+      return json({
+        message:
+          info.status +
+          " · " +
+          info.pages +
+          " pages checked · " +
+          info.people +
+          " decision-makers",
+        ...result,
       });
     }
     if (action === "gmailHealth")

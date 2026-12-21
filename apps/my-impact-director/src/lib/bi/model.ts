@@ -66,7 +66,7 @@ export const stages =
 const certainty = "Confirmed|Estimate|Unavailable";
 export const fields: Record<string, string> = {
   organisation:
-    "name tradingName legalName categories description industry sector website linkedin social headquarters country operations region county town africaCountries connection certification directory certifiedSince score previousScores recertification communities checked registration registry companyStatus incorporated directors ownership accounts accountsUrl turnover profit employees currency period yearEnd size turnoverStatus profitStatus employeesStatus rateToGBP conversionDate methodology impactTeam commitments maturity need value businessEmail contactUrl",
+    "name tradingName legalName categories description industry sector website linkedin social headquarters country operations region county town africaCountries connection certification directory certifiedSince score previousScores recertification communities checked registration registry companyStatus incorporated directors ownership accounts accountsUrl turnover profit employees currency period yearEnd size turnoverStatus profitStatus employeesStatus rateToGBP conversionDate methodology impactTeam commitments maturity need value businessEmail businessPhone businessAddress contactUrl",
   person:
     "name title seniority relevance linkedin email emailStatus emailSource phone whatsapp contactUrl verified ended",
   report:

@@ -382,7 +382,7 @@ export async function resolve(c: PoolClient, actor: string, value: unknown) {
   return { message: "Connection matched" };
 }
 export async function activity() {
-  const [checks, feed, last, summary] = await Promise.all([
+  const [checks, feed, last, summary, enrichment] = await Promise.all([
     query(
       "select org,jsonb_object_agg(stream,status) states from director.bi_work group by org",
     ),
@@ -395,9 +395,15 @@ export async function activity() {
     query(
       "select (select count(*)::int from director.bi_network) connections,(select count(distinct link)::int from director.bi_work w cross join lateral jsonb_array_elements(w.detail->'references') r cross join lateral jsonb_array_elements_text(r->'links') link where w.stream='Gmail') threads",
     ),
+    query(
+      `select org, jsonb_build_object('status',detail->>'enrichmentStatus','checked',detail->>'enrichmentChecked',
+        'running',coalesce((detail->>'enrichmentLease')::timestamptz>now(),false),'writes',detail->'writes') state
+        from director.bi_work where stream='Contacts' and (detail?'enrichmentStatus' or detail?'enrichmentLease')`,
+    ),
   ]);
   return {
     checks: Object.fromEntries(checks.map((r) => [r.org, r.states])),
+    enrichment: Object.fromEntries(enrichment.map((r) => [r.org, r.state])),
     feed,
     last,
     ...summary[0],
