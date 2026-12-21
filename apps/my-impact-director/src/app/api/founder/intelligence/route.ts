@@ -1,3 +1,4 @@
+import { performanceData } from "@/lib/bi/overview";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { regionOf } from "@/lib/challenge-regions";
 import {
@@ -51,6 +52,7 @@ export async function GET(req: Request) {
   try {
     const actor = (await founder(req)).id;
     const p = new URL(req.url).searchParams;
+    if (p.has("performance")) return json(await performanceData());
     if (p.has("challenge"))
       return json(await campaignEntries(regionOf(p.get("region"))));
     if (p.has("network")) return json(await network(p.get("after")));

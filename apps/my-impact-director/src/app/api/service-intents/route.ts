@@ -24,7 +24,18 @@ const contact = z
   .strict();
 const schema = z.discriminatedUnion("kind", [
   contact,
-  z.object({ kind: z.literal("visit"), returning: z.boolean() }).strict(),
+  z
+    .object({
+      kind: z.literal("visit"),
+      returning: z.boolean(),
+      entry: z
+        .enum(["reviews", "founding", "design", "home", "other"])
+        .optional(),
+      referral: z
+        .enum(["direct", "linkedin", "search", "internal", "referral"])
+        .optional(),
+    })
+    .strict(),
 ]);
 export async function POST(req: Request) {
   try {
@@ -54,10 +65,29 @@ export async function POST(req: Request) {
       }
     }
     await transaction(async (c) => {
+      const country = req.headers.get("x-vercel-ip-country") || "";
+      const region =
+        country === "GB"
+          ? "uk"
+          : !country
+            ? "unknown"
+            : "DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW EH"
+                  .split(" ")
+                  .includes(country)
+              ? "africa"
+              : "other";
       const events =
         data.kind === "visit"
           ? [
               "browser_session_started",
+              ...(data.entry && data.referral
+                ? [
+                    "traffic:tracked",
+                    "traffic:entry:" + data.entry,
+                    "traffic:source:" + data.referral,
+                    "traffic:region:" + region,
+                  ]
+                : []),
               ...(data.returning ? ["returning_browser_session"] : []),
             ]
           : ["service_cta_click", `service_interest_${data.service}`];

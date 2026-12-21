@@ -20,6 +20,7 @@ import { Target, Pipeline, Work } from "./mission";
 import { lead, missionNote, type Mission } from "@/lib/bi/mission";
 import { changes, type Change } from "@/lib/bi/capital";
 import { Morning, Discovery, Deck, Health } from "./morning";
+import { Overview } from "./overview";
 import { Daily } from "./daily";
 import Atlas from "./atlas";
 import "./explorer.css";
@@ -60,6 +61,7 @@ const tabs = [
   "Intelligence Activity",
   "My LinkedIn Network",
   "Impact Challenges",
+  "Overview",
 ];
 type State = {
   activity: Activity;
@@ -197,7 +199,7 @@ function download(name: string, rows: object[]) {
 }
 export default function Board() {
   const [state, set] = useState<State>(),
-    [tab, T] = useState(1),
+    [tab, T] = useState(18),
     [profile, P] = useState(""),
     [q, Q] = useState<Data>({}),
     [views, V] = useState<Record<string, Data>>({}),
@@ -250,6 +252,7 @@ export default function Board() {
         setRegion(regionOf(new URLSearchParams(location.search).get("region")));
         T(17);
       }
+      if (tab === "today") T(1);
       if (tab === "mission") T(0);
       if (tab === "activity") T(15);
       if (tab === "network") T(16);
@@ -310,7 +313,9 @@ export default function Board() {
               ? "?view=network"
               : next === 0
                 ? "?view=mission"
-                : "") +
+                : next === 1
+                  ? "?view=today"
+                  : "") +
         (id ? "#" + id : ""),
     );
     window.scrollTo(0, 0);
@@ -1479,7 +1484,7 @@ export default function Board() {
     r.children.filter((y) => y.kind === listing),
   );
   return (
-    <main className="bi">
+    <main className={tab === 18 && !selected ? "bi bi-home" : "bi"}>
       <header className="terminal">
         <a href="/founder">← Founder Dashboard</a>
         <h1>
@@ -1497,18 +1502,18 @@ export default function Board() {
       </header>
       <div className="bi-shell">
         <nav>
-          {[1, 0, 17, 15, 16, 4, 6, 8, 2, 3, 11, 5, 13, 12, 7, 14, 9, 10].map(
-            (i, position) => (
-              <button
-                key={i}
-                aria-current={tab === i ? "page" : undefined}
-                onClick={() => open("", i)}
-              >
-                <span>{String(position + 1).padStart(2, "0")}</span>
-                {tabs[i]}
-              </button>
-            ),
-          )}
+          {[
+            18, 1, 0, 17, 15, 16, 4, 6, 8, 2, 3, 11, 5, 13, 12, 7, 14, 9, 10,
+          ].map((i, position) => (
+            <button
+              key={i}
+              aria-current={tab === i ? "page" : undefined}
+              onClick={() => open("", i)}
+            >
+              <span>{String(position + 1).padStart(2, "0")}</span>
+              {tabs[i]}
+            </button>
+          ))}
           <button
             onClick={() =>
               run(async () => {
@@ -1532,6 +1537,16 @@ export default function Board() {
               <p>Loading private workspace…</p>
             ) : o && selected ? (
               details(o, selected)
+            ) : tab === 18 ? (
+              <Overview
+                rows={rows}
+                history={state.history}
+                activity={state.activity}
+                places={state.mission.places}
+                choices={choices}
+                today={today()}
+                open={open}
+              />
             ) : tab === 17 ? (
               <Campaign
                 key={region}
