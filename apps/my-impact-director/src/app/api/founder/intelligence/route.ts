@@ -123,7 +123,7 @@ const command = z.object({
   action: z.string(),
   id: z.uuid().optional(),
   revision: z.number().optional(),
-  value: z.unknown(),
+  value: z.unknown().optional(),
 });
 export async function POST(req: Request) {
   try {
