@@ -172,7 +172,7 @@ export async function mailbox(secondary: boolean | number = false) {
         sender: from,
       };
     },
-    async lookup(email: string, threadId?: string) {
+    async lookup(email: string, threadId?: string, recent = false) {
       z.email().parse(email);
       const list: { id: string }[] = threadId ? [{ id: threadId }] : [];
       if (!threadId) {
@@ -180,15 +180,21 @@ export async function mailbox(secondary: boolean | number = false) {
         let count = 0;
         do {
           const params = new URLSearchParams({
-            maxResults: "5",
+            maxResults: recent ? "3" : "5",
             fields: "threads(id),nextPageToken",
-            q: "{from:" + email + " to:" + email + "}",
+            q:
+              (recent ? "newer_than:30d " : "") +
+              "{from:" +
+              email +
+              " to:" +
+              email +
+              "}",
           });
           if (pageToken) params.set("pageToken", pageToken);
           const page = await call("threads?" + params);
           list.push(...(page?.threads || []));
           pageToken = page?.nextPageToken;
-        } while (pageToken && ++count < 4);
+        } while (!recent && pageToken && ++count < 4);
       }
       const results = [];
       for (const { id } of list) {
