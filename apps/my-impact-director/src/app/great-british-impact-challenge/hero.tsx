@@ -45,8 +45,9 @@ export function CampaignHero({
             </h1>
             <h2>Five minutes. Everyone wins.</h2>
             <p>
-              Upload your report for a free score and practical feedback. Sign
-              in afterwards to save your full digital report.
+              Join for free. Get your Social Impact Excellence Snapshot and
+              compare with similar organisations as benchmarks grow.{" "}
+              <strong>No purchase needed.</strong>
             </p>
             <a className={s.down} href="#who">
               Who can join? ↓

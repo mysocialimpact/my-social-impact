@@ -3,7 +3,7 @@ import { useProgress } from "./use-progress";
 import { audiences, pillars, type Benchmark } from "@/lib/challenge";
 import { regions, type Region } from "@/lib/challenge-regions";
 
-import { founding50Path } from "@/lib/founding-50-copy";
+import { Consultation, UpgradeIntro, UltimateDetails } from "./ultimate";
 import s from "./style.module.css";
 export function Dashboard({
   region,
@@ -95,48 +95,22 @@ export function Dashboard({
           )}
         </div>
       </section>
-      <section className={s.bonus} id="consultation-offer">
+      <section
+        className={s.bonus}
+        id="consultation-offer"
+        aria-labelledby="bonus-title"
+      >
         <div>
           <div className={s.package}>
             <div>
-              <div className={s.label}>Optional upgrade</div>
-              <h2>Ultimate AI · £29</h2>
-              <p>One upload. Three digital reports.</p>
-              <ul className={s.assessments}>
-                <li>Social Impact Claims Code</li>
-                <li>Social Impact Excellence</li>
-                <li>The Impact Design Review</li>
-              </ul>
+              <div className={s.label}>Want to go a little deeper?</div>
+              <UpgradeIntro />
             </div>
             <div>
-              {data?.remaining === 0 ? (
-                <p>All 50 complimentary meetings have been allocated.</p>
-              ) : (
-                <>
-                  <p>
-                    The first 50 eligible organisations to upgrade to Ultimate
-                    AI get a{" "}
-                    <strong>
-                      free 30-minute meeting with Marcus Warry ACA
-                    </strong>
-                    , normally £150.
-                  </p>
-                  <small>
-                    Book in My Progress once all three assessments are ready.
-                  </small>
-                </>
-              )}
-              {data?.remaining != null && data.remaining > 0 && (
-                <small>
-                  {data.remaining} of 50 meetings left across the site · One per
-                  organisation.
-                </small>
-              )}
-              <a href={founding50Path} className={s.join}>
-                See the Founding 50 offer →
-              </a>
+              <Consultation remaining={data?.remaining ?? null} />
             </div>
           </div>
+          <UltimateDetails remaining={data?.remaining ?? null} />
         </div>
       </section>
     </>

@@ -189,9 +189,17 @@
   padding: 16px 0 20px;
 }
 .how strong {
-  font-size: clamp(23px, 2.4vw, 36px);
+  display: block;
+  font-size: clamp(23px, 2.05vw, 33px);
   line-height: 1;
   letter-spacing: -0.05em;
+}
+.how strong span {
+  color: #ffda8f;
+  white-space: nowrap;
+}
+.how p b {
+  display: inline-block;
 }
 .how p {
   font-size: clamp(15px, 1.16vw, 18px);
@@ -496,7 +504,9 @@
     padding: 15px 0 21px;
   }
   .how strong {
-    display: none;
+    display: block;
+    font-size: clamp(21px, 5.6vw, 30px);
+    margin-bottom: 6px;
   }
   .how p {
     margin: 0 0 14px;
@@ -670,7 +680,7 @@
   display: grid;
   grid-template-columns: 14% 1fr 36%;
   align-items: center;
-  gap: 3%;
+  gap: 16px 3%;
   color: var(--night);
   background: linear-gradient(100deg, #ffe9b6, #fff5dd 56%, #ffda8b);
   padding: 20px 3%;
@@ -697,7 +707,7 @@
 .ticket:after {
   right: -12px;
 }
-.ticket img {
+.ticket > img {
   display: block;
   aspect-ratio: 1;
   object-fit: cover;
@@ -717,14 +727,6 @@
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
-.giftCopy p strong {
-  display: block;
-}
-.giftCopy > b {
-  display: block;
-  font-size: 14px;
-  margin-top: 8px;
-}
 .stub {
   font-size: clamp(14px, 1.12vw, 18px);
   border-left: 2px dashed #be8d49;
@@ -738,14 +740,6 @@
   padding: 6px 12px;
   margin: 10px 0 4px;
   transform: rotate(-2deg);
-}
-.stub summary {
-  padding: 6px 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.stub details p {
-  margin: 10px 0;
 }
 .shelf,
 .mission {
@@ -1066,14 +1060,16 @@
     font-size: 15px;
   }
   .desk :global(.upload-studio .dropzone:not(.has-file) .choose-file svg) {
-    display: none;
+    width: 16px;
+    height: 16px;
+    flex: none;
   }
   .desk :global(.upload-studio .dropzone:not(.has-file) > small) {
     font-size: 12px;
   }
   .ticket {
     grid-template-columns: 15% 1fr 34%;
-    gap: 2%;
+    column-gap: 2%;
   }
   .mission dl div {
     font-size: 16px;
@@ -1111,13 +1107,6 @@
     font-size: clamp(24px, 6vw, 36px);
     margin: 4px 0;
   }
-  .giftCopy p strong {
-    display: block;
-  }
-  .giftCopy > b {
-    font-size: 13px;
-    margin-top: 6px;
-  }
   .giftCopy .kicker {
     font-size: 11px;
     letter-spacing: 0.055em;
@@ -1135,16 +1124,7 @@
   .stub > b {
     font-size: 13px;
     padding: 5px 8px;
-    float: left;
-    margin: 7px 12px 0 0;
-  }
-  .stub summary {
-    font-size: 14px;
-    min-height: 34px;
-    padding-top: 10px;
-  }
-  .stub details p {
-    clear: both;
+    margin: 9px 0 0;
   }
   .editorial figure {
     width: 27%;
@@ -1250,7 +1230,9 @@
       .upload-studio .dropzone:not(.has-file):has([data-gift]) .choose-file
     ) {
     grid-area: 3/2;
-    padding: 11px 6px;
+    padding: 11px 5px;
+    gap: 4px;
+    font-size: clamp(13px, 3.75vw, 16px);
     width: 100%;
     min-height: 44px;
   }
@@ -1290,9 +1272,6 @@
   .ribbon {
     font-size: 12px;
   }
-  .stub summary {
-    font-size: 13px;
-  }
   .stub > b {
     margin-right: 7px;
   }
@@ -1318,7 +1297,7 @@
     right: 0;
   }
   .desk .how p {
-    font-size: clamp(12px, 3.4vw, 14px);
+    font-size: 14px;
   }
   .stage .disclosure {
     max-width: 38em;

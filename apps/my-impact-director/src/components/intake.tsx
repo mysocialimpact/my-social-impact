@@ -342,7 +342,7 @@ export function Intake({
               {file && <span>{file.name}</span>}
               {!busy && (
                 <span className="choose-file">
-                  {file ? "Change report" : "Choose my report"} <Arrow />
+                  {file ? "Change report" : "Get my free review"} <Arrow />
                 </span>
               )}
             </>
@@ -368,7 +368,13 @@ export function Intake({
           )}
           <input
             id={hero ? "hero-report-file" : "report-file"}
-            aria-label="Choose your impact report"
+            aria-label={
+              challenge
+                ? file
+                  ? "Change report"
+                  : "Get my free review"
+                : "Choose your impact report"
+            }
             aria-describedby={
               challenge && region === "uk"
                 ? "challenge-privacy upload-terms"

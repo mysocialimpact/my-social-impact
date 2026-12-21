@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useProgress } from "./use-progress";
 import { audiences, groupOf, type Group, pillars } from "@/lib/challenge";
-import { founding50Path } from "@/lib/founding-50-copy";
+import { Consultation, UpgradeIntro, UltimateDetails } from "./ultimate";
 import type { Progress } from "@/lib/uk-challenge";
 import { Intake } from "@/components/intake";
 import { Snow } from "@/components/challenge-gift";
@@ -50,52 +50,15 @@ function Voucher({
         <div className={s.giftCopy}>
           <span className={s.kicker}>
             {festive && available
-              ? "A little extra Christmas present"
-              : "Optional upgrade"}
+              ? "A little extra Christmas present."
+              : "Want to go a little deeper?"}
           </span>
-          <h2 id="bonus-title">Ultimate AI · £29</h2>
-          <p>
-            Three digital assessments.
-            {available && (
-              <>
-                {" "}
-                <strong>Plus 30 minutes with me, free.</strong>
-              </>
-            )}
-          </p>
-          <b>Marcus Warry ACA</b>
+          <UpgradeIntro />
         </div>
         <div className={s.stub}>
-          {available ? (
-            <>
-              <p>
-                My report review usually costs <strong>£150</strong>. It’s
-                included for the first 50 eligible organisations to upgrade.
-              </p>
-              <b>{remaining} of 50 left</b>
-            </>
-          ) : (
-            <p>
-              {remaining === 0
-                ? "All 50 complimentary reviews have been allocated."
-                : "Check availability before upgrading."}
-            </p>
-          )}
-          <details>
-            <summary>What’s included?</summary>
-            <p>
-              Social Impact Claims Code, Social Impact Excellence and The Impact
-              Design Review.
-            </p>
-            {available && (
-              <p>
-                One 30-minute report review per eligible organisation across the
-                site. Book in My Progress when all three assessments are ready.
-              </p>
-            )}
-            <a href={founding50Path}>Founding 50 terms →</a>
-          </details>
+          <Consultation remaining={remaining} />
         </div>
+        <UltimateDetails remaining={remaining} />
       </div>
     </section>
   );
@@ -193,9 +156,13 @@ export function BritishHero({
             <div className={s.desk}>
               <div className={s.how}>
                 <strong>
-                  {festive ? "Unwrap your score." : "Get your score."}
+                  {festive ? "Unwrap your score." : "Get your score."}{" "}
+                  <span>For free.</span>
                 </strong>
-                <p>No purchase needed. Sign in free to save your review.</p>
+                <p>
+                  Join for free. Get your Social Impact Excellence Snapshot and
+                  compare your score. <b>No purchase needed.</b>
+                </p>
               </div>
               <div className={studio.intake}>
                 <Intake
