@@ -1,4 +1,14 @@
 import {
+  accessibleImpactReport,
+  digitalReport,
+  readyReport,
+  reportType,
+  reportTypes,
+  reportYear,
+  reviewReadiness,
+  verifiedReport,
+} from "./reports";
+import {
   linkedin,
   type Opportunity as O,
   type Data,
@@ -24,6 +34,16 @@ export const filters: Record<string, string[]> = {
   linkedin: ["Connected", "Historical", "Not connected", "Unknown"],
   email: ["Correspondence", "Verified", "Decision-maker", "General", "Missing"],
   reports: ["Available", "Last 30 days", "Queued", "Reviewed", "Missing"],
+  reportType: [...reportTypes],
+  reportFormat: ["Digital impact reports"],
+  reportVerification: ["Verified", "Unverified"],
+  reportReadiness: [
+    "Ready for review",
+    "Requires original document",
+    "Already reviewed",
+    "Investigate source",
+  ],
+  latestReportingYear: [],
   news: ["Active", "Last 30 days"],
   minimumScore: [],
   stage: [...stages.split("|"), "Draft prepared", "Approved"],
@@ -123,6 +143,18 @@ export function matches(o: O, q: Data) {
             : value === "Last 30 days"
               ? o.recentReport
               : o.reports.some((x) => x.data.reviewStatus === value);
+      case "reportType":
+        return o.reports.some((r) => reportType(r.data) === value);
+      case "reportFormat":
+        return o.reports.some((r) => digitalReport(r.data));
+      case "reportVerification":
+        return o.reports.some(
+          (r) => verifiedReport(r.data) === (value === "Verified"),
+        );
+      case "reportReadiness":
+        return o.reports.some((r) => reviewReadiness(r.data) === value);
+      case "latestReportingYear":
+        return reportYear(o.reports[0]?.data || {}) === value.trim();
       case "news":
         return value === "Active"
           ? o.active.length > 0
@@ -164,7 +196,30 @@ export function metrics(rows: O[]) {
     "UK–Africa": count((o) => o.africa),
     "Verified email": count((o) => o.email),
     "LinkedIn connections": count((o) => o.linked),
-    Reports: reports.length,
+    "Unique publications and sources": reports.length,
+    "Verified dedicated reports · organisations": count((o) =>
+      o.reports.some(
+        (r) =>
+          accessibleImpactReport(r.data) &&
+          reportType(r.data) === reportTypes[0],
+      ),
+    ),
+    "Unique impact reports": reports.filter((r) =>
+      accessibleImpactReport(r.data),
+    ).length,
+    "Digital impact reports": reports.filter((r) => digitalReport(r.data))
+      .length,
+    "Other impact-related publications": reports.filter(
+      (r) => verifiedReport(r.data) && !accessibleImpactReport(r.data),
+    ).length,
+    "Ready for review": reports.filter((r) => readyReport(r.data)).length,
+    "Sources to verify": reports.filter((r) => !verifiedReport(r.data)).length,
+    "Qualified report opportunities": count(
+      (o) =>
+        !o.org.blocked &&
+        o.ready &&
+        o.reports.some((r) => accessibleImpactReport(r.data)),
+    ),
     Reviewed: reports.filter((x) => x.data.reviewStatus === "Reviewed").length,
     Contacted: count((o) => o.contacted),
     Replies: count((o) => o.replied),

@@ -1,3 +1,5 @@
+import { readyReport, verifiedReport } from "@/lib/bi/reports";
+import { PublicationRecords } from "./reports";
 import { useState, useEffect, useMemo, type ComponentProps } from "react";
 import { channel, linkedin, type Opportunity as O } from "@/lib/bi/model";
 import { lead } from "@/lib/bi/mission";
@@ -82,10 +84,13 @@ export function Brief({ rows, open, a }: Props & { a: Activity }) {
           .sort((x, y) => lead(y).rank - lead(x).rank)
           .slice(0, 3)
           .map((o) => (
-            <button key={o.org.id} onClick={() => open(o.org.id)}>
-              {o.org.data.name}
-              <small>{lead(o).action} ↗</small>
-            </button>
+            <div key={o.org.id}>
+              <button onClick={() => open(o.org.id)}>
+                {o.org.data.name}
+                <small>{lead(o).action} ↗</small>
+              </button>
+              <PublicationRecords organisation={o} />
+            </div>
           ))}
       </div>
     </section>
@@ -180,9 +185,11 @@ export function ActivityBoard({
       " direct email gaps",
     Reports:
       reports.length +
-      " on file · " +
-      reports.filter((r) => r.data.reviewStatus === "Queued").length +
-      " queued · " +
+      " unique sources · " +
+      reports.filter((r) => readyReport(r.data)).length +
+      " ready for review · " +
+      reports.filter((r) => !verifiedReport(r.data)).length +
+      " to verify · " +
       reports.filter((r) => r.data.reviewStatus === "Reviewed").length +
       " reviewed",
     Company:

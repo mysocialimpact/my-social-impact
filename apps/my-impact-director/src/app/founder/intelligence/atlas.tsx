@@ -1,4 +1,5 @@
 "use client";
+import { PublicationRecords } from "./reports";
 import { useEffect, useState, useRef, useMemo } from "react";
 import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -417,6 +418,7 @@ export default function Atlas({
                 {choices.length}
               </div>
               <h3>{title(selected)}</h3>
+              <PublicationRecords organisation={selected} />
               <p>
                 {place(selected)}
                 <br />

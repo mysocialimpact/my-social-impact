@@ -1,3 +1,4 @@
+import { accessibleImpactReport, verifiedReport } from "./reports";
 import { channel, type Opportunity, type Item } from "./model";
 export type Place = {
   place: number;
@@ -60,6 +61,7 @@ export function lead(o: Opportunity, place?: Place) {
   const report =
     o.reports.find((x) => x.id === place?.report) ||
     o.reports.find((x) => x.data.reviewStatus === "Reviewed") ||
+    o.reports.find((x) => accessibleImpactReport(x.data)) ||
     o.reports.find((x) => x.data.reviewStatus) ||
     o.reports[0];
   const reviewed = report?.data.reviewStatus === "Reviewed";
@@ -125,18 +127,40 @@ export function lead(o: Opportunity, place?: Place) {
       (place ? 20000 : 0) +
       (o.warm ? 10000 : 0) +
       (o.linked ? 250 : 0) +
-      (o.warm && report && person && channel(o, person).direct ? 3500 : 0) +
+      (o.warm &&
+      report &&
+      accessibleImpactReport(report.data) &&
+      person &&
+      channel(o, person).direct
+        ? 3500
+        : 0) +
       (o.due ? 3000 : 0) +
       (o.replied ? 2000 : 0) +
       (pending ? 1000 : 0) +
-      (reviewed ? 700 : report ? 400 : 0) +
+      (reviewed
+        ? 700
+        : report && accessibleImpactReport(report.data)
+          ? 400
+          : 0) +
       (o.capitalScore || 0) +
       o.score,
   };
 }
+function reviewedOpener(data: Item["data"]) {
+  return data.reviewStatus === "Reviewed" ? data.opener?.trim() : undefined;
+}
 export function missionNote(o: Opportunity, p: Item, report: Item) {
   const name = p.data.name.replace(/^Dr\.? /, "").split(" ")[0];
-  const line = report.data.opener?.trim();
+  const verified = verifiedReport(report.data);
+  const line = reviewedOpener(report.data);
+  if (!verified)
+    return {
+      subject: "Impact reporting at " + o.org.data.name,
+      body:
+        "Hi " +
+        name +
+        ",\n\nDo you have a current impact report you could share?\n\nThanks,\nMarcus",
+    };
   return {
     subject: "A question about " + report.data.name,
     body:
@@ -146,6 +170,7 @@ export function missionNote(o: Opportunity, p: Item, report: Item) {
       (line ||
         "I came across " +
           report.data.name +
+          (report.data.period ? " (" + report.data.period + ")" : "") +
           ". Which part of the story would you most like readers to understand better?") +
       "\n\nWould a second perspective on the report be useful? My Impact Director’s £29 review covers the evidence, claims and design. For the first 50 eligible organisations it also includes 30 minutes with me to work through the findings.\n\nhttps://www.myimpactdirector.com/founding-50\n\nMarcus Warry\nThe Ideas Shed · My Impact Director\nIf you’d prefer no further messages, please reply to let me know.",
   };

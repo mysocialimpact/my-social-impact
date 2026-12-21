@@ -1,8 +1,10 @@
+import { PublicationRecords } from "./reports";
 import { useState, useMemo, Fragment, type ReactNode } from "react";
 import {
   channel,
   linkedin,
   type Opportunity as O,
+  type Data,
   type Item,
 } from "@/lib/bi/model";
 import {
@@ -18,7 +20,7 @@ type Actions = {
   open: (id: string) => void;
   act: (action: string, x?: Item, value?: unknown) => void;
   editor: (kind: string, org?: string, x?: Item, person?: string) => void;
-  draft: (o: O, p?: Item) => void;
+  draft: (o: O, p?: Item, initial?: Data) => void;
   load: (org: string) => Promise<Evidence[]>;
   render: (x: Item) => ReactNode;
 };
@@ -478,58 +480,13 @@ export function Work({
             </button>
           </div>
           <Discover o={o} actions={a} />
-          {o.reports.map((r) => (
-            <div className="workreport" key={r.id}>
-              <a target="_blank" rel="noreferrer" href={r.data.url}>
-                {r.data.name} {r.data.period && " · " + r.data.period} ↗
-              </a>
-              <p>{r.data.methodology}</p>
-              <strong>{r.data.reviewStatus || "Check source"} · Private</strong>
-              {["claims", "excellence", "report"].map(
-                (k) =>
-                  r.data[k] && (
-                    <div key={k}>
-                      {k} · {r.data[k]}
-                    </div>
-                  ),
-              )}
-              <div className="bi-row">
-                {!r.data.reviewStatus && (
-                  <button onClick={() => a.act("review", r, {})}>
-                    Queue free review
-                  </button>
-                )}
-                {r.data.reviewStatus === "Queued" && !r.data.reportId && (
-                  <button
-                    className="bi-primary"
-                    onClick={() => {
-                      if (
-                        confirm(
-                          "I have checked this public report and have permission to submit it for AI processing. Start a private free snapshot? This uses the review engine. No purchase or outreach will be made.",
-                        )
-                      )
-                        a.act("snapshot", r, true);
-                    }}
-                  >
-                    Run private snapshot
-                  </button>
-                )}
-                {!r.data.reportId && (
-                  <a target="_blank" rel="noreferrer" href="/review">
-                    Review workspace ↗
-                  </a>
-                )}
-                <button onClick={() => a.editor("review", o.org.id, r)}>
-                  Link review & notes
-                </button>
-                {r.data.reviewId && (
-                  <a href={"/founder/assessments/" + r.data.reviewId}>
-                    Open review →
-                  </a>
-                )}
-              </div>
-            </div>
-          ))}
+          <PublicationRecords
+            organisation={o}
+            act={a.act}
+            editor={a.editor}
+            draft={a.draft}
+            expanded
+          />
           <Research count={count} actions={a} o={o} key={count} />
         </div>
         <div>
@@ -772,13 +729,12 @@ export function Pipeline({
                         <small>Opp. {o.score}</small>
                       </td>
                       <td>
-                        {r ? (
-                          <a href={r.data.url} target="_blank" rel="noreferrer">
-                            {o.reports.length} found ↗
-                          </a>
-                        ) : (
-                          "—"
-                        )}
+                        <PublicationRecords
+                          organisation={o}
+                          act={a.act}
+                          editor={a.editor}
+                          draft={a.draft}
+                        />
                         <small>
                           {r?.data.reviewStatus ||
                             (r ? "Check source" : "To find")}
