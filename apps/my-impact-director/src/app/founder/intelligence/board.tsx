@@ -76,6 +76,7 @@ type State = {
   gmailAddresses: string[];
   gmailReadOnly: boolean;
   send: boolean;
+  sender: string;
   companies: boolean;
   sheet?: string;
   sync?: boolean;
@@ -219,6 +220,7 @@ export default function Board() {
     id: string;
     evidence: Item["evidence"];
   }>();
+  const [review, reviewDraft] = useState<Item>();
   const [checks, setChecks] = useState<{ email: string; ok: boolean }[]>([]);
   const [region, setRegion] = useState<Region>("uk");
   const [mapArea, setArea] = useState("World");
@@ -299,6 +301,7 @@ export default function Board() {
   const selected = find(profile),
     o = rows.find((r) => r.org.id === (selected?.org || profile));
   function open(id = "", next = tab) {
+    reviewDraft(undefined);
     P(id);
     T(next);
     A(undefined);
@@ -331,6 +334,7 @@ export default function Board() {
     person?: string,
     data: Data = {},
   ) {
+    reviewDraft(undefined);
     A({
       kind,
       org,
@@ -344,6 +348,12 @@ export default function Board() {
         : "",
     );
     C(100);
+    E("");
+    window.scrollTo(0, 0);
+  }
+  function showReview(x: Item) {
+    reviewDraft(x);
+    M("");
     E("");
     window.scrollTo(0, 0);
   }
@@ -362,7 +372,14 @@ export default function Board() {
               revision: x?.revision,
               value,
             });
-      const latest = await refresh();
+      reviewDraft(undefined);
+      const latest = await refresh().catch((err) => {
+        if (action === "send")
+          throw Error(
+            "Gmail accepted the message. Refresh the page to see it. Do not resend.",
+          );
+        throw err;
+      });
       const gained = changes(latest)
         .filter(
           (x) =>
@@ -371,7 +388,9 @@ export default function Board() {
             x.reason.startsWith("Added"),
         )
         .reduce((s, x) => s + x.delta, 0);
-      if (gained) res.message = "+" + gained + " Relationship Capital";
+      if (action === "approve") res.message = "Draft approved. Nothing sent.";
+      if (gained && action !== "send")
+        res.message = "+" + gained + " Relationship Capital";
       A(undefined);
       if (after !== undefined) open(after || res.id || "");
       M(
@@ -614,29 +633,22 @@ export default function Board() {
           {x.kind === "draft" && (
             <>
               {d.stage === "Draft prepared" && (
-                <button
-                  onClick={() =>
-                    confirm(
-                      "Approve this exact message and recipient? No email will be sent yet.",
-                    ) && act("approve", x)
-                  }
-                >
-                  Approve draft
+                <button onClick={() => showReview(x)}>
+                  Review for approval
                 </button>
               )}
               {d.stage === "Approved" &&
                 state?.send &&
-                (d.campaign !== "gbic" || cleared) && (
-                  <button
-                    onClick={() =>
-                      confirm(
-                        "Send this approved email now to " + d.recipient + "?",
-                      ) && act("send", x)
-                    }
-                  >
-                    Send via Gmail
+                (d.campaign !== "gbic" || cleared) &&
+                (d.sender === state.sender ? (
+                  <button className="bi-primary" onClick={() => showReview(x)}>
+                    Review before sending
                   </button>
-                )}
+                ) : (
+                  <small>
+                    Edit and save to approve this draft with the current sender.
+                  </small>
+                ))}
               {d.sent && state?.gmail && (
                 <button onClick={() => act("gmail", x)}>Check for reply</button>
               )}
@@ -1259,11 +1271,31 @@ export default function Board() {
             Gmail · {state?.gmail ? "Configured" : "Not configured"} · Sending{" "}
             {state?.send ? "enabled with approval" : "off"}
           </p>
+          {state?.send && (
+            <>
+              <p>
+                Manual sending only from {state.sender}. Every message needs
+                your approval and a separate Send now click.
+              </p>
+              <button
+                onClick={() =>
+                  run(async () => {
+                    const result = await request("", {
+                      action: "senderHealth",
+                    });
+                    M(result.message);
+                  })
+                }
+              >
+                Check sending permission without sending an email
+              </button>
+            </>
+          )}
           {state?.gmailReadOnly && state.gmail && (
             <>
               <p>
-                Read-only · {state.gmailAddresses.length} inboxes. Contact
-                checks use thread headers and dates. Gmail stays unchanged.
+                Read-only searches · {state.gmailAddresses.length} inboxes.
+                Contact checks use thread headers and dates.
               </p>
               {state.gmailAddresses.map((email) => (
                 <p key={email}>
@@ -1565,7 +1597,67 @@ export default function Board() {
             </p>
           )}
           <fieldset disabled={busy}>
-            {edit ? (
+            {review && state ? (
+              <section className="bi-panel" aria-label="Email review">
+                <h2>
+                  {review.data.stage === "Approved"
+                    ? "Final email review"
+                    : "Review your draft"}
+                </h2>
+                <p>
+                  From <strong>{state.sender}</strong>
+                </p>
+                <p>
+                  To{" "}
+                  <strong>
+                    {review.data.recipient || "No verified recipient"}
+                  </strong>
+                </p>
+                <h3>{review.data.subject}</h3>
+                <p style={{ whiteSpace: "pre-wrap" }}>{review.data.body}</p>
+                <p>
+                  {review.data.stage === "Approved"
+                    ? "Sending will deliver this single email immediately."
+                    : "Approval saves this version. It does not send anything."}
+                </p>
+                <div className="bi-row">
+                  <button onClick={() => reviewDraft(undefined)}>
+                    Close without sending
+                  </button>
+                  <button onClick={() => editor("draft", review.org, review)}>
+                    Edit draft
+                  </button>
+                  {review.data.stage === "Draft prepared" ? (
+                    <button
+                      className="bi-primary"
+                      onClick={() => act("approve", review)}
+                    >
+                      Approve without sending
+                    </button>
+                  ) : (
+                    state.send &&
+                    review.data.sender === state.sender && (
+                      <button
+                        className="bi-primary"
+                        disabled={busy}
+                        onClick={() => {
+                          reviewDraft(undefined);
+                          act("send", review, {
+                            confirm: "Send this email now",
+                            sender: review.data.sender,
+                            recipient: review.data.recipient,
+                            subject: review.data.subject,
+                            body: review.data.body,
+                          });
+                        }}
+                      >
+                        Send now to {review.data.recipient}
+                      </button>
+                    )
+                  )}
+                </div>
+              </section>
+            ) : edit ? (
               form(edit)
             ) : !state ? (
               <p>Loading private workspace…</p>
@@ -1656,6 +1748,15 @@ export default function Board() {
                     draft={draft}
                     save={saveDaily}
                     approve={(item) => act("approve", item)}
+                    reviewSend={
+                      state.send
+                        ? (draft) => {
+                            if (draft.data.sender !== state.sender)
+                              return editor("draft", draft.org, draft);
+                            showReview(draft);
+                          }
+                        : undefined
+                    }
                   />
                 )}
                 <div className="bi-row mission">

@@ -1,3 +1,9 @@
+import {
+  manualReady,
+  founderSender,
+  checkManualReview,
+  manualAccount,
+} from "@/lib/bi/manual-sender";
 import { performanceData } from "@/lib/bi/overview";
 import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { regionOf } from "@/lib/challenge-regions";
@@ -44,7 +50,6 @@ import {
   gmailReady,
   gmailHealth,
   gmailAddresses,
-  sending,
   lookupCorrespondence,
 } from "@/lib/bi/google";
 import type { Item, Data } from "@/lib/bi/model";
@@ -104,7 +109,8 @@ export async function GET(req: Request) {
             gmailReadOnly: !!process.env.BI_GMAIL_READONLY,
             sheet: sheetId(),
             sync: !!process.env.BI_SHEETS_REFRESH,
-            send: sending(),
+            send: manualReady() && actor === FOUNDER_OWNER,
+            sender: founderSender,
             companies: !!process.env.COMPANIES_HOUSE_KEY,
           }),
     });
@@ -139,6 +145,16 @@ export async function POST(req: Request) {
     const { action, id, revision, value } = command.parse(
       await readJson(req, 100000),
     );
+    if (action === "senderHealth") {
+      if (actor !== FOUNDER_OWNER) bad("Only Marcus can verify sending access");
+      await manualAccount();
+      return json({
+        message:
+          "Sending permission verified for " +
+          founderSender +
+          ". No email was sent.",
+      });
+    }
     if (action === "gmailHealth")
       return json({ accounts: await gmailHealth() });
     if (action === "sync") {
@@ -219,18 +235,12 @@ export async function POST(req: Request) {
       return json({ message: "Reply found" });
     }
     if (action === "send") {
-      if (!sending()) bad("Sending disabled");
-      const account = await mailbox();
+      if (!manualReady() || actor !== FOUNDER_OWNER) bad("Sending disabled");
+      const account = await manualAccount();
       const x = await transaction(async (c) => {
         await lock(c);
         const x = await byId(c, id!);
-        if (
-          x.kind !== "draft" ||
-          x.data.stage !== "Approved" ||
-          revision !== x.revision ||
-          x.data.sender !== process.env.BI_GOOGLE_EMAIL
-        )
-          bad("Review and approve this version first");
+        checkManualReview(x, actor, revision, value);
         if (x.data.campaign === "gbic") await requirePilotApproval(c);
         const { o, person } = await current(c, x);
         const duplicates = await c.query(
@@ -279,7 +289,10 @@ export async function POST(req: Request) {
         );
         bad("Delivery uncertain. Check Gmail before any further action.");
       }
-      return json({ ok: true });
+      return json({
+        ok: true,
+        message: "Sent from " + founderSender + " to " + x.data.recipient + ".",
+      });
     }
     return json(
       await transaction(async (c) => {
@@ -381,7 +394,7 @@ export async function POST(req: Request) {
               x,
               {
                 stage: "Approved",
-                sender: process.env.BI_GOOGLE_EMAIL || "",
+                sender: founderSender,
                 approvedBy: actor,
                 approved: new Date().toISOString(),
               },
