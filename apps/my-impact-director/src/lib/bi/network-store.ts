@@ -396,7 +396,7 @@ export async function activity() {
       "select (select count(*)::int from director.bi_network) connections,(select count(distinct link)::int from director.bi_work w cross join lateral jsonb_array_elements(w.detail->'references') r cross join lateral jsonb_array_elements_text(r->'links') link where w.stream='Gmail') threads",
     ),
     query(
-      `select org, jsonb_build_object('status',detail->>'enrichmentStatus','checked',detail->>'enrichmentChecked',
+      `select org, jsonb_build_object('status',case when detail->>'enrichmentStatus'='Completed with gaps' and detail->>'peopleFound'='0' then 'Partially researched' else detail->>'enrichmentStatus' end,'checked',detail->>'enrichmentChecked',
         'running',coalesce((detail->>'enrichmentLease')::timestamptz>now(),false),'writes',detail->'writes') state
         from director.bi_work where stream='Contacts' and (detail?'enrichmentStatus' or detail?'enrichmentLease')`,
     ),

@@ -222,7 +222,7 @@ export function inspectWebsitePage({ url, html }: WebsitePage) {
   const names =
     "[data-hs-cos-field='name_field'],[itemprop='name'],[class*='member-name'],[class*='team-name'],h1,h2,h3,h4,h5,h6,strong";
   const title =
-    "[data-hs-cos-field='position_field'],[itemprop='jobTitle'],[class*='position'],[class*='job-title'],[class*='member-role'],p,h2,h3,h4,h5,h6,span";
+    "[data-hs-cos-field='position_field'],[itemprop='jobTitle'],[class*='position'],[class*='job-title'],[class*='member-role'],p,h2,h3,h4,h5,h6,li,dd,small,span";
   if (
     !/\/(?:blog|news|insights)(?:\/|$)/i.test(pageKind) ||
     teamPath.test(pageKind)

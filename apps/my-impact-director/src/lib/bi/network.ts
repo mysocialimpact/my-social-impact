@@ -159,6 +159,7 @@ export type Worklog = {
     source?: string;
     error?: string;
     enrichmentStatus?: string;
+    peopleFound?: number;
     profileSearch?: string;
     relationshipCheck?: string;
     reportResearch?: string;

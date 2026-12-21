@@ -121,7 +121,10 @@ export function RecordLog({ id, request }: { id: string; request: Request }) {
           <strong>
             {stream} ·{" "}
             {stream === "Contacts"
-              ? d.enrichmentStatus || "Legacy check"
+              ? d.enrichmentStatus === "Completed with gaps" &&
+                d.peopleFound === 0
+                ? "Partially researched"
+                : d.enrichmentStatus || "Legacy check"
               : names[status]}
           </strong>{" "}
           {checked && date(checked)}
