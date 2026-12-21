@@ -98,10 +98,18 @@ export async function lookupCorrespondence(email: string) {
   const accounts = searchMailboxes();
   if (!accounts.length)
     throw new AppError(503, "Gmail authorisation is not configured.");
-  const found = await Promise.all(
+  const found = await Promise.allSettled(
     accounts.map(async (secondary) => (await mailbox(secondary)).lookup(email)),
   );
-  return found.flat().sort((a, b) => b.time.localeCompare(a.time));
+  const events = found.flatMap((result) =>
+    result.status === "fulfilled" ? result.value : [],
+  );
+  if (!events.length && found.some((result) => result.status === "rejected"))
+    throw new AppError(
+      503,
+      "Some Gmail inboxes could not be checked. Check inbox access in Settings and try again.",
+    );
+  return events.sort((a, b) => b.time.localeCompare(a.time));
 }
 
 export async function mailbox(secondary: boolean | number = false) {
@@ -197,57 +205,78 @@ export async function mailbox(secondary: boolean | number = false) {
         } while (!recent && pageToken && ++count < 4);
       }
       const results = [];
-      for (const { id } of list) {
-        const { messages } = await call(
-          "threads/" +
-            encodeURIComponent(id) +
-            "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Auto-Submitted&metadataHeaders=List-Id&metadataHeaders=Precedence&fields=messages(internalDate,labelIds,payload(headers))",
+      let failed = false;
+      for (let offset = 0; offset < list.length; offset += 4) {
+        const batch = await Promise.allSettled(
+          list.slice(offset, offset + 4).map(async ({ id }) => {
+            const { messages } = await call(
+              "threads/" +
+                encodeURIComponent(id) +
+                "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Auto-Submitted&metadataHeaders=List-Id&metadataHeaders=Precedence&fields=messages(internalDate,labelIds,payload(headers))",
+            );
+            return { id, messages };
+          }),
         );
-        for (const msg of messages) {
-          if (
-            msg.labelIds?.some((v: string) =>
-              ["DRAFT", "SPAM", "TRASH"].includes(v),
+        failed ||= batch.some((thread) => thread.status === "rejected");
+        for (const thread of batch) {
+          if (thread.status !== "fulfilled") continue;
+          const { id, messages } = thread.value;
+          for (const msg of messages ?? []) {
+            const time = Number(msg.internalDate);
+            const headers = msg.payload?.headers ?? [];
+            if (!Number.isFinite(time) || time <= 0 || !Array.isArray(headers))
+              continue;
+            if (
+              msg.labelIds?.some((v: string) =>
+                ["DRAFT", "SPAM", "TRASH"].includes(v),
+              )
             )
-          )
-            continue;
-          if (
-            msg.payload.headers.some(
-              (h: { name: string; value: string }) =>
-                /^list-id$/i.test(h.name) ||
-                (/^auto-submitted$/i.test(h.name) && !/^no$/i.test(h.value)) ||
-                (/^precedence$/i.test(h.name) &&
-                  /bulk|list|junk/i.test(h.value)),
+              continue;
+            if (
+              headers.some(
+                (h: { name: string; value: string }) =>
+                  /^list-id$/i.test(h.name) ||
+                  (/^auto-submitted$/i.test(h.name) &&
+                    !/^no$/i.test(h.value)) ||
+                  (/^precedence$/i.test(h.name) &&
+                    /bulk|list|junk/i.test(h.value)),
+              )
             )
-          )
-            continue;
-          const header = (name: string): string[] =>
-            String(
-              msg.payload.headers.find(
-                (h: { name: string }) => h.name.toLowerCase() === name,
-              )?.value || "",
+              continue;
+            const header = (name: string): string[] =>
+              String(
+                headers.find(
+                  (h: { name: string }) => h.name.toLowerCase() === name,
+                )?.value || "",
+              )
+                .toLowerCase()
+                .match(/[\w.+-]+@[\w.-]+/g) || [];
+            const incoming = header("from").includes(email.toLowerCase());
+            if (
+              !incoming &&
+              !(
+                header("to").includes(email.toLowerCase()) &&
+                msg.labelIds?.includes("SENT")
+              )
             )
-              .toLowerCase()
-              .match(/[\w.+-]+@[\w.-]+/g) || [];
-          const incoming = header("from").includes(email.toLowerCase());
-          if (
-            !incoming &&
-            !(
-              header("to").includes(email.toLowerCase()) &&
-              msg.labelIds?.includes("SENT")
-            )
-          )
-            continue;
-          results.push({
-            incoming,
-            time: new Date(+msg.internalDate).toISOString(),
-            thread:
-              "https://mail.google.com/mail/u/?authuser=" +
-              encodeURIComponent(from) +
-              "#all/" +
-              id,
-          });
+              continue;
+            results.push({
+              incoming,
+              time: new Date(time).toISOString(),
+              thread:
+                "https://mail.google.com/mail/u/?authuser=" +
+                encodeURIComponent(from) +
+                "#all/" +
+                id,
+            });
+          }
         }
       }
+      if (failed && !results.length)
+        throw new AppError(
+          503,
+          "Gmail couldn’t check every thread. Try the check again shortly.",
+        );
       return results.sort((a, b) => b.time.localeCompare(a.time));
     },
   };
