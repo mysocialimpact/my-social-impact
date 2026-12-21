@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import { publicPwcPath, pwcCohort } from "@/lib/pwc-impact-cohort";
-import { publicPwcScores } from "@/lib/pwc-public";
+import type { publicPwcScores } from "@/lib/pwc-public";
 import { Trophy } from "./trophy";
 import { Brand, Score } from "./score";
 import s from "./feature.module.css";
@@ -20,8 +20,10 @@ const highlights = [
   },
 ];
 
-export async function BenchmarkFeature() {
-  const { scores, assessed } = await publicPwcScores();
+export function BenchmarkFeature({
+  scores,
+  assessed,
+}: Awaited<ReturnType<typeof publicPwcScores>>) {
   return (
     <section
       id="pwc-scores"

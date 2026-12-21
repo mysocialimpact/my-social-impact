@@ -10,6 +10,8 @@ import {
   publicEvidenceMilestone,
 } from "@/lib/impact-public";
 import { excellence } from "@/lib/impact-frameworks";
+import { publicPwcScores } from "@/lib/pwc-public";
+import { pwcCohort } from "@/lib/pwc-impact-cohort";
 import { BenchmarkFeature } from "./pwc-impact-reporting/feature";
 import {
   bespokeSolutionsPath,
@@ -105,10 +107,17 @@ const offers = [
 ];
 export default async function Home() {
   const festive = festiveChallenge();
-  const [impact, remaining] = await Promise.all([
+  const [impact, remaining, references] = await Promise.all([
     publicImpactEvidence(),
     founding50Remaining().catch(() => null),
+    publicPwcScores(),
   ]);
+  // Use precisely the public results shown in the awards feature below.
+  const examples = ["migrateful", "wwf", "national-trust"].flatMap((key) => {
+    const score = references.scores.find((row) => row.key === key)?.score;
+    const org = pwcCohort.find((entry) => entry.key === key);
+    return score == null || !org ? [] : [{ key, name: org.name, score }];
+  });
   const published =
     impact.status === "published"
       ? impact.snapshot?.measurements.reports
@@ -254,33 +263,46 @@ export default async function Home() {
           </div>
         </div>
       </section>
-      <section className={s.report} id="first-job">
+      <section className={s.report} id="first-job" aria-labelledby="job-title">
         <div className={s.wrap}>
-          <div>
-            <h2>
-              Your Impact Director’s first job? <em>A better impact report.</em>
+          <div className={s.presentCopy}>
+            {festive && (
+              <span className={s.tag}>An early Christmas present</span>
+            )}
+            <h2 id="job-title">
+              {festive
+                ? "Give your digital elf its first job."
+                : "Your Impact Director’s first job?"}
+              <em>A better impact report.</em>
             </h2>
             <p>
-              Get a free review of your impact report and see how your reporting
-              compares.
+              <strong>A free review of your impact report.</strong>
+              See your score, how you compare and what to improve.
             </p>
             <div className={s.actions} id="upload">
               <Link href={review} className={s.cta}>
                 Get my free review <Arrow />
               </Link>
-              <Link href="/impact-report-reviews">How it works →</Link>
+              <span>No purchase needed.</span>
             </div>
-            <Link className={s.challenge} href={regions.uk.path}>
-              <strong>
-                {regions.uk.name} <Arrow diagonal />
-              </strong>
-              <span>
-                Five minutes. Everyone wins. <b>Free to join.</b>
-              </span>
-            </Link>
           </div>
-          <ReportWindow />
+          <ReportWindow festive={festive} examples={examples} />
         </div>
+        <Link className={s.challenge} href={regions.uk.path}>
+          <div>
+            <h3>
+              The Great British Impact <span>Challenge.</span>
+            </h3>
+            <p>Five minutes. Everyone wins.</p>
+          </div>
+          <span>
+            Help build a national benchmark for better impact reporting across
+            the UK.
+          </span>
+          <strong>
+            Join for free <Arrow />
+          </strong>
+        </Link>
         <div className={s.extra} aria-labelledby="bonus-title" role="region">
           <div>
             <span className={s.label}>
@@ -302,6 +324,15 @@ export default async function Home() {
                     width={130}
                     height={82}
                   />
+                  <span>
+                    {
+                      {
+                        excellence: "How you measure impact",
+                        claims: "Evidence for your claims",
+                        report: "How you tell the story",
+                      }[id]
+                    }
+                  </span>
                 </Link>
               ))}
             </nav>
@@ -320,7 +351,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
-      <BenchmarkFeature />
+      <BenchmarkFeature {...references} />
       <section id="impact-management" className={s.method}>
         <div className={s.wrap}>
           <p className={s.label}>From the first job to the wider job.</p>
