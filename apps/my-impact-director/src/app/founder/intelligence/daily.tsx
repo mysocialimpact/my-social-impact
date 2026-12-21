@@ -15,6 +15,7 @@ type Props = {
   places: Place[];
   choices: Map<string, string>;
   today: string;
+  reviewSend?: (draft: Item) => void;
   approve: (draft: Item) => void;
   matchesView: (o: Opportunity) => boolean;
   open: (id: string, view?: number) => void;
@@ -35,8 +36,12 @@ function DailyRow({
   open,
   draft,
   approve,
+  reviewSend,
   save,
-}: Pick<Props, "today" | "open" | "draft" | "approve" | "save"> & {
+}: Pick<
+  Props,
+  "today" | "open" | "draft" | "approve" | "save" | "reviewSend"
+> & {
   action: DailyAction;
 }) {
   const {
@@ -144,6 +149,13 @@ function DailyRow({
             o.ready && (
               <button onClick={() => edit("approve")}>
                 Review for approval
+              </button>
+            )}
+          {method === "Email" &&
+            action.draft?.data.stage === "Approved" &&
+            reviewSend && (
+              <button onClick={() => reviewSend(action.draft!)}>
+                Review before sending
               </button>
             )}
           <button onClick={() => edit("sent", datedAfter(today, 7))}>

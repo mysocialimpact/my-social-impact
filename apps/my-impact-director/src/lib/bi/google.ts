@@ -1,3 +1,4 @@
+import { encodeEmail } from "./manual-sender";
 import { z } from "zod";
 import { AppError } from "../security";
 import { bad } from "./store";
@@ -152,24 +153,7 @@ export async function mailbox(secondary: boolean | number = false) {
     async send(draft: Item) {
       if (readOnly || secondary || !sending())
         bad("Sending is disabled for this mailbox");
-      const { recipient, subject, body } = draft.data;
-      const raw = Buffer.from(
-        [
-          "From: Marcus Warry <" + from + ">",
-          "To: " + z.email().parse(recipient),
-          "Subject: =?UTF-8?B?" +
-            Buffer.from(subject).toString("base64") +
-            "?=",
-          "MIME-Version: 1.0",
-          "Content-Type: text/plain; charset=UTF-8",
-          "Content-Transfer-Encoding: base64",
-          "",
-          Buffer.from(body)
-            .toString("base64")
-            .match(/.{1,76}/g)
-            ?.join("\r\n"),
-        ].join("\r\n"),
-      ).toString("base64url");
+      const raw = encodeEmail(draft, from);
       const { threadId } = await call("messages/send", raw);
       return {
         threadId: z
