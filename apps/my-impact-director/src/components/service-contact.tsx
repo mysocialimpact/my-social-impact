@@ -109,7 +109,30 @@ export function recordVisit() {
       method: "POST",
       headers: { "content-type": "application/json" },
       keepalive: true,
-      body: JSON.stringify({ kind: "visit", returning }),
+      body: JSON.stringify({
+        kind: "visit",
+        returning,
+        entry:
+          (
+            {
+              "/impact-report-reviews": "reviews",
+              "/founding-50": "founding",
+              "/impact-design-review": "design",
+              "/": "home",
+            } as Record<string, string>
+          )[location.pathname] || "other",
+        referral: !document.referrer
+          ? "direct"
+          : /(^|\.)linkedin\.com$/.test(new URL(document.referrer).hostname)
+            ? "linkedin"
+            : /(^|\.)(google|bing|duckduckgo)\./.test(
+                  new URL(document.referrer).hostname,
+                )
+              ? "search"
+              : new URL(document.referrer).origin === location.origin
+                ? "internal"
+                : "referral",
+      }),
     }).catch(() => {});
   } catch {
     /* Contact and reviews work even when browser storage is disabled. */
