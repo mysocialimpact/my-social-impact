@@ -72,6 +72,7 @@ test("Gmail checks both configured inboxes and scopes each source link to its ac
     }
   });
   const calls: string[] = [];
+  let unavailable: string[] = [];
   t.mock.method(
     globalThis,
     "fetch",
@@ -92,12 +93,15 @@ test("Gmail checks both configured inboxes and scopes each source link to its ac
       if (url.pathname.endsWith("/profile"))
         return Response.json({ emailAddress: type + "@example.org" });
       if (url.pathname.endsWith("/threads")) {
+        if (type && unavailable.includes(type))
+          return new Response(null, { status: 503 });
         return url.searchParams.get("pageToken")
           ? Response.json({ threads: [{ id: "same-id" }] })
           : Response.json({ threads: [], nextPageToken: "next" });
       }
       return Response.json({
         messages: [
+          { internalDate: "invalid", payload: {} },
           {
             internalDate: "1797811200000",
             labelIds: ["INBOX"],
@@ -115,6 +119,15 @@ test("Gmail checks both configured inboxes and scopes each source link to its ac
   assert.notEqual(results[0].thread, results[1].thread);
   assert(results.some((x) => x.thread.includes("secondary%40example.org")));
   assert(calls.some((x) => x === "secondary:/gmail/v1/users/me/threads:next"));
+  unavailable = ["secondary"];
+  const partial = await lookupCorrespondence("contact@example.org");
+  assert.equal(partial.length, 1);
+  assert(partial[0].thread.includes("primary%40example.org"));
+  unavailable = ["primary", "secondary"];
+  await assert.rejects(
+    () => lookupCorrespondence("contact@example.org"),
+    /Check inbox access in Settings/,
+  );
   const secondary = await mailbox(true);
   await assert.rejects(
     () => secondary.send({} as Parameters<typeof secondary.send>[0]),
