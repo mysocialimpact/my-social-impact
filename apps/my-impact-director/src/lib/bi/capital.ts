@@ -9,6 +9,10 @@ export type Change = {
   at: string;
 };
 const day = 86400000;
+export const outreachTypes = [
+  "Founder email sent",
+  "Founder LinkedIn message sent",
+];
 export function capital(events: Item[], now = Date.now()) {
   const replies: Item[] = events
     .filter(
@@ -64,7 +68,9 @@ export function capital(events: Item[], now = Date.now()) {
     .map((x) =>
       (!!x.data.type &&
         x.data.type !== "Commitment missed" &&
-        !["Email", "Other", "Proposal"].includes(x.data.type)) ||
+        !["Email", "Other", "Proposal", ...outreachTypes].includes(
+          x.data.type,
+        )) ||
       x.data.stage === "Replied"
         ? x.data.lastContact
         : "",

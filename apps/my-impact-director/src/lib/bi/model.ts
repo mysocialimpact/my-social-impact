@@ -68,7 +68,7 @@ export const fields: Record<string, string> = {
   relationship:
     "name type hold linkedinStatus shared thread lastContact nextAction stage followUp outcome revenueGBP outreachCostGBP",
   policy:
-    "proposition subscriber basis consent consentEmail permission retainUntil",
+    "proposition subscriber basis consent consentEmail permission retainUntil snoozeUntil",
   draft: "subject body followUp",
 };
 export const options: Data = {
@@ -93,7 +93,7 @@ export const options: Data = {
   value: "High|Medium|Low",
 };
 export const dates =
-  "checked recertification incorporated conversionDate verified ended published expires lastContact followUp retainUntil".split(
+  "checked recertification incorporated conversionDate verified ended published expires lastContact followUp retainUntil snoozeUntil".split(
     " ",
   );
 export const links =
