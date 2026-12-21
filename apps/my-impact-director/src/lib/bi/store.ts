@@ -280,7 +280,11 @@ export function validate(kind: string, d: Data) {
   if (kind === "draft" && (!d.subject || !d.body || /[\r\n]/.test(d.subject)))
     bad("Check subject and message");
 }
-export async function save(actor: string, raw: unknown) {
+export async function save(
+  actor: string,
+  raw: unknown,
+  authorize?: (c: PoolClient) => Promise<void>,
+) {
   const a = input.parse(raw),
     research = actor.startsWith("agent:"),
     { kind, org, person } = a;
@@ -315,6 +319,7 @@ export async function save(actor: string, raw: unknown) {
     bad("Unsupported field");
   return transaction(async (c) => {
     await lock(c);
+    await authorize?.(c);
     const digest = hash(JSON.stringify(a));
     const seen = (
       await c.query(
