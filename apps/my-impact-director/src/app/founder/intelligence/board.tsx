@@ -1,5 +1,4 @@
-import { EnrichmentProgress } from "./activity";
-("use client");
+"use client";
 import { reportTypes, readyReport } from "@/lib/bi/reports";
 import { PublicationRecords } from "./reports";
 import { Campaign } from "./challenge";
@@ -12,6 +11,7 @@ import { invitation, africaInvitation } from "@/lib/challenge";
 import { useEffect, useState, useMemo } from "react";
 import {
   Brief,
+  EnrichmentProgress,
   ActivityBoard,
   Network,
   PeopleTable,
