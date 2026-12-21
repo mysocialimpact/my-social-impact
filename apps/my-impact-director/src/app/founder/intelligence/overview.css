@@ -164,8 +164,7 @@
   overflow: auto;
   padding: 12px;
 }
-.bi .ov .ov-list input,
-.bi .ov select {
+.bi .ov .ov-list input {
   background: #fafbf6;
   color: #193329;
   border: 1px solid #cdd4c8;
@@ -256,4 +255,35 @@
   .ov .ov-split {
     margin-top: 20px;
   }
+}
+.bi .ov .ov-hero small {
+  color: #d5efe5;
+  opacity: 1;
+  font: 400 13px/1.55 var(--sans);
+  letter-spacing: normal;
+}
+.bi.bi-home header.terminal h1 {
+  font: normal 30px var(--serif);
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+.ov .ov-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: #eff2ed;
+  border-radius: 15px;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+.bi .ov .ov-dates button {
+  flex: auto;
+  text-align: center;
+  border-radius: 11px;
+  font: 600 13px var(--sans);
+  padding: 10px;
+}
+.bi .ov .ov-dates button[aria-pressed="true"] {
+  background: #133932;
+  color: white;
 }

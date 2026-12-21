@@ -18,6 +18,9 @@ type Props = {
   activity: Activity;
   open: (id: string, view?: number) => void;
 };
+function reveal(node: HTMLDivElement | null) {
+  node?.scrollIntoView({ block: "nearest" });
+}
 function Explore({
   metrics,
   open,
@@ -51,7 +54,7 @@ function Explore({
         ))}
       </div>
       {current && (
-        <div className="ov-list">
+        <div className="ov-list" key={selected} ref={reveal}>
           <div className="ov-line">
             <h3>{current[0]}</h3>
             <button onClick={() => pick(-1)}>Close ×</button>

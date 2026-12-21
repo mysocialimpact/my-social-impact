@@ -206,13 +206,13 @@ export function Performance({
     <section>
       <div className="ov-line">
         <h2>Commercial performance</h2>
-        <select
+        <div
+          className="ov-dates"
+          role="group"
           aria-label="Commercial date range"
-          value={days}
-          onChange={(e) => pick(+e.target.value)}
         >
           {[1, -1, 7, 30, 90, 0].map((n, i) => (
-            <option key={n} value={n}>
+            <button key={n} aria-pressed={days === n} onClick={() => pick(n)}>
               {
                 [
                   "Today",
@@ -223,9 +223,9 @@ export function Performance({
                   "All time",
                 ][i]
               }
-            </option>
+            </button>
           ))}
-        </select>
+        </div>
       </div>
       {data === null ? (
         <button className="bi-primary" onClick={report.retry}>
@@ -237,7 +237,7 @@ export function Performance({
         <p>No activity recorded yet.</p>
       ) : (
         <>
-          <small>
+          <small aria-live="polite">
             {start} to {end} · UTC · Comparisons use the preceding period
           </small>
           <div className="ov-grid">
