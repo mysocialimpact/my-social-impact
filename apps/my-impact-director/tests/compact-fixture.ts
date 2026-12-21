@@ -25,6 +25,8 @@ export function compactFixture(body: any, invalid = false) {
           score: 2,
           rationale:
             "The supplied evidence shows attendance but leaves room for improvement.",
+          improvement:
+            "Follow up with attendees to document changes after the event.",
           limitation: null,
           evidenceIds: invalid && !index ? [999999] : [1],
           visualPages: design ? [1] : [],

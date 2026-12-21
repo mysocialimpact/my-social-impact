@@ -1,6 +1,10 @@
 import { CustomerError } from "@/components/customer-error";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ongoingSupportPath,
+  bespokeSolutionsPath,
+} from "@/lib/service-journeys";
 import { consultationDeposit } from "@/lib/assessment-pricing";
 import {
   humanReviewPricePence,
@@ -186,6 +190,7 @@ function Deposit({
 export function ProfessionalReview({
   review,
   founding,
+  processing,
   appointment,
   preview,
   available,
@@ -194,6 +199,7 @@ export function ProfessionalReview({
 }: {
   review: string;
   founding: SessionOffer | null;
+  processing: boolean;
   appointment?: Appointment;
   preview: boolean;
   available: boolean;
@@ -219,6 +225,10 @@ export function ProfessionalReview({
     (!available ||
       credit < 100 ||
       credit > humanReviewPricePence - consultationDeposit);
+  const pending =
+    !preview && !!founding && !founding.ready && !booked && !requested;
+  const complimentary =
+    !preview && !!founding?.ready && !booked && !requested && !cancelled;
   const label = booked
     ? "View your appointment"
     : requested
@@ -228,14 +238,18 @@ export function ProfessionalReview({
         : paused
           ? "Enquire about availability"
           : included
-            ? "Book your complimentary review"
+            ? preview
+              ? "Preview free consultation"
+              : "Book your free consultation"
             : appointment
               ? "Resume your booking"
               : "Book your professional review";
+  const applied =
+    included || paused ? 0 : preview ? ultimatePricePence : credit;
   const price = (
     <span className="ur-price">
-      {included && <s>{money(humanReviewPricePence)}</s>}{" "}
-      <strong>{money(included ? 0 : humanReviewPricePence)}</strong>
+      {(included || applied > 0) && <s>{money(humanReviewPricePence)}</s>}{" "}
+      <strong>{money(included ? 0 : humanReviewPricePence - applied)}</strong>
     </span>
   );
   const panel = useRef<HTMLDivElement>(null);
@@ -250,7 +264,11 @@ export function ProfessionalReview({
       panel.current?.scrollIntoView({ block: "start" });
     });
   }
-  const action = paused ? (
+  const action = pending ? (
+    <a className="ur-button" href="#private-paid-reports">
+      Check assessment progress ↑
+    </a>
+  ) : paused ? (
     <a
       className="ur-button"
       href={
@@ -294,7 +312,7 @@ export function ProfessionalReview({
                 setOpen(false);
               }}
             >
-              Paid · £150
+              Paid · with credit
             </button>
             <span>Sample times only. Booking and payment are disabled.</span>
           </div>
@@ -327,7 +345,22 @@ export function ProfessionalReview({
             ) : (
               <>
                 <div className="ur-value">Professional review {price}</div>
-                {included && <p>Included with your Ultimate AI purchase.</p>}
+                {applied > 0 && (
+                  <p>
+                    Includes {money(applied)} credit for your report. Pay{" "}
+                    {money(consultationDeposit)} when booking and the balance
+                    after your consultation.
+                  </p>
+                )}
+                {included && (
+                  <p>
+                    {preview
+                      ? "Sample offer for eligible participants."
+                      : pending
+                        ? "Your place is reserved. Booking opens when all three reports are ready."
+                        : "Included with your Ultimate AI purchase."}
+                  </p>
+                )}
               </>
             )}
             {paused && (
@@ -337,6 +370,12 @@ export function ProfessionalReview({
               </p>
             )}
             {action}
+            <div className="ur-next">
+              <a href={ongoingSupportPath}>Get ongoing impact support →</a>
+              <a href={bespokeSolutionsPath}>
+                Implement your plan with The Ideas Shed →
+              </a>
+            </div>
           </div>
         </div>
         <div id="ur-calendar" ref={panel} tabIndex={-1} hidden={!open}>
@@ -389,24 +428,61 @@ export function ProfessionalReview({
       </section>
       <ReviewDock label="Professional review">
         <div className="ur-dock">
-          <Image src="/brand/marcus-warry.jpg" alt="" width={52} height={52} />
-          <div>
-            <strong>
-              {booked
-                ? "Review booked"
-                : requested
-                  ? "Review requested"
-                  : cancelled
-                    ? "Booking update"
-                    : "Professional review"}
-            </strong>
-            <small>
-              {preview ? "Founder preview · " : ""}30 minutes with Marcus Warry
-              ACA
-            </small>
-          </div>
-          {!booked && !requested && !cancelled && price}
-          {action}
+          {complimentary || pending ? (
+            <>
+              <div>
+                <strong>
+                  Your complimentary 30-minute consultation is included!
+                </strong>
+                <small>
+                  {pending
+                    ? "Booking opens when all three assessments are ready."
+                    : "Discuss your findings with Marcus and agree practical priorities."}
+                </small>
+              </div>
+              {action}
+            </>
+          ) : processing &&
+            !appointment &&
+            !booked &&
+            !requested &&
+            !preview ? (
+            <>
+              <div>
+                <strong>Your order is saved</strong>
+                <small>Return through My Progress at any time.</small>
+              </div>
+              <a className="ur-button" href="#private-paid-reports">
+                View assessments ↑
+              </a>
+            </>
+          ) : (
+            <>
+              <Image
+                src="/brand/marcus-warry.jpg"
+                alt=""
+                width={52}
+                height={52}
+              />
+              <div>
+                <strong>
+                  {booked
+                    ? "Review booked"
+                    : requested
+                      ? "Review requested"
+                      : cancelled
+                        ? "Booking update"
+                        : "Professional review"}
+                </strong>
+                <small>
+                  {preview ? "Founder preview · " : ""}30 minutes with Marcus
+                  Warry ACA
+                </small>
+              </div>
+              {!booked && !requested && !cancelled && price}
+              {action}
+            </>
+          )}
         </div>
       </ReviewDock>
     </>

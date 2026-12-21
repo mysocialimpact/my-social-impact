@@ -2,7 +2,7 @@
 import { CustomerError } from "@/components/customer-error";
 import { SnapshotOffers, type SessionOffer } from "./snapshot-offers";
 import {
-  completedUltimate,
+  ultimateBundle,
   UltimateResults,
   type Benchmark,
 } from "./ultimate-results";
@@ -168,7 +168,6 @@ export function AssessmentCheckout({
   children,
   organisation,
   title,
-  introduction,
   freeReader = false,
   edition = false,
   customerPreview = false,
@@ -641,12 +640,10 @@ export function AssessmentCheckout({
       ...reports.map((r) => r.sourceTier ?? r.tier),
     ]),
   ];
-  const active = !held
-    ? reports.find(
-        (report) =>
-          report.generation && assessmentProgressActive(report.generation),
-      )
-    : undefined;
+  const active = reports.find(
+    (report) =>
+      report.generation && assessmentProgressActive(report.generation),
+  );
   const interrupted = reports.find(
     (report) => report.generation === "interrupted",
   );
@@ -656,26 +653,21 @@ export function AssessmentCheckout({
       ? "#" + paidAssessmentAnchor(dockReport.orderId, dockReport.framework)
       : "#private-paid-reports";
   const showcase = edition && !ownedBundle && !reports.length && !confirmed;
-  const complete =
-    access.bundle &&
-    !dockReport &&
-    !held &&
-    !selected &&
-    !session &&
-    !completion
-      ? completedUltimate(reports)
+  const bundleReports =
+    access.bundle && !selected && !session && !completion
+      ? ultimateBundle(reports)
       : [];
   const archive = reports.filter(
-    (r) => !complete.some((current) => current === r),
+    (r) => !bundleReports.some((current) => current === r),
   );
-  const panel = complete.length ? (
+  const panel = bundleReports.length ? (
     <section id="commercial-checkout" tabIndex={-1}>
       <UltimateResults
-        reports={complete}
+        reports={bundleReports}
         review={review}
         organisation={organisation}
         title={title}
-        introduction={introduction}
+        onRetry={retry}
         benchmark={benchmark}
       />
       {readError && (
@@ -686,6 +678,7 @@ export function AssessmentCheckout({
       )}
       {customerLevel === "human" && <HumanReviewDelivery reviewId={review} />}
       <ProfessionalReview
+        processing={bundleReports.some((r) => r.status !== "ready")}
         review={review}
         preview={founderMode || founderInUserMode}
         founding={foundingSession}
@@ -948,7 +941,7 @@ export function AssessmentCheckout({
     <ReportCommerce.Provider
       value={{
         level,
-        completedUltimate: !!complete.length,
+        ultimateReader: !!bundleReports.length,
         generationPending: confirmed || !!active,
         foundingFullyAllocated: remaining === 0 && !foundingSession,
         askUpgradeBarrier:
@@ -999,38 +992,41 @@ export function AssessmentCheckout({
           panel
         ),
       )}
-      {(confirmed || dockReport) && !session && !completion && (
-        <ReviewDock label="Assessment generation">
-          <div role="status">
-            <strong>
-              {(confirmed || active) && (
-                <span
-                  aria-hidden="true"
-                  className="processing-ring workspace-progress-ring"
-                />
-              )}
+      {!bundleReports.length &&
+        (confirmed || dockReport) &&
+        !session &&
+        !completion && (
+          <ReviewDock label="Assessment generation">
+            <div role="status">
+              <strong>
+                {(confirmed || active) && (
+                  <span
+                    aria-hidden="true"
+                    className="processing-ring workspace-progress-ring"
+                  />
+                )}
+                {dockReport?.stopReason
+                  ? stopReasons[dockReport.stopReason][0]
+                  : dockReport?.generation
+                    ? assessmentProgressLabel(dockReport.generation)
+                    : "Preparing review"}
+              </strong>
+              <span>
+                {dockReport?.stopReason
+                  ? "Order saved. No further payment needed."
+                  : dockReport?.processing?.message ||
+                    "You can return to your assessment in My Progress."}
+              </span>
+            </div>
+            <a href={dockLink}>
               {dockReport?.stopReason
-                ? stopReasons[dockReport.stopReason][0]
-                : dockReport?.generation
-                  ? assessmentProgressLabel(dockReport.generation)
-                  : "Preparing review"}
-            </strong>
-            <span>
-              {dockReport?.stopReason
-                ? "Order saved. No further payment needed."
-                : dockReport?.processing?.message ||
-                  "You can return to your assessment in My Progress."}
-            </span>
-          </div>
-          <a href={dockLink}>
-            {dockReport?.stopReason
-              ? "Get help"
-              : active || confirmed
-                ? "View progress"
-                : "Review options"}
-          </a>
-        </ReviewDock>
-      )}
+                ? "Get help"
+                : active || confirmed
+                  ? "View progress"
+                  : "Review options"}
+            </a>
+          </ReviewDock>
+        )}
       {!edition &&
         freeReader &&
         !confirmed &&

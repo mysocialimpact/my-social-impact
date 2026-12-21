@@ -160,6 +160,7 @@ export async function purchasedReports(
   config: AssessmentStripeConfig | null,
 ) {
   type JobStatus = PurchasedReport & {
+    milestone: string | null;
     started: string;
     activity: string;
     generation: AssessmentGeneration;
@@ -174,7 +175,7 @@ export async function purchasedReports(
       WHERE c.order_id=o.id AND c.perspective IS NOT DISTINCT FROM ${perspective})) ELSE j.next_attempt_at END AS activity`;
   const reports = await query<JobStatus>(
     `SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder, j.result, j.model, o.framework, o.tier AS "sourceTier",v.version AS "methodologyVersion",
-    (CASE WHEN j.result IS NOT NULL THEN (SELECT max(c.occurred_at) FROM director.report_ai_costs c WHERE c.order_id=o.id) END) AS "completedAt",NULL::int AS "completedSections",
+    (CASE WHEN j.result IS NOT NULL THEN (SELECT max(c.occurred_at) FROM director.report_ai_costs c WHERE c.order_id=o.id) END) AS "completedAt",NULL::int AS "completedSections", NULL::text AS milestone,
     ${checkpoint("NULL::text")},false AS historical,
     ${paidAssessmentGenerationSQL(false)} AS generation,
     CASE WHEN j.result IS NOT NULL THEN 'ready' WHEN ${exhaustedPaidAssessmentSQL(false)} THEN 'needs_help' ELSE 'preparing' END AS status
@@ -190,6 +191,12 @@ export async function purchasedReports(
     UNION ALL
     SELECT CASE WHEN o.tier='human' THEN 'ultimate' ELSE o.tier END AS tier, o.id AS "orderId", (${founderAssessmentOrder}) AS founder,j.result,j.model,j.framework,o.tier AS "sourceTier", j.methodology_version AS "methodologyVersion",
     (CASE WHEN j.result IS NOT NULL THEN j.next_attempt_at END) AS "completedAt",${completedBundleSectionsSQL} AS "completedSections",
+    CASE WHEN j.framework='report' AND j.result IS NULL THEN CASE
+      WHEN j.compact_checkpoint#>'{calibrated,findings}' IS NOT NULL THEN 'All 25 design findings saved. Final visual checks remain.'
+      WHEN j.compact_checkpoint#>'{calibrated,director}' IS NOT NULL THEN 'Editorial review saved. Next we check the 25 design criteria.'
+      WHEN jsonb_array_length(j.visual_evidence)>0 THEN
+        (SELECT count(distinct entry->>'page') FROM jsonb_array_elements(j.visual_evidence) entry WHERE entry->>'readable'='true')::text || ' of ' || jsonb_array_length(r.pages)::text || ' pages inspected and saved.'
+      END END AS milestone,
     ${checkpoint("j.framework")},
     ${historicalAdvancedSQL} AS historical,
     ${paidAssessmentGenerationSQL(true)} AS generation,
@@ -201,40 +208,46 @@ export async function purchasedReports(
     ORDER BY tier DESC, framework`,
     [user.id, review, config?.account, config?.live, user.founder],
   );
-  return reports.map(({ started, activity, ...report }): PurchasedReport => {
-    if (
-      !report.historical &&
-      report.completedSections !== null &&
-      report.generation !== "completed"
-    ) {
-      report.qualityHold =
-        report.result !== null && report.generation === "interrupted";
-      report.status =
-        report.generation === "interrupted" ? "needs_help" : "preparing";
-      report.result = null;
-      report.completedAt = null;
-    }
-    const message = assessmentProgressDetail(
-      report.generation,
-      report.completedSections,
-      report.framework,
-    );
-    if (report.status === "preparing" && message) {
-      report.processing = {
-        startedAt: started,
-        lastActivityAt: activity,
-        checkedAt: Date.now(),
-        message,
-        timing: null,
-      };
-    }
-    return report.framework && report.result
-      ? {
-          ...report,
-          scores: paidPerspectiveScores(report.framework, report.result),
-        }
-      : report;
-  });
+  return reports.map(
+    ({ started, activity, milestone, ...report }): PurchasedReport => {
+      if (
+        !report.historical &&
+        report.completedSections !== null &&
+        report.generation !== "completed"
+      ) {
+        report.qualityHold =
+          report.result !== null && report.generation === "interrupted";
+        report.status =
+          report.generation === "interrupted" ? "needs_help" : "preparing";
+        report.result = null;
+        report.completedAt = null;
+      }
+      const message = assessmentProgressDetail(
+        report.generation,
+        report.completedSections,
+        report.framework,
+      );
+      if (report.status === "preparing" && message) {
+        report.processing = {
+          startedAt: started,
+          lastActivityAt: activity,
+          checkedAt: Date.now(),
+          message: milestone
+            ? report.generation === "retrying"
+              ? milestone + " " + message
+              : milestone
+            : message,
+          timing: null,
+        };
+      }
+      return report.framework && report.result
+        ? {
+            ...report,
+            scores: paidPerspectiveScores(report.framework, report.result),
+          }
+        : report;
+    },
+  );
 }
 
 export async function retryPaidAssessment(

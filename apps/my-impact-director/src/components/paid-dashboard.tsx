@@ -73,7 +73,14 @@ export function PaidDashboard({
         </div>
         {failed && (
           <p role="status">
-            <CustomerError unexpected message={reason ? stopReasons[reason][1] : "We couldn’t complete all three assessments."} />{" "}
+            <CustomerError
+              unexpected
+              message={
+                reason
+                  ? stopReasons[reason][1]
+                  : "We couldn’t complete all three assessments."
+              }
+            />{" "}
             Your order is saved. Please{" "}
             <a href={"/feedback?from=/reviews/" + reviewId}>
               contact us about a review or refund
@@ -90,7 +97,8 @@ export function PaidDashboard({
         <div className="paid-grid">
           {group.map((r) => {
             const framework = r.framework!;
-            const learning = r.status === "preparing" && !failed;
+            const learning = r.status === "preparing";
+            const available = r.status === "ready" && !!r.result;
             const link = "#" + paidAssessmentAnchor(order, framework);
             return (
               <a
@@ -115,7 +123,7 @@ export function PaidDashboard({
                     : undefined
                 }
                 className="paid-tile"
-                data-incomplete={!ready}
+                data-incomplete={!available}
               >
                 <span className="paid-brand">
                   <Image
@@ -128,7 +136,7 @@ export function PaidDashboard({
                   />
                   <strong>{frameworkNames[framework]}</strong>
                 </span>
-                {ready ? (
+                {available && r.scores?.overall != null ? (
                   <>
                     <strong className="paid-number">
                       {r.scores!.overall}
@@ -154,15 +162,15 @@ export function PaidDashboard({
                       ? r.stopReason
                         ? stopReasons[r.stopReason][0]
                         : "Needs attention"
-                      : failed
-                        ? "On hold"
+                      : available
+                        ? "Ready to read"
                         : "Checking evidence"}
                   </b>
                 )}
                 <strong className="paid-link">
                   {learning
                     ? "Explore the slides"
-                    : ready
+                    : available
                       ? "Explore assessment"
                       : failed
                         ? "Review options"

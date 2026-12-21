@@ -1,7 +1,10 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { brief, displayScore } from "@/lib/publication";
-import { paidAssessmentAnchor } from "@/lib/paid-assessment-progress";
+import { brief } from "@/lib/publication";
+import {
+  stopReasons,
+  paidAssessmentAnchor,
+} from "@/lib/paid-assessment-progress";
 import type { PaidReport, PurchasedReport } from "@/lib/paid-assessments";
 import {
   frameworkLogos,
@@ -11,11 +14,16 @@ import {
 } from "@/lib/rubric";
 import { CreativeCaveat } from "./creative-caveat";
 import { SectionEvidence } from "./paid-assessment-reports";
+import { ReviewLearning } from "./review-learning";
+import { REPORT_VERSION } from "@/lib/report-methodology";
+import { ReportDownload } from "./ultimate-download";
 import "./ultimate-results.css";
 
-type Assessment = PurchasedReport & {
+type Item = PurchasedReport & {
   orderId: string;
   framework: Framework;
+};
+type Assessment = Item & {
   result: PaidReport;
 };
 export type Benchmark = {
@@ -25,25 +33,29 @@ export type Benchmark = {
   measuredAt?: string;
 };
 
-export function completedUltimate(reports: PurchasedReport[]) {
-  const ready = reports.filter(
-    (r): r is Assessment =>
-      r.status === "ready" &&
-      !!r.result &&
+export function ultimateBundle(reports: PurchasedReport[]) {
+  const items = reports.filter(
+    (r): r is Item =>
       !!r.framework &&
       !!r.orderId &&
       (r.sourceTier ?? r.tier) === "ultimate" &&
       !r.historical,
   );
-  return ready.filter((r) =>
+  return items.filter((r) =>
     REVIEW_ORDER.every((f) =>
-      ready.some(
+      items.some(
         (other) => other.orderId === r.orderId && other.framework === f,
       ),
     ),
   );
 }
 
+const readingQuestions = {
+  outcomes: "What changed?",
+  scale: "How much changed?",
+  limitations: "What are the limits?",
+  nextSteps: "What happens next?",
+};
 const guides = {
   excellence: {
     short: "Excellence",
@@ -52,7 +64,6 @@ const guides = {
       "You know what goes into delivering your work. Here’s how clearly a reader can follow your decisions, see what changed and understand what you learnt.",
     limitation:
       "Good practice can go undocumented. These findings cover what a reader can see in your report.",
-    focus: "how your work leads to change",
   },
   claims: {
     short: "Claims Code",
@@ -61,7 +72,6 @@ const guides = {
       "Think of a reader asking, “How do you know?” Here’s where your evidence helps them trust your claims and where a little more context would help.",
     limitation:
       "We compared your claims with the evidence you shared. Independent verification would require access to the underlying records.",
-    focus: "the evidence behind your claims",
   },
   report: {
     short: "Design Review",
@@ -70,22 +80,8 @@ const guides = {
       "Picture someone opening your report for the first time. Here’s what draws their eye, what helps them follow the story and where they might lose the thread.",
     limitation:
       "Your audience brings its own needs and experience to the page. Testing a few pages with real readers can help you decide which changes to make.",
-    focus: "what readers should notice first",
   },
 };
-
-function interpretation(r: Assessment) {
-  const score = r.scores?.overall;
-  if (score == null)
-    return "We couldn’t give a reliable overall score. Explore the individual findings below.";
-  const focus = guides[r.framework].focus;
-  const band =
-    r.framework === "report" && score < 60
-      ? "There’s room to improve the reading experience"
-      : displayScore(score)?.label;
-  const next = score >= 80 ? "Keep drawing attention to " : "Help readers see ";
-  return band + ". " + next + focus + ".";
-}
 
 // Questions give readers a starting point. Recommendations and supporting
 // quotations below them come directly from the assessed document.
@@ -109,27 +105,25 @@ const prompts: Record<string, string> = {
 };
 
 function firstStep(r: Assessment) {
-  const section = priority(r);
-  const action = brief(section.action, true);
-  if (
-    section.principle === "Data" &&
-    /outcome indicator/i.test(action) &&
-    /denominators/i.test(action)
-  )
-    return "Choose a few ways to track change. Say when you asked, how many people the figures cover and how you selected stories or made estimates.";
-  if (
-    section.principle === "Transparency" &&
-    /methods and limitations/i.test(action) &&
-    /feedback/i.test(action)
-  )
-    return "Add a short box explaining where your figures came from, how you collected feedback and where readers should treat estimates with care.";
-  return action;
+  return priority(r).action;
 }
 
-const anchor = (r: Assessment) => paidAssessmentAnchor(r.orderId, r.framework);
-const priority = (r: Assessment) =>
-  r.result.sections.find((s) => s.priority === 1) ?? r.result.sections[0];
+const anchor = (r: Item) => paidAssessmentAnchor(r.orderId, r.framework);
+const priority = (r: Assessment) => roadmap(r)[0];
 
+function roadmap(r: Assessment) {
+  // Original design sections were stored in rubric order. Show the largest
+  // weighted point gaps first, leaving all official scores untouched.
+  const gap = (name: string) => {
+    const p = r.scores?.principles.find((p) => p.name === name);
+    return p?.score == null ? -1 : p.maximum - p.score;
+  };
+  return [...r.result.sections].sort((a, b) =>
+    r.framework === "report"
+      ? gap(b.principle) - gap(a.principle)
+      : (a.priority ?? 6) - (b.priority ?? 6),
+  );
+}
 function Score({ report }: { report: Assessment }) {
   const value = report.scores?.overall;
   return (
@@ -152,7 +146,17 @@ function Score({ report }: { report: Assessment }) {
   );
 }
 
-function Report({ report, review }: { report: Assessment; review: string }) {
+function Report({
+  report,
+  review,
+  organisation,
+  title,
+}: {
+  report: Assessment;
+  review: string;
+  organisation: string;
+  title: string;
+}) {
   const { framework, result, scores } = report;
   const guide = guides[framework];
   const source = (page: number) =>
@@ -179,9 +183,58 @@ function Report({ report, review }: { report: Assessment; review: string }) {
             height={100}
           />
           <h2>{frameworkNames[framework]}</h2>
-          <p>{guide.intro}</p>
+          <p>{brief(result.summary)}</p>
+          {brief(result.summary) !== result.summary && (
+            <details className="ur-executive">
+              <summary>Full executive summary</summary>
+              <p>{result.summary}</p>
+            </details>
+          )}
+          <div className="ur-coverage">
+            {scores && (
+              <span>
+                {scores.coverage} of {scores.total} criteria scored
+              </span>
+            )}
+            {audit && <span>{audit.inspectedPages.length} pages examined</span>}
+          </div>
+          <a className="ur-plan-link" href={"#" + anchor(report) + "-plan"}>
+            Jump to your improvement plan ↓
+          </a>
+          <ReportDownload
+            report={report}
+            organisation={organisation}
+            title={title}
+            plan={roadmap(report)}
+          />
         </div>
         <Score report={report} />
+        <nav className="ur-profile" aria-label="Explore each area">
+          {scores?.principles.map((p) => {
+            const index = result.sections.findIndex(
+              (s) => s.principle === p.name,
+            );
+            if (index < 0) return null;
+            return (
+              <a key={p.name} href={"#" + anchor(report) + "-finding-" + index}>
+                <span>{p.name}</span>
+                <span className="ur-meter" aria-hidden="true">
+                  <i
+                    style={{
+                      width:
+                        p.score == null
+                          ? "0%"
+                          : (p.score / p.maximum) * 100 + "%",
+                    }}
+                  />
+                </span>
+                <strong>
+                  {p.score == null ? "Unscored" : p.score + " / " + p.maximum} ↓
+                </strong>
+              </a>
+            );
+          })}
+        </nav>
       </header>
       <div className="ur-reading">
         <div>
@@ -216,13 +269,48 @@ function Report({ report, review }: { report: Assessment; review: string }) {
           )}
         </div>
       </div>
+      {audit?.editorial.readerTest && (
+        <details className="ur-scan">
+          <summary>Reader test · How easy is it to find the answers?</summary>
+          <p>
+            This AI review follows four questions through your pages. Try them
+            with your readers too.
+          </p>
+          <div>
+            {(
+              Object.keys(readingQuestions) as (keyof typeof readingQuestions)[]
+            ).map((key) => {
+              const answer = audit.editorial.readerTest[key];
+              return (
+                <section key={key}>
+                  <h3>{readingQuestions[key]}</h3>
+                  <strong>
+                    {answer.access === "easy"
+                      ? "Easy to find"
+                      : answer.access === "effortful"
+                        ? "Takes some effort"
+                        : "Not found"}
+                  </strong>
+                  <p>{answer.finding}</p>
+                  {answer.page && (
+                    <a href={source(answer.page)}>
+                      Open PDF page {answer.page} →
+                    </a>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </details>
+      )}
       <section className="ur-analysis">
         <h3>
           Explore your {framework === "excellence" ? "five pillars" : "scores"}
         </h3>
         <p>
           Each row shows how many points it contributes to your score out of
-          100. Open a finding for examples and practical next steps.
+          100. {audit && "Displayed area scores are rounded. "}Open a finding
+          for examples and practical next steps.
         </p>
         {result.sections.map((section, i) => {
           const grade = scores?.principles.find(
@@ -290,8 +378,11 @@ function Report({ report, review }: { report: Assessment; review: string }) {
                     <strong>Another perspective</strong> · {section.challenge}
                   </p>
                 )}
-                <details>
-                  <summary>Explore the evidence and scoring</summary>
+                <details className="ur-tests">
+                  <summary>
+                    Explore the evidence and scoring ·{" "}
+                    {section.criteria?.length} criteria
+                  </summary>
                   <SectionEvidence section={section} source={source} />
                 </details>
               </div>
@@ -300,8 +391,7 @@ function Report({ report, review }: { report: Assessment; review: string }) {
         })}
         <details className="ur-more">
           <summary>How we reached this score</summary>
-          <p>{result.summary}</p>
-          {result.strength && <p>{result.strength}</p>}
+          <p>{guide.intro}</p>
           <p>{scores?.explanation}</p>
           <p>{guide.limitation}</p>
           {scores && (
@@ -331,6 +421,35 @@ function Report({ report, review }: { report: Assessment; review: string }) {
           )}
         </details>
       </section>
+      <section className="ur-road" id={anchor(report) + "-plan"} tabIndex={-1}>
+        <span className="ur-kicker">Your improvement plan</span>
+        <h3>What to tackle first</h3>
+        <p>
+          {framework === "report"
+            ? "Ordered by the points available to gain in each design area. Start with changes that most help your readers."
+            : "In priority order for your next report. Select a step to revisit the finding."}
+        </p>
+        <ol>
+          {roadmap(report).map((section, i) => (
+            <li key={section.principle}>
+              <a
+                href={
+                  "#" +
+                  anchor(report) +
+                  "-finding-" +
+                  result.sections.indexOf(section)
+                }
+              >
+                <span aria-hidden="true">0{i + 1}</span>
+                <div>
+                  <strong>{section.principle} ↑</strong>
+                  <p>{section.action}</p>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
       {framework === "report" && (
         <CreativeCaveat
           booking
@@ -348,17 +467,20 @@ export function UltimateResults({
   review,
   organisation,
   title,
-  introduction,
+  onRetry,
   benchmark,
 }: {
-  reports: Assessment[];
+  reports: Item[];
   review: string;
   organisation: string;
   title: string;
-  introduction?: string;
+  onRetry: (report: PurchasedReport) => Promise<void>;
   benchmark?: Benchmark;
 }) {
-  const [hash, setHash] = useState(() => window.location.hash);
+  const [hash, setHash] = useState(() =>
+    typeof window === "undefined" ? "" : window.location.hash,
+  );
+  const [repeat, setRepeat] = useState(0);
   useEffect(() => {
     const update = () => setHash(location.hash);
     window.addEventListener("hashchange", update);
@@ -367,6 +489,7 @@ export function UltimateResults({
   const selected = reports.find(
     (r) =>
       hash === "#" + anchor(r) ||
+      hash === "#" + anchor(r) + "-plan" ||
       hash.startsWith("#" + anchor(r) + "-finding-"),
   );
   const order = selected?.orderId ?? reports[0].orderId;
@@ -374,6 +497,7 @@ export function UltimateResults({
     reports.find((r) => r.orderId === order && r.framework === f)!,
   );
   const current = selected ?? group[0];
+  const ready = group.filter(isReady).length;
   useEffect(() => {
     if (
       !selected &&
@@ -394,115 +518,123 @@ export function UltimateResults({
         : target;
     focus?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "start" });
-  }, [hash, !!selected]);
-  const purpose = group[0].result.sections.find(
-    (s) => s.principle === "Purpose",
-  );
-  const passage = purpose?.evidence[0];
-  const quote =
-    passage &&
-    brief(
-      passage.quote
-        .replace(/^\s*\d+\s*\n/, "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    );
-  const showQuote =
-    quote &&
-    quote.length >= 42 &&
-    quote.length <= 160 &&
-    /^[A-Z].*[.?!]$/.test(quote);
-  const note =
-    introduction || group[0].result.strength || group[0].result.summary;
+  }, [hash, !!selected, repeat]);
   return (
-    <div className="ur" id="private-paid-reports" tabIndex={-1}>
+    <div
+      className="ur"
+      id="private-paid-reports"
+      tabIndex={-1}
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest("a")?.getAttribute("href") === hash &&
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.shiftKey
+        )
+          setRepeat((value) => value + 1);
+      }}
+    >
       <header className="ur-welcome">
         <div>
-          <span className="ur-kicker">{organisation} · Ultimate AI</span>
+          <span className="ur-kicker">Ultimate AI · Private report</span>
           <h1>
-            Thank you for taking the time <em>to reflect on your impact.</em>
+            {organisation}{" "}
+            <em>{title !== organisation ? title : "Your impact review"}</em>
           </h1>
           <p>
-            {brief(note)} We hope these reviews help you tell the story of your
-            work and decide where to focus next.
+            Advanced AI reviews your report against 65 criteria. Explore the
+            evidence and your priorities for the next edition.
           </p>
-          {title && title !== organisation && (
-            <span className="ur-title">{title}</span>
-          )}
         </div>
-        {showQuote && (
-          <blockquote>
-            “{quote}”
-            <a href={"/reviews/" + review + "/source?page=" + passage.page}>
-              From your report · page {passage.page} →
-            </a>
-          </blockquote>
-        )}
+        <div className="ur-count" role="status">
+          <strong>{ready} of 3 ready</strong>
+          <a href="#original-free-snapshot">Revisit free snapshot ↓</a>
+          <a href="/reviews">My Progress →</a>
+        </div>
       </header>
-      <nav className="ur-cards" aria-label="Your three assessments">
+      <nav className="ur-jump" aria-label="Jump to a report">
         {group.map((r) => (
-          <a
-            key={r.framework}
-            data-method={r.framework}
-            href={"#" + anchor(r)}
-            aria-current={r === current ? "true" : undefined}
-          >
-            <span className="ur-art">
-              <Image
-                src={frameworkLogos[r.framework]}
-                alt=""
-                width={120}
-                height={120}
-              />
-              <Score report={r} />
-            </span>
-            <strong>{frameworkNames[r.framework]}</strong>
-            <span>{guides[r.framework].question}</span>
-            <span className="ur-caption">{interpretation(r)}</span>
-            <b>Read your assessment ↓</b>
+          <a key={r.framework} href={"#" + anchor(r)} data-method={r.framework}>
+            <span>{guides[r.framework].short}</span>
+            <strong>
+              {isReady(r)
+                ? (r.scores?.overall ?? "Unscored")
+                : r.status === "needs_help"
+                  ? "Get help"
+                  : "In progress"}{" "}
+              ↓
+            </strong>
           </a>
         ))}
       </nav>
-      <aside className="ur-context">
-        <strong>How to read your scores</strong>
-        <p>
-          We use deliberately demanding standards of excellence. A score of
-          50–60 can be an encouraging starting point, with real strengths and
-          room to grow. This guidance describes what your report shows. Peer
-          comparisons will come once we have enough comparable reports.
-        </p>
-      </aside>
-      <section className="ur-priorities">
-        <h2>
-          What to act on <em>first.</em>
-        </h2>
-        <div>
-          {group.map((r) => {
-            const first = priority(r);
-            return (
-              first && (
-                <a
-                  key={r.framework}
-                  data-method={r.framework}
-                  href={
-                    "#" +
-                    anchor(r) +
-                    "-finding-" +
-                    r.result.sections.indexOf(first)
-                  }
-                >
-                  <span className="ur-kicker">
-                    {guides[r.framework].short} · {first.principle}
+      <nav className="ur-cards" aria-label="Your three assessments">
+        {group.map((r) => {
+          const failed = r.status === "needs_help";
+          const available = isReady(r);
+          return (
+            <a
+              key={r.framework}
+              data-method={r.framework}
+              href={"#" + anchor(r)}
+              aria-current={r === current ? "true" : undefined}
+            >
+              <span className="ur-art">
+                <Image
+                  src={frameworkLogos[r.framework]}
+                  alt=""
+                  width={120}
+                  height={120}
+                  loading="eager"
+                />
+                {available ? (
+                  <Score report={r} />
+                ) : (
+                  <span className="ur-state">
+                    {failed
+                      ? "Needs attention"
+                      : r.generation === "retrying"
+                        ? "Retry scheduled"
+                        : r.generation === "queued"
+                          ? "Queued"
+                          : "In progress"}
                   </span>
-                  <strong>{prompts[first.principle] || first.principle}</strong>
-                  <p>{firstStep(r)}</p>
-                  <b>See the finding →</b>
-                </a>
-              )
-            );
-          })}
-        </div>
-      </section>
+                )}
+              </span>
+              <strong>{frameworkNames[r.framework]}</strong>
+              <span className="ur-question">
+                {guides[r.framework].question}
+              </span>
+              <span className="ur-caption">
+                {available
+                  ? brief(r.result.headline || r.result.summary)
+                  : failed
+                    ? reason(r)
+                    : r.processing?.message ||
+                      "Waiting for the review to start."}
+              </span>
+              <b>
+                {available
+                  ? r === current
+                    ? "Read selected report ↓"
+                    : "Ready · Read report ↓"
+                  : failed
+                    ? "See recovery options ↓"
+                    : "Check progress ↓"}
+              </b>
+            </a>
+          );
+        })}
+      </nav>
+      {ready < 3 && (
+        <p className="ur-save">
+          Your order is saved.{" "}
+          {group.some((r) => r.status === "preparing")
+            ? "You can leave while we work and return through My Progress. "
+            : ""}
+          You won’t need to upload or pay again.
+        </p>
+      )}
       <section className="ur-switch" id={anchor(current)} tabIndex={-1}>
         <nav aria-label="Switch assessment">
           {group.map((r) => (
@@ -515,7 +647,22 @@ export function UltimateResults({
             </a>
           ))}
         </nav>
-        <Report key={anchor(current)} report={current} review={review} />
+        {isReady(current) ? (
+          <Report
+            key={anchor(current)}
+            report={current}
+            organisation={organisation}
+            title={title}
+            review={review}
+          />
+        ) : (
+          <Progress
+            key={anchor(current)}
+            report={current}
+            review={review}
+            retry={onRetry}
+          />
+        )}
         <nav aria-label="Continue exploring">
           {group.map((r) => (
             <a
@@ -528,42 +675,152 @@ export function UltimateResults({
           ))}
         </nav>
       </section>
-      <aside className="ur-bench">
-        <div>
-          <h2>
-            Better intelligence. <em>Greater impact. Together.</em>
-          </h2>
-          <p>
-            Thank you for taking part in this journey. With enough comparable
-            reports, we’ll be able to show how reporting varies by sector,
-            organisation and report type.
-          </p>
-          <p>
-            {benchmark?.granted
-              ? "Your permission lets us include this report in anonymised research. This is separate from the Founding 50 offer."
-              : "Participation in anonymised benchmarking is optional and separate from the Founding 50 offer."}{" "}
-            <a href="/account/research">Manage permission →</a>
-          </p>
-        </div>
-        {benchmark?.count != null && (
+      <details className="ur-research">
+        <summary>How benchmarking works</summary>
+        <aside className="ur-bench">
           <div>
-            <strong>
-              {benchmark.count} <small>of {benchmark.goal}</small>
-            </strong>
-            <progress value={benchmark.count} max={benchmark.goal} />
+            <h2>
+              Better intelligence. <em>Greater impact. Together.</em>
+            </h2>
             <p>
-              Eligible reports with research permission towards our first
-              milestone
-              {benchmark.measuredAt &&
-                " · " +
-                  new Date(benchmark.measuredAt).toLocaleDateString("en-GB", {
-                    dateStyle: "medium",
-                  })}
+              Thank you for taking part in this journey. With enough comparable
+              reports, we’ll be able to show how reporting varies by sector,
+              organisation and report type.
+            </p>
+            <p>
+              {benchmark?.granted
+                ? "Your permission lets us include this report in anonymised research. This is separate from the Founding 50 offer."
+                : "Participation in anonymised benchmarking is optional and separate from the Founding 50 offer."}{" "}
+              <a href="/account/research">Manage permission →</a>
             </p>
           </div>
-        )}
-        <a href="/impact#benchmarking">Explore our benchmarking work →</a>
-      </aside>
+          {benchmark?.count != null && (
+            <div>
+              <strong>
+                {benchmark.count} <small>of {benchmark.goal}</small>
+              </strong>
+              <progress value={benchmark.count} max={benchmark.goal} />
+              <p>
+                Eligible reports with research permission towards our first
+                milestone
+                {benchmark.measuredAt &&
+                  " · " +
+                    new Date(benchmark.measuredAt).toLocaleDateString("en-GB", {
+                      dateStyle: "medium",
+                    })}
+              </p>
+            </div>
+          )}
+          <a href="/impact#benchmarking">Explore our benchmarking work →</a>
+        </aside>
+      </details>
     </div>
+  );
+}
+
+function isReady(r: Item): r is Assessment {
+  return r.status === "ready" && !!r.result;
+}
+function reason(r: Item) {
+  return r.stopReason
+    ? stopReasons[r.stopReason][1]
+    : "We couldn’t finish this review. Your other assessments are safe.";
+}
+function Progress({
+  report: r,
+  review,
+  retry,
+}: {
+  report: Item;
+  review: string;
+  retry: (report: PurchasedReport) => Promise<void>;
+}) {
+  const [state, setState] = useState("");
+  const [learning, setLearning] = useState(false);
+  const [positions, setPositions] = useState({
+    excellence: 0,
+    claims: 0,
+    report: 0,
+  });
+  const failed = r.status === "needs_help";
+  useEffect(() => {
+    setState("");
+  }, [r.status]);
+  async function resume() {
+    setState("Queuing your review…");
+    try {
+      await retry(r);
+      setState("Retry queued. You can return through My Progress.");
+    } catch {
+      setState(
+        "We couldn’t confirm the retry. Check My Progress or contact us for help.",
+      );
+    }
+  }
+  return (
+    <section className="ur-pending" data-method={r.framework}>
+      <span className="ur-kicker">{frameworkNames[r.framework]}</span>
+      <h2>
+        {failed
+          ? "Let’s finish this review"
+          : r.generation === "retrying"
+            ? "We’ll try again automatically"
+            : r.generation === "queued"
+              ? "Your review is queued"
+              : "Reviewing your report"}
+      </h2>
+      <p role="status">
+        {state ||
+          (failed
+            ? reason(r)
+            : r.processing?.message ||
+              "We’ll update this page as each assessment finishes.")}
+      </p>
+      {failed ? (
+        <div>
+          {!r.stopReason && !r.qualityHold && (
+            <button
+              className="ur-button"
+              disabled={
+                state.startsWith("Queuing") || state.startsWith("Retry queued")
+              }
+              onClick={resume}
+            >
+              Retry assessment
+            </button>
+          )}
+          <a href={"/feedback?from=/reviews/" + review}>
+            Ask for help with this review →
+          </a>
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="ur-button"
+            aria-expanded={learning}
+            onClick={() => setLearning(!learning)}
+          >
+            {learning
+              ? "Close methodology"
+              : "Explore the methodology slides →"}
+          </button>
+          {learning && (
+            <ReviewLearning
+              framework={r.framework}
+              version={r.methodologyVersion ?? REPORT_VERSION}
+              state="preparing"
+              processing={r.processing}
+              savedPositions={positions}
+              onPositionChange={setPositions}
+              embedded
+              onViewResults={() => setLearning(false)}
+              onRetry={() => {}}
+              busy={false}
+            />
+          )}
+        </>
+      )}
+    </section>
   );
 }

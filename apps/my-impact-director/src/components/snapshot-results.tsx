@@ -281,11 +281,11 @@ export function SnapshotResults({
   if (paid)
     return (
       <article className="snapshot-reader snapshot-purchased">
-        {!commerce.completedUltimate && reportContext}
+        {!commerce.ultimateReader && reportContext}
         <div id="snapshot-upgrades" data-chapter="Assessments">
           {checkout}
         </div>
-        {commerce.completedUltimate ? (
+        {commerce.ultimateReader ? (
           <>
             <div className="se snapshot-reader">
               <ExcellenceJourney />

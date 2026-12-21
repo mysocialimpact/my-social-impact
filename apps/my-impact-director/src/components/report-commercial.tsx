@@ -12,7 +12,7 @@ import { frameworkNames, type Framework } from "@/lib/rubric";
 import { ReviewUpgradeExample } from "./review-upgrade-example";
 
 type Commerce = {
-  completedUltimate?: boolean;
+  ultimateReader?: boolean;
   askUpgradeBarrier?: boolean;
   generationPending?: boolean;
   foundingFullyAllocated?: boolean;

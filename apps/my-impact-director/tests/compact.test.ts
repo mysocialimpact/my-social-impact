@@ -44,6 +44,10 @@ test("a single invalid source triggers one selective repair and locks valid judg
       () => {},
     );
     assert.equal(repaired.result?.quality?.coverage, 20);
+    for (const section of repaired.result!.sections) {
+      for (const row of section.criteria!)
+        assert.match(row.improvement ?? "", /Follow up with attendees/);
+    }
     assert.deepEqual(calls[1], ["claims.1.1"]);
     assert.equal(calls.length, 2);
     assert.equal(

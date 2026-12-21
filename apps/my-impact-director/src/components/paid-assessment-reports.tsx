@@ -505,6 +505,17 @@ export function SectionEvidence({
                 </summary>
                 {c.limitation && <p>{c.limitation}</p>}
                 <p>{c.rationale}</p>
+                {c.improvement && (
+                  <aside>
+                    <strong>Suggested change</strong>
+                    <p>{c.improvement}</p>
+                  </aside>
+                )}
+                {c.anchorReason && c.anchorReason !== c.rationale && (
+                  <p>
+                    <strong>Why this score</strong> · {c.anchorReason}
+                  </p>
+                )}
                 {c.visualPages.length > 0 && (
                   <p>
                     Inspected PDF pages{" "}
@@ -517,9 +528,13 @@ export function SectionEvidence({
                   </p>
                 )}
                 {c.evidence.map((e) => (
-                  <blockquote key={e.page + e.quote}>
-                    {e.quote} <a href={source(e.page)}>PDF page {e.page}</a>
-                  </blockquote>
+                  <details className="ur-source" key={e.page + e.quote}>
+                    <summary>Read extract · PDF page {e.page}</summary>
+                    <blockquote>
+                      {e.quote}{" "}
+                      <a href={source(e.page)}>Open PDF page {e.page} →</a>
+                    </blockquote>
+                  </details>
                 ))}
               </details>
             </li>
