@@ -1,6 +1,6 @@
 // UK client adapted from The Ideas Shed ProjectBooking (7bbecef). See INTEGRATION.md.
 "use client";
-import {responseMessage} from "@/lib/customer-message";
+import { responseMessage } from "@/lib/customer-message";
 import { CustomerError } from "@/components/customer-error";
 import {
   useState,
@@ -40,7 +40,9 @@ import s from "./booking.module.css";
 export async function apiReply(response: Response) {
   const data = await response.json();
   if (!response.ok)
-    throw new Error(responseMessage(data, "Please try again or email The Ideas Shed."));
+    throw new Error(
+      responseMessage(data, "Please try again or email The Ideas Shed."),
+    );
   return data;
 }
 type Kind = "paid" | "intro";
@@ -71,6 +73,8 @@ type Receipt = {
   total?: number;
   balance?: number;
   meetUrl?: string;
+  balancePaid?: boolean;
+  completedAt?: string;
   expiresAt?: number;
 };
 const displayGbpPrice = (pence: number) =>
@@ -137,6 +141,7 @@ export function ProjectBooking({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [waitingForMeeting, setWaitingForMeeting] = useState(false);
   const [availabilityError, setAvailabilityError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -161,6 +166,11 @@ export function ProjectBooking({
 
   const acceptStatus = useCallback(
     (data: Receipt) => {
+      setWaitingForMeeting(
+        data.status === "paid-pending-calendar" ||
+          data.status === "pending" ||
+          data.status === "calendar-pending",
+      );
       if (data.name) setName(data.name);
       if (data.email) setEmail(data.email);
       if (data.slot) setSlot(data.slot);
@@ -255,7 +265,11 @@ export function ProjectBooking({
         for (let attempt = 0; attempt < 12 && mounted.current; attempt++) {
           const data = await fetch(
             `/api/we-build/projects/session?id=${encodeURIComponent(id)}`,
-            { cache: "no-store" },
+            {
+              cache: "no-store",
+              headers: { "x-workshop-account": scope },
+              signal: AbortSignal.timeout(90000),
+            },
           ).then(apiReply);
           if (!mounted.current || acceptStatus(data)) return;
           await new Promise((resolve) => setTimeout(resolve, 2500));
@@ -274,7 +288,7 @@ export function ProjectBooking({
         if (mounted.current) setBusy(false);
       }
     },
-    [acceptStatus],
+    [acceptStatus, scope],
   );
 
   useEffect(() => {
@@ -355,7 +369,13 @@ export function ProjectBooking({
     queueMicrotask(() => setQuote(null));
     void fetch(
       `/api/we-build/projects/quote?slot=${encodeURIComponent(quoteSlot)}&promo=${encodeURIComponent(applied)}`,
-      { signal: controller.signal, cache: "no-store" },
+      {
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(16000),
+        ]),
+        cache: "no-store",
+      },
     )
       .then(apiReply)
       .then((data) => {
@@ -457,7 +477,11 @@ export function ProjectBooking({
     try {
       const data = await fetch("/api/we-build/projects/book", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-workshop-account": scope,
+        },
+        signal: AbortSignal.timeout(90000),
         body: JSON.stringify({
           kind,
           slot,
@@ -490,7 +514,11 @@ export function ProjectBooking({
     try {
       const result = await fetch("/api/we-build/projects/cancel", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-workshop-account": scope,
+        },
+        signal: AbortSignal.timeout(90000),
         body: JSON.stringify({ id: reference.current }),
       }).then(apiReply);
       if (["cancelled", "expired"].includes(result.status)) {
@@ -582,7 +610,11 @@ export function ProjectBooking({
             <p role="status">Checking the team’s diary…</p>
           ) : !week ? (
             <p role="status">
-              {availabilityError ? <CustomerError message={availabilityError}/> : "There are no times available right now."}{" "}
+              {availabilityError ? (
+                <CustomerError message={availabilityError} />
+              ) : (
+                "There are no times available right now."
+              )}{" "}
               <button onClick={() => setRefresh((n) => n + 1)}>
                 Try again
               </button>{" "}
@@ -775,7 +807,10 @@ export function ProjectBooking({
             </label>
           )}
           {project.note && project.note.length > 1000 && (
-            <CustomerError unexpected={false} message={`Shorten the summary or note by ${project.note.length - 1000} characters.`}/>
+            <CustomerError
+              unexpected={false}
+              message={`Shorten the summary or note by ${project.note.length - 1000} characters.`}
+            />
           )}
           <div className={s.row}>
             <button
@@ -813,6 +848,13 @@ export function ProjectBooking({
         ) : checkout?.clientSecret && checkout.publishableKey ? (
           <>
             <h3>Secure your kickoff</h3>
+            {checkout.deposit !== undefined && (
+              <p>
+                {displayGbpPrice(checkout.deposit)} now, included in the agreed
+                total. Payment confirms your slot once Google Calendar accepts
+                it.
+              </p>
+            )}
             <p>
               {meetingLabel(slot)} · {name}
             </p>
@@ -866,6 +908,11 @@ export function ProjectBooking({
             )}
             {paid ? (
               <fieldset disabled={busy}>
+                <p>
+                  {user
+                    ? "Your booking and anything you share will appear in My Progress."
+                    : "Guest booking · Reopen in this browser for up to 30 days. Keep the confirmation email."}
+                </p>
                 <label>
                   Project rate
                   <select
@@ -978,12 +1025,18 @@ export function ProjectBooking({
                   }}
                 />
                 {discussionError && (
-                  <CustomerError unexpected={false} message="Add a short note or share your brief."/>
+                  <CustomerError
+                    unexpected={false}
+                    message="Add a short note or share your brief."
+                  />
                 )}
               </label>
             )}
             {!paid && (project.note?.length ?? 0) > 1000 && (
-              <CustomerError unexpected={false} message="Shorten your summary and note to 1,000 characters in total."/>
+              <CustomerError
+                unexpected={false}
+                message="Shorten your summary and note to 1,000 characters in total."
+              />
             )}
             <button className={s.primary} disabled={!ready} onClick={reserve}>
               {busy
@@ -1010,6 +1063,17 @@ export function ProjectBooking({
               {meetingLabel(receipt.slot, zone)} · {receipt.email}
             </p>
           )}
+          {receipt.kind === "paid" && receipt.deposit !== undefined && (
+            <p>
+              {displayGbpPrice(receipt.deposit)} deposit paid ·{" "}
+              {receipt.balancePaid || receipt.status === "balance-paid"
+                ? "Balance paid"
+                : receipt.balance !== undefined
+                  ? displayGbpPrice(receipt.balance) + " agreed balance"
+                  : "Check your confirmation for the balance"}
+              .
+            </p>
+          )}
           {receipt.meetUrl && (
             <a
               className={s.primary}
@@ -1021,11 +1085,41 @@ export function ProjectBooking({
             </a>
           )}
           <p>
-            <a href="/reviews">Go to My Progress →</a>
+            {user ? (
+              <a href="/reviews#ai-journey">Go to My Progress →</a>
+            ) : (
+              <a
+                href={
+                  "/bespoke-solutions?project_session=" +
+                  receipt.id +
+                  "#project-booking"
+                }
+              >
+                Reopen this booking in this browser →
+              </a>
+            )}
           </p>
         </div>
       )}
-      {message && <CustomerError message={message} />}
+      {message && busy && waitingForMeeting ? (
+        <p role="status">{message}</p>
+      ) : (
+        message && (
+          <CustomerError message={message} unexpected={checking || undefined}>
+            {user && <a href="/reviews#ai-journey">Check My Progress →</a>}
+          </CustomerError>
+        )
+      )}
+      {message && !quote && !checking && !checkout && paid && slot && (
+        <button
+          onClick={() => {
+            setMessage("");
+            setRefresh((n) => n + 1);
+          }}
+        >
+          Check price again
+        </button>
+      )}
       {referenceLabel && <small>Reservation reference {referenceLabel}</small>}
     </div>
   );

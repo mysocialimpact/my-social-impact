@@ -38,6 +38,7 @@ export default function Page() {
 const saveGuestPath = aiReadinessAssessmentPath + "?saveGuest=1";
 
 function Check({ scope }: { scope: string }) {
+  const [clearing, askClear] = useState(false);
   const [notes, setNotes] = useState<{ date: string; items: string[] }>();
   const { data, save, error, saving, retry } = useReadiness(scope);
   const [view, show] = useState<number | null>(null);
@@ -202,6 +203,10 @@ function Check({ scope }: { scope: string }) {
             <p>
               <Link href={ideasShedIntroPath}>
                 Discuss my results in a free 10-minute call →
+              </Link>
+              <br />
+              <Link href="/bespoke-solutions#conversation">
+                Build something for us →
               </Link>
               <br />
               <Link href={aiConsultancyPath}>
@@ -389,22 +394,32 @@ function Check({ scope }: { scope: string }) {
         {scope !== "guest" && (
           <Link href="/reviews#ai-journey">My Progress →</Link>
         )}{" "}
-        {(draft || results.length > 0) && (
-          <button
-            onClick={() => {
-              if (
-                confirm("Delete your AI readiness draft and snapshot history?")
-              ) {
-                setNotes(undefined);
-                save({ results: [] });
-                show(-1);
-                top();
-              }
-            }}
-          >
-            Clear saved assessment data
-          </button>
-        )}
+        {(draft || results.length > 0) &&
+          (clearing ? (
+            <div role="group" aria-label="Clear assessment">
+              <p>
+                Delete your AI readiness draft and all previous snapshots? You
+                can’t undo this.
+              </p>
+              <button
+                disabled={saving}
+                onClick={() => {
+                  setNotes(undefined);
+                  save({ results: [] });
+                  show(-1);
+                  askClear(false);
+                  top();
+                }}
+              >
+                Yes, delete assessment data
+              </button>{" "}
+              <button onClick={() => askClear(false)}>Keep my data</button>
+            </div>
+          ) : (
+            <button onClick={() => askClear(true)}>
+              Clear saved assessment data
+            </button>
+          ))}
       </div>
     </article>
   );

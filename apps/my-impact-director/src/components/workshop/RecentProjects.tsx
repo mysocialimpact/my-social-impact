@@ -2,6 +2,9 @@
 import { CustomerError } from "@/components/customer-error";
 import { useState, useEffect } from "react";
 import { useReadiness } from "./readiness-state";
+import { ProjectHistory } from "./ProjectHistory";
+import { recommendation } from "./progress";
+import { UK_PROJECT_TERMS as offer } from "./project-rules";
 import { score } from "./readiness";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,7 +15,41 @@ import {
 } from "@/lib/service-journeys";
 
 type Reference = { id: string; expires: number };
-export function RecentProjects({ scope }: { scope: string }) {
+export function RecentProjects({
+  scope,
+  organisation = "",
+}: {
+  scope: string;
+  organisation?: string;
+}) {
+  const [org, selectOrg] = useState("");
+  const [interest, selectInterest] = useState("");
+  const [label, target] = recommendation(org || organisation, interest);
+  const [conversation, resume] = useState("");
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch("/api/we-build/pinky/conversation?resume=1", {
+      cache: "no-store",
+      headers: { "x-workshop-account": scope },
+      signal: AbortSignal.any([abort.signal, AbortSignal.timeout(10000)]),
+    })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (!abort.signal.aborted)
+          resume(
+            data?.assessment
+              ? "View my brief"
+              : data?.exchanges?.length
+                ? "Continue my brief"
+                : "Start a new project",
+          );
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) resume("retry");
+      });
+    return () => abort.abort();
+  }, [scope]);
   const [recent, setRecent] = useState<Reference[]>([]);
   useEffect(() => {
     try {
@@ -48,13 +85,12 @@ export function RecentProjects({ scope }: { scope: string }) {
           <div>
             <p className="progress-kicker">With The Ideas Shed</p>
             <h2>
-              Your AI Journey<span>.</span>
+              What could we build for you<span>?</span>
             </h2>
-            <p className="ai-lead">Make more impact with AI.</p>
             <p>
-              Find where AI can help you define, make, measure and communicate
-              impact. The Ideas Shed helps you explore opportunities and build
-              tools that support your work.
+              {offer.deposit} to start, included in {offer.standard} standard or{" "}
+              {offer.discounted} for eligible projects. Pay the balance only
+              when you’re happy.
             </p>
           </div>
           <Image
@@ -70,15 +106,17 @@ export function RecentProjects({ scope }: { scope: string }) {
             <h3>AI Readiness Assessment</h3>
             <p>Understand where your organisation stands today.</p>
             <p className="ai-status">
-              {error
-                ? <CustomerError message="AI readiness is temporarily unavailable."/>
-                : !data
-                  ? "Checking…"
-                  : data.draft
-                    ? "In progress · " + answered + "/21"
-                    : latest
-                      ? "Completed"
-                      : "Not started"}
+              {error ? (
+                <CustomerError message="AI readiness is temporarily unavailable." />
+              ) : !data ? (
+                "Checking…"
+              ) : data.draft ? (
+                "In progress · " + answered + "/21"
+              ) : latest ? (
+                "Completed"
+              ) : (
+                "Not started"
+              )}
             </p>
             {data?.draft && (
               <progress
@@ -146,40 +184,67 @@ export function RecentProjects({ scope }: { scope: string }) {
             </Link>
           </li>
           <li>
-            <h3>AI Strategy and Exploration</h3>
-            <p>
-              Explore ideas with Pinky and revisit recent briefs for up to 24
-              hours.
-            </p>
+            <h3>Your project</h3>
+            {conversation === "retry" && (
+              <CustomerError
+                unexpected
+                message="We couldn’t check your draft. Open Pinky to try again."
+              />
+            )}
             <Link
               className="progress-button"
               href={bespokeSolutionsPath + "#conversation"}
             >
-              Open Pinky →
+              {!conversation || conversation === "retry"
+                ? "Open Pinky"
+                : conversation}{" "}
+              →
             </Link>
-            <Link href={aiConsultancyPath}>Explore AI consultancy →</Link>
+            {conversation.includes("brief") && (
+              <Link href={bespokeSolutionsPath + "?from=new#conversation"}>
+                Start a new project →
+              </Link>
+            )}
+            <p>Chat drafts last up to 24 hours in this browser.</p>
+            <ProjectHistory scope={scope} legacy={recent.map((r) => r.id)} />
+            <Link href={bespokeSolutionsPath + "#kickoff"}>
+              Book a £50 kickoff →
+            </Link>
           </li>
           <li>
-            <h3>We Build</h3>
-            <p>
-              Turn an idea into a practical tool or system with The Ideas Shed.
-            </p>
-            {recent.map(({ id }) => (
-              <Link
-                key={id}
-                href={
-                  bespokeSolutionsPath + "?project_session=" + id + "#kickoff"
-                }
+            <h3>Ideas for you</h3>
+            <label>
+              Organisation
+              <select value={org} onChange={(e) => selectOrg(e.target.value)}>
+                <option value="">My organisation</option>
+                <option>Charity or NGO</option>
+                <option>Social enterprise or B Corp</option>
+                <option>Startup</option>
+                <option>Creative entrepreneur</option>
+              </select>
+            </label>
+            <label>
+              Interested in
+              <select
+                value={interest}
+                onChange={(e) => selectInterest(e.target.value)}
               >
-                Open project booking →
+                <option value="">Show me an example</option>
+                <option value="relationships">Relationships</option>
+                <option value="people">Wellbeing</option>
+                <option value="audiences">Creative audiences</option>
+                <option value="finance">Bookkeeping</option>
+              </select>
+            </label>
+            <span aria-live="polite">
+              <Link href={bespokeSolutionsPath + "#" + target}>
+                Explore {label} →
               </Link>
-            ))}
-            <Link
-              className="progress-button"
-              href={bespokeSolutionsPath + "#kickoff"}
-            >
-              Plan a £50 kickoff →
+            </span>
+            <Link href={bespokeSolutionsPath + "#bigup"}>
+              Join the BigUp beta →
             </Link>
+            <Link href={aiConsultancyPath}>Explore AI consultancy →</Link>
           </li>
         </ol>
       </div>

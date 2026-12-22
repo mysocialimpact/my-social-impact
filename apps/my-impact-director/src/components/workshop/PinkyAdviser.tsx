@@ -192,7 +192,12 @@ export function PinkyAdviser({
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [error, setError] = useState("");
   const [update, setUpdate] = useState("");
-  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(
+    () =>
+      !!resumed?.exchanges.length &&
+      typeof window !== "undefined" &&
+      new URLSearchParams(location.search).get("from") === "new",
+  );
   const textarea = useRef<HTMLTextAreaElement>(null);
   const pending = useRef<AbortController | null>(null);
   const lastRequest = useRef<{
@@ -654,7 +659,12 @@ export function PinkyAdviser({
             </button>
           )}
           {confirmClear && (
-            <div className={styles.confirm}>
+            <div
+              className={styles.confirm}
+              ref={(el) => {
+                if (el) el.scrollIntoView({ block: "center" });
+              }}
+            >
               <p>
                 Clear this conversation and its assessment from this session?
                 Copies you’ve already shared stay with their recipients.

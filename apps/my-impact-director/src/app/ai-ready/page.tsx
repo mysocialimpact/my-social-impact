@@ -141,8 +141,8 @@ export default function AiReady() {
               prepare a brief, or you can go straight to the kickoff.
             </p>
             <p>
-              {offer.prices} The remaining balance is payable when you’re happy
-              with the agreed result, subject to the{" "}
+              {offer.prices} {offer.eligibility} The remaining balance is
+              payable when you’re happy with the agreed result, subject to the{" "}
               <Link href={ideasShedKickoffUrl}>project terms</Link>.
             </p>
             <div className={s.links}>

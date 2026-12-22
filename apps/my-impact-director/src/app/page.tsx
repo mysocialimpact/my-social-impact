@@ -31,6 +31,7 @@ import { perspectives } from "@/lib/review-proposition";
 import { designReviewPath } from "@/lib/service-journeys";
 import { Snowfall } from "@/components/snowfall";
 import s from "./director.module.css";
+import { UK_PROJECT_TERMS as build } from "@/components/workshop/project-rules";
 export const revalidate = 60;
 export const metadata = {
   description:
@@ -100,11 +101,11 @@ const offers = [
   ],
   [
     "Build",
-    "Custom dashboards, AI assistants and software for your team.",
-    "Start with a £50 kickoff",
+    "Websites. Software. Apps. From idea to action in a day.",
+    `${build.deposit} kickoff included in ${build.standard} standard or ${build.discounted} eligible`,
     bespokeSolutionsPath,
-    "/brand/the-ideas-shed.png",
-    "The Ideas Shed",
+    "/we-build/artist1.webp",
+    "BigUp Africa artist discovery",
   ],
 ];
 export default async function Home() {
@@ -400,14 +401,39 @@ export default async function Home() {
                 {name}
                 <span>.</span>
               </h3>
-              <Image
-                className={name === "Build" ? undefined : s.portrait}
-                src={pic}
-                width={180}
-                height={122}
-                alt={alt}
-                sizes="(max-width:760px) 100px,170px"
-              />
+              {name === "Build" ? (
+                <span className={s.buildPreview}>
+                  <Image
+                    src="/we-build/artist2.webp"
+                    alt=""
+                    width={126}
+                    height={273}
+                    unoptimized
+                  />
+                  <Image
+                    src={pic}
+                    alt={alt}
+                    width={126}
+                    height={273}
+                    unoptimized
+                  />
+                  <Image
+                    src="/pinky/original.webp"
+                    alt="Pinky"
+                    width={72}
+                    height={139}
+                  />
+                </span>
+              ) : (
+                <Image
+                  className={s.portrait}
+                  src={pic}
+                  width={180}
+                  height={122}
+                  alt={alt}
+                  sizes="(max-width:760px) 100px,170px"
+                />
+              )}
               <div>
                 {name === "Create" && (
                   <Image
@@ -420,6 +446,9 @@ export default async function Home() {
                 )}
                 <p>{description}</p>
                 <b>{price}</b>
+                {name === "Build" && (
+                  <strong className={s.buildLink}>Explore We Build →</strong>
+                )}
               </div>
               <Arrow diagonal />
             </Link>

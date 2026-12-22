@@ -243,3 +243,4 @@
     padding: 10px;
   }
 }
+.panel{scroll-margin-top:calc(var(--site-header-height, 112px) + 16px)}

@@ -16,7 +16,7 @@ import { ExcellenceProgress } from "./excellence-progress";
 import "./progress.css";
 const destinations = [
   ["my-excellence", "Social Impact Excellence"],
-  ["ai-journey", "Your AI Journey"],
+  ["ai-journey", "AI & projects"],
   ["saved-reports", "Saved reports"],
 ] as const;
 const marcus = "mailto:marcus@mysocialimpact.org";
@@ -167,7 +167,7 @@ export function SavedReviews() {
       </header>
       <ProgressNavigation />
       <ExcellenceProgress />
-      <RecentProjects key={user.id} scope={user.id} />
+      <RecentProjects key={user.id} scope={user.id} organisation={user.organisation} />
       <ReportLibrary founder={user.founder} />
       <ReportHelp progress />
       <aside className="progress-wrap progress-services">

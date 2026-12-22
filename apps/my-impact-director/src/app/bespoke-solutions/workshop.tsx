@@ -10,6 +10,8 @@ import { UK_PROJECT_TERMS as offer } from "@/components/workshop/project-rules";
 import { workingStages } from "@/components/workshop/stages";
 import { aiReadyPath, aiReadinessAssessmentPath } from "@/lib/service-journeys";
 import s from "./workshop.module.css";
+import { ProjectHistory } from "@/components/workshop/ProjectHistory";
+import { Showcase } from "./showcase";
 
 const loading = () => <p role="status">Opening the workshop…</p>;
 const PinkyAdviser = dynamic(
@@ -140,6 +142,7 @@ function Studio({ scope }: { scope: string }) {
     [kind, book] = useState<Kind>(),
     [topic, seed] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  const [guestHistory, showHistory] = useState(false);
   const [terms, showTerms] = useState(false);
   const [restored, restore] = useState(false);
   const key = "mid-pinky-open-" + scope;
@@ -238,13 +241,18 @@ function Studio({ scope }: { scope: string }) {
         book(draft.kind === "intro" ? "intro" : "paid");
       restore(true);
       if (params.get("kind") === "intro") moveTo("project-booking");
-      else if (params.has("project_session") || location.hash === "#kickoff")
-        moveTo("kickoff");
+      else if (params.has("project_session")) moveTo("project-booking");
+      else if (location.hash === "#kickoff") moveTo("kickoff");
       else if (
         suggestion ||
         ["#conversation", "#pinky"].includes(location.hash)
       )
         moveTo("conversation");
+      else if (
+        ["#bigup", "#shed", "#ai-ready"].includes(location.hash) ||
+        location.hash.startsWith("#shed-")
+      )
+        moveTo(location.hash.slice(1));
     }
     void resume();
     return () => controller.abort();
@@ -255,42 +263,46 @@ function Studio({ scope }: { scope: string }) {
         <div className={s.wrap}>
           <div className={s.title}>
             <p className={s.tag}>
-              We Build <i /> with The Ideas Shed
+              My Impact Director <i /> The Ideas Shed
             </p>
             <h1>
-              From idea to
-              <br />
-              <em>action in a day.</em>
+              We <em>build.</em>
             </h1>
+            <h2>Websites. Software. Apps.</h2>
             <p>
-              The Ideas Shed builds websites, software and apps with human
-              creativity, technical expertise and AI. Together with My Impact
-              Director, we solve practical problems in the way you work.
+              You’re using one now. We help you understand your impact and build
+              the technology to make it happen.
             </p>
             <p>
-              <strong>Have a problem? Let’s build a solution.</strong>
+              <strong>From idea to action in a day.</strong>
               <br />
-              Pinky, our AI adviser, will turn a chat over a cuppa into a
-              project brief.
+              {offer.deposit} to start, included in {offer.standard} standard or{" "}
+              {offer.discounted} for eligible projects.
             </p>
             <div className={s.actions}>
               <button className={s.cta} onClick={() => start()}>
-                {begun ? chatLabel : "Let’s talk"}{" "}
-                <span>
-                  <Rise />
-                </span>
+                {begun ? chatLabel : "Meet Pinky"} <span>↓</span>
               </button>
-              <a href="#kickoff">Get started for £50 ↓</a>
+              <a href="#bigup">Try BigUp Africa ↓</a>
+              <a href="#kickoff">Prices &amp; booking ↓</a>
             </div>
           </div>
           <div className={s.art}>
             <Image
-              className={s.logo}
-              src="/brand/the-ideas-shed.png"
-              alt="The Ideas Shed"
-              width={1254}
-              height={1254}
-              sizes="(max-width:760px) 70vw, 35vw"
+              className={s.backScreen}
+              src="/we-build/artist2.webp"
+              alt=""
+              width={540}
+              height={1169}
+              unoptimized
+            />
+            <Image
+              className={s.frontScreen}
+              src="/we-build/artist1.webp"
+              alt="The Dark Empress on BigUp Africa’s Discover screen"
+              width={540}
+              height={1169}
+              unoptimized
               preload
             />
             <Image
@@ -305,6 +317,7 @@ function Studio({ scope }: { scope: string }) {
           </div>
         </div>
       </header>
+      <Showcase start={() => start()} />
       <section
         id="ai-ready"
         className={s.startingPoints}
@@ -312,23 +325,20 @@ function Studio({ scope }: { scope: string }) {
       >
         <div className={s.wrap}>
           <div>
-            <h2>Already have an idea or a problem?</h2>
-            <p>Talk to Pinky, prepare a brief and get started for £50.</p>
+            <h2>Build something for us.</h2>
+            <p>One idea. Three questions. A free project brief.</p>
             <button className={s.text} onClick={() => start()}>
               {chatLabel} →
             </button>
           </div>
           <div>
-            <h2>Where could AI help you?</h2>
-            <p>
-              Take the free assessment to see which opportunities are worth
-              exploring.
-            </p>
+            <h2>Are you AI ready?</h2>
+            <p>Find your strengths and two practical next steps.</p>
             <div className={s.startLinks}>
-              <Link href={aiReadyPath}>Explore AI Ready →</Link>
               <Link href={aiReadinessAssessmentPath}>
-                Take the assessment →
+                Take the free assessment →
               </Link>
+              <Link href={aiReadyPath}>Help us make better use of AI →</Link>
             </div>
           </div>
         </div>
@@ -338,6 +348,18 @@ function Studio({ scope }: { scope: string }) {
           {user && !user.anonymous && (
             <Link href="/reviews#ai-journey">← My Progress</Link>
           )}
+          {(!user || user.anonymous) && !begun ? (
+            <p>
+              <Link
+                className={s.text}
+                href="/login?next=%2Fbespoke-solutions%23conversation"
+              >
+                Sign in before starting
+              </Link>{" "}
+              to track your booking in My Progress. Guest chats stay in this
+              browser for up to 24 hours.
+            </p>
+          ) : null}
           {started && (
             <PinkyAdviser
               book={reserve}
@@ -355,33 +377,59 @@ function Studio({ scope }: { scope: string }) {
       </section>
       <section id="kickoff" className={s.booking}>
         <div className={s.wrap}>
-          {user && !user.anonymous && (
-            <Link href="/reviews#ai-journey">← My Progress</Link>
+          {user && !user.anonymous ? (
+            <Link className={s.text} href="/reviews#ai-journey">
+              ← My Progress
+            </Link>
+          ) : (
+            <>
+              {!begun && (
+                <p>
+                  <Link
+                    className={s.text}
+                    href="/login?next=%2Fbespoke-solutions%23kickoff"
+                  >
+                    Sign in before booking
+                  </Link>{" "}
+                  to keep your project in My Progress.
+                </p>
+              )}
+              <details
+                className={s.guest}
+                onToggle={(e) => showHistory(e.currentTarget.open)}
+              >
+                <summary>My Progress · Guest bookings on this browser</summary>
+                {guestHistory && <ProjectHistory scope="guest" legacy={[]} />}
+              </details>
+            </>
           )}
           <div className={s.offer}>
             <div>
-              <p className={s.tag}>
-                The creative kickoff
-              </p>
+              <p className={s.tag}>The creative kickoff</p>
               <h2>
-                Start with <em>£50.</em>
+                Start with <em>{offer.deposit}.</em>
               </h2>
               <p>
-                <strong>See what we can build in a day.</strong> At your
-                30-minute kickoff we agree what belongs in a useful first
-                version. Your £50 deposit counts towards the agreed project
-                price.
+                <strong>Meet in the morning. See results by tea time.</strong>{" "}
+                Choose a 30-minute slot. Your {offer.deposit} secures it and
+                comes off the total. We agree the scope together at kickoff.
               </p>
             </div>
             <div className={s.pricing}>
               <p>
-                <b>£500</b> standard <span>/</span> <b>£250</b> eligible
+                <b>{offer.standard}</b> standard <span>/</span>{" "}
+                <b>{offer.discounted}</b> eligible
               </p>
-              <p>{offer.satisfaction} We quote separately for extra work.</p>
+              <p>
+                Pay the remaining {offer.standardBalance} or{" "}
+                {offer.discountedBalance} only when you’re happy. Two rounds of
+                revisions included.
+              </p>
               <details>
                 <summary>Who qualifies for £250?</summary>
                 <p>
-                  {offer.eligibility} {offer.invitations}
+                  {offer.eligibility} That includes creative entrepreneurs.{" "}
+                  {offer.invitations}
                 </p>
               </details>
               <details
@@ -458,7 +506,7 @@ function Studio({ scope }: { scope: string }) {
               </button>
             </div>
           </div>
-          <div id="project-booking">
+          <div id="project-booking" aria-live="polite">
             {kind && (
               <ProjectBooking
                 scope={scope}
@@ -512,9 +560,9 @@ function Studio({ scope }: { scope: string }) {
               for up to 24 hours to fill in your booking. When you go from
               Details to Pinky, this tab can restore your chosen time and
               booking details for up to 30 minutes. A booking keeps its own copy
-              of what you share. Your browser can remember reservation
-              references for 30 days.{" "}
-              <Link href="/privacy">Privacy policy</Link> ·{" "}
+              of what you share. Signed-in bookings and the brief you share
+              appear in My Progress. Guest reservations use this browser for up
+              to 30 days. <Link href="/privacy">Privacy policy</Link> ·{" "}
               <Link href="/contact">Request help or deletion</Link>
             </p>
           </details>

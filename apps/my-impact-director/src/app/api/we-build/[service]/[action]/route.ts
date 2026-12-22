@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { workshopOwner, workshopProjects } from "@/lib/workshop-owner";
 import { visitor } from "@/lib/auth";
 import { AppError, failure, sameOrigin } from "@/lib/security";
 
@@ -20,6 +21,7 @@ const allowed = new Map<string, string[]>([
   ["GET projects/quote", ["slot", "promo"]],
   ["POST projects/book", []],
   ["POST projects/cancel", []],
+  ["GET projects/progress", []],
   ["GET projects/session", ["id"]],
 ]);
 type Context = { params: Promise<{ service: string; action: string }> };
@@ -109,6 +111,25 @@ async function relay(req: NextRequest, context: Context) {
       user && !user.anonymous
         ? createHash("sha256").update(user.id).digest("hex").slice(0, 24)
         : "guest";
+    const account = user && !user.anonymous ? user.id : null;
+    const expectedAccount = req.headers.get("x-workshop-account");
+    if (expectedAccount !== null && expectedAccount !== (account ?? "guest"))
+      throw new AppError(
+        409,
+        "Your sign-in has changed. Reload We Build to continue with the right project.",
+      );
+    const owner =
+      service === "projects" && personal && account
+        ? workshopOwner(account)
+        : null;
+    const oldOwner = req.cookies.get("shed-project-" + scope)?.value;
+    const browserOwner =
+      oldOwner && /^[0-9a-f]{64}$/.test(oldOwner) ? oldOwner : undefined;
+    if (route === "projects/progress") {
+      const token = owner || browserOwner;
+      const history = token ? await workshopProjects(token) : { projects: [] };
+      return NextResponse.json(history, { headers: privateHeaders });
+    }
     const names =
       service === "pinky"
         ? ["shed-pinky"]
@@ -118,7 +139,10 @@ async function relay(req: NextRequest, context: Context) {
     const cookie = personal
       ? names
           .flatMap((name) => {
-            const value = req.cookies.get(name + "-" + scope)?.value;
+            const value =
+              name === "shed-project" && owner
+                ? owner
+                : req.cookies.get(name + "-" + scope)?.value;
             return value && /^[a-f0-9]{64}$/.test(value)
               ? [name + "=" + value]
               : [];
@@ -136,14 +160,38 @@ async function relay(req: NextRequest, context: Context) {
       return NextResponse.json(null, { headers: privateHeaders });
     }
     if (cookie) headers.set("cookie", cookie);
-    const reply = await fetch(url, {
-      method: req.method,
-      cache: "no-store",
-      headers,
-      body,
-      redirect: "error",
-      signal: AbortSignal.timeout(85000),
-    });
+    const send = () =>
+      fetch(url, {
+        method: req.method,
+        cache: "no-store",
+        headers,
+        body,
+        redirect: "error",
+        signal: AbortSignal.timeout(85000),
+      });
+    let reply = await send();
+    // Old signed-in bookings used a browser token. Only retry a missing
+    // reference, never a book request or an ambiguous provider failure.
+    if (
+      owner &&
+      browserOwner &&
+      browserOwner !== owner &&
+      (action === "session" || action === "cancel") &&
+      [400, 409].includes(reply.status)
+    ) {
+      const detail = await reply
+        .clone()
+        .json()
+        .catch(() => null);
+      if (
+        /^Open this reservation in the browser|^This reservation belongs to another browser/.test(
+          detail?.error ?? "",
+        )
+      ) {
+        headers.set("cookie", "shed-project=" + browserOwner);
+        reply = await send();
+      }
+    }
     if (!reply.headers.get("content-type")?.includes("application/json"))
       throw new Error("Unexpected workshop response");
     const result = NextResponse.json(await reply.json(), {
@@ -153,7 +201,7 @@ async function relay(req: NextRequest, context: Context) {
     const expected =
       route === "pinky/conversation"
         ? "shed-pinky"
-        : route === "projects/book"
+        : route === "projects/book" && !owner
           ? "shed-project"
           : null;
     if (expected)
