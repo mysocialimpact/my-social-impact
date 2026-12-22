@@ -1,4 +1,5 @@
 "use client";
+import { ReportHelp } from "@/components/report-help";
 import { CustomerError } from "@/components/customer-error";
 import type { Membership } from "@/lib/challenge";
 import { Unwrap } from "./challenge-journey";
@@ -227,7 +228,8 @@ export function ReviewView({
         <Unwrap
           ready={ready}
           read={review.ingestion?.status === "complete"}
-          error={error} message={review.processing?.message}
+          error={error}
+          message={review.processing?.message}
           onOpen={() => {
             selectReviewView("results");
             setReading(null);
@@ -245,10 +247,7 @@ export function ReviewView({
             snapshot={review.commercial_model === "snapshot_v1"}
             state={ready ? "ready" : failed ? "failed" : "preparing"}
             processing={review.processing}
-            connectionIssue={
-              retryError ||
-              error || undefined
-            }
+            connectionIssue={retryError || error || undefined}
             failure={review.error_message || review.ingestion?.error_message}
             busy={retrying}
             onViewResults={() => {
@@ -355,6 +354,7 @@ export function ReviewView({
             />
           }
         />
+        {review.status === "complete" && <ReportHelp />}
         <Feedback
           from={"/reviews/" + id}
           reviewId={id}
@@ -386,6 +386,7 @@ export function ReviewView({
               : "/login?next=" + encodeURIComponent("/reviews/" + id)
           }
         />
+        {review.status === "complete" && <ReportHelp />}
         <Feedback
           from={"/reviews/" + id}
           reviewId={id}
@@ -415,6 +416,7 @@ export function ReviewView({
           suggested={suggested}
           foundingRemaining={foundingRemaining}
         />
+        {review.status === "complete" && <ReportHelp />}
         <Feedback
           from={"/reviews/" + id}
           reviewId={id}
@@ -539,6 +541,7 @@ export function ReviewView({
           </section>
           <ReviewResults id={id} result={review.result} />
           <SaveReview id={id} />
+          <ReportHelp />
         </>
       ) : (
         <div className="progress-card" id="processing-progress">
@@ -594,7 +597,7 @@ export function ReviewView({
                 />
               </div>
               {review.error_message && (
-                <CustomerError message={review.error_message}/>
+                <CustomerError message={review.error_message} />
               )}
               <ol className="progress-list">
                 {[

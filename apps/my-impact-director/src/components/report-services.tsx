@@ -1,38 +1,7 @@
-import {
-  reportOffers,
-  IDEAS_SHED_PROJECT,
-  novemberOfferActive,
-} from "@/lib/services";
+import { reportOffers } from "@/lib/services";
 import { ServiceContact } from "./service-contact";
+import { TalkToMarcus } from "./report-help";
 
-export function DigitalOffer() {
-  if (!novemberOfferActive())
-    return (
-      <p className="offer-terms">
-        <a href={IDEAS_SHED_PROJECT}>
-          Check The Ideas Shed’s current project offers →
-        </a>
-      </p>
-    );
-  return (
-    <details className="digital-offer">
-      <summary>
-        Eligible charity, social enterprise, B Corp or startup? Starter projects
-        from £250 with the 50% offer.
-      </summary>
-      <p>
-        50% off the standard £500 agreed day project through 30 November 2026.
-        Eligibility and code availability apply; charity, B Corp and
-        social-enterprise places are limited to three per category each week,
-        released Sundays at noon UK time. Offers cannot be combined. Scope must
-        be agreed; larger work is quoted separately.
-      </p>
-      <a href={IDEAS_SHED_PROJECT}>
-        Check live eligibility, availability and terms at The Ideas Shed →
-      </a>
-    </details>
-  );
-}
 export function ReportServices() {
   return (
     <section
@@ -59,13 +28,20 @@ export function ReportServices() {
               <div>
                 <h3>{offer.title}</h3>
                 <p>{offer.copy}</p>
-                {offer.service === "improvement" && <DigitalOffer />}
               </div>
               <div className="offer-action">
                 <strong>{offer.price}</strong>
-                <ServiceContact service={offer.service} source="pricing">
-                  {offer.cta}
-                </ServiceContact>
+                {offer.service === "discussion" ? (
+                  <ServiceContact service={offer.service} source="pricing">
+                    {offer.cta}
+                  </ServiceContact>
+                ) : (
+                  <TalkToMarcus
+                    topic={
+                      offer.service === "preparation" ? "creation" : "digital"
+                    }
+                  />
+                )}
               </div>
             </li>
           ))}

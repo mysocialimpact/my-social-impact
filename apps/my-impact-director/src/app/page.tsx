@@ -1,8 +1,10 @@
+import { CreationNote } from "@/components/report-help";
 import Image from "next/image";
 import Link from "next/link";
 import { HumanIntention } from "./games/artworks/archive/human-intention/artwork";
 import { Chorus } from "@/components/chorus";
 import { Mind } from "@/components/director-art";
+import { reportPrices } from "@/lib/services";
 import { ReportWindow } from "@/components/report-window";
 import { TeamPortraits } from "@/components/team-portraits";
 import {
@@ -90,8 +92,8 @@ const offers = [
   ],
   [
     "Create",
-    "Human storytelling, writing and design, amplified by AI.",
-    "Digitise from £500 · Create from £1,000",
+    "Bring your impact to life. Turn existing information into an interactive report or create a new one.",
+    `Digitise from ${reportPrices.digital} · Create from ${reportPrices.creation}`,
     "/impact-report-reviews#report-production",
     "/brand/chris-arnold.webp",
     "Dr Chris Arnold",
@@ -285,6 +287,7 @@ export default async function Home() {
               </Link>
               <span>No purchase needed.</span>
             </div>
+            <CreationNote />
           </div>
           <ReportWindow festive={festive} examples={examples} />
         </div>

@@ -1,6 +1,10 @@
+import { reportPrices } from "@/lib/services";
 import { Arrow } from "./icons";
 import Link from "next/link";
-import { bespokeSolutionsPath, ongoingSupportPath } from "@/lib/service-journeys";
+import {
+  bespokeSolutionsPath,
+  ongoingSupportPath,
+} from "@/lib/service-journeys";
 export function ServiceStories() {
   return (
     <div className="service-lines">
@@ -24,7 +28,7 @@ export function ServiceStories() {
         <span>03</span>
         <div>
           <h3>Create an impact report.</h3>
-          <p>From £1,000 for an appropriately scoped report.</p>
+          <p>Research, writing and design from {reportPrices.creation}.</p>
         </div>
         <span aria-hidden="true">
           <Arrow diagonal />
@@ -34,7 +38,10 @@ export function ServiceStories() {
         <span>04</span>
         <div>
           <h3>Digitise your report.</h3>
-          <p>Digital starter from £500. Larger builds quoted separately.</p>
+          <p>
+            Interactive reports and presentations using existing material from{" "}
+            {reportPrices.digital}.
+          </p>
         </div>
         <span aria-hidden="true">
           <Arrow diagonal />
@@ -57,7 +64,10 @@ export function ServiceStories() {
         <span>06</span>
         <div>
           <h3>Bespoke solutions and builds.</h3>
-          <p>Explore a practical solution with The Ideas Shed. Start with a £50 kickoff.</p>
+          <p>
+            Explore a practical solution with The Ideas Shed. Start with a £50
+            kickoff.
+          </p>
         </div>
         <Arrow diagonal />
       </Link>

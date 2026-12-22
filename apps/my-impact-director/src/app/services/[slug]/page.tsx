@@ -1,5 +1,6 @@
+import { TalkToMarcus } from "@/components/report-help";
 import { LinkedServiceContact } from "@/components/linked-service-contact";
-import { DigitalOffer } from "@/components/report-services";
+import { DigitalExample } from "@/components/digital-example";
 import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { designReviewPath } from "@/lib/service-journeys";
@@ -36,17 +37,37 @@ export default async function ServicePage({
         </aside>
       </PageHero>
       <section className="section">
-        {slug === "digitisation" && <DigitalOffer />}
+        {slug === "digitisation" && <DigitalExample />}
         {["preparation", "digitisation", "improvement"].includes(slug) && (
-          <p>Meet <Link href={designReviewPath + "#purpose-works"}>Purpose Works</Link>, our specialist creative partner.</p>
+          <p>
+            Meet{" "}
+            <Link href={designReviewPath + "#purpose-works"}>
+              Purpose Works
+            </Link>
+            , our specialist creative partner.
+          </p>
         )}
         <div id="enquire" data-chapter="Enquire">
-          <LinkedServiceContact
-            service={slug as Service}
-            reviewId={
-              review && /^[a-f0-9-]{36}$/i.test(review) ? review : undefined
-            }
-          />
+          {slug === "digitisation" ||
+          slug === "preparation" ||
+          slug === "improvement" ? (
+            <TalkToMarcus
+              topic={
+                slug === "digitisation"
+                  ? "digital"
+                  : slug === "preparation"
+                    ? "creation"
+                    : "improvement"
+              }
+            />
+          ) : (
+            <LinkedServiceContact
+              service={slug as Service}
+              reviewId={
+                review && /^[a-f0-9-]{36}$/i.test(review) ? review : undefined
+              }
+            />
+          )}
         </div>
       </section>
     </>

@@ -1,4 +1,5 @@
 "use client";
+import { ReportHelp } from "@/components/report-help";
 import { CustomerError } from "@/components/customer-error";
 import { RecentProjects } from "./workshop/RecentProjects";
 import { PageHero } from "@/components/page-hero";
@@ -168,6 +169,7 @@ export function SavedReviews() {
       <ExcellenceProgress />
       <RecentProjects key={user.id} scope={user.id} />
       <ReportLibrary founder={user.founder} />
+      <ReportHelp progress />
       <aside className="progress-wrap progress-services">
         <h2>One report. Three perspectives.</h2>
         <p>

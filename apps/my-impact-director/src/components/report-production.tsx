@@ -1,44 +1,48 @@
+import { DigitalExample } from "./digital-example";
+import { TalkToMarcus } from "./report-help";
+import { reportPrices } from "@/lib/services";
 import Link from "next/link";
 import { designReviewPath } from "@/lib/service-journeys";
 import s from "./offering.module.css";
 
-export function ReportProduction({ branding }: { branding?: React.ReactNode }) {
+export function ReportProduction({
+  branding,
+  demo,
+}: {
+  branding?: React.ReactNode;
+  demo?: boolean;
+}) {
   return (
     <>
       <div className={s.offerIntro}>
         <div>
-          <h2>Better impact reports. In less time.</h2>
+          <h2>Bring your impact to life.</h2>
           <p>
-            Our impact, marketing and design professionals use AI to speed up
-            research, writing, editing and design exploration. People lead the
-            creative direction and check the final work.
+            Turn a PDF into an interactive report. Or start from scratch with
+            our writers, researchers and designers.
           </p>
         </div>
         {branding}
       </div>
       <div className={s.offerList}>
         <article>
-          <h3>Create an impact report</h3>
-          <p className={s.fee}>From £1,000</p>
+          <h3>Make it interactive</h3>
+          <p className={s.fee}>From {reportPrices.digital}</p>
           <p>
-            Turn evidence into a straightforward, professionally presented
-            report. We can agree help with planning, writing, editing,
-            storytelling, design and data presentation.
+            Digitise your existing impact report or bring together information
+            from your website and documents in an online report, interactive
+            presentation or showcase.
           </p>
-          <Link href="/services/preparation#enquire">
-            Discuss a new report →
-          </Link>
+          <TalkToMarcus topic="digital" />
         </article>
         <article>
-          <h3>Digitise an existing report</h3>
-          <p className={s.fee}>From £500</p>
+          <h3>Create an impact report</h3>
+          <p className={s.fee}>From {reportPrices.creation}</p>
           <p>
-            Start with an agreed part of your report. Explore responsive pages,
-            interactive charts, digital storytelling and clearer navigation.
+            Need new research or help gathering evidence? We can plan, write and
+            design your next report with you.
           </p>
-          <Link href="/services/digitisation#enquire">
-            Discuss a digital report →
-          </Link>
+          <TalkToMarcus topic="creation" />
         </article>
         <article>
           <h3>Design and communications</h3>
@@ -54,9 +58,10 @@ export function ReportProduction({ branding }: { branding?: React.ReactNode }) {
         </article>
       </div>
       <p className={s.terms}>
-        One-off starting prices cover the scope we agree. Your quote depends on
-        the scale, complexity, source material and requirements.
+        We agree scope and fees with you before work starts. Digitisation uses
+        existing material only.
       </p>
+      {demo && <DigitalExample />}
     </>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { designReviewPath, ongoingSupportPath } from "@/lib/service-journeys";
+import { ongoingSupportPath } from "@/lib/service-journeys";
 import { useSession } from "./session";
 import { ServiceContact } from "./service-contact";
 import {
@@ -8,7 +8,7 @@ import {
   MARCUS_EMAIL,
   supportTiers,
 } from "@/lib/services";
-import { DigitalOffer } from "./report-services";
+import { TalkToMarcus } from "./report-help";
 import { identity } from "@/lib/publication";
 import type { Framework } from "@/lib/rubric";
 export function ContextualOffers({
@@ -77,19 +77,15 @@ export function ContextualOffers({
             <b>{o.price}</b>
             <h3>{o.title}</h3>
             <p>{o.copy}</p>
-            {o.service === "improvement" && (
-              <>
-                <p><a href={designReviewPath + "#purpose-works"}>Purpose Works</a> brings creative judgement. The Ideas Shed helps turn digital ideas into working reports.</p>
-                <DigitalOffer />
-              </>
+            {o.service === "discussion" ? (
+              <ServiceContact {...link} service={o.service}>
+                Book a professional consultation
+              </ServiceContact>
+            ) : (
+              <TalkToMarcus
+                topic={o.service === "preparation" ? "creation" : "digital"}
+              />
             )}
-            <ServiceContact {...link} service={o.service}>
-              {o.service === "discussion"
-                ? "Book a professional consultation"
-                : o.service === "preparation"
-                  ? "Let’s make my next report"
-                  : o.cta}
-            </ServiceContact>
           </article>
         ))}
       </div>
@@ -100,7 +96,9 @@ export function ContextualOffers({
           support from {supportTiers[0].price}.
         </p>
         <a href={ongoingSupportPath}>Explore ongoing support →</a>
-        <ServiceContact {...link} service="supported">Talk about ongoing support</ServiceContact>
+        <ServiceContact {...link} service="supported">
+          Talk about ongoing support
+        </ServiceContact>
       </div>
     </section>
   );

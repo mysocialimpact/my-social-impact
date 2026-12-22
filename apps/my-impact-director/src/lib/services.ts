@@ -1,3 +1,5 @@
+export const reportPrices = { digital: "£250", creation: "£1,000" } as const;
+
 export const services = {
   discussion: {
     name: "Professional report consultation",
@@ -13,8 +15,7 @@ export const services = {
   improvement: {
     name: "Improve or digitise my report",
     heading: "Let’s bring your report to life.",
-    intro:
-      "Creative improvements or a digital starter from £500 for a clearly scoped project: sharper writing, stronger storytelling, more effective design or an engaging online experience. Larger projects are quoted separately.",
+    intro: `Creative editing and design from £500. Digitise your existing material from ${reportPrices.digital}.`,
     benefits: [
       "Structure, copy editing and storytelling",
       "Typography, layout and charts",
@@ -36,8 +37,7 @@ export const services = {
   preparation: {
     name: "Create an Impact Report",
     heading: "A report that does your impact justice.",
-    intro:
-      "Complete impact reports from £1,000 for an appropriately scoped project. We can help review evidence, research meaningful outcomes, structure, write, design and publish your next report. Price depends on size, complexity, evidence and production needs.",
+    intro: `Full impact report creation from ${reportPrices.creation}. We’ll plan the research, gather evidence and write and design your report.`,
     benefits: [
       "A clear purpose, audience and reporting structure",
       "Practical evidence collection and impact analysis",
@@ -46,9 +46,8 @@ export const services = {
   },
   digitisation: {
     name: "Digitise Your Impact Report",
-    heading: "Your report deserves more than a PDF.",
-    intro:
-      "Digital report starter from £500. My Social Impact and The Ideas Shed can turn an agreed part of your PDF into a useful digital experience. A limited-scope one-day starter; larger or more sophisticated builds quoted separately.",
+    heading: "Bring your impact to life.",
+    intro: `From ${reportPrices.digital}. Turn your existing report, website or documents into an interactive online report, presentation or showcase. New research and evidence gathering are separate.`,
     benefits: [
       "An accessible experience across phones, tablets and desktops",
       "Interactive presentation and useful data visualisation",
@@ -195,15 +194,15 @@ export const reportOffers = [
   },
   {
     service: "improvement",
-    title: "Improve or digitise your report.",
-    price: "From £500",
-    copy: "Sharper writing, stronger storytelling, better design and charts — or an engaging digital experience. A focused creative improvement or digital starter, with scope agreed together.",
+    title: "Bring your impact to life.",
+    price: `From ${reportPrices.digital}`,
+    copy: "Turn your existing report, website or documents into an interactive digital experience.",
     cta: "Bring my report to life",
   },
   {
     service: "preparation",
     title: "Create your next impact report.",
-    price: "From £1,000",
+    price: `From ${reportPrices.creation}`,
     copy: "Evidence, research, structure, writing, design and publication support. A starting price for an appropriately scoped project; size, complexity and evidence needs shape the quote.",
     cta: "Let’s make your next report",
   },

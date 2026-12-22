@@ -1,3 +1,4 @@
+import { ReportHelp } from "@/components/report-help";
 import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "./page.module.css";
@@ -28,7 +29,9 @@ export default function ForBCorps() {
     <article className={styles.feature} aria-labelledby="b-corp-title">
       <header className={styles.hero}>
         <div className={styles.heroInner}>
-          <p className={styles.kicker}>For B Corps · UK &amp; Africa</p>
+          <p className={styles.kicker}>
+            For B Corps and social enterprises · UK &amp; Africa
+          </p>
           <h1 id="b-corp-title">
             <span>Better reporting.</span>
             <span>Greater impact.</span>
@@ -132,6 +135,7 @@ export default function ForBCorps() {
           </Link>
         </div>
       </section>
+      <ReportHelp />
     </article>
   );
 }

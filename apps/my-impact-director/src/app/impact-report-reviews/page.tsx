@@ -110,6 +110,11 @@ export default async function ImpactReportReviews({
           <Link className="button primary" href={example.href}>
             {example.action} →
           </Link>
+          {audience === "charities" && (
+            <a href="#report-production">
+              Turn your evidence into an interactive report ↓
+            </a>
+          )}
         </section>
       )}
       <section
@@ -265,7 +270,7 @@ export default async function ImpactReportReviews({
         className="review-studio positioning-paper"
       >
         <div className="campaign-width">
-          <ReportProduction />
+          <ReportProduction demo />
         </div>
       </section>
 

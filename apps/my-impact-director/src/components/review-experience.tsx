@@ -1,6 +1,5 @@
 "use client";
 import { CustomerError } from "@/components/customer-error";
-import { designReviewPath } from "@/lib/service-journeys";
 import { ExcellenceIntro } from "./excellence-intro";
 import { SnapshotResults } from "./snapshot-results";
 import { CommercialTop } from "./report-commercial";
@@ -904,33 +903,10 @@ export function ReviewExperience({
                 )
               }
             />
-            <details className="se-tools">
-              <summary>Help with report production</summary>
-              <section
-                className="support-cta"
-                aria-labelledby="report-production-help"
-              >
-                <div>
-                  <h3 id="report-production-help">
-                    Put your findings into practice.
-                  </h3>
-                  <p>
-                    Purpose Works can help with writing, storytelling and
-                    design. Plan a new report from £1,000 or a focused digital
-                    edition from £500.
-                  </p>
-                  <p>
-                    <Link href="/bespoke-solutions?from=report#conversation">
-                      Need a better way to collect evidence? Explore a tool with
-                      Pinky · £50 kickoff →
-                    </Link>
-                  </p>
-                </div>
-                <Link href={designReviewPath + "#report-production"}>
-                  See report production options →
-                </Link>
-              </section>
-            </details>
+            <Link href="/bespoke-solutions?from=report#conversation">
+              Need a better way to collect evidence? Explore a tool with Pinky ·
+              £50 kickoff →
+            </Link>
           </>
         ) : (
           <ReviewLearning

@@ -1,3 +1,4 @@
+import { ReportHelp } from "@/components/report-help";
 import { British } from "./british";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -130,6 +131,7 @@ export async function Campaign({
           </small>
         </div>
       </section>
+      <ReportHelp digitalOnly />
       <div className={s.relay} id="pass-it-on">
         <PassItOn festive={false} region={region} />
       </div>

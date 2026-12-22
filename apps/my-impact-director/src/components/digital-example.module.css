@@ -1,0 +1,114 @@
+:global(#main) .example {
+  margin: 36px 0 18px;
+  color: #111;
+  font: 500 16px/1.35 var(--sans);
+  letter-spacing: -0.02em;
+}
+.example figcaption,
+.comparison,
+.filters,
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.example figcaption {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.example figcaption b {
+  font-size: 20px;
+  letter-spacing: -0.04em;
+}
+.example figcaption a,
+.credit {
+  font-size: 14px;
+}
+.comparison {
+  align-items: stretch;
+  gap: 0;
+}
+.comparison > div {
+  flex: 1 1 360px;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 44px);
+}
+.source {
+  background: #fff;
+  border: 1px solid #d5d3cb;
+}
+.label {
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 18px;
+}
+.source table {
+  border-collapse: collapse;
+  width: 100%;
+  font:
+    400 clamp(13px, 1.3vw, 16px)/1.2 Georgia,
+    serif;
+}
+.source caption {
+  font:
+    400 25px/1.2 Georgia,
+    serif;
+  text-align: left;
+  margin-bottom: 14px;
+}
+.source :is(td, th) {
+  border-bottom: 1px solid #ddd;
+  text-align: right;
+  padding: 10px 2px;
+  color: #333;
+}
+.source th:first-child {
+  text-align: left;
+}
+.chart {
+  background: #101010;
+  color: white;
+}
+.filters {
+  gap: 5px;
+}
+:global(#main) .filters button {
+  border: 1px solid #aaa;
+  border-radius: 30px;
+  padding: 10px clamp(9px, 1.2vw, 16px);
+  background: transparent;
+  color: white;
+  font: 600 14px/1.2 var(--sans);
+}
+:global(#main) .filters button[aria-pressed="true"] {
+  background: white;
+  color: #111;
+}
+.line {
+  flex-wrap: nowrap;
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+.line b {
+  font-size: clamp(36px, 4vw, 56px);
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.track {
+  background: #383838;
+}
+.track div {
+  height: 8px;
+  background: #ff5928;
+}
+.credit {
+  margin-top: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track div {
+    transition: width 0.3s ease;
+  }
+}

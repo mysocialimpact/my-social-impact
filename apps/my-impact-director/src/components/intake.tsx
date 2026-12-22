@@ -1,4 +1,5 @@
 "use client";
+import { CreationNote } from "@/components/report-help";
 import { CustomerError } from "@/components/customer-error";
 import type { Region } from "@/lib/challenge-regions";
 import type { Group } from "@/lib/challenge";
@@ -631,6 +632,7 @@ export function Intake({
           </a>
         </p>
       )}
+      {!busy && !file && !find && !linkMode && <CreationNote />}
       {find && selection && (
         <button
           className="button primary full"

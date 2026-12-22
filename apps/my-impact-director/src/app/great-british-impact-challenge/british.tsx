@@ -1,3 +1,4 @@
+import { ReportHelp } from "@/components/report-help";
 import Image from "next/image";
 import { ukChallenge, type Example } from "@/lib/uk-challenge";
 import { pwcCohort, publicPwcPath } from "@/lib/pwc-impact-cohort";
@@ -117,6 +118,7 @@ export async function British({
       >
         <Shelf examples={examples} festive={festive} />
       </BritishHero>
+      <ReportHelp digitalOnly />
       <div className={s.relay} id="pass-it-on">
         <PassItOn festive={festive} region="uk" />
       </div>
