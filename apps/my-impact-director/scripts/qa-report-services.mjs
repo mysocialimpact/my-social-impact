@@ -48,7 +48,7 @@ try {
       const privatePage = path.startsWith("/reviews");
       await page.unroute("**/api/**");
       await page.route("**/api/**", (route) => {
-        const url = new URL(route.request().url);
+        const url = new URL(route.request().url());
         if (route.request().method() !== "GET")
           return route.fulfill({ json: {} });
         if (!privatePage) return route.continue();
@@ -105,9 +105,27 @@ try {
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await copies.count(), count);
         const links = await page
-          .locator('a[href^="mailto:"][href*="&body="]')
+          .locator('a[href^="mailto:marcus@"][href*="&body="]')
           .evaluateAll((items) => items.map((i) => i.href));
         assert.ok(links.length >= count * 2);
+        if (
+          path === "/" ||
+          path === "/review" ||
+          path.includes("impact-challenge") ||
+          path.includes("impact-report-reviews")
+        ) {
+          const note = page
+            .locator("aside")
+            .filter({ hasText: "Don’t have an impact report yet?" })
+            .last();
+          assert.match(await note.innerText(), /from £1,000/);
+          assert.match(
+            await note
+              .getByRole("link", { name: /Talk to Marcus/ })
+              .getAttribute("href"),
+            /Create%20my%20next/,
+          );
+        }
         for (const link of links) {
           const url = new URL(link);
           assert.equal(url.pathname, address);

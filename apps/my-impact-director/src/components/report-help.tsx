@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "./icons";
 import { useState } from "react";
 import { MARCUS_EMAIL, reportPrices } from "@/lib/services";
 import s from "./report-help.module.css";
@@ -45,8 +46,12 @@ export function TalkToMarcus({ topic }: { topic: Topic }) {
   }
   return (
     <div className={s.contact}>
-      <a className={s.talk} href={mail(topic)}>
-        Talk to Marcus <span aria-hidden="true">↗</span>
+      <a
+        className={s.talk}
+        href={mail(topic)}
+        aria-label={`Talk to Marcus — ${enquiries[topic][0]}`}
+      >
+        Talk to Marcus <Arrow diagonal />
       </a>
       <div className={s.address}>
         <a href={mail(topic)}>{MARCUS_EMAIL}</a>
@@ -66,6 +71,7 @@ export function CreationNote() {
       <div>
         Impact report creation — <b>from {reportPrices.creation}</b>.
       </div>
+      <div>Contact Marcus directly to discuss your report.</div>
       <TalkToMarcus topic="creation" />
     </aside>
   );
@@ -105,7 +111,7 @@ export function ReportHelp({
                 {topic === "creation"
                   ? reportPrices.creation
                   : reportPrices.digital}{" "}
-                ↗
+                <Arrow diagonal />
               </b>
             </a>
           ))}

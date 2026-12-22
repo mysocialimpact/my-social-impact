@@ -111,9 +111,11 @@ export default async function ImpactReportReviews({
             {example.action} →
           </Link>
           {audience === "charities" && (
-            <a href="#report-production">
-              Turn your evidence into an interactive report ↓
-            </a>
+            <p className="report-example-link">
+              <a href="#report-production">
+                Turn your evidence into an interactive report ↓
+              </a>
+            </p>
           )}
         </section>
       )}

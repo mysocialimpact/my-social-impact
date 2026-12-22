@@ -99,14 +99,22 @@
   font: 600 17px/1.2 var(--sans);
 }
 .options a span {
-  flex: 1 1 175px;
+  flex: 1 1 150px;
 }
 .options a b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: #963415;
   white-space: nowrap;
 }
 .options a:hover span {
   text-decoration: underline;
+}
+.options svg,
+.talk svg {
+  width: 16px;
+  height: 16px;
 }
 @media print {
   .note,

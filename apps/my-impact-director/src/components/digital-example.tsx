@@ -17,7 +17,7 @@ export function DigitalExample() {
       <figcaption>
         <b>Digitisation demo · Migrateful</b>
         <a href="https://www.migrateful.org/wp-content/uploads/2026/04/Migrateful-Impact-Report-2425.pdf#page=23">
-          2024/25 impact report · p. 23 (PDF) ↗
+          2024/25 impact report · p. 23 (PDF)
         </a>
       </figcaption>
       <div className={s.comparison}>

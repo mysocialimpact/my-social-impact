@@ -699,6 +699,9 @@
   padding-block: clamp(1.5rem, 4vw, 3rem);
   scroll-margin-top: calc(var(--header-height, 110px) + 1rem);
 }
+.review-journey-example .report-example-link {
+  margin: 1rem 0 0;
+}
 .review-journey-example > p {
   max-width: 65ch;
 }
