@@ -5,13 +5,21 @@ export const assessmentPrices: Record<AssessmentTier, number> = {
   ultimate: 2900,
   human: 14900,
 };
+export const consultationDeposit = 5000;
+export const plannedDigitalPrices = { advanced: 900, ultimate: 1900 } as const;
 export const assessmentTierNames: Record<AssessmentTier, string> = {
   advanced: "Advanced AI",
   ultimate: "Ultimate AI",
   human: "Human Intelligence",
 };
 
+export const assessmentUpgradeModels = {
+  advanced: "openai/gpt-6.1-sol",
+  ultimate: "openai/gpt-6-astra",
+} as const;
+
 export type SettledAssessmentPayment = {
+  meeting_state?: string | null;
   tier: AssessmentTier;
   paid_pence: number;
   refunded_pence: number;
@@ -65,7 +73,8 @@ export function assessmentEntitlement(
       payment.tier === "human" &&
       payment.paid_pence > payment.refunded_pence &&
       payment.blocked_pence === 0 &&
-      net >= assessmentPrices.human - payment.discount_pence,
+      (payment.meeting_state === "confirmed" ||
+        net >= assessmentPrices.human - payment.discount_pence),
   );
   if (purchasedHuman) return "human";
   if (net >= assessmentPrices.ultimate) return "ultimate";

@@ -205,6 +205,9 @@ test(
           "DELETE FROM director.reports WHERE id=(SELECT report_id FROM director.reviews WHERE id=$1)",
           [id],
         );
+      await query("DELETE FROM director.verified_addresses WHERE owner_id=ANY($1::text[])", [
+        users,
+      ]);
       await query("DELETE FROM director.users WHERE id=ANY($1::text[])", [
         users,
       ]);

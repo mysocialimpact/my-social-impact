@@ -1,0 +1,351 @@
+import { PerspectiveOptions } from "./perspective-options";
+import { editorialNotes } from "@/lib/review-editorial";
+import { ScoreAreas } from "./review-preview";
+import { reportStages } from "@/lib/report-context";
+import Link from "next/link";
+import { useContext, type ReactNode } from "react";
+import { useSession } from "./session";
+import { ReportCommerce } from "./report-commercial";
+import type { TierValues } from "@/lib/commercial-policy-types";
+import { money } from "@/lib/review-offers";
+import type { ExperienceReview } from "./review-experience";
+import type { ReviewResult } from "@/lib/pipeline";
+import { publication, identity } from "@/lib/publication";
+import { type Framework } from "@/lib/rubric";
+import {
+  bundleProposition,
+  paidLevels,
+  perspectives,
+} from "@/lib/review-proposition";
+import "./snapshot-results.css";
+
+export function SnapshotScores({
+  result,
+  framework,
+  organisation,
+  title,
+  shared = false,
+}: {
+  result: ReviewResult;
+  framework: Framework;
+  organisation: string;
+  title: string;
+  shared?: boolean;
+}) {
+  const view = publication(result, framework);
+  const name = perspectives.find((p) => p.id === framework)!.name;
+  return (
+    <header
+      className="snapshot-cover"
+      id="assessment-scores"
+      data-chapter="Snapshot"
+    >
+      <div className="snapshot-lead">
+        <div>
+          <p className="snapshot-label">
+            {shared ? "Shared impact report snapshot" : "Your free snapshot"}
+          </p>
+          <h1>{organisation || result.context.organisation || title}</h1>
+          <p className="snapshot-title">
+            {title || result.context.title} <span>· {name}</span>
+          </p>
+          <p className="editorial-welcome">
+            {result.version.includes("-snapshot-v1-")
+              ? result.editorialIntroduction || result.actions.summary
+              : view.verdict}
+          </p>
+        </div>
+        <div className="snapshot-grade">
+          {view.overall ? (
+            <>
+              <span>Report score</span>
+              <strong>
+                {view.overall.percent}
+                <small>/100</small>
+              </strong>
+              <b>{view.overall.label}</b>
+            </>
+          ) : (
+            <>
+              <span>Report score</span>
+              <b>{view.withheld}</b>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="snapshot-scores">
+        <ScoreAreas
+          areas={view.pillars.map((p) => ({
+            name: p.name,
+            percent: p.rating?.percent ?? null,
+          }))}
+        />
+        <details className="snapshot-caption">
+          <summary>How to read these scores</summary>
+          <p>
+            Area scores show the percentage of available points earned.{" "}
+            {identity[framework].note}
+          </p>
+          {!!result.limitations?.length && (
+            <ul className="snapshot-limitations">
+              {result.limitations.map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </details>
+      </div>
+    </header>
+  );
+}
+
+export function SnapshotResults({
+  review,
+  framework,
+  checkout,
+  legacy,
+  contribution,
+  save,
+  savedActions,
+  suggested,
+}: {
+  review: ExperienceReview & { result: ReviewResult };
+  framework: Framework;
+  checkout?: ReactNode;
+  legacy?: ReactNode;
+  contribution?: ReactNode;
+  save: ReactNode;
+  savedActions?: ReactNode;
+  suggested?: TierValues;
+}) {
+  const commerce = useContext(ReportCommerce);
+  const { user } = useSession();
+  const pricing = commerce?.pricePolicy?.suggested ?? suggested;
+  const bundle = review.commercial_model === "snapshot_v1";
+  const paid =
+    bundle &&
+    !!commerce &&
+    ["advanced", "ultimate", "human"].includes(commerce.level);
+  const reportContext = review.full && review.report_context && (
+    <details className="reading-context">
+      <summary>
+        Your report context · {reportStages[review.report_context.stage]}
+      </summary>
+      <p>
+        {review.report_context.priorities ||
+          "No additional priorities supplied."}
+      </p>
+    </details>
+  );
+  if (paid)
+    return (
+      <article className="snapshot-reader snapshot-purchased">
+        <header className="snapshot-lead">
+          <div>
+            <p className="snapshot-label">
+              Your complete review ·{" "}
+              {paidLevels.find((p) => p.key === commerce.level)?.name}
+            </p>
+            <h1>{review.organisation || review.result.context.organisation}</h1>
+            <p className="snapshot-title">{review.title}</p>
+          </div>
+        </header>
+        {reportContext}
+        <div id="snapshot-upgrades" data-chapter="Purchased review">
+          {checkout}
+        </div>
+        <details className="snapshot-legacy">
+          <summary>Open your original free snapshot</summary>
+          <SnapshotScores
+            result={review.result}
+            framework={framework}
+            organisation={review.organisation}
+            title={review.title}
+          />
+        </details>
+        <Link href="/reviews">Return to My Reports →</Link>
+      </article>
+    );
+  return (
+    <article className="snapshot-reader">
+      <SnapshotScores
+        result={review.result}
+        framework={framework}
+        organisation={review.organisation}
+        title={review.title}
+      />
+      {review.full &&
+        [true, false].map((strength) => {
+          const notes = editorialNotes(review.result, framework).filter(
+            (n) => n.strength === strength,
+          );
+          if (!notes.length) return null;
+          return (
+            <section
+              key={String(strength)}
+              className="review-insights"
+              id={strength ? "report-strengths" : "report-opportunities"}
+              data-chapter={strength ? "Strengths" : "Opportunities"}
+              data-strength={strength}
+            >
+              <h2>
+                {strength
+                  ? "What you’re doing well"
+                  : "Opportunities to build on"}
+              </h2>
+              {notes.map((note) => (
+                <article key={note.question}>
+                  <h3>{note.heading}</h3>
+                  <div>
+                    <p>{note.detail}</p>
+                    {!!note.evidence.length && (
+                      <details>
+                        <summary>View supporting evidence</summary>
+                        {note.evidence.map((e, i) => (
+                          <blockquote key={i}>
+                            {e.quote}{" "}
+                            <Link
+                              href={`/reviews/${review.id}/source?page=${e.page}`}
+                            >
+                              PDF page {e.page}
+                            </Link>
+                          </blockquote>
+                        ))}
+                      </details>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </section>
+          );
+        })}
+      {reportContext}
+      {legacy}
+      <section
+        className="snapshot-breadth"
+        id="perspectives"
+        data-chapter="Perspectives"
+      >
+        <h2>
+          {bundle ? (
+            <>
+              See the <em>complete picture.</em>
+            </>
+          ) : (
+            <>
+              Your three <em>perspectives.</em>
+            </>
+          )}
+        </h2>
+        <ul>
+          {perspectives.map((perspective) => {
+            const f = perspective.id;
+            const saved = review.siblings.find(
+              (s) =>
+                s.framework === f && s.status === "complete" && s.has_result,
+            );
+            return (
+              <li key={f}>
+                <span className="snapshot-label">
+                  {f === framework
+                    ? "Assessed"
+                    : saved
+                      ? "Saved"
+                      : bundle
+                        ? "With upgrade"
+                        : "Another perspective"}
+                </span>
+                <h3>{perspective.name}</h3>
+                <p>
+                  {
+                    {
+                      claims: "Trust in your claims",
+                      excellence: "Quality of reporting",
+                      report: "Design and communication",
+                    }[f]
+                  }
+                </p>
+                {bundle && review.full && !saved && f !== framework && (
+                  <PerspectiveOptions
+                    reviewId={review.id}
+                    framework={f}
+                    freePerspective={framework}
+                    href="#snapshot-upgrades"
+                  />
+                )}
+                {saved && f !== framework && (
+                  <Link href={`/reviews/${saved.id}?results=1&from=library`}>
+                    Open results →
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <section className="snapshot-action" id="scores-to-action">
+        <h2>
+          From scores <em>to action.</em>
+        </h2>
+        <p>
+          {bundle
+            ? "Your free review is the starting point. Every paid level looks more closely at this perspective and reviews the other two, with evidence and practical edits for this report."
+            : "Your original findings are saved. Choose a deeper reading of this assessment."}
+        </p>
+      </section>
+      <div id="snapshot-upgrades" data-chapter="Intelligence">
+        {checkout || (
+          <div className="snapshot-choice-note">
+            <h2>Choose your intelligence</h2>
+            {bundle && (
+              <p>
+                <strong>{bundleProposition}</strong> Get a deeper assessment of
+                your free perspective and detailed findings from the other two.
+              </p>
+            )}
+            <div className="snapshot-options-preview">
+              {paidLevels.map((p) => (
+                <section key={p.key}>
+                  <h3>{p.name}</h3>
+                  {pricing && (
+                    <strong>{money(pricing[p.key])} suggested</strong>
+                  )}
+                  <p>{p.outcome}</p>
+                </section>
+              ))}
+            </div>
+            <p>Your purchase helps keep free snapshots accessible.</p>
+            {!user?.emailVerified && (
+              <a className="button secondary" href="#keep-review">
+                Verify my email for upgrade options
+              </a>
+            )}{" "}
+            <Link href="/pricing#ai">Explore pricing and availability →</Link>
+          </div>
+        )}
+      </div>
+      {contribution}
+      <section
+        className="snapshot-save"
+        id="save-progress"
+        data-chapter="My reports"
+      >
+        <div className="snapshot-history">
+          <div>
+            <h2>Save your progress.</h2>
+            <p>
+              {user?.emailVerified
+                ? "Saved to your reporting history."
+                : "Keep this assessment for your next reporting period."}
+            </p>
+          </div>
+          <Link className="button secondary" href="/reviews">
+            Open My Reports →
+          </Link>
+        </div>
+        {save}
+        {savedActions}
+      </section>
+    </article>
+  );
+}

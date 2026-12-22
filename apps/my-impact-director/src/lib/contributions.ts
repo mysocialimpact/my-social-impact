@@ -1,5 +1,9 @@
+import { shed, shedConnected, shedMerchant } from "./shed-service";
+import { isOnboardingTest } from "./onboarding-test";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { labelMsiPayment } from "./msi-payment";
+import { readCommercialPolicy } from "./commercial-policy";
 import { query, transaction } from "./db";
 import type { Identity } from "./auth";
 import { AppError } from "./security";
@@ -34,6 +38,7 @@ export type Contribution = {
   report_id: string | null;
   review_id: string | null;
   attempt_key: string;
+  msi_attribution: boolean;
   amount_pence: number;
   currency: string;
   livemode: boolean;
@@ -52,7 +57,7 @@ export function contributionConfig() {
   const validKeys = live
     ? publicKey.startsWith("pk_live_")
     : secret.startsWith("sk_test_") && publicKey.startsWith("pk_test_");
-  const configured =
+  const direct =
     validKeys &&
     !!process.env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_") &&
     /^acct_[A-Za-z0-9]+$/.test(
@@ -60,13 +65,21 @@ export function contributionConfig() {
     ) &&
     !!process.env.CONTRIBUTIONS_MERCHANT_NAME?.trim() &&
     (process.env.VERCEL_ENV === "production" ? live : !live);
+  const bridgeKey = process.env.ASSESSMENT_STRIPE_PUBLISHABLE_KEY || "";
+  const bridge = !direct && shedConnected() && bridgeKey.startsWith("pk_live_");
+  const configured = direct || bridge;
   return {
     available: configured && process.env.CONTRIBUTIONS_ENABLED === "true",
     configured,
-    live,
-    publicKey,
-    merchant: process.env.CONTRIBUTIONS_MERCHANT_NAME || "",
-    account: process.env.CONTRIBUTIONS_STRIPE_ACCOUNT_ID || "",
+    bridge,
+    live: bridge || live,
+    publicKey: bridge ? bridgeKey : publicKey,
+    merchant: bridge
+      ? "The Ideas Shed Limited"
+      : process.env.CONTRIBUTIONS_MERCHANT_NAME || "",
+    account: bridge
+      ? shedMerchant
+      : process.env.CONTRIBUTIONS_STRIPE_ACCOUNT_ID || "",
     maximum: maximumContribution(),
   };
 }
@@ -86,9 +99,9 @@ export async function stripeRequest<T>(
   path: string,
   params?: URLSearchParams,
   idempotency?: string,
+  secret = process.env.STRIPE_SECRET_KEY || "",
 ): Promise<T> {
-  const secret = process.env.STRIPE_SECRET_KEY || "";
-  if (!/^sk_(test|live)_/.test(secret))
+  if (!/^(?:(?:sk|rk)_(?:test|live)|rkcs_test)_/.test(secret))
     throw new AppError(503, "Secure payment is unavailable.");
   let response: Response;
   try {
@@ -125,6 +138,24 @@ export async function stripeRequest<T>(
 }
 export async function verifiedMerchant() {
   const config = requireConfig();
+  if (config.bridge) {
+    const merchant = await shed<{
+      id: string;
+      charges_enabled: boolean;
+      live: boolean;
+      legalName?: string;
+      publishableKey: string;
+    }>("merchant");
+    if (
+      merchant.id !== config.account ||
+      !merchant.charges_enabled ||
+      !merchant.live ||
+      !merchant.legalName ||
+      merchant.publishableKey !== config.publicKey
+    )
+      throw new AppError(503, "The payment recipient could not be verified.");
+    return { ...config, legalName: merchant.legalName };
+  }
   const account = await stripeRequest<{
     id: string;
     charges_enabled: boolean;
@@ -158,16 +189,20 @@ export async function contributionReview(user: Identity, id: string) {
 }
 export async function supportSummary(user: Identity, reviewId: string) {
   const config = contributionConfig();
-  if (!config.available) return { available: false };
+  if (!config.available || (config.live && isOnboardingTest(user.email)))
+    return { available: false };
   const review = await contributionReview(user, reviewId);
   const merchant = await verifiedMerchant();
   const [support] = await query<{ supported: boolean }>(
-    "SELECT EXISTS(SELECT 1 FROM director.contributions WHERE owner_id=ANY($1::text[]) AND livemode=$2 AND amount_pence>refunded_pence AND status IN ('succeeded','partially_refunded') AND created_at>now()-interval '90 days') AS supported",
-    [user.accessIds || [user.id], config.live],
+    "SELECT EXISTS(SELECT 1 FROM director.contributions WHERE owner_id=ANY($1::text[]) AND livemode=$2 AND amount_pence>refunded_pence AND status IN ('succeeded','partially_refunded') AND report_id=$3) AS supported",
+    [user.accessIds || [user.id], config.live, review.report_id],
   );
   return {
     available: true,
     supported: support.supported,
+    options: (await readCommercialPolicy()).contributionOptions.filter(
+      (amount) => amount <= config.maximum,
+    ),
     report: review.report_id,
     scope: createHash("sha256").update(user.id).digest("hex").slice(0, 16),
     maximum: config.maximum,
@@ -194,10 +229,24 @@ export async function ownedContribution(user: Identity, id: string) {
     );
   return row;
 }
+async function readSupportSession(row: Contribution) {
+  if (!row.checkout_id)
+    throw new AppError(409, "Stripe is still opening this payment.");
+  if (requireConfig(true).bridge)
+    return shed<StripeSession>("support-session", {
+      id: row.checkout_id,
+      contribution: row.id,
+    });
+  return stripeRequest<StripeSession>(
+    `checkout/sessions/${row.checkout_id}?expand[]=payment_intent.latest_charge`,
+  );
+}
 export async function openContribution(
   user: Identity,
   input: { review: string; amount: string; attempt: string },
 ) {
+  if (contributionConfig().live && isOnboardingTest(user.email))
+    throw new AppError(409, "Use Stripe Sandbox for onboarding test payments.");
   const config = await verifiedMerchant(),
     review = await contributionReview(user, input.review);
   let amount: number;
@@ -237,7 +286,10 @@ export async function openContribution(
       [user.accessIds || [user.id], config.account, config.live],
     );
     if (active) {
-      if (active.amount_pence !== amount)
+      if (
+        active.amount_pence !== amount ||
+        active.report_id !== review.report_id
+      )
         throw new AppError(
           409,
           "A contribution is already open. Resume it or close the payment screen before changing the amount.",
@@ -248,7 +300,7 @@ export async function openContribution(
     const {
       rows: [created],
     } = await c.query<Contribution>(
-      "INSERT INTO director.contributions(owner_id,report_id,review_id,attempt_key,amount_pence,livemode,stripe_account,merchant_name,receipt_email) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",
+      "INSERT INTO director.contributions(owner_id,report_id,review_id,attempt_key,amount_pence,livemode,stripe_account,merchant_name,receipt_email,msi_attribution) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,true) RETURNING *",
       [
         user.id,
         review.report_id,
@@ -274,11 +326,15 @@ export async function openContribution(
       amount: contribution.amount_pence,
     };
   let session: StripeSession;
-  if (contribution.checkout_id)
-    session = await stripeRequest<StripeSession>(
-      `checkout/sessions/${contribution.checkout_id}?expand[]=payment_intent.latest_charge`,
-    );
-  else {
+  if (contribution.checkout_id) {
+    session = await readSupportSession(contribution);
+  } else if (config.bridge) {
+    session = await shed<StripeSession>("support-create", {
+      contribution: contribution.id,
+      amount: String(contribution.amount_pence),
+      email: contribution.receipt_email || "",
+    });
+  } else {
     const params = new URLSearchParams({
       mode: "payment",
       ui_mode: "embedded",
@@ -292,7 +348,7 @@ export async function openContribution(
       "line_items[0][price_data][product_data][name]":
         "My Impact Director — voluntary support",
       "line_items[0][price_data][product_data][description]":
-        "One-off contribution to support the development and operation of free impact report reviews.",
+        "One-off voluntary contribution to keep free impact report snapshots accessible.",
       client_reference_id: contribution.id,
       "metadata[product]": SUPPORT_PRODUCT,
       "metadata[payment_type]": "voluntary_support",
@@ -301,6 +357,8 @@ export async function openContribution(
       "payment_intent_data[metadata][payment_type]": "voluntary_support",
       "payment_intent_data[metadata][contribution_id]": contribution.id,
     });
+    if (contribution.msi_attribution)
+      labelMsiPayment(params, { stream: "voluntary_support" });
     if (contribution.receipt_email)
       params.set("customer_email", contribution.receipt_email);
     session = await stripeRequest<StripeSession>(
@@ -375,9 +433,7 @@ export async function refreshContribution(
       amount: row.amount_pence,
       refunded: row.refunded_pence,
     };
-  const session = await stripeRequest<StripeSession>(
-    `checkout/sessions/${row.checkout_id}?expand[]=payment_intent.latest_charge`,
-  );
+  const session = await readSupportSession(row);
   await recordSession(row, session, event);
   const [fresh] = await query<{
     status: string;
@@ -399,16 +455,21 @@ export async function cancelContribution(row: Contribution) {
       409,
       "Stripe may still be opening this payment. Retry the same amount to check it before starting another.",
     );
-  const session = await stripeRequest<StripeSession>(
-    `checkout/sessions/${row.checkout_id}?expand[]=payment_intent.latest_charge`,
-  );
+  const session = await readSupportSession(row);
   validateSession(row, session);
-  if (session.status === "open")
-    await stripeRequest(
-      `checkout/sessions/${row.checkout_id}/expire`,
-      new URLSearchParams(),
-      `mid-expire-${row.id}`,
-    );
+  if (session.status === "open") {
+    if (requireConfig(true).bridge)
+      await shed("support-expire", {
+        id: row.checkout_id,
+        contribution: row.id,
+      });
+    else
+      await stripeRequest(
+        `checkout/sessions/${row.checkout_id}/expire`,
+        new URLSearchParams(),
+        `mid-expire-${row.id}`,
+      );
+  }
   const state = await refreshContribution(row);
   if (
     !["cancelled", "succeeded", "partially_refunded", "refunded"].includes(

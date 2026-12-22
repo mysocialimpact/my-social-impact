@@ -1,18 +1,80 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
-import { useSession } from "./session";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { FOUNDER_OWNER } from "@/lib/founder-policy";
+import { api, useSession } from "./session";
 import { recordVisit } from "./service-contact";
+const builtAt = new Date(process.env.MID_BUILD_TIME!);
+const buildNumber = Math.floor(builtAt.getTime() / 1000);
+const buildDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Kampala",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+}).format(builtAt);
+const buildTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Kampala",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+}).format(builtAt);
 export function Header() {
+  const path = usePathname();
+  return /^\/reviews\/[a-f0-9-]{36}$/.test(path) ? (
+    <Suspense fallback={<HeaderContents />}>
+      <ReviewHeader />
+    </Suspense>
+  ) : (
+    <HeaderContents />
+  );
+}
+function ReviewHeader() {
+  return <HeaderContents audience={useSearchParams().get("audience")} />;
+}
+function HeaderContents({ audience }: { audience?: string | null }) {
   const [open, setOpen] = useState(false),
     path = usePathname(),
     header = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
     nav = useRef<HTMLElement>(null);
   const { user } = useSession(),
-    signedIn = !!user && !user.anonymous;
+    preview =
+      user?.founder && (audience === "customer" || audience === "visitor"),
+    signedIn =
+      !!user && !user.anonymous && !(preview && audience === "visitor");
+  const showBuild =
+    !preview &&
+    signedIn &&
+    user.emailVerified &&
+    user.founder &&
+    user.id === FOUNDER_OWNER;
+  const [switching, setSwitching] = useState(false),
+    [switchError, setSwitchError] = useState("");
+  async function changeWorkspace(mode: "founder" | "user") {
+    if (switching) return;
+    setSwitching(true);
+    setSwitchError("");
+    try {
+      await api("/api/account/workspace-mode", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode }),
+      });
+      const url = new URL(location.href);
+      if (inReview) {
+        url.searchParams.delete("audience");
+        if (url.href === location.href) location.reload();
+        else location.replace(url.href);
+      } else location.assign(mode === "user" ? "/reviews" : "/founder");
+    } catch (e) {
+      setSwitching(false);
+      setSwitchError(
+        e instanceof Error ? e.message : "Could not switch workspace.",
+      );
+    }
+  }
   const inReview = /^\/reviews\/[a-f0-9-]{36}/.test(path);
   useEffect(() => {
     recordVisit();
@@ -64,18 +126,33 @@ export function Header() {
           if (!event.currentTarget.contains(event.relatedTarget))
             setOpen(false);
         }}
-        className="site-header campaign-header simple-header"
+        className={`site-header campaign-header simple-header ${["/login", "/register", "/signup"].includes(path) ? "is-auth-page" : ""}`}
       >
-        <Link className="brand" href="/" onClick={() => setOpen(false)}>
-          <Image
-            src="/brand/my-impact-director-horizontal.svg"
-            alt="My Impact Director — Home"
-            width={580}
-            height={190}
-            sizes="(max-width:700px) 130px, 194px"
-            priority
-          />
-        </Link>
+        <div
+          className={showBuild ? "header-founder-brand" : "header-brand-slot"}
+        >
+          <Link className="brand" href="/" onClick={() => setOpen(false)}>
+            <Image
+              src="/brand/my-impact-director-horizontal.svg"
+              alt="My Impact Director — Home"
+              width={580}
+              height={190}
+              sizes="(max-width:700px) 130px, 194px"
+              priority
+            />
+          </Link>
+          {showBuild && (
+            <time
+              className="founder-build-stamp"
+              dateTime={builtAt.toISOString()}
+              aria-label={`Build ${buildNumber}, ${buildDate} at ${buildTime} Kampala time`}
+            >
+              <strong>Build {buildNumber}</strong>
+              <span>{buildDate}</span>
+              <span>{buildTime} EAT</span>
+            </time>
+          )}
+        </div>
         <nav
           ref={nav}
           id="main-nav"
@@ -97,11 +174,25 @@ export function Header() {
             About
           </Link>
           <Link
+            href="/impact"
+            aria-current={path === "/impact" ? "page" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            Impact
+          </Link>
+          <Link
             href="/pricing"
             aria-current={path === "/pricing" ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
             Pricing
+          </Link>
+          <Link
+            href="/games"
+            aria-current={path === "/games" ? "page" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            Games
           </Link>
           <Link href="/about#contact" onClick={() => setOpen(false)}>
             Contact
@@ -113,25 +204,74 @@ export function Header() {
           >
             My Reports
           </Link>
-          <Link
-            href={signedIn ? "/account" : "/login?next=/account"}
-            aria-current={
-              path === (signedIn ? "/account" : "/login") ? "page" : undefined
-            }
-            onClick={() => setOpen(false)}
-          >
-            Account
-          </Link>
+          {!preview &&
+            signedIn &&
+            user.emailVerified &&
+            (user.founder || user.founderInUserMode) && (
+              <div
+                role="group"
+                aria-label="Workspace view"
+                className="workspace-switch"
+              >
+                <button
+                  type="button"
+                  aria-label="User workspace"
+                  aria-pressed={!!user.founderInUserMode}
+                  disabled={switching}
+                  onClick={() => void changeWorkspace("user")}
+                >
+                  User
+                </button>
+                <button
+                  type="button"
+                  aria-label="Founder workspace"
+                  aria-pressed={user.founder}
+                  disabled={switching}
+                  onClick={() => void changeWorkspace("founder")}
+                >
+                  Founder
+                </button>
+                {switchError && <span role="alert">{switchError}</span>}
+              </div>
+            )}
         </nav>
         <Link
-          href={inReview ? "/reviews" : "/review"}
-          className="header-review"
-          onClick={(e) => {
-            setOpen(false);
-          }}
+          href={
+            signedIn
+              ? "/account"
+              : inReview
+                ? "/login?next=" + encodeURIComponent(path)
+                : "/login"
+          }
+          className="header-auth"
+          aria-current={
+            path === (signedIn ? "/account" : "/login") ? "page" : undefined
+          }
+          onClick={() => setOpen(false)}
         >
-          {inReview ? "My review workspace" : "Try your first free review"}
+          {signedIn ? "My account" : "Log in / Sign up"}
         </Link>
+        {(!inReview || signedIn) && (
+          <Link
+            href={
+              inReview
+                ? "/reviews"
+                : path === "/review"
+                  ? "/review#upload"
+                  : "/review"
+            }
+            className="header-review"
+            onClick={(e) => {
+              setOpen(false);
+            }}
+          >
+            {inReview
+              ? "My review workspace"
+              : path === "/review"
+                ? "Go to upload"
+                : "Start a free snapshot"}
+          </Link>
+        )}
         <button
           ref={toggle}
           className="menu-toggle"

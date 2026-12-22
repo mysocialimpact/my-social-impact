@@ -1,0 +1,13 @@
+.founder-policy fieldset {
+  margin: 1rem 0;
+  padding: 1rem;
+}
+.founder-policy label {
+  display: block;
+  margin: 0.55rem 0;
+}
+.founder-policy label input:not([type="checkbox"]),
+.founder-policy select {
+  display: block;
+  max-width: 100%;
+}

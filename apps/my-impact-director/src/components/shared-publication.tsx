@@ -2,14 +2,24 @@
 import { PageHero } from "./page-hero";
 import { useEffect, useState } from "react";
 import type { ReviewResult } from "@/lib/pipeline";
+import { SnapshotScores } from "./snapshot-results";
 import { ReportPublication } from "./report-publication";
 import { ReviewMethodology } from "./report-intelligence";
 import { IntelligenceOffers } from "./intelligence-offers";
 import { REPORT_VERSION } from "@/lib/report-methodology";
 import { ReviewResults } from "./review-results";
 import { ContextualOffers } from "./contextual-offers";
+import { ReviewPreview } from "./review-preview";
+import type { ReviewPreviewData } from "@/lib/review-editorial";
+import { frameworkNames, type Framework } from "@/lib/rubric";
 export function SharedPublication() {
   const [report, setReport] = useState<ReviewResult | null>(null),
+    [invitation, setInvitation] = useState<{
+      id: string;
+      framework: Framework;
+      preview: ReviewPreviewData;
+    } | null>(null),
+    [models, setModels] = useState<string[]>([]),
     [message, setMessage] = useState("Opening the shared report…");
   useEffect(() => {
     let active = true,
@@ -29,14 +39,20 @@ export function SharedPublication() {
         });
         if (!response.ok) throw Error();
         const data = await response.json();
+        if (active && seq === sequence && data.invitation) {
+          loaded = true;
+          setInvitation(data.invitation);
+        }
         if (active && seq === sequence && data.report) {
           loaded = true;
+          setModels(data.assessmentModels || []);
           setReport(data.report);
         }
       } catch {
         if (active && seq === sequence) {
           loaded = false;
           setReport(null);
+          setInvitation(null);
           setMessage(
             "This report could not be opened. Check the link with its owner and try again.",
           );
@@ -46,6 +62,7 @@ export function SharedPublication() {
     function changed() {
       loaded = false;
       setReport(null);
+      setInvitation(null);
       void check();
     }
     function visible() {
@@ -66,12 +83,32 @@ export function SharedPublication() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, []);
+  if (invitation)
+    return (
+      <ReviewPreview
+        data={invitation.preview}
+        perspective={frameworkNames[invitation.framework]}
+        href={"/reviews/invitation/" + invitation.id}
+      />
+    );
   if (!report?.framework)
     return (
       <PageHero>
         <h1>Shared report</h1>
         <p role="status">{message}</p>
       </PageHero>
+    );
+  if (report.version.includes("-snapshot-v1-"))
+    return (
+      <article className="snapshot-reader">
+        <SnapshotScores
+          result={report}
+          framework={report.framework}
+          organisation={report.context.organisation}
+          title={report.context.title}
+          shared
+        />
+      </article>
     );
   return (
     <div
@@ -94,6 +131,8 @@ export function SharedPublication() {
         result={report}
         framework={report.framework}
         id=""
+        models={models}
+        upgradeOffer={<IntelligenceOffers framework={report.framework} />}
         hasDetails
       />
       <details
@@ -108,7 +147,6 @@ export function SharedPublication() {
         framework={report.framework}
         legacyDesign={report.version !== REPORT_VERSION}
       />
-      <IntelligenceOffers />
       <ContextualOffers showPortrait={false} framework={report.framework} />
     </div>
   );

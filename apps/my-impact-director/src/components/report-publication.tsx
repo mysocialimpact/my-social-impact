@@ -1,4 +1,11 @@
 "use client";
+import {
+  CommercialTop,
+  CommercialInsight,
+  MobileUpgrade,
+} from "./report-commercial";
+import { assessmentPrices } from "@/lib/assessment-pricing";
+import { money } from "@/lib/review-offers";
 import { disputeFinding } from "./feedback";
 import type { ReviewResult } from "@/lib/pipeline";
 import { type Framework } from "@/lib/rubric";
@@ -13,12 +20,18 @@ export function ReportPublication({
   result,
   framework,
   id,
+  models,
+  upgradeOffer,
+  archive = false,
   hasDetails = false,
   canShare = false,
 }: {
   result: ReviewResult;
   framework: Framework;
   id: string;
+  models: readonly string[];
+  upgradeOffer: React.ReactNode;
+  archive?: boolean;
   hasDetails?: boolean;
   canShare?: boolean;
 }) {
@@ -29,41 +42,75 @@ export function ReportPublication({
       className="publication"
       style={{ "--edition": brand.colour } as React.CSSProperties}
     >
-      <ReportIntroduction framework={framework} version={result.version} />
-      <header className="pub-cover" id="assessment-scores" tabIndex={-1}>
-        <div className="pub-cover-grid">
-          <div>
-            <p>{result.context.organisation}</p>
-            <h2>{result.context.title}</h2>
-          </div>
-          <div className="pub-grade">
-            {view.overall ? (
-              <>
-                <strong>
-                  {view.overall.percent}
-                  <small>/100</small>
-                </strong>
-                <b>{view.overall.label}</b>
-              </>
-            ) : (
-              <strong className="pub-withheld">{view.withheld}</strong>
-            )}
-          </div>
-        </div>
-        <div className="pub-verdict">
-          <span>Your {framework === "report" ? "editorial " : ""}verdict</span>
-          <p>{view.verdict}</p>
-        </div>
-      </header>
-      <p className="pub-note">
-        {brand.note}{" "}
-        {framework === "report" &&
-          !view.overall &&
-          result.publicationNotice &&
-          "An overall score is unavailable because inspection, criterion coverage or editorial consistency checks are incomplete."}{" "}
-        {framework !== "report" &&
-          "Automated assessment. Independent assurance requires professional review."}
-      </p>
+      {id && !archive && (
+        <CommercialTop
+          framework={framework}
+          organisation={result.context.organisation}
+        />
+      )}
+      {id && upgradeOffer}
+      {!archive && (
+        <ReportIntroduction framework={framework} version={result.version} />
+      )}
+      {!archive && (
+        <>
+          <header className="pub-cover" id="assessment-scores" tabIndex={-1}>
+            <div className="pub-cover-grid">
+              <div>
+                <p>{result.context.organisation}</p>
+                <h2>{result.context.title}</h2>
+              </div>
+              <div className="pub-grade">
+                {view.overall ? (
+                  <>
+                    <strong>
+                      {view.overall.percent}
+                      <small>/100</small>
+                    </strong>
+                    <b>{view.overall.label}</b>
+                  </>
+                ) : (
+                  <strong className="pub-withheld">{view.withheld}</strong>
+                )}
+              </div>
+            </div>
+            <div className="pub-verdict">
+              <span>
+                Your {framework === "report" ? "editorial " : ""}verdict
+              </span>
+              <p>{view.verdict}</p>
+            </div>
+          </header>
+          <p className="pub-note">
+            {brand.note}{" "}
+            {framework === "report" &&
+              !view.overall &&
+              result.publicationNotice &&
+              "An overall score is unavailable because inspection, criterion coverage or editorial consistency checks are incomplete."}{" "}
+            {framework !== "report" &&
+              "Automated assessment. Independent assurance requires professional review."}
+          </p>
+          <p className="pub-note">
+            <strong>Free Everyday AI review. </strong>
+            {models.length
+              ? `Recorded ${models.length === 1 ? "model" : "models"}: ${models.join(", ")}.`
+              : "The model used for this review was not recorded."}{" "}
+          </p>
+        </>
+      )}
+      {!id && (
+        <details
+          className="review-upgrade-disclosure"
+          id="intelligence"
+          data-chapter="Upgrade options"
+        >
+          <summary id="review-upgrade-invitation">
+            Compare free and paid feedback · from{" "}
+            {money(assessmentPrices.advanced)}
+          </summary>
+          {upgradeOffer}
+        </details>
+      )}
       <nav className="publication-nav" aria-label="Report contents">
         <a href="#pillar-scores">Scores</a>
         <a href="#priorities">Priorities</a>
@@ -74,8 +121,7 @@ export function ReportPublication({
           </a>
         )}
         {canShare && <a href="#share-report">Share</a>}
-        <a href="#intelligence">Intelligence options</a>
-        <a href="#professional-support">Expert help</a>
+        {!archive && <a href="#professional-support">Expert help</a>}
       </nav>
       <button
         type="button"
@@ -173,6 +219,12 @@ export function ReportPublication({
           </section>
         ))}
       </div>
+      {id && !archive && (
+        <>
+          <CommercialInsight opportunities={result.actions.opportunities} />
+          <MobileUpgrade />
+        </>
+      )}
       {view.pillars.some((p) => p.excerpt) && (
         <details className="pub-excerpt">
           <summary>Selected passages from your report</summary>

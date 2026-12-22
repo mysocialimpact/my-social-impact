@@ -1,9 +1,19 @@
 "use client";
+import { ReviewPreview } from "./review-preview";
+import { reviewPreview, type ReviewPreviewData } from "@/lib/review-editorial";
+import { useSearchParams } from "next/navigation";
+import { ReviewLearning } from "./review-learning";
+import { REPORT_VERSION } from "@/lib/report-methodology";
+import type { Processing } from "@/lib/review-timing";
+import { Feedback } from "./feedback";
+import { perspectives } from "@/lib/review-proposition";
+import { isOnboardingTest } from "@/lib/onboarding-test";
+import { AssessmentCheckout } from "./assessment-checkout";
 import { PageHero } from "./page-hero";
 import Link from "next/link";
 import { ReviewExperience, type ExperienceReview } from "./review-experience";
 import { Arrow } from "./icons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, useSession } from "./session";
 import { useReportAction } from "./action-bar";
 import { SaveReview } from "./save-review";
@@ -11,6 +21,12 @@ import { ReviewResults } from "./review-results";
 import type { ReviewResult } from "@/lib/pipeline";
 import type { Page } from "@/lib/assessment";
 type Review = {
+  version?: string;
+  commercial_model?: string;
+  processing?: Processing;
+  ingestion?: ExperienceReview["ingestion"];
+  full?: boolean;
+  preview?: ReviewPreviewData | null;
   framework?: ExperienceReview["framework"];
   id: string;
   title: string;
@@ -44,10 +60,19 @@ const phases = [
 export function ReviewView({
   id,
   sourcePage,
+  checkout,
+  suggested,
 }: {
   id: string;
   sourcePage?: number;
+  suggested?: import("@/lib/commercial-policy-types").TierValues;
+  checkout?: { live: boolean; selling: boolean };
 }) {
+  const audience = useSearchParams().get("audience");
+  const previous = useRef<{ id: string; status: string } | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState("");
   const setReportAction = useReportAction();
   const { user, loading, error: sessionError } = useSession(),
     [review, setReview] = useState<Review | null>(null),
@@ -57,21 +82,54 @@ export function ReviewView({
     if (!user) return;
     let stopped = false,
       timer: ReturnType<typeof setTimeout>;
+    let inFlight = false;
     async function refresh() {
+      if (stopped || inFlight) return;
+      inFlight = true;
       try {
-        const d = await api("/api/reviews/" + id);
+        const d = await api(
+          "/api/reviews/" +
+            id +
+            (sourcePage === undefined ? "" : "?sourcePage=" + sourcePage),
+        );
         if (stopped) return;
+        if (
+          previous.current?.id === id &&
+          previous.current.status !== "complete" &&
+          d.status === "complete"
+        ) {
+          const url = new URL(location.href);
+          if (!url.searchParams.has("from")) {
+            url.searchParams.set("from", "completion");
+            history.replaceState(null, "", url);
+          }
+        }
+        if (
+          d.framework &&
+          d.framework !== "document" &&
+          d.status !== "complete"
+        )
+          setReading(id);
+        previous.current = { id, status: d.status };
         setReview(d);
         window.dispatchEvent(new Event("mid-workspace-refresh"));
         setError("");
         if (
           !["complete", "failed"].includes(d.status) ||
-          (d.framework && (!d.full || d.delivery?.state === "pending"))
+          (d.status === "complete" && d.delivery?.state === "pending")
         )
           timer = setTimeout(refresh, 5000);
       } catch (e) {
-        if (!stopped)
+        if (!stopped) {
           setError(e instanceof Error ? e.message : "Please try again.");
+          if (
+            previous.current?.id === id &&
+            previous.current.status !== "complete"
+          )
+            timer = setTimeout(refresh, 5000);
+        }
+      } finally {
+        inFlight = false;
       }
     }
     const requestedRefresh = () => {
@@ -79,15 +137,24 @@ export function ReviewView({
       void refresh();
     };
     window.addEventListener("mid-review-refresh", requestedRefresh);
+    window.addEventListener("focus", requestedRefresh);
     void refresh();
     return () => {
       window.removeEventListener("mid-review-refresh", requestedRefresh);
+      window.removeEventListener("focus", requestedRefresh);
       stopped = true;
       clearTimeout(timer);
     };
-  }, [user, id, busy]);
+  }, [user, id, busy, sourcePage]);
   useEffect(() => {
-    if (review && !review.framework)
+    if (review?.preview)
+      setReportAction({
+        id,
+        status: review.status,
+        stage: review.stage,
+        publication: true,
+      });
+    else if (review && !review.framework)
       setReportAction({ id, status: review.status, stage: review.stage });
   }, [id, review, setReportAction]);
   useEffect(() => () => setReportAction(null), [id, setReportAction]);
@@ -107,6 +174,66 @@ export function ReviewView({
         <Link href="/review">Start a new review →</Link>
       </>
     );
+  if (
+    review?.id === id &&
+    sourcePage === undefined &&
+    reading === id &&
+    review.framework &&
+    review.framework !== "document"
+  ) {
+    const failed =
+      review.status === "failed" || review.ingestion?.status === "failed";
+    const ready =
+      review.status === "complete" && !!(review.preview || review.result);
+    return (
+      <div className="two-review immersive-review">
+        <div className="review-stage">
+          <ReviewLearning
+            key={id}
+            framework={review.framework}
+            version={review.version ?? REPORT_VERSION}
+            snapshot={review.commercial_model === "snapshot_v1"}
+            state={ready ? "ready" : failed ? "failed" : "preparing"}
+            processing={review.processing}
+            connectionIssue={
+              retryError ||
+              (error
+                ? "We couldn’t refresh the review status. Checking again shortly."
+                : undefined)
+            }
+            failure={review.error_message || review.ingestion?.error_message}
+            busy={retrying}
+            onViewResults={() => {
+              setReading(null);
+              window.scrollTo(0, 0);
+            }}
+            onRetry={async () => {
+              setRetrying(true);
+              setRetryError("");
+              try {
+                const target =
+                  review.ingestion?.status === "failed"
+                    ? review.ingestion.id
+                    : id;
+                await api("/api/reviews/" + target, {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: "{}",
+                });
+                window.dispatchEvent(new Event("mid-review-refresh"));
+              } catch (e) {
+                setRetryError(
+                  e instanceof Error ? e.message : "Please try again.",
+                );
+              } finally {
+                setRetrying(false);
+              }
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
   if (error)
     return (
       <div className="alert error" role="alert">
@@ -114,13 +241,91 @@ export function ReviewView({
       </div>
     );
   if (!review) return <p role="status">Loading your review…</p>;
-  if (review.framework && sourcePage === undefined)
+  const founderPreview =
+    user.founder && review.commercial_model === "snapshot_v1";
+  const visitorPreview =
+    founderPreview &&
+    audience === "visitor" &&
+    review.result &&
+    review.result.framework
+      ? reviewPreview(review.result, review.result.framework)
+      : null;
+  if (review.preview || visitorPreview) {
     return (
-      <ReviewExperience
-        key={review.id}
-        review={review as unknown as ExperienceReview}
-      />
+      <>
+        <ReviewPreview
+          data={(review.preview || visitorPreview)!}
+          perspective={
+            perspectives.find((p) => p.id === review.framework)?.name ||
+            "Selected review"
+          }
+          href={
+            visitorPreview
+              ? "/reviews/" + id + "?audience=customer"
+              : "/login?next=" + encodeURIComponent("/reviews/" + id)
+          }
+        />
+        <Feedback
+          from={"/reviews/" + id}
+          reviewId={id}
+          preview={!!visitorPreview}
+        />
+      </>
     );
+  }
+  if (review.framework && sourcePage === undefined) {
+    const customerPreview = !!founderPreview && audience === "customer";
+    const experienceReview = review as unknown as ExperienceReview;
+    const readerReview = customerPreview
+      ? {
+          ...experienceReview,
+          report_context: { stage: "published" as const, priorities: "" },
+          siblings: experienceReview.siblings.filter((s) => s.id === id),
+        }
+      : experienceReview;
+    const experience = (panel?: React.ReactNode) => (
+      <>
+        <ReviewExperience
+          key={review.id}
+          review={readerReview}
+          customerPreview={customerPreview}
+          checkout={panel}
+          suggested={suggested}
+        />
+        <Feedback
+          from={"/reviews/" + id}
+          reviewId={id}
+          preview={customerPreview}
+          fullReview={
+            !!review.full &&
+            !!user.emailVerified &&
+            !!review.result &&
+            review.status === "complete"
+          }
+        />
+      </>
+    );
+    return checkout &&
+      user.emailVerified &&
+      !user.anonymous &&
+      review.status === "complete" &&
+      review.framework !== "document" ? (
+      <AssessmentCheckout
+        key={id + user.id}
+        review={id}
+        {...checkout}
+        customerPreview={customerPreview}
+        freeReader={!!review.full && review.commercial_model === "snapshot_v1"}
+        selling={
+          checkout.selling && !(checkout.live && isOnboardingTest(user.email))
+        }
+      >
+        {experience}
+      </AssessmentCheckout>
+    ) : (
+      experience()
+    );
+  }
   async function remove() {
     if (!window.confirm("Delete this report and its assessments permanently?"))
       return;
@@ -140,10 +345,12 @@ export function ReviewView({
         </Link>
         <h1 style={{ fontSize: 40 }}>Source · PDF page {sourcePage}</h1>
         <p className="fine-print">
-          {p?.extraction === "ocr"
-            ? "AI-transcribed scan"
-            : "Extracted text with visual transcription"}
-          . Check the original for layout, images and transcription errors.
+          {p
+            ? (p.extraction === "ocr"
+                ? "AI-transcribed scan"
+                : "Extracted text") +
+              ". Check the original for layout, images and transcription errors."
+            : "Download the original PDF to inspect the cited page."}
         </p>
         <a
           className="button secondary small"
@@ -154,7 +361,9 @@ export function ReviewView({
         {p ? (
           <pre className="source-text">{p.text}</pre>
         ) : (
-          <div className="alert">This source page is not available.</div>
+          <div className="alert">
+            No extracted text is available for this page.
+          </div>
         )}
       </>
     );
@@ -179,6 +388,15 @@ export function ReviewView({
       </div>
       {review.status === "complete" && review.result ? (
         <>
+          <section className="snapshot-choice-note">
+            <h2>Your saved assessment.</h2>
+            <p>
+              This review uses the original combined methodology. Read the
+              findings below or explore the complete paid reviews available for
+              future reports.
+            </p>
+            <Link href="/pricing#ai">Compare complete review options →</Link>
+          </section>
           <ReviewResults id={id} result={review.result} />
           <SaveReview id={id} />
         </>
@@ -274,6 +492,16 @@ export function ReviewView({
           )}
         </div>
       )}
+      <Feedback
+        from={"/reviews/" + id}
+        reviewId={id}
+        fullReview={
+          !!review.full &&
+          !!user.emailVerified &&
+          !!review.result &&
+          review.status === "complete"
+        }
+      />
       <p className="fine-print">
         Scheduled deletion:{" "}
         {new Date(review.expires_at).toLocaleDateString("en-GB")}. You can

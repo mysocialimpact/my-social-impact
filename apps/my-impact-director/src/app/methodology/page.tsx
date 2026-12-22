@@ -21,7 +21,9 @@ export default function Methodology() {
             We extract the PDF’s content and map physical page numbers, using
             visual transcription for scans, charts and tables. Shared document
             understanding identifies the context and material impact claims.
-            Each methodology then asks its own questions.
+            Your free snapshot examines one perspective, either the Claims Code
+            or Social Impact Excellence. Complete reviews add detailed findings
+            across both and The Impact Design Review.
           </p>
           <p>
             We check quoted evidence against the extracted pages, calculate
@@ -107,9 +109,11 @@ export default function Methodology() {
         >
           <h2>Clear scores. Honest limits.</h2>
           <p>
-            Each of the five pillars contributes up to 20 points. The Claims
-            Code and Social Impact Excellence each have four tests per pillar.
-            The Impact Design Review has five.
+            Scores describe what the report demonstrates. They do not measure
+            the total impact of the organisation. In a full assessment, each of
+            the five pillars contributes up to 20 points. The Claims Code and
+            Social Impact Excellence each have four tests per pillar. The Impact
+            Design Review has five.
           </p>
           <table className="rubric-table">
             <thead>

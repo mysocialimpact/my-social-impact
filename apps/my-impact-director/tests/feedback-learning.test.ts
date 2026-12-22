@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { feedbackInput, feedbackPage } from "../src/lib/feedback-input";
 import {
   cost,
@@ -14,7 +14,8 @@ import {
   POST as update,
   GET as inbox,
 } from "../src/app/api/admin/feedback/route";
-import { createGuest } from "../src/lib/access";
+import { FOUNDER_OWNER } from "../src/lib/founder-policy";
+import { createGuest, tokenHash } from "../src/lib/access";
 import { database, query } from "../src/lib/db";
 test("input accepts all ratings and comment-only, requires affirmative reply consent and strips private paths", () => {
   for (let rating = 1; rating <= 5; rating++)
@@ -125,10 +126,24 @@ test(
         body: body ? JSON.stringify(body) : undefined,
       });
     }
-    const founder = "msi_sorp_session=fixture",
+    const token = randomBytes(32).toString("base64url"),
+      address = owner + "@example.invalid";
+    const created = await query(
+      "INSERT INTO director.users(id,email,name,email_verified_at,canonical_owner_id,account_class) VALUES($1,$2,'Feedback test Founder',now(),$1,'founder') ON CONFLICT DO NOTHING RETURNING id",
+      [FOUNDER_OWNER, address],
+    );
+    await query(
+      "INSERT INTO director.access_sessions(token_hash,owner_id,kind,verified_email,expires_at) VALUES($1,$2,'email',$3,now()+interval '10 minutes')",
+      [tokenHash(token), FOUNDER_OWNER, address],
+    );
+    const founder = "mid_saved=" + token,
       path = "/api/admin/feedback";
     try {
       assert.equal((await inbox(req(path))).status, 401);
+      assert.equal(
+        (await inbox(req(path, undefined, "msi_sorp_session=fixture"))).status,
+        403,
+      );
       const star = { rating: 1, page: "/", requestId: ids[0] },
         comment = {
           comment: "I dispute this score. " + owner,
@@ -221,6 +236,22 @@ test(
       await query("DELETE FROM director.users WHERE id=ANY($1::text[])", [
         [owner, guest.user.id],
       ]);
+      await query("DELETE FROM director.access_sessions WHERE token_hash=$1", [
+        tokenHash(token),
+      ]);
+      await query(
+        "DELETE FROM director.verified_addresses WHERE email=$1 AND owner_id=$2",
+        [address, FOUNDER_OWNER],
+      );
+      await query(
+        "DELETE FROM director.audit WHERE resource_id=ANY($1::text[]) AND actor_id=$2",
+        [ids, FOUNDER_OWNER],
+      );
+      if (created.length)
+        await query("DELETE FROM director.users WHERE id=$1 AND email=$2", [
+          FOUNDER_OWNER,
+          address,
+        ]);
       await database().end();
     }
   },

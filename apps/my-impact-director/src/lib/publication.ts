@@ -1,3 +1,4 @@
+import { reportSentences } from "./report-sentences";
 import {
   pillarSummary,
   validPillarSummary,
@@ -9,29 +10,18 @@ import { type Framework } from "./rubric";
 import { pillarMaximum } from "./report-methodology";
 
 export const bands = [
-  "Critical",
-  "Poor",
-  "Weak",
-  "Limited",
+  "First steps",
+  "Early groundwork",
+  "Emerging foundations",
   "Developing",
-  "Fair",
-  "Adequate",
-  "Good",
+  "Taking shape",
+  "Encouraging",
+  "Well developed",
   "Strong",
   "Excellent",
+  "Leading example",
 ] as const;
-export const scoreColours = [
-  "#a51c30",
-  "#bc2834",
-  "#c44227",
-  "#bb521b",
-  "#a36509",
-  "#8b750c",
-  "#6a7e16",
-  "#477f24",
-  "#247c3c",
-  "#087443",
-] as const;
+export const scoreColours = bands.map(() => "#184c46");
 export function displayScore(value: number | null, maximum = 100) {
   if (
     value === null ||
@@ -41,9 +31,20 @@ export function displayScore(value: number | null, maximum = 100) {
     !(maximum > 0)
   )
     return null;
-  const percent = Math.round((value / maximum) * 100);
+  const percent = Math.round((value * 100) / maximum);
   const index = Math.min(9, Math.floor(percent / 10));
   return { percent, label: bands[index], colour: scoreColours[index] };
+}
+export function previewNote(text: string) {
+  return text
+    .replace(
+      /\(?\b(?:PDF\s+)?(?:pages?|pp?\.)\s*\d+(?:\s*(?:[-–—,]|and)\s*\d+)*\)?/gi,
+      "",
+    )
+    .replace(/\[?\bP\d+\.\d+\b\]?/g, "")
+    .replace(/\s+([,.])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 export const identity = {
   claims: {
@@ -70,10 +71,7 @@ export const identity = {
 } as const;
 // Select complete source sentences and keep qualifications with the preceding sentence.
 export function brief(text: string, recommendation = false) {
-  const sentences = Array.from(
-    new Intl.Segmenter("en-GB", { granularity: "sentence" }).segment(text),
-    (s) => s.segment.trim(),
-  ).filter(Boolean);
+  const sentences = reportSentences(text).filter(Boolean);
   const action = recommendation
     ? sentences.findIndex((line) =>
         /^(add|bring|break|clarify|compare|connect|cut|define|describe|distinguish|edit|explain|give|group|include|introduce|label|lead|link|make|move|name|pair|place|prioritise|provide|publish|put|reduce|remove|replace|rewrite|separate|set|shorten|show|simplify|split|start|state|support|use|write)\b/i.test(

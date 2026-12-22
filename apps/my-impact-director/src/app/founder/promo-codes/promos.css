@@ -1,0 +1,53 @@
+.promo-admin {
+  min-height: 65vh;
+}
+.promo-admin .crm-content {
+  max-width: 56rem;
+}
+.promo-admin details {
+  border-bottom: 1px solid #c6c4bd;
+  padding: 1rem 0;
+}
+.promo-admin summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.promo-admin summary span {
+  display: block;
+  font-weight: 400;
+  margin: 0.3rem 0 0 1rem;
+}
+.promo-admin form {
+  max-width: 40rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.2rem 0;
+}
+.promo-admin form label {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+}
+.promo-admin input,
+.promo-admin select {
+  font: inherit;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem;
+}
+.promo-admin label.promo-enabled {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.promo-admin form button,
+.promo-admin form p {
+  grid-column: 1/-1;
+  justify-self: start;
+}
+@media (max-width: 600px) {
+  .promo-admin form {
+    grid-template-columns: 1fr;
+  }
+}

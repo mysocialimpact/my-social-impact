@@ -11,7 +11,7 @@ import {
 } from "@/lib/security";
 import { feedbackInput } from "@/lib/feedback-input";
 import { publicationFeedbackContext } from "@/lib/publication-sharing";
-import { feedbackReviewContext } from "@/lib/reviews";
+import { feedbackReviewContext, reviewAccess } from "@/lib/reviews";
 
 export async function POST(req: Request) {
   try {
@@ -38,20 +38,32 @@ export async function POST(req: Request) {
     const review = data.reviewId
       ? await feedbackReviewContext(user, data.reviewId)
       : null;
+    if (
+      data.usefulness &&
+      (!review ||
+        user.anonymous ||
+        !user.emailVerified ||
+        review.status !== "complete" ||
+        !(await reviewAccess(user, review)))
+    )
+      throw new AppError(403, "Open your saved review to leave this feedback.");
     const shared =
       data.page === "/shared" && data.sharedToken
         ? await publicationFeedbackContext(data.sharedToken)
         : null;
     const result = await transaction(async (c) => {
       const { rowCount } = await c.query(
-        `INSERT INTO director.feedback(id,owner_id,payload_hash,rating,comment,page,section,review_id,framework,methodology,models,signed_in,email,reply_consent,analysis_state,human_attention)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT DO NOTHING`,
+        `INSERT INTO director.feedback(id,owner_id,payload_hash,rating,comment,page,section,review_id,framework,methodology,models,signed_in,email,reply_consent,analysis_state,human_attention,report_stage,report_score,usefulness,upgrade_barrier)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) ON CONFLICT DO NOTHING`,
         [
           id,
           user.id,
           hash,
           data.rating,
-          data.comment,
+          data.comment ||
+            (data.upgradeBarrier
+              ? "Upgrade consideration: " + data.upgradeBarrier
+              : ""),
           review ? "/reviews" : data.page,
           data.section,
           review?.id || null,
@@ -67,7 +79,12 @@ export async function POST(req: Request) {
           !!data.section ||
             !!data.comment ||
             data.consent ||
-            (data.rating || 5) <= 2,
+            (data.rating || 5) <= 2 ||
+            !!data.upgradeBarrier,
+          review?.report_stage ?? null,
+          review?.report_score ?? null,
+          !!data.usefulness,
+          data.upgradeBarrier ?? null,
         ],
       );
       if (!rowCount)

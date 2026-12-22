@@ -11,15 +11,14 @@ export function Contact() {
     >
       <div className="campaign-width purpose-composition">
         <div className="purpose-heading" data-reveal>
-          <p className="chapter-label">04 / Our purpose. Our people.</p>
+          <p className="chapter-label">Our people</p>
           <h2 id="contact-title">
-            Imagine a world where social impact was taken as seriously as{" "}
-            <em>financial performance.</em>
+            Why you can <em>trust us.</em>
           </h2>
           <p>
-            That’s the ambition behind My Social Impact. Meet the people who
-            bring financial discipline, creative thinking and professional
-            judgement to your review.
+            Your report is scored against the evidence it contains. The same
+            criteria apply whether it is a first draft or a published report.
+            Each digital review shows the reasoning behind the findings.
           </p>
         </div>
         <figure className="marcus-portrait">
@@ -37,15 +36,16 @@ export function Contact() {
         <div className="marcus-introduction">
           <h3>Meet the founders</h3>
           <p>
-            Marcus Warry ACA and Dr Chris Arnold develop My Impact Director
-            together.
+            Marcus Warry ACA brings experience in accounting and impact
+            reporting. Dr Chris Arnold brings creative strategy and insight into
+            how people read and respond.
           </p>
           <Link className="button primary" href="/about">
             About Marcus and Chris
           </Link>
           <p>
-            <Link className="text-link" href="/about#contact">
-              Contact us
+            <Link className="text-link" href="/methodology">
+              Explore the methodology
             </Link>
           </p>
         </div>

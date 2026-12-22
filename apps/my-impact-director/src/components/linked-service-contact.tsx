@@ -18,7 +18,9 @@ export function LinkedServiceContact({
       canLinkReview={!!user && !user.anonymous && !!user.emailVerified}
       className="button primary"
     >
-      Talk to Marcus about this service
+      {service === "discussion"
+        ? "Book a professional consultation"
+        : "Talk to Marcus about this service"}
     </ServiceContact>
   );
 }

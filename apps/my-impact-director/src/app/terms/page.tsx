@@ -30,9 +30,11 @@ export default function Terms() {
             Free use and availability
           </h2>
           <p>
-            Create a free account or log in to start a new review. The current
-            fair-use limit is three reports per account per 24 hours, with
-            additional network limits for anonymous use, with 20 stored reports.
+            Each distinct report is eligible for one free perspective.
+            Re-uploading the same PDF keeps the original choice. We apply
+            account and service limits to new snapshots. If you already hold a
+            review, you can reopen it in My Reports while it is retained.
+            Existing paid entitlements follow their original purchase terms.
             PDFs may be up to 50 MB and 100 pages; unusually complex or lengthy
             content may exceed processing limits. Searches and retries also have
             fair-use limits. We may pause processing when capacity or safety
@@ -53,9 +55,9 @@ export default function Terms() {
             sterling. The receiving merchant and amount are shown before you
             confirm payment through Stripe. Contributions do not purchase a
             review, change its findings, or grant preferential access. Your
-            reviews remain free whether you contribute or not. This is social
-            enterprise support, not a tax-deductible charitable donation; Gift
-            Aid is not offered. For a payment question or refund request,
+            snapshot remains available whether you contribute or not. This is
+            social enterprise support, not a tax-deductible charitable donation;
+            Gift Aid is not offered. For a payment question or refund request,
             contact marcus@mysocialimpact.org with your Stripe reference. Do not
             send card details.
           </p>

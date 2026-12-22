@@ -1,3 +1,4 @@
+import { reportContextSchema } from "./report-context";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Identity } from "./auth";
@@ -5,6 +6,11 @@ import { query, transaction } from "./db";
 import { createReview, getReview, ready } from "./reviews";
 import { AppError } from "./security";
 import { MAX_FILE, UPLOAD_CHUNK } from "./file-limits";
+export function browserEntryPlatform(value: unknown): "mid" | "sorp2026" {
+  return process.env.MID_SORP_REVIEW_ENABLED !== "true" && value === "sorp2026"
+    ? "sorp2026"
+    : "mid";
+}
 export const uploadSchema = z
   .object({
     name: z
@@ -18,7 +24,12 @@ export const uploadSchema = z
   })
   .strict();
 export const finishSchema = z
-  .object({ consent: z.literal(true), qualityConsent: z.boolean() })
+  .object({
+    consent: z.literal(true),
+    qualityConsent: z.boolean(),
+    reportContext: reportContextSchema,
+    sourcePlatform: z.enum(["mid", "sorp2026"]).optional(),
+  })
   .strict();
 const ids = (user: Identity) => user.accessIds || [user.id];
 export async function beginUpload(
@@ -105,7 +116,9 @@ export async function storePart(
 export async function finishUpload(
   user: Identity,
   id: string,
-  input: z.infer<typeof finishSchema>,
+  input: Omit<z.infer<typeof finishSchema>, "reportContext"> & {
+    reportContext?: z.infer<typeof reportContextSchema>;
+  },
 ) {
   const [existing] = await query<{ review_id: string | null }>(
     "SELECT review_id FROM director.uploads WHERE id=$1 AND owner_id=ANY($2::text[]) AND expires_at>now()",
@@ -160,6 +173,9 @@ export async function finishUpload(
       input.qualityConsent,
       null,
       true,
+      "snapshot_v1",
+      input.sourcePlatform,
+      input.reportContext,
     );
     await transaction(async (c) => {
       await c.query(

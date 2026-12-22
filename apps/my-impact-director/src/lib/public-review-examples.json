@@ -1,0 +1,49 @@
+{
+  "source": "https://assets.ctfassets.net/2w85ks0ylymt/4cROclPCnsZlyXB57vNiNv/3f38d91afa8e941496afbc85c5e9f1ac/FY2024_Annual_Report.pdf",
+  "sha256": "8b8f48a4714c78ef63680956e13a812b04d065e70dfb66376ac384f55df67371",
+  "assessedOn": "2026-12-03",
+  "examples": {
+    "claims": {
+      "framework": "claims",
+      "criterion": "claims.2.2",
+      "principle": "Proportion",
+      "reviewId": "b8c9f592-91fa-40d6-af89-047401332266",
+      "freeModel": "gpt-5.4-nano-2026-03-17",
+      "advancedModel": "gpt-6.1-sol",
+      "free": "In 2024, the report states it funded “30,422 new water projects” that “will bring clean water to 1,523,255 people in 20 countries.”",
+      "freePage": 12,
+      "freeAction": "Tighten conclusions so that the strength of wording aligns with the evidence available in the same pages. Where outcomes are not measured, use consistent “expected”/“aiming to” language; where impacts are claimed, add indicator definitions, measurement approach, and what the report can/cannot evidence in the provided pages.",
+      "advanced": "Page 4 says funded projects will help bring water to more than 1.5 million people, and page 12 presents 1,523,255 people prospectively. Yet page 6 labels that same figure as people with access, while page 15 presents more than 1.5 million people as reached during 2024.",
+      "advancedPage": 6,
+      "action": "Reconcile the reach statements across pages 4, 6, 12 and 15, specifying the project cohort, completion status and whether users are projected or observed. Describe donors as enabling funding and partners as implementing delivery."
+    },
+    "excellence": {
+      "framework": "excellence",
+      "criterion": "excellence.2.4",
+      "principle": "Leadership",
+      "reviewId": "d7ee1a74-20d5-4789-8182-0570fd1ac9e1",
+      "freeModel": "gpt-5.4-nano-2026-03-17",
+      "advancedModel": "gpt-6.1-sol",
+      "free": "The provided pages do not show meaningful stakeholder involvement in oversight, learning or accountability.",
+      "freePage": 9,
+      "advanced": "Local design and community ownership are relevant participation signals, but do not establish meaningful stakeholder involvement in oversight or learning.",
+      "action": "Report one concrete accountability cycle: the responsible executive or board body, information reviewed, community or partner input, decision taken and follow-up result.",
+      "advancedPage": 9,
+      "freeAction": "Strengthen the report by describing stakeholder roles in oversight and learning (e.g., community feedback loops, partner governance participation, donor feedback/accountability processes), including what stakeholders influence and how that is documented and acted upon."
+    },
+    "report": {
+      "framework": "report",
+      "criterion": "report.2.1",
+      "principle": "Information Hierarchy",
+      "reviewId": "d7057147-78b8-44e9-bcb4-99b0cd6d1cb4",
+      "freeModel": "gpt-6.1-terra",
+      "advancedModel": "gpt-6.1-sol",
+      "free": "Page 4 foregrounds funds raised and projects funded. Page 6 makes the reach figure prominent, but its access label does not carry the future qualification given on pages 4 and 12.",
+      "freeAction": "Place the expected-access qualification beside the large figure and distinguish it from any measured achieved access.",
+      "freePage": 6,
+      "advanced": "However, a reader scanning page 6 encounters an access label without the future qualification supplied on page 12. The earlier criticism is therefore strongest as a problem of keeping essential context with a headline, rather than basic navigation.",
+      "action": "Add a short opening summary separating funded outputs, expected access and any measured outcomes. Repeat the essential status qualification beside the page 6 figure, and close with a few specific, supported priorities linked to the review.",
+      "advancedPage": 6
+    }
+  }
+}

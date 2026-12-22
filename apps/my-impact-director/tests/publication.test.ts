@@ -4,6 +4,7 @@ import {
   bands,
   displayScore,
   brief,
+  previewNote,
   scoreColours,
 } from "../src/lib/publication";
 test("all ten publication bands are taken from the rounded display number", () => {
@@ -13,15 +14,26 @@ test("all ten publication bands are taken from the rounded display number", () =
   });
   assert.deepEqual(displayScore(89.5), {
     percent: 90,
-    label: "Excellent",
+    label: "Leading example",
     colour: scoreColours[9],
   });
-  assert.equal(displayScore(100)?.label, "Excellent");
+  assert.equal(displayScore(100)?.label, "Leading example");
   assert.deepEqual(displayScore(15, 20), {
     percent: 75,
-    label: "Good",
+    label: "Strong",
     colour: scoreColours[7],
   });
+  assert.deepEqual(
+    [0, 40, 58, 72, 100].map((n) => displayScore(n)?.label),
+    ["First steps", "Taking shape", "Encouraging", "Strong", "Leading example"],
+  );
+  assert.equal(
+    previewNote(
+      "Your report brings carers’ voices into the findings (PDF pages 4–5).",
+    ),
+    "Your report brings carers’ voices into the findings.",
+  );
+  assert.equal(displayScore(57.5)?.percent, 58);
   assert.equal(displayScore(null), null);
   assert.equal(displayScore(101), null);
   assert.equal(

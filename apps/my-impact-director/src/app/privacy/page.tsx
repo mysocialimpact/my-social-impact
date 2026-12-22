@@ -20,14 +20,19 @@ export default function Privacy() {
             What we process and why
           </h2>
           <p>
-            Create a free account or log in before uploading a new report or
-            starting a new review. We use your account email for saving and
-            report delivery. We process the report, extracted content,
-            assessment findings and minimal processing records to deliver the
-            review. An unguessable browser session protects your access. A
-            report may contain information about other people. Only submit
-            documents you are entitled to share for this purpose. Remove
-            unnecessary personal or sensitive information first.
+            We store your report stage and optional priorities with the report
+            and send them to the assessment provider to focus your feedback.
+            Please leave personal or sensitive details out of this note.
+          </p>
+          <p>
+            You can upload a report and read a private preview before signing
+            in. We use your account email for saving and report delivery. We
+            process the report, extracted content, assessment findings and
+            minimal processing records to deliver the review. An unguessable
+            browser session protects your access. A report may contain
+            information about other people. Only submit documents you are
+            entitled to share for this purpose. Remove unnecessary personal or
+            sensitive information first.
           </p>
           <p>
             Essential, secure cookies keep guest reviews available in the same
@@ -35,12 +40,11 @@ export default function Privacy() {
             link valid for 30 minutes. Once you confirm your address, we
             associate it with your report and send the selected detailed
             assessment when it is ready. Delivery uses a background queue with
-            retries. New reviews require an account; detailed report delivery
-            requires email verification. Existing private guest reviews remain
-            accessible until their displayed expiry. Previously completed
-            combined reviews retain their existing access. Opening it gives you
-            a 30-day saved-review session. Normal sign-in uses email and
-            password through your shared My Social Impact account. We do not
+            retries. Sign in with Google, Apple or a verified email link to
+            attach your guest review to your account. Opening a verified email
+            link gives you a 30-day saved-review session. Previously completed
+            combined reviews retain their existing access. Existing password
+            accounts use the shared My Social Impact sign-in service. We do not
             store those passwords in this application. Existing saved email
             links remain valid. After you verify ownership of an email-link
             workspace, you can connect it to password login without losing
@@ -83,6 +87,15 @@ export default function Privacy() {
             revoke it or the report expires. It does not grant access to your
             account or original upload.
           </p>
+          <p>
+            For published reports, the founding team can create a recipient
+            invitation when it has permission to share the PDF and assessment.
+            Anyone with the link can see a brief preview. Verifying the invited
+            email address saves a separate copy of the PDF and review to that
+            account under our usual retention arrangements. Revoking the
+            invitation closes the preview and prevents new claims. Recipients
+            can delete their saved copy.
+          </p>
           <h2>Usage and security</h2>
           <p>
             We count daily totals for review starts, completions, first result
@@ -93,7 +106,20 @@ export default function Privacy() {
             contain no visitor identifiers. To enforce fair-use limits we store
             keyed, rotating hashes of network addresses, never raw network
             addresses in our application rate-limit records. Hosting providers
-            may keep their own security logs.
+            may keep their own security logs. We retain the account reference,
+            file fingerprint, selected perspective and selection date to
+            recognise a previously used free snapshot, including after you
+            delete its report. Removing the account removes this allowance
+            record.
+          </p>
+          <p>
+            For signed-in customers, we record report views, visible upgrade
+            offers, selections, price requests, checkout and fulfilment. We
+            record the placement, device category and a visit identifier. We
+            link those events to the account, review and confirmed payment so
+            the Founder can see where the process works or stalls. We retain
+            processing amounts separately from report content to compare the
+            costs of free and paid reviews.
           </p>
           <p>
             Clicking a professional-service contact or email link records
@@ -108,6 +134,14 @@ export default function Privacy() {
             Who can see your report
           </h2>
           <p>
+            The verified founding team can see recorded review activity,
+            including perspectives explored, upgrade options opened and
+            completed purchases. To support customers, the team can keep private
+            notes, contact dates and follow-up preferences alongside an account.
+            Email drafts require a person to review and send them. Account
+            deletion removes these follow-up records.
+          </p>
+          <p>
             Your uploads and assessments are private to the browser session that
             created them, your existing account, or an email recipient you
             explicitly choose. Knowing a review URL alone does not grant access.
@@ -115,23 +149,40 @@ export default function Privacy() {
             delete that review. Founder dashboards show operational metadata
             such as account, organisation, status and scores. Detailed quality
             inspection requires your optional consent or your explicit choice to
-            share the linked review in a service enquiry. Each inspection
-            records an audit reason. Infrastructure administrators may need
-            restricted technical access to operate or secure the service.
+            share the linked review in a service enquiry. When you buy a Human
+            Intelligence review, the assigned professional also needs access to
+            the report to prepare and deliver your feedback. Each quality
+            inspection records an audit reason. Infrastructure administrators
+            may need restricted technical access to operate or secure the
+            service.
+          </p>
+          <h2 id="research" data-chapter="Research">
+            Optional aggregate research
+          </h2>
+          <p>
+            You can choose whether an individual report’s scores and broad
+            organisation characteristics may contribute to anonymised research
+            and sector benchmarks. This permission is separate from marketing
+            and detailed report inspection. The free review is available either
+            way. Withdrawal excludes the report from future analysis. Previously
+            published, non-identifiable aggregates may remain.
+          </p>
+          <p>
+            <a href="/account/research">Review your research permissions</a>
           </p>
           <h2 id="retention" data-chapter="Retention">
             Retention and deletion
           </h2>
           <p>
-            Anonymous reports and assessments expire after seven days. Opening
-            an optional saving link retains that report for 180 days from that
-            time. Reports uploaded through an existing signed-in account expire
-            after 180 days. Expired reports cannot be accessed; a scheduled
-            worker deletes their files and associated records. You can delete
-            them sooner from the review page. Deletion also removes extracted
-            pages and processing records. An enquiry may remain so the team can
-            complete the conversation; deleting its report removes the
-            assessment link.
+            Anonymous reports and assessments expire after seven days.
+            Connecting your guest review to a verified account extends its
+            retention to at least 180 days from that point. Reports uploaded
+            through an existing signed-in account expire after 180 days. Expired
+            reports cannot be accessed; a scheduled worker deletes their files
+            and associated records. You can delete them sooner from the review
+            page. Deletion also removes extracted pages and processing records.
+            An enquiry may remain so the team can complete the conversation;
+            deleting its report removes the assessment link.
           </p>
           <p>
             Account, enquiry, feedback and minimal security/audit records are
@@ -165,9 +216,11 @@ export default function Privacy() {
           <p>
             Feedback is private. We store your rating or comment, the page, and
             the time of submission. On an authorised report we may also record
-            the review reference, framework, methodology, model and the finding
-            you question. Feedback gives no additional access to the report.
-            Please leave out personal or confidential details.
+            the review reference, framework, report score and stage,
+            methodology, model, the finding you question and any upgrade
+            consideration you choose to share. Feedback gives no additional
+            access to the report. Please leave out personal or confidential
+            details.
           </p>
           <p>
             We may send the comment and limited context to OpenAI to identify

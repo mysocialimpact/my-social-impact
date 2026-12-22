@@ -1,7 +1,23 @@
 "use client";
-import { useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { usePathname } from "next/navigation";
 import type { Identity } from "@/lib/auth";
+const SessionContext = createContext<{
+  user: Identity | null;
+  loading: boolean;
+  error: string;
+}>({ user: null, loading: true, error: "" });
 export function useSession() {
+  return useContext(SessionContext);
+}
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const path = usePathname();
   const [user, setUser] = useState<Identity | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
@@ -27,16 +43,25 @@ export function useSession() {
           if (!request.signal.aborted) setLoading(false);
         });
     };
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) location.reload();
+    };
     refresh();
+    window.addEventListener("pageshow", restored);
     window.addEventListener("mid-session-refresh", refresh);
     window.addEventListener("focus", refresh);
     return () => {
       c.abort();
+      window.removeEventListener("pageshow", restored);
       window.removeEventListener("mid-session-refresh", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
-  return { user, loading, error };
+  }, [path]);
+  return (
+    <SessionContext.Provider value={{ user, loading, error }}>
+      {children}
+    </SessionContext.Provider>
+  );
 }
 export async function api(url: string, init?: RequestInit) {
   let r: Response;

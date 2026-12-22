@@ -1,3 +1,4 @@
+import { reportSentences } from "./report-sentences";
 import type { Criterion } from "./assessment";
 export type PillarSummary = {
   text: string;
@@ -8,10 +9,9 @@ export type PillarSummary = {
 const boilerplate =
   /\b(tests? assessed|criteria assessed|coverage (is )?sufficient|assessment considers|further analysis may|synthetic|contract fixture|criterion coverage)\b/i;
 function sentences(text: string) {
-  return Array.from(
-    new Intl.Segmenter("en-GB", { granularity: "sentence" }).segment(text),
-    (s) => s.segment.trim(),
-  ).filter((s) => s.length >= 24 && !boilerplate.test(s));
+  return reportSentences(text).filter(
+    (s) => s.length >= 24 && !boilerplate.test(s),
+  );
 }
 export function validPillarSummary(summary?: PillarSummary) {
   return (

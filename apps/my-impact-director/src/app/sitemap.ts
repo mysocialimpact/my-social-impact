@@ -3,6 +3,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     "",
     "/about",
+    "/impact",
+    "/for-funders",
+    "/for-b-corps",
     "/pricing",
     "/methodology",
     "/methodology/impact-report-excellence",

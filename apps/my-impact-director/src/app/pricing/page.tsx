@@ -1,227 +1,244 @@
-import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ReportServices } from "@/components/report-services";
-import { SupportIntroduction } from "@/components/support-introduction";
-import {
-  assessmentPrices,
-  assessmentQuote,
-  assessmentTierNames,
-} from "@/lib/assessment-pricing";
-import { aiOffers, foundingOffer, money } from "@/lib/review-offers";
+import { publicPricing } from "@/lib/public-pricing";
+import { paidLevels } from "@/lib/review-proposition";
+import { money } from "@/lib/review-offers";
+import { supportTiers } from "@/lib/services";
 import "./pricing.css";
 
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Compare free and paid impact report assessments, a one-off review with Marcus Warry and ongoing professional support.",
+    "Compare free report reviews, deeper AI assessments and professional support from My Social Impact.",
   alternates: { canonical: "/pricing" },
 };
-// Evaluate time-limited project terms at request time.
 export const dynamic = "force-dynamic";
 
-export default function PricingPage() {
-  const founding = assessmentQuote("human", 0, foundingOffer.discountPence);
-  const upgradeExamples = [
-    {
-      from: "Advanced AI",
-      to: "Ultimate AI",
-      quote: assessmentQuote("ultimate", assessmentPrices.advanced),
-    },
-    {
-      from: "Ultimate AI",
-      to: "Human Intelligence",
-      quote: assessmentQuote("human", assessmentPrices.ultimate),
-    },
-    {
-      from: "Ultimate AI",
-      to: "Founding Human Intelligence",
-      quote: assessmentQuote(
-        "human",
-        assessmentPrices.ultimate,
-        foundingOffer.discountPence,
-      ),
-    },
-  ];
+const ongoing = {
+  supported: [
+    "Light-touch Impact Director",
+    "Periodic guidance and a professional point of contact.",
+  ],
+  director: [
+    "Ongoing Impact Director",
+    "A closer working relationship on reporting, evidence and decisions.",
+  ],
+  bespoke: [
+    "Embedded / Bespoke Impact Director",
+    "Tailored involvement in your organisation’s impact work.",
+  ],
+} as const;
+
+export default async function PricingPage() {
+  const terms = await publicPricing();
   return (
     <article className="pricing-page">
-      <PageHero>
-        <div>
-          <p className="price-kicker">Pricing</p>
+      <header className="price-mast">
+        <div className="price-wrap">
+          <p className="price-label">Pricing</p>
           <h1>
-            Good intelligence informs.
-            <br />
-            <em>Human intelligence transforms.</em>
+            <span>One perspective free.</span> Three when you upgrade.
           </h1>
         </div>
-        <p>
-          From useful AI that's free for everyone, to deeper analysis and
-          experienced human judgement. Choose the intelligence that helps you
-          move forward.
-        </p>
-      </PageHero>
-      <nav aria-label="Pricing sections" className="price-index price-wrap">
-        <a href="#ai">AI assessments ↓</a>
-        <a href="#human">Human Intelligence ↓</a>
-        <a href="#credits">Upgrade credits ↓</a>
-        <a href="#report-services">Report services ↓</a>
-        <a href="#human-support">Monthly support ↓</a>
-      </nav>
+      </header>
+
       <section
         id="ai"
-        data-chapter="AI assessments"
-        className="price-wrap price-ai"
+        data-chapter="Compare levels"
+        className="price-wrap price-compare"
+        aria-label="Four intelligence levels"
       >
-        <h2>AI Intelligence</h2>
-        <p>
-          Compare the depth of review. A more detailed assessment can raise or
-          lower your score.
+        <p className="price-intro">
+          Choose how much help you need with one report. Each complete review
+          includes the Claims Code, Social Impact Excellence and The Impact
+          Design Review.
         </p>
-        <div className="ai-comparison">
-          {aiOffers.map((t, i) => (
-            <section key={t.name}>
-              <h3>{t.name}</h3>
-              <p className="big-price">{t.price}</p>
-              <p className="price-unit">
-                {i === 0
-                  ? "One introductory report"
-                  : "One report · one framework"}
+        <div className="price-tiers">
+          <section className="price-tier everyday">
+            <h2>Free snapshot</h2>
+            <p className="price-amount">Free</p>
+            <p className="price-unit">Your choice of one perspective</p>
+            <p>
+              A headline score and concise findings on either your claims or
+              your reporting practice. A starting point for your next edit.
+            </p>
+            <Link className="price-action" href="/review">
+              Start my free snapshot →
+            </Link>
+          </section>
+          {paidLevels.map(({ key, name, outcome }) => (
+            <section
+              key={key}
+              className={`price-tier ${key === "human" ? "human-tier" : key}`}
+            >
+              <h2>{name}</h2>
+              <p className="price-amount">
+                {terms ? money(terms.suggested[key]) : "Enquire"}
               </p>
-              <p>{t.detail}</p>
-              {i === 0 ? (
-                <Link href="/review">Try your first free review →</Link>
+              <p className="price-unit">Suggested · all three perspectives</p>
+              <p>{outcome}</p>
+              {key === "human" ? (
+                <a className="price-action" href="#human">
+                  Meet your reviewer ↓
+                </a>
+              ) : terms?.available[key] ? (
+                <Link className="price-action" href="/reviews?from=pricing">
+                  Choose a report →
+                </Link>
               ) : (
-                <span className="availability">Coming soon</span>
+                <Link className="price-action" href="/about#contact">
+                  Enquire about availability →
+                </Link>
               )}
             </section>
           ))}
         </div>
       </section>
       <section
-        id="human"
-        data-chapter="Human intelligence"
-        className="price-human"
+        id="credits"
+        data-chapter="Accessible pricing"
+        className="price-wrap"
       >
-        <div className="price-wrap human-spread">
+        <div className="price-credit">
+          <h2>Good intelligence should be accessible to everyone.</h2>
+          <p>
+            Our suggested prices help pay for free snapshots and better
+            reporting intelligence. When checkout is available, you can choose a
+            different amount within the sustainable range shown for your report.
+            Eligible payments already made for that report are reflected in your
+            quote.
+          </p>
+        </div>
+      </section>
+      <section
+        id="human"
+        data-chapter="Human Intelligence"
+        className="price-person"
+      >
+        <div className="price-wrap price-portrait">
           <figure>
             <Image
               src="/brand/marcus-warry.jpg"
               alt="Marcus Warry ACA"
               width={1122}
               height={1402}
-              sizes="(max-width: 700px) 100vw, 38vw"
+              sizes="(max-width: 700px) 90vw, 34vw"
             />
             <figcaption>
               Marcus Warry ACA · Co-founder, My Social Impact
             </figcaption>
           </figure>
           <div>
-            <p className="price-kicker">
-              {assessmentTierNames.human} · Coming soon
-            </p>
-            <h2>
-              Good intelligence informs.
-              <br />
-              <em>Human intelligence transforms.</em>
-            </h2>
+            <p className="price-label">Human Intelligence, powered by AI</p>
+            <h2>Sometimes you need a conversation.</h2>
             <p>
-              What does the evidence mean for your organisation? Marcus brings
-              professional judgement to the findings. You bring the
-              relationships and context. Together you decide what to change, who
-              can make it happen and how to follow up.
+              Your team knows the context behind a difficult claim. Bring that
+              context to a professional who can challenge the AI’s findings and
+              help you decide which changes matter.
             </p>
             <p>
-              One framework, with Ultimate AI, professional preparation, a
-              30-minute meeting with Marcus and a short written summary of your
-              next steps.
+              The package combines all three Ultimate AI perspectives,
+              professional preparation, a 30-minute consultation and a written
+              summary of agreed next steps in My Reports within two days after
+              the booked session. Appointment times depend on reviewer
+              availability. Report rewriting and formal assurance are separate
+              services.
             </p>
-            <dl className="human-rates">
-              <div>
-                <dt>Standard fee</dt>
-                <dd>{money(founding.list)}</dd>
-              </div>
-              <div>
-                <dt>Founding customer offer</dt>
-                <dd>{money(founding.due)}</dd>
-              </div>
-            </dl>
-            <p className="founding-terms">
-              At launch, use <strong>{foundingOffer.code}</strong> for{" "}
-              {money(foundingOffer.discountPence)} off your first eligible Human
-              Intelligence purchase. Limited to the first {foundingOffer.places}{" "}
-              eligible purchases.
+            <p className="price-human-fee">
+              <strong>
+                {terms ? money(terms.suggested.human) : "Enquire"}
+              </strong>{" "}
+              {terms
+                ? "suggested for the complete review"
+                : "for the current price"}
             </p>
+            <p className="price-terms" id="meeting-calendar">
+              {terms?.available.human
+                ? "The booking shows your deposit, balance and available times before you commit."
+                : "Contact us to confirm reviewer availability and timing before booking."}
+            </p>
+            <Link
+              className="price-book"
+              href={
+                terms?.available.human
+                  ? "/reviews?from=pricing"
+                  : "/about#contact"
+              }
+            >
+              {terms?.available.human
+                ? "Choose your report"
+                : "Ask about a human review"}{" "}
+              →
+            </Link>
           </div>
         </div>
       </section>
+
       <section
-        id="credits"
-        data-chapter="Credits"
-        className="price-wrap credits-spread"
+        id="report-services"
+        data-chapter="Report services"
+        className="price-wrap price-spread price-project"
       >
+        <h2>Need help improving your impact report?</h2>
         <div>
-          <p className="price-kicker">Automatic upgrade credits</p>
-          <h2>
-            Build on what
-            <br />
-            <em>you’ve paid.</em>
-          </h2>
+          <p className="price-project-fee">From £500</p>
           <p>
-            Eligible payments for the same report and framework count once
-            towards the next package. Here’s what you would pay when upgrades
-            open.
+            Professional help to improve your existing impact report or create
+            your next one.
           </p>
-        </div>
-        <div>
-          <dl className="credit-lines">
-            {upgradeExamples.map(({ from, to, quote }) => (
-              <div key={to}>
-                <dt>
-                  {from} → {to}
-                  <small>
-                    {money(quote.packageTotal)} package less{" "}
-                    {money(quote.credit)} already paid
-                  </small>
-                </dt>
-                <dd>
-                  {money(quote.due)}
-                  <small>to pay</small>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="project-credit">
-            <strong>Commission a project within 60 days.</strong> The qualifying
-            Human Intelligence amount paid can count once towards an eligible My
-            Social Impact project. With the founding offer, the qualifying total
-            is {money(founding.packageTotal)}. Refunded amounts do not count.
-          </p>
+          <Link href="/services#services">
+            Explore impact report services →
+          </Link>
         </div>
       </section>
-      <ReportServices />
-      <SupportIntroduction />
-      <section className="price-social">
-        <div className="price-wrap social-spread">
-          <div>
-            <p className="price-kicker">Our social enterprise approach</p>
-            <h2>
-              Better intelligence.
-              <br />
-              <em>Shared opportunity.</em>
-            </h2>
+
+      <section
+        id="human-support"
+        data-chapter="Ongoing support"
+        className="price-support"
+      >
+        <div className="price-wrap">
+          <div className="price-spread">
+            <h2>Your own Impact Director. All year round.</h2>
+            <p>
+              Our AI tools make impact reporting more accessible. My Social
+              Impact brings the relationships and judgement of an experienced
+              professional to your work throughout the year.
+            </p>
           </div>
+          <div className="price-monthly">
+            {supportTiers.map(({ id, price }) => (
+              <section key={id} id={id}>
+                <h3>{ongoing[id][0]}</h3>
+                <p className="monthly-amount">
+                  From <strong>{price}</strong>/month
+                </p>
+                <p>{ongoing[id][1]}</p>
+              </section>
+            ))}
+          </div>
+          <div className="price-support-end">
+            <Link href="/services/human-director">
+              Explore ongoing support →
+            </Link>
+            <p>
+              Indicative monthly fees in GBP. We confirm scope and any
+              applicable VAT in your quote.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="purpose" data-chapter="Purpose" className="price-purpose">
+        <div className="price-wrap price-spread">
+          <h2>Good intelligence informs. Human intelligence transforms.</h2>
           <div>
             <p>
-              Efficient technology lets us cover the cost of an introductory
-              assessment for everyone, including smaller charities and social
-              enterprises.
+              Useful impact intelligence for everyone, with deeper analysis and
+              professional support when you need them.
             </p>
-            <p>
-              More capable AI models cost more to operate. Paid assessments fund
-              that additional analysis and help sustain the free service. Each
-              fee is a commercial purchase of the service described.
-            </p>
+            <Link href="/impact">Discover our purpose →</Link>
           </div>
         </div>
       </section>

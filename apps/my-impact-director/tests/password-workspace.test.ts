@@ -248,7 +248,11 @@ test(
       });
       profiles.b.email = prefix + "-other@example.invalid";
       const mixed = await visitor(req("msi_sorp_session=b; " + emailCookie));
-      assert.equal(mixed.emailVerified, false);
+      assert.equal(
+        mixed.emailVerified,
+        false,
+        "the previous verified session was revoked on the explicit password sign-in",
+      );
       await assert.rejects(() => getReview(mixed, a.doc.id), { status: 404 });
       const b = await guestReport();
       chosen = "a";
@@ -275,7 +279,7 @@ test(
       assert.equal(newAccount.status, 200);
       const newCookie = cookie(newAccount),
         unverified = await visitor(req(newCookie));
-      // Every public path into new processing must reject a guest before counters or model work.
+      // The PDF uploader accepts a browser-owned guest. Discovery and legacy entry still require an account.
       const gateRequest = (
         path: string,
         cookieValue: string,
@@ -290,12 +294,15 @@ test(
           },
           body: JSON.stringify(data),
         });
+      const guestUpload = await uploadStart(
+        gateRequest("/api/uploads", c.cookie, {
+          name: "draft.pdf",
+          size: 100,
+          consent: true,
+        }),
+      );
+      assert.equal(guestUpload.status, 201);
       for (const [handler, path, data] of [
-        [
-          uploadStart,
-          "/api/uploads",
-          { name: "new.pdf", size: 100, consent: true },
-        ],
         [
           discoveryStart,
           "/api/discovery",
@@ -317,12 +324,13 @@ test(
       }
       const finishBlocked = await uploadFinish(
         gateRequest("/api/uploads/" + randomUUID(), c.cookie, {
+          reportContext: { stage: "draft", priorities: "" },
           consent: true,
           qualityConsent: false,
         }),
         { params: Promise.resolve({ id: randomUUID() }) },
       );
-      assert.equal(finishBlocked.status, 401);
+      assert.equal(finishBlocked.status, 404);
       const startAllowed = await uploadStart(
         gateRequest("/api/uploads", newCookie, {
           name: "new.pdf",
@@ -350,12 +358,18 @@ test(
       const nowVerified = await visitor(req(newCookie));
       assert.equal(nowVerified.emailVerified, true);
       assert.equal((await getReview(nowVerified, c.doc.id)).id, c.doc.id);
+      const previousEmail = profiles.c.email;
       profiles.c.email = prefix + "-changed@example.invalid";
       const changed = await visitor(req(newCookie + "; " + proofCookie));
       assert.equal(
         changed.emailVerified,
-        false,
-        "an old email session does not verify a changed email address",
+        true,
+        "a verified email session is independent of an edited legacy profile",
+      );
+      assert.equal(
+        changed.email,
+        previousEmail,
+        "an unverified profile edit cannot replace the verified email identity",
       );
       const before = emails.length;
       await requestEmailSave(req(newCookie + "; " + proofCookie), {
@@ -394,6 +408,10 @@ test(
       globalThis.fetch = original;
       await query(
         "DELETE FROM director.reports WHERE owner_id=ANY($1::text[])",
+        [users],
+      );
+      await query(
+        "DELETE FROM director.verified_addresses WHERE owner_id=ANY($1::text[])",
         [users],
       );
       await query("DELETE FROM director.users WHERE id=ANY($1::text[])", [

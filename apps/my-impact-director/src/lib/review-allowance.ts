@@ -1,4 +1,4 @@
-import type { PoolClient } from "@neondatabase/serverless";
+import type { PoolClient } from "./db";
 
 export async function recordCompletedReport(c: PoolClient, reportId: string) {
   await c.query(

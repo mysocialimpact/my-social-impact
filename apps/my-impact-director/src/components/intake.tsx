@@ -1,14 +1,15 @@
 "use client";
+import { reportStages, type ReportContext } from "@/lib/report-context";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { reviewJourneyPath } from "@/lib/funder-journey";
 import { MAX_FILE, MAX_FILE_LABEL } from "@/lib/file-limits";
 import {
   prepareTransfer,
   transferFile,
   type Transfer,
 } from "./upload-transfer";
-import { Account } from "./account";
 import { api, useSession } from "./session";
 import { Arrow } from "./icons";
 import type { Candidate } from "@/lib/discovery";
@@ -30,11 +31,29 @@ export function UploadShortcut() {
 export function Intake({
   enabled,
   hero = false,
+  fromFunders = false,
+  sourcePlatform = "mid",
 }: {
   enabled: boolean;
   hero?: boolean;
+  fromFunders?: boolean;
+  sourcePlatform?: "mid" | "sorp2026";
 }) {
-  const { user, loading: sessionLoading, error: sessionError } = useSession();
+  const { user } = useSession();
+  const [entryPlatform, setEntryPlatform] = useState(sourcePlatform);
+  useEffect(() => {
+    try {
+      const viaSorp =
+        !fromFunders &&
+        (sourcePlatform === "sorp2026" ||
+          sessionStorage.getItem("mid-charity-impact-reports") === "1");
+      setEntryPlatform(viaSorp ? "sorp2026" : "mid");
+    } catch {
+      setEntryPlatform(sourcePlatform);
+    }
+  }, [fromFunders, sourcePlatform]);
+  const [stage, setStage] = useState<ReportContext["stage"] | "">("");
+  const [priorities, setPriorities] = useState("");
   const [file, setFile] = useState<File | null>(null),
     [consent, setConsent] = useState(false),
     [quality, setQuality] = useState(false),
@@ -90,7 +109,7 @@ export function Intake({
       });
   }
   async function upload() {
-    if (!file || !consent || !enabled || busy) return;
+    if (!file || !stage || !consent || !enabled || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -101,9 +120,14 @@ export function Intake({
       const review = await api(`/api/uploads/${transfer.current.id}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ consent, qualityConsent: quality }),
+        body: JSON.stringify({
+          consent,
+          qualityConsent: quality,
+          reportContext: { stage, priorities },
+          sourcePlatform: entryPlatform,
+        }),
       });
-      window.location.assign("/reviews/" + review.id);
+      window.location.assign(reviewJourneyPath(review.id, fromFunders));
     } catch (e) {
       setError(
         e instanceof Error
@@ -135,7 +159,7 @@ export function Intake({
     }
   }
   async function confirm() {
-    if (!selection || !consent) return;
+    if (!selection || !stage || !consent) return;
     setBusy(true);
     setError("");
     try {
@@ -149,35 +173,16 @@ export function Intake({
           expires: selection.expires,
           consent,
           qualityConsent: quality,
+          reportContext: { stage, priorities },
+          sourcePlatform: entryPlatform,
         }),
       });
-      window.location.assign("/reviews/" + d.id);
+      window.location.assign(reviewJourneyPath(d.id, fromFunders));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
       setBusy(false);
     }
   }
-  if (sessionLoading)
-    return (
-      <div
-        id={hero ? "upload" : undefined}
-        className="review-account-gate"
-        role="status"
-      >
-        Opening your account…
-      </div>
-    );
-  if (!user || user.anonymous)
-    return (
-      <div id={hero ? "upload" : undefined} className="review-account-gate">
-        {sessionError && (
-          <p className="alert error" role="alert">
-            {sessionError}
-          </p>
-        )}
-        <Account embedded initialMode="signup" onAuthenticated={() => {}} />
-      </div>
-    );
   return (
     <div
       className={"intake upload-studio" + (hero ? " upload-hero" : "")}
@@ -191,8 +196,8 @@ export function Intake({
         </p>
       )}
       <div className="upload-topline">
-        <span>Give your Impact Director its first job.</span>
-        <span>Signed in as {user.email}</span>
+        <span>Your draft or finished report</span>
+        {user?.email && <span>Signed in as {user.email}</span>}
       </div>
       {!find ? (
         <label
@@ -292,6 +297,36 @@ export function Intake({
       )}
       {((file && !find) || (selection && find)) && (
         <div className="upload-confirm">
+          <fieldset className="upload-stage" disabled={busy}>
+            <legend>What stage is your report at?</legend>
+            {Object.entries(reportStages).map(([key, label]) => (
+              <label key={key}>
+                <input
+                  type="radio"
+                  name="report-stage"
+                  required
+                  checked={stage === key}
+                  onChange={() => setStage(key as ReportContext["stage"])}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <label className="upload-priorities">
+            Anything you’d like us to know? <small>Optional</small>
+            <textarea
+              value={priorities}
+              disabled={busy}
+              maxLength={1000}
+              rows={3}
+              placeholder="For example, we’d like help explaining what changed for participants."
+              onChange={(e) => setPriorities(e.target.value)}
+            />
+          </label>
+          <p className="fine-print">
+            We use this context to focus your feedback. Reopening the same PDF
+            keeps its original review and context.
+          </p>
           <label className="checkbox">
             <input
               type="checkbox"
@@ -319,10 +354,12 @@ export function Intake({
           </details>
           <button
             className="button primary full"
-            disabled={!consent || !enabled || busy}
+            disabled={!stage || !consent || !enabled || busy}
             onClick={find ? confirm : upload}
           >
-            {busy ? "Preparing your review…" : "Review my report — free"}
+            {busy
+              ? "Preparing your review…"
+              : "Upload and choose my perspective"}
             <Arrow />
           </button>
         </div>
@@ -359,25 +396,27 @@ export function Intake({
         </section>
       )}
       <div className="upload-foot">
-        <p>Your account is ready. Your review is free.</p>
-        <button
-          className="subtle-button"
-          disabled={busy}
-          onClick={() => {
-            setFind(!find);
-            setConsent(false);
-            setError("");
-          }}
-        >
-          {find ? "Upload a PDF instead" : "Find a published report"}
-        </button>
+        {user && !user.anonymous && (
+          <button
+            className="subtle-button"
+            disabled={busy}
+            onClick={() => {
+              setFind(!find);
+              setConsent(false);
+              setError("");
+            }}
+          >
+            {find ? "Upload a PDF instead" : "Find a published report"}
+          </button>
+        )}
       </div>
       <p className="review-disclosure">
-        Choose your assessment after upload. We remember your account email;
-        confirm it once for detailed report delivery.
+        Choose one free perspective after uploading.
       </p>
       <p className="upload-privacy">
-        Private to your account. Each report displays its retention date.
+        {user && !user.anonymous
+          ? "Each report displays its retention date."
+          : "Your private preview is available in this browser for seven days. Sign in to save the review."}
       </p>
     </div>
   );

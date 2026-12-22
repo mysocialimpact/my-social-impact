@@ -128,7 +128,7 @@ test(
         assert.equal(body.reasoning_effort, "high");
         let data: unknown;
         if (calls === 1) {
-          assert.equal(body.model, "openai/gpt-6-astra");
+          assert.equal(body.model, "gpt-6-astra");
           assert.equal(payload.criteria, undefined);
           assert.equal(payload.initialFindings, undefined);
           assert.equal(payload.calculatedScores, undefined);
@@ -139,7 +139,7 @@ test(
           );
           data = firstOpinion();
         } else if (calls === 2) {
-          assert.equal(body.model, "openai/gpt-6.1-terra");
+          assert.equal(body.model, "gpt-6.1-terra");
           assert.equal(
             payload.independentEditorialReview.dimensions.design.judgement,
             "weak",
@@ -149,7 +149,7 @@ test(
           assert.equal(calls, 3);
           assert.equal(
             body.model,
-            "openai/gpt-6-astra",
+            "gpt-6-astra",
             "Model changed in env must not change an in-flight saved profile",
           );
           assert.ok(

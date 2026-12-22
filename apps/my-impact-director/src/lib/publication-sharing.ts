@@ -1,3 +1,7 @@
+import { accountEvent } from "./account-events";
+import { randomUUID } from "node:crypto";
+import { recordedAssessmentModels } from "./reviews";
+import { tokenHash } from "./access";
 import { reportTotal } from "./report-total";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -6,7 +10,7 @@ import type { Identity } from "./auth";
 import { AppError } from "./security";
 import type { ReviewResult } from "./pipeline";
 
-function signature(nonce: string) {
+export function publicationSignature(nonce: string) {
   if (!process.env.CRON_SECRET)
     throw new AppError(503, "Sharing is temporarily unavailable.");
   return createHmac("sha256", process.env.CRON_SECRET)
@@ -34,6 +38,12 @@ export async function managePublication(
     await query("DELETE FROM director.publication_links WHERE review_id=$1", [
       reviewId,
     ]);
+    await accountEvent(
+      user.id,
+      "sharing-revoked",
+      reviewId,
+      `sharing-revoked:${randomUUID()}`,
+    );
     return { path: null };
   }
   const [row] = await query<{ nonce: string }>(
@@ -42,12 +52,21 @@ export async function managePublication(
       : "SELECT nonce FROM director.publication_links WHERE review_id=$1",
     [reviewId],
   );
+  if (method === "POST" && row)
+    await accountEvent(
+      user.id,
+      "sharing-authorised",
+      reviewId,
+      `sharing-authorised:${reviewId}:${tokenHash(row.nonce)}`,
+    );
   return {
-    path: row ? "/shared#" + row.nonce + "." + signature(row.nonce) : null,
+    path: row
+      ? "/shared#" + row.nonce + "." + publicationSignature(row.nonce)
+      : null,
   };
 }
 
-function publicationNonce(token: string) {
+export function publicationNonce(token: string) {
   const unavailable = () =>
     new AppError(
       404,
@@ -58,7 +77,7 @@ function publicationNonce(token: string) {
     extra.length ||
     !z.uuid().safeParse(nonce).success ||
     !/^[\w-]{43}$/.test(mac || "") ||
-    !timingSafeEqual(Buffer.from(mac), Buffer.from(signature(nonce)))
+    !timingSafeEqual(Buffer.from(mac), Buffer.from(publicationSignature(nonce)))
   )
     throw unavailable();
   return nonce;
@@ -79,8 +98,8 @@ export async function readPublication(token: string, statusOnly: boolean) {
       404,
       "This sharing link is unavailable. Ask the report owner for a current link.",
     );
-  const [row] = await query<{ result?: ReviewResult }>(
-    `SELECT ${statusOnly ? "1" : "v.result"} FROM director.publication_links l
+  const [row] = await query<{ id: string; result?: ReviewResult }>(
+    `SELECT ${statusOnly ? "1" : "v.id, v.result"} FROM director.publication_links l
     JOIN director.reviews v ON v.id=l.review_id JOIN director.reports r ON r.id=v.report_id
     WHERE l.nonce=$1 AND r.expires_at>now() AND v.status='complete' AND v.framework IN ('claims','excellence','report')`,
     [nonce],
@@ -119,5 +138,11 @@ export async function readPublication(token: string, statusOnly: boolean) {
     pdfChecks: r.pdfChecks,
     creativeDirection: r.creativeDirection,
   };
-  return { report };
+  return {
+    report,
+    assessmentModels: await recordedAssessmentModels(
+      row.id,
+      r.assessmentProcess?.models,
+    ),
+  };
 }

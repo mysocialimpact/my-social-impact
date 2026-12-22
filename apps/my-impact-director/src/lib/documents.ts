@@ -2,7 +2,7 @@ import { extractText } from "unpdf";
 import { getDocumentProxy } from "./pdf-runtime";
 import { PDFDocument, PDFDict, PDFArray, PDFName, PDFStream } from "pdf-lib";
 import { z } from "zod";
-import { structured } from "./ai";
+import { AIError, structured, type AssessmentAIConfig } from "./ai";
 import { type Page, pageSchema } from "./assessment";
 import { AppError } from "./security";
 import { MAX_FILE, MAX_FILE_LABEL } from "./file-limits";
@@ -129,6 +129,7 @@ export async function readVisualPages(
   bytes: Buffer,
   pages: Page[],
   start: number,
+  configuration?: AssessmentAIConfig,
 ) {
   const source = await PDFDocument.load(bytes, {
     ignoreEncryption: false,
@@ -145,11 +146,19 @@ export async function readVisualPages(
       existingText: pages.slice(start, start + 5),
     },
     Buffer.from(await part.save()),
+    [],
+    configuration,
   );
   if (
     response.data.pages.length !== indexes.length ||
     response.data.pages.some((p, i) => p.page !== indexes[i] + 1)
   )
-    throw new Error("OCR page mapping mismatch.");
+    throw new AIError(
+      "OCR_PAGE_MAPPING_MISMATCH",
+      true,
+      undefined,
+      undefined,
+      response.usage,
+    );
   return response;
 }

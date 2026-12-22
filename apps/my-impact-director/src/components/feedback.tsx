@@ -1,6 +1,9 @@
 "use client";
-import { PageHero } from "@/components/page-hero";
-import { useEffect, useRef, useState } from "react";
+import { clientRequestId } from "@/lib/client-request-id";
+import { Arrow } from "./icons";
+import { upgradeBarriers } from "@/lib/feedback-input";
+import { ReportCommerce } from "./report-commercial";
+import { useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api } from "./session";
 
@@ -12,8 +15,9 @@ export function PublicFeedback() {
     path.endsWith("/source")
   )
     return null;
-  const reviewId = /^\/reviews\/([a-f\d-]{36})$/i.exec(path)?.[1];
-  return <Feedback key={path} from={path} reviewId={reviewId} />;
+  const isReview = /^\/reviews\/([a-f\d-]{36})$/i.exec(path)?.[1];
+  if (isReview) return null;
+  return <Feedback key={path} from={path} />;
 }
 export function disputeFinding(section: string) {
   window.dispatchEvent(
@@ -25,12 +29,20 @@ export function Feedback({
   uploadIssue = false,
   reviewId,
   dedicated = false,
+  fullReview = false,
+  preview = false,
 }: {
   from: string;
   uploadIssue?: boolean;
   reviewId?: string;
   dedicated?: boolean;
+  fullReview?: boolean;
+  preview?: boolean;
 }) {
+  const commerce = useContext(ReportCommerce);
+  const [barrier, setBarrier] = useState("");
+  const relevantBarrier =
+    fullReview && commerce?.askUpgradeBarrier ? barrier : "";
   const [rating, setRating] = useState<number | null>(null),
     [hover, setHover] = useState(0),
     [comment, setComment] = useState(
@@ -38,29 +50,64 @@ export function Feedback({
     ),
     [email, setEmail] = useState(""),
     [consent, setConsent] = useState(false),
+    [score, setScore] = useState<{ average: number; count: number } | null>(
+      null,
+    ),
     [section, setSection] = useState(""),
     [sent, setSent] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const memo = useRef({ body: "", id: "" }),
     locked = useRef(false),
+    reportDisclosure = useRef<HTMLDetailsElement>(null),
     note = useRef<HTMLTextAreaElement>(null),
     thanks = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function dispute(e: Event) {
+      if (reportDisclosure.current) reportDisclosure.current.open = true;
       setSection((e as CustomEvent<string>).detail);
       setSent(false);
       requestAnimationFrame(() => note.current?.focus());
     }
+    const revealLinkedFeedback = () => {
+      if (
+        reportDisclosure.current &&
+        window.location.hash === "#public-feedback"
+      )
+        reportDisclosure.current.open = true;
+    };
+    revealLinkedFeedback();
+    window.addEventListener("hashchange", revealLinkedFeedback);
     window.addEventListener("mid-feedback-dispute", dispute);
-    return () => window.removeEventListener("mid-feedback-dispute", dispute);
+    return () => {
+      window.removeEventListener("mid-feedback-dispute", dispute);
+      window.removeEventListener("hashchange", revealLinkedFeedback);
+    };
   }, []);
   useEffect(() => {
     if (sent) thanks.current?.focus({ preventScroll: true });
   }, [sent]);
+  useEffect(() => {
+    if (from !== "/") return;
+    const controller = new AbortController();
+    fetch("/api/feedback/community", { signal: controller.signal })
+      .then(async (response) =>
+        response.ok ? (await response.json()).score : null,
+      )
+      .then((value) => {
+        if (!controller.signal.aborted) setScore(value);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [from]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (locked.current || (!rating && !comment.trim())) return;
+    if (
+      preview ||
+      locked.current ||
+      (!rating && !comment.trim() && !relevantBarrier)
+    )
+      return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -70,10 +117,12 @@ export function Feedback({
         ? window.location.hash.slice(1)
         : undefined;
     const body = {
+      ...(fullReview ? { usefulness: true } : {}),
+      ...(relevantBarrier ? { upgradeBarrier: relevantBarrier } : {}),
       sharedToken,
       rating,
       comment,
-      email: email.trim(),
+      email: consent ? email.trim() : "",
       consent: !!email.trim() && consent,
       page: from,
       reviewId,
@@ -81,7 +130,7 @@ export function Feedback({
       website: new FormData(e.currentTarget).get("website"),
     };
     if (memo.current.body !== JSON.stringify(body))
-      memo.current = { body: JSON.stringify(body), id: crypto.randomUUID() };
+      memo.current = { body: JSON.stringify(body), id: clientRequestId() };
     try {
       await api("/api/visitor", { method: "POST" });
       const result = await api("/api/feedback", {
@@ -97,6 +146,7 @@ export function Feedback({
       setRating(null);
       setComment("");
       setSection("");
+      setBarrier("");
       memo.current = { body: "", id: "" };
     } catch (err) {
       setError(err instanceof Error ? err.message : "Please try again.");
@@ -106,69 +156,92 @@ export function Feedback({
     }
   }
   const Heading = dedicated ? "h1" : "h2";
-  const title = (
-    <Heading id="feedback-title">
-      What do
-      <br />
-      <em>you think?</em>
-    </Heading>
-  );
-  const intro = (
-    <>
-      <p>
-        We’re building My Impact Director to make useful intelligence available
-        to everyone.
-      </p>
-      <p>Your feedback genuinely helps us improve it.</p>
-      <p>
-        We love hearing what works. And we especially value hearing what
-        doesn’t.
-      </p>
-    </>
-  );
-  return (
-    <>
-      {dedicated && (
-        <PageHero>
-          {title}
-          <div className="hero-copy">{intro}</div>
-        </PageHero>
-      )}
-      <section
-        className={dedicated ? "listening dedicated-feedback" : "listening"}
-        aria-labelledby="feedback-title"
-        id="public-feedback"
-        data-chapter="Feedback"
-      >
-        <div className="listening-inner">
-          {!dedicated && (
-            <div className="listening-intro">
-              {title}
-              {intro}
-            </div>
-          )}
-          <div className="feedback-sheet">
-            {sent ? (
-              <div
-                className="listening-thanks"
-                tabIndex={-1}
-                ref={thanks}
-                role="status"
+  const compact = !dedicated && Boolean(reviewId || from === "/");
+  const form = (
+    <section
+      className="listening"
+      aria-labelledby="feedback-title"
+      id={compact ? undefined : "public-feedback"}
+      data-chapter={compact ? undefined : "Feedback"}
+    >
+      <div className="listening-inner">
+        <div className="listening-intro">
+          <div>
+            <Heading id="feedback-title">
+              <svg
+                aria-hidden="true"
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinejoin="round"
               >
-                <h3>
-                  Thank you for
-                  <br />
-                  <em>telling us.</em>
-                </h3>
-                <p>
-                  Your feedback is saved. We appreciate you taking the time to
-                  help shape My Impact Director.
-                </p>
-              </div>
-            ) : (
-              <form className="listening-form" onSubmit={submit}>
-                <fieldset disabled={busy}>
-                  <legend>How was your experience?</legend>
+                <path d="M21.5 11.5a9.5 9.5 0 0 1-14 8.4L2 21l1.2-5.1A9.5 9.5 0 1 1 21.5 11.5Z" />
+                <path d="M12 15.5s-4.5-2.8-4.5-5.4a2.4 2.4 0 0 1 4.5-1.2 2.4 2.4 0 0 1 4.5 1.2c0 2.6-4.5 5.4-4.5 5.4Z" />
+              </svg>
+              {fullReview
+                ? "Help us make your Impact Director better."
+                : "Help shape My Impact Director."}
+            </Heading>
+            <p>
+              {fullReview
+                ? "Your feedback goes directly to our founding team. Tell us what helped, what you would change or where you disagree with the assessment."
+                : "Tell us what worked and what you’d change."}
+            </p>
+          </div>
+          <p className="community-rating">
+            {from === "/" &&
+              (score
+                ? `${score.average.toFixed(1)} / 5 from ${score.count} verified customers. `
+                : "We’ll show the average after five verified customer ratings. ")}
+            Your comment stays private.
+          </p>
+        </div>
+        <div className="feedback-sheet">
+          {sent ? (
+            <div
+              className="listening-thanks"
+              tabIndex={-1}
+              ref={thanks}
+              role="status"
+            >
+              <h3>Thank you for your feedback.</h3>
+              <p>Your feedback is saved.</p>
+            </div>
+          ) : (
+            <form className="listening-form" onSubmit={submit}>
+              <fieldset disabled={busy}>
+                <legend>
+                  {fullReview
+                    ? "How useful has your review been?"
+                    : "How would you rate My Impact Director?"}
+                </legend>
+                {fullReview ? (
+                  <label>
+                    <select
+                      aria-label="How useful has your review been?"
+                      value={rating ?? ""}
+                      onChange={(e) =>
+                        setRating(Number(e.target.value) || null)
+                      }
+                    >
+                      <option value="">Choose a response (optional)</option>
+                      {[
+                        "Very useful",
+                        "Quite useful",
+                        "Somewhat useful",
+                        "Not particularly useful",
+                        "Not useful at all",
+                      ].map((label, i) => (
+                        <option key={label} value={5 - i}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
                   <div
                     className="listening-stars"
                     onMouseLeave={() => setHover(0)}
@@ -186,7 +259,18 @@ export function Feedback({
                           checked={rating === n}
                           onChange={() => setRating(n)}
                         />
-                        <span aria-hidden="true">★</span>
+                        <svg
+                          aria-hidden="true"
+                          width="30"
+                          height="30"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinejoin="round"
+                        >
+                          <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1L12 2Z" />
+                        </svg>
                       </label>
                     ))}
                     {rating && (
@@ -199,104 +283,133 @@ export function Feedback({
                       </button>
                     )}
                   </div>
-                  <p className="star-prompt" aria-live="polite">
-                    {!rating
-                      ? "Leave a rating, a comment, or both."
-                      : rating <= 2
-                        ? "If you’d like to share what went wrong, we’re listening."
-                        : rating === 3
-                          ? "What worked, and what could feel better?"
-                          : "Thank you. What could we improve next?"}
-                  </p>
-                </fieldset>
-                {reviewId || from === "/shared" ? (
-                  <label>
-                    What is this about?
-                    <select
-                      value={section}
-                      onChange={(e) => setSection(e.target.value)}
-                    >
-                      <option value="">The overall experience</option>
-                      <option value="score">A score I disagree with</option>
-                      <option value="finding">An unsupported finding</option>
-                      <option value="clarity">An unclear explanation</option>
-                      <option value="usability">Using the report</option>
-                      {section.startsWith("criterion-") && (
-                        <option value={section}>
-                          Finding {section.slice(10)}
-                        </option>
-                      )}
-                    </select>
-                  </label>
-                ) : null}
+                )}
+              </fieldset>
+              {(!fullReview || section) && (reviewId || from === "/shared") ? (
                 <label>
-                  <span className="field-heading">
-                    Your thoughts <small>Optional</small>
-                  </span>
-                  <textarea
-                    ref={note}
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    maxLength={3000}
-                    rows={3}
-                    placeholder="What’s on your mind?"
-                  />
+                  What is this about?
+                  <select
+                    disabled={busy}
+                    value={section}
+                    onChange={(e) => setSection(e.target.value)}
+                  >
+                    <option value="">The overall experience</option>
+                    <option value="score">A score I disagree with</option>
+                    <option value="finding">An unsupported finding</option>
+                    <option value="clarity">An unclear explanation</option>
+                    <option value="usability">Using the report</option>
+                    {section.startsWith("criterion-") && (
+                      <option value={section}>
+                        Finding {section.slice(10)}
+                      </option>
+                    )}
+                  </select>
                 </label>
+              ) : null}
+              <label>
+                <span className="field-heading">
+                  {fullReview
+                    ? "What would make My Impact Director more valuable to you? (optional)"
+                    : "Your thoughts (optional)"}
+                </span>
+                <textarea
+                  disabled={busy}
+                  ref={note}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  maxLength={3000}
+                  rows={3}
+                  placeholder="What went well? What could we do better?"
+                />
+              </label>
+              {fullReview && commerce?.askUpgradeBarrier && (
                 <label>
-                  <span className="field-heading">
-                    Email for a reply <small>Optional</small>
-                  </span>
+                  Is anything holding you back from a more detailed review?
+                  <select
+                    disabled={busy}
+                    value={barrier}
+                    onChange={(e) => setBarrier(e.target.value)}
+                  >
+                    <option value="">Choose a response (optional)</option>
+                    {upgradeBarriers.map((b) => (
+                      <option key={b}>{b}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label className="reply-choice">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setConsent(e.target.checked);
+                    if (!e.target.checked) setEmail("");
+                  }}
+                />
+                I’d like the team to reply
+              </label>
+              {consent && (
+                <label>
+                  Email for a reply
                   <input
                     type="email"
+                    required
                     autoComplete="email"
                     maxLength={254}
+                    disabled={busy}
                     value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      setConsent(false);
-                    }}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.org"
                   />
                 </label>
-                {email.trim() && (
-                  <label className="reply-choice">
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      required
-                      onChange={(e) => setConsent(e.target.checked)}
-                    />
-                    Yes, the team may email me about this feedback.
-                  </label>
-                )}
-                <label className="feedback-trap" aria-hidden="true">
-                  Website
-                  <input tabIndex={-1} name="website" autoComplete="off" />
-                </label>
-                {error && (
-                  <p role="alert" className="alert error">
-                    {error}
-                  </p>
-                )}
-                <button
-                  disabled={busy || (!rating && !comment.trim())}
-                  className="feedback-send"
-                >
-                  {busy ? "Sending…" : "Send feedback"}
-                </button>
-              </form>
-            )}
-            <div className="listening-note">
-              <strong>Your feedback is read, considered and acted on.</strong>
-              <p>
-                AI helps us spot patterns. When something needs judgement, a
-                conversation or a decision, a person takes it from there. If
-                you’d like a reply, leave your email.
-              </p>
-            </div>
-          </div>
+              )}
+              <label className="feedback-trap" aria-hidden="true">
+                Website
+                <input tabIndex={-1} name="website" autoComplete="off" />
+              </label>
+              {error && (
+                <p role="alert" className="alert error">
+                  {error}
+                </p>
+              )}
+              <button
+                disabled={
+                  preview ||
+                  busy ||
+                  (!rating && !comment.trim() && !relevantBarrier)
+                }
+                className="feedback-send"
+              >
+                {busy
+                  ? "Sending…"
+                  : fullReview
+                    ? "Send feedback to the founding team"
+                    : "Send feedback"}{" "}
+                <Arrow diagonal />
+              </button>
+            </form>
+          )}
         </div>
-      </section>
-    </>
+      </div>
+    </section>
+  );
+  if (!compact) return form;
+  return (
+    <details
+      ref={reportDisclosure}
+      className="report-feedback-disclosure"
+      id="public-feedback"
+      data-chapter="Feedback"
+    >
+      <summary>
+        {fullReview
+          ? "Help us make your Impact Director better."
+          : reviewId
+            ? "Give feedback on this review"
+            : "Give feedback on My Impact Director"}
+      </summary>
+      {form}
+    </details>
   );
 }

@@ -1,14 +1,11 @@
 import Link from "next/link";
-import {
-  assessmentPrices,
-  assessmentQuote,
-  assessmentTierNames,
-} from "@/lib/assessment-pricing";
-import { aiOffers, foundingOffer, money } from "@/lib/review-offers";
+import { publicPricing } from "@/lib/public-pricing";
+import { paidLevels } from "@/lib/review-proposition";
+import { money } from "@/lib/review-offers";
 import { Arrow } from "./icons";
 
-export function PricingPreview() {
-  const founding = assessmentQuote("human", 0, foundingOffer.discountPence);
+export async function PricingPreview() {
+  const terms = await publicPricing();
   return (
     <section
       className="pricing-preview"
@@ -18,50 +15,37 @@ export function PricingPreview() {
     >
       <div className="campaign-width preview-grid">
         <div>
-          <p className="chapter-label">03 / Pricing</p>
+          <p className="chapter-label">Choose your intelligence</p>
           <h2 id="preview-title">
             Start free.
             <br />
             <em>Go deeper.</em>
           </h2>
           <p>
-            Start with the evidence in your report. Choose deeper AI analysis or
-            bring a professional into the conversation.
+            Every complete review covers claims, reporting practice and
+            communication. Choose the depth of analysis and whether to involve a
+            professional.
           </p>
           <Link className="button primary" href="/pricing">
-            Explore all pricing <Arrow />
+            Compare complete reviews <Arrow />
           </Link>
         </div>
         <div>
           <dl className="preview-ledger">
-            {aiOffers.map((t) => (
-              <div key={t.name}>
-                <dt>{t.name}</dt>
-                <dd>{t.price}</dd>
+            <div>
+              <dt>One-perspective snapshot</dt>
+              <dd>Free</dd>
+            </div>
+            {paidLevels.map((level) => (
+              <div key={level.key}>
+                <dt>{level.name}</dt>
+                <dd>{terms ? money(terms.suggested[level.key]) : "Enquire"}</dd>
               </div>
             ))}
-            <div className="preview-human">
-              <dt>{assessmentTierNames.human}</dt>
-              <dd>{money(assessmentPrices.human)}</dd>
-            </div>
-            <div className="preview-founding">
-              <dt>Founding customer offer</dt>
-              <dd>{money(founding.due)}</dd>
-            </div>
           </dl>
           <p className="preview-caption">
-            Paid assessments and the founding offer are coming soon.
-          </p>
-          <p className="preview-services">
-            Available by enquiry:{" "}
-            <Link id="report-services" href="/pricing#report-services">
-              professional report improvements
-            </Link>{" "}
-            and{" "}
-            <Link id="human-support" href="/pricing#human-support">
-              ongoing human-led support
-            </Link>
-            .
+            Suggested prices per report.{" "}
+            <Link href="/pricing#credits">How accessible pricing works →</Link>
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { adoptGuestChoices } from "./snapshot-choice";
 import type { Identity } from "./auth";
 import { transaction } from "./db";
 
@@ -13,6 +14,7 @@ export async function connectVerifiedWorkspace(
     await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
       user.id,
     ]);
+    await adoptGuestChoices(c, user.id, proofIds);
     await c.query(
       "UPDATE director.users SET email_verified_at=COALESCE(email_verified_at,now()) WHERE id=$1",
       [user.id],

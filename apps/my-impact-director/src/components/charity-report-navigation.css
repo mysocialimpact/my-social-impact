@@ -1,0 +1,42 @@
+.charity-report-header,
+.charity-report-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: 1rem clamp(1rem, 5vw, 5rem);
+  background: #faf9f6;
+  color: #242329;
+}
+.charity-report-header {
+  border-bottom: 4px solid #ffd567;
+}
+.charity-report-header a,
+.charity-report-footer a {
+  color: inherit;
+}
+.charity-report-brand {
+  font-weight: 800;
+  font-size: 1.4rem;
+  text-decoration: none;
+}
+.charity-report-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+.charity-report-header small {
+  margin-inline-start: auto;
+}
+.charity-report-footer {
+  border-top: 1px solid #d4d0c8;
+}
+@media (max-width: 640px) {
+  .charity-report-header small {
+    margin-inline-start: 0;
+  }
+}
+/* The charity header scrolls with the page. Sticky report controls start at the viewport edge. */
+:root:has(.charity-report-header) {
+  --header-height: 0px !important;
+}
