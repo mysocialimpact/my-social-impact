@@ -1,5 +1,6 @@
 import { encodeEmail } from "./manual-sender";
 import { z } from "zod";
+import { setTimeout as delay } from "node:timers/promises";
 import { AppError } from "../security";
 import { bad } from "./store";
 import type { Item } from "./model";
@@ -133,11 +134,10 @@ export async function mailbox(secondary: boolean | number = false) {
     return bad(
       "Reauthorise " + config.email + " with Gmail read-only access only.",
     );
-  async function call(path: string, raw?: string) {
+  async function call(path: string, raw?: string, scheduled = false) {
     if (readOnly && raw !== undefined) return bad("Gmail is read-only.");
-    const r = await fetch(
-      "https://gmail.googleapis.com/gmail/v1/users/me/" + path,
-      {
+    const request = () =>
+      fetch("https://gmail.googleapis.com/gmail/v1/users/me/" + path, {
         headers: {
           Authorization: "Bearer " + access_token,
           "Content-Type": "application/json",
@@ -146,8 +146,20 @@ export async function mailbox(secondary: boolean | number = false) {
         body: raw ? JSON.stringify({ raw }) : undefined,
         cache: "no-store",
         signal: AbortSignal.timeout(10000),
-      },
-    );
+      });
+    let r = await request();
+    if (
+      scheduled &&
+      raw === undefined &&
+      [429, 500, 502, 503, 504].includes(r.status)
+    ) {
+      await delay(750);
+      r = await request();
+    }
+    if (scheduled && !r.ok)
+      console.warn(
+        JSON.stringify({ event: "gmail_discovery_http", status: r.status }),
+      );
     if (!r.ok)
       bad(
         "Gmail request failed. Check permissions and delivery before retrying.",
@@ -199,7 +211,7 @@ export async function mailbox(secondary: boolean | number = false) {
               "}",
           });
           if (pageToken) params.set("pageToken", pageToken);
-          const page = await call("threads?" + params);
+          const page = await call("threads?" + params, undefined, recent);
           list.push(...(page?.threads || []));
           pageToken = page?.nextPageToken;
         } while (!recent && pageToken && ++count < 4);
@@ -213,6 +225,8 @@ export async function mailbox(secondary: boolean | number = false) {
               "threads/" +
                 encodeURIComponent(id) +
                 "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Auto-Submitted&metadataHeaders=List-Id&metadataHeaders=Precedence&fields=messages(internalDate,labelIds,payload(headers))",
+              undefined,
+              recent,
             );
             return { id, messages };
           }),
