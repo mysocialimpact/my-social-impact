@@ -80,78 +80,84 @@ export async function runGmailDiscovery() {
   result.unavailable = accounts.length - connected.length;
   if (!connected.length) return result;
 
-  const checked = await Promise.allSettled(
-    candidates.map(async ({ contact, organisation }) => {
-      const lookups = await Promise.allSettled(
-        connected.map((account) =>
-          account.lookup(contact.data.email, undefined, true),
-        ),
-      );
-      const responses = lookups.flatMap((entry) =>
-        entry.status === "fulfilled" ? [entry.value] : [],
-      );
-      const complete = responses.length > 0;
-      const event = recentExchange(responses.flat());
-      const duplicate =
-        event &&
-        (
-          await query(
-            `select 1 from director.bi_records where person=$1
-      and kind='relationship' and data->>'type'='Mutual correspondence'
-      and data->>'thread'=$2 and data->>'lastContact'>=$3 limit 1`,
-            [contact.id, event.thread, event.time.slice(0, 10)],
-          )
-        ).length;
-      if (event && !duplicate) {
-        await save(
-          "gmail-discovery",
-          {
-            kind: "relationship",
-            org: organisation.id,
-            person: contact.id,
-            request: `gmail-${contact.id}-mutual-${event.time.replace(/[^0-9]/g, "")}-${hash(event.thread).slice(0, 16)}`,
-            source: event.thread,
-            confidence: 100,
-            data: {
-              type: "Mutual correspondence",
-              name: "Gmail · sent and received",
-              thread: event.thread,
-              lastContact: event.time.slice(0, 10),
+  function checkBatch(batch: typeof candidates) {
+    return Promise.allSettled(
+      batch.map(async ({ contact, organisation }) => {
+        const lookups = await Promise.allSettled(
+          connected.map((account) =>
+            account.lookup(contact.data.email, undefined, true),
+          ),
+        );
+        const responses = lookups.flatMap((entry) =>
+          entry.status === "fulfilled" ? [entry.value] : [],
+        );
+        const complete = responses.length > 0;
+        const event = recentExchange(responses.flat());
+        const duplicate =
+          event &&
+          (
+            await query(
+              `select 1 from director.bi_records where person=$1
+        and kind='relationship' and data->>'type'='Mutual correspondence'
+        and data->>'thread'=$2 and data->>'lastContact'>=$3 limit 1`,
+              [contact.id, event.thread, event.time.slice(0, 10)],
+            )
+          ).length;
+        if (event && !duplicate) {
+          await save(
+            "gmail-discovery",
+            {
+              kind: "relationship",
+              org: organisation.id,
+              person: contact.id,
+              request: `gmail-${contact.id}-mutual-${event.time.replace(/[^0-9]/g, "")}-${hash(event.thread).slice(0, 16)}`,
+              source: event.thread,
+              confidence: 100,
+              data: {
+                type: "Mutual correspondence",
+                name: "Gmail · sent and received",
+                thread: event.thread,
+                lastContact: event.time.slice(0, 10),
+              },
             },
-          },
-          async (client) => {
-            const currentContact = await byId(client, contact.id);
-            const currentOrganisation = await byId(client, organisation.id);
-            await mark(client, [currentContact, currentOrganisation]);
-            if (
-              currentContact.revision !== contact.revision ||
-              !usable(currentContact) ||
-              currentOrganisation.blocked ||
-              currentOrganisation.data.stage === "Do not contact"
-            ) {
-              throw new AppError(
-                409,
-                "The contact changed during Gmail discovery.",
-              );
-            }
-          },
-        );
-      }
-      if (complete) {
-        await query(
-          `update director.bi_work set detail=detail || jsonb_build_object(
-        'discoveryChecked', coalesce(detail->'discoveryChecked','{}'::jsonb) || jsonb_build_object($2::text,now()::text)
-      ) where org=$1 and stream='Gmail'`,
-          [organisation.id, contact.id],
-        );
-      }
-      return {
-        complete,
-        matched: !!event,
-        failures: lookups.length - responses.length,
-      };
-    }),
-  );
+            async (client) => {
+              const currentContact = await byId(client, contact.id);
+              const currentOrganisation = await byId(client, organisation.id);
+              await mark(client, [currentContact, currentOrganisation]);
+              if (
+                currentContact.revision !== contact.revision ||
+                !usable(currentContact) ||
+                currentOrganisation.blocked ||
+                currentOrganisation.data.stage === "Do not contact"
+              ) {
+                throw new AppError(
+                  409,
+                  "The contact changed during Gmail discovery.",
+                );
+              }
+            },
+          );
+        }
+        if (complete) {
+          await query(
+            `update director.bi_work set detail=detail || jsonb_build_object(
+          'discoveryChecked', coalesce(detail->'discoveryChecked','{}'::jsonb) || jsonb_build_object($2::text,now()::text)
+        ) where org=$1 and stream='Gmail'`,
+            [organisation.id, contact.id],
+          );
+        }
+        return {
+          complete,
+          matched: !!event,
+          failures: lookups.length - responses.length,
+        };
+      }),
+    );
+  }
+  const checked = [];
+  for (let offset = 0; offset < candidates.length; offset += 4) {
+    checked.push(...(await checkBatch(candidates.slice(offset, offset + 4))));
+  }
   result.checked = checked.filter(
     (entry) => entry.status === "fulfilled" && entry.value.complete,
   ).length;
