@@ -165,6 +165,8 @@ function HeaderContents({
   // Vercel can render the revalidated homepage under its internal /index route.
   const pathname = usePathname();
   const path = pathname === "/index" ? "/" : pathname;
+  const african =
+    path === regions.africa.path || path === "/great-african-impact-challenge";
   const [open, setOpen] = useState(false),
     header = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
@@ -523,14 +525,14 @@ function HeaderContents({
             ))}
             <Link
               className="header-future header-challenge"
-              href={regions.uk.path}
-              aria-current={path === regions.uk.path ? "page" : undefined}
-              data-christmas={
-                christmas && path !== regions.africa.path ? "" : undefined
+              href={african ? regions.africa.path : regions.uk.path}
+              aria-current={
+                african || path === regions.uk.path ? "page" : undefined
               }
+              data-christmas={christmas && !african ? "" : undefined}
               onClick={dismiss}
             >
-              {christmas && path !== regions.africa.path && (
+              {christmas && !african && (
                 <Image
                   alt=""
                   src="/father-christmas-gift.webp"
@@ -539,7 +541,8 @@ function HeaderContents({
                 />
               )}
               <span>
-                The Great British <span>Impact Challenge</span>
+                {african ? "The African" : "The Great British"}{" "}
+                <span>Impact Challenge</span>
               </span>
               <Arrow diagonal />
             </Link>
