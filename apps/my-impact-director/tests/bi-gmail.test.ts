@@ -26,6 +26,14 @@ test("Daily Gmail discovery needs an incoming reply on the same mailbox thread",
   };
   const reply = { ...sent, incoming: true, time: "2026-12-20T08:00:00Z" };
   assert.equal(recentExchange([sent, old, otherMailbox], now), undefined);
+  assert.equal(
+    recentExchange([{ ...sent, time: "2026-12-21T07:00:00Z" }, reply], now),
+    undefined,
+  );
+  assert.equal(
+    recentExchange([sent, { ...reply, time: "2027-01-01T00:00:00Z" }], now),
+    undefined,
+  );
   assert.equal(recentExchange([sent, old, otherMailbox, reply], now), reply);
 });
 
@@ -95,6 +103,7 @@ test("Gmail checks both configured inboxes and scopes each source link to its ac
         return Response.json({ emailAddress: type + "@example.org" });
       if (url.pathname.endsWith("/threads")) {
         if (url.searchParams.get("q")?.startsWith("newer_than:30d ")) {
+          assert.match(url.searchParams.get("fields")!, /resultSizeEstimate/);
           scheduledAttempts++;
           if (scheduledAttempts === 1)
             return new Response(null, { status: 429 });
@@ -193,7 +202,10 @@ test("Five read-only accounts require the exact scope and profile, even when sen
         return Response.json({
           emailAddress: (wrong ? "wrong" : id) + "@example.org",
         });
-      assert.equal(url.searchParams.get("fields"), "threads(id),nextPageToken");
+      assert.equal(
+        url.searchParams.get("fields"),
+        "threads(id),nextPageToken,resultSizeEstimate",
+      );
       return Response.json({});
     },
   );

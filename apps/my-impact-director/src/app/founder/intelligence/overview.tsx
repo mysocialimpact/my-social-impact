@@ -164,7 +164,17 @@ export function Overview({
     detail: o.gaps.join(" · ") || "Open record",
   });
   const email = known.filter((x) =>
-    /Mutual correspondence|Reply/.test(x.reason),
+    x.o.children.some(
+      (y) =>
+        y.person === x.p.id &&
+        ((y.kind === "relationship" &&
+          (y.data.type === "Mutual correspondence" ||
+            y.data.stage === "Replied")) ||
+          (y.kind === "draft" &&
+            !!y.data.sent &&
+            y.data.replied > y.data.sent &&
+            y.data.replied.slice(0, 10) <= today)),
+    ),
   );
   const intro = known.filter((x) => x.reason.includes("Introduction"));
   const active = email.filter((x) =>
@@ -182,6 +192,11 @@ export function Overview({
   const improved = known.filter((x) => strengthened.has(x.p.id));
   const action = dailyQueue(rows, places, choices, today).actions.slice(0, 3);
   const stats = totals(places);
+  const scan = report.data?.findLast((p) => p.metric === "bi_mail_checked");
+  const metric = (key: string) =>
+    report.data?.find(
+      (p) => p.day === scan?.day && p.metric === "bi_mail_" + key,
+    )?.n ?? "—";
   const checked = (stream: "Gmail" | "LinkedIn") =>
     rows
       .filter((o) =>
@@ -413,9 +428,25 @@ export function Overview({
       </section>
       <section>
         <h2>Intelligence engine</h2>
+        {scan && (
+          <p>
+            Last scheduled Gmail run · {scan.day} ·{" "}
+            {scan.n < 0 ? (
+              "Check failed"
+            ) : (
+              <>
+                {scan.n} contacts checked across both inboxes ·{" "}
+                {metric("matched")} mutual exchanges · {metric("failed")} failed
+                searches · {metric("unavailable")} unavailable inboxes
+              </>
+            )}
+          </p>
+        )}
         <small>
-          Coverage counts organisations with a completed check, including no
-          matches. Select any figure to inspect records.
+          Coverage counts organisations with a recorded result, including no
+          matches. Scheduled Gmail checks cover selected contacts in two
+          business inboxes over the last 30 days. A check alone earns no
+          relationship points.
         </small>
         <Explore
           open={open}
@@ -430,6 +461,23 @@ export function Overview({
             ],
             ["Impact reports", rows.flatMap((o) => o.reports.map(item))],
             ["Gmail coverage", checked("Gmail")],
+            [
+              "Scheduled Gmail checks · organisations",
+              rows
+                .filter((o) => activity.gmailScans?.[o.org.id])
+                .map((o) => ({
+                  ...org(o),
+                  detail:
+                    "Last complete check · " +
+                    activity.gmailScans![o.org.id].slice(0, 10),
+                })),
+            ],
+            [
+              "Partial Gmail checks",
+              rows
+                .filter((o) => activity.checks[o.org.id]?.Gmail === "Partial")
+                .map(org),
+            ],
             ["LinkedIn coverage", checked("LinkedIn")],
             ["New findings today", findings.map(item)],
             [

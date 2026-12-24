@@ -11,7 +11,7 @@ export async function GET(req: Request) {
     return new Response(null, { status: 401 });
   try {
     const gmail = await runGmailDiscovery().catch(() => ({ failed: true }));
-    await snapshotOverview();
+    await snapshotOverview(gmail);
     console.info(JSON.stringify({ event: "gmail_discovery", ...gmail }));
     return Response.json({ ok: true, gmail });
   } catch (e) {

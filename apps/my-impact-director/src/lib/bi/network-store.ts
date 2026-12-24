@@ -384,7 +384,7 @@ export async function resolve(c: PoolClient, actor: string, value: unknown) {
 export async function activity() {
   const [checks, feed, last, summary, enrichment] = await Promise.all([
     query(
-      "select org,jsonb_object_agg(stream,status) states from director.bi_work group by org",
+      "select org,jsonb_object_agg(stream,status) states, max((select max(value) from jsonb_each_text(detail->'discoveryChecked'))) filter(where stream='Gmail') scan from director.bi_work group by org",
     ),
     query(
       `select o.id org,o.data->>'name' name,h.action,h.source,h.at from director.bi_history h join director.bi_records b on b.id=h.record join director.bi_records o on o.id=coalesce(b.org,b.id) where h.action not like 'catalogue-%' order by h.at desc,h.id desc limit 150`,
@@ -402,6 +402,9 @@ export async function activity() {
     ),
   ]);
   return {
+    gmailScans: Object.fromEntries(
+      checks.filter((r) => r.scan).map((r) => [r.org, r.scan]),
+    ),
     checks: Object.fromEntries(checks.map((r) => [r.org, r.states])),
     enrichment: Object.fromEntries(enrichment.map((r) => [r.org, r.state])),
     feed,

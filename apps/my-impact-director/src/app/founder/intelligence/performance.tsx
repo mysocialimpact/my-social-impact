@@ -136,7 +136,7 @@ export function Performance({
   const end = days < 0 ? datedAfter(today, -1) : today;
   const start =
     days === 0 ? data?.[0]?.day || today : datedAfter(end, 1 - Math.abs(days));
-  const first = data?.find((x) => x.metric !== "bi_capital")?.day;
+  const first = data?.find((x) => !x.metric.startsWith("bi_"))?.day;
   const by = new Map(data?.map((p) => [p.day + p.metric, p.n]));
   const series = (key: string): [string, number][] => {
     const list: [string, number][] = [];
@@ -152,17 +152,11 @@ export function Performance({
               : key === "returning_browser_session"
                 ? "browser_session_started"
                 : key;
-    const from = [
-      "paid",
-      "checkout",
-      "revenue",
-      "commercial-upload",
-      "commercial-complete",
-      "gift",
-      "service_cta_click",
-    ].includes(key)
-      ? first
-      : data?.find((p) => p.metric === coverage)?.day;
+    const from = data?.find(
+      (p) =>
+        p.metric ===
+        (["paid", "revenue"].includes(key) ? "checkout" : coverage),
+    )?.day;
     if (!from) return [];
     for (let d = start < from ? from : start; d <= end; d = datedAfter(d, 1))
       list.push([d, by.get(d + key) || 0]);
@@ -270,29 +264,28 @@ export function Performance({
             </small>
           </details>
           <h3>Campaigns</h3>
-          {[
-            "Great British Impact Challenge",
-            "African Impact Challenge",
-          ].map((label, i) => {
-            const k = i ? "africa" : "uk",
-              a = series(k),
-              v = sum(a),
-              c = sum(series(k + "_start"));
-            return (
-              <div className="ov-row" key={k}>
-                <strong>{label}</strong>
-                <span>
-                  {a.length
-                    ? fmt(v) +
-                      " visits · " +
-                      fmt(c) +
-                      " starts · " +
-                      (v ? ((100 * c) / v).toFixed(1) + "%" : "—")
-                    : "No coverage"}
-                </span>
-              </div>
-            );
-          })}
+          {["Great British Impact Challenge", "African Impact Challenge"].map(
+            (label, i) => {
+              const k = i ? "africa" : "uk",
+                a = series(k),
+                v = sum(a),
+                c = sum(series(k + "_start"));
+              return (
+                <div className="ov-row" key={k}>
+                  <strong>{label}</strong>
+                  <span>
+                    {a.length
+                      ? fmt(v) +
+                        " visits · " +
+                        fmt(c) +
+                        " starts · " +
+                        (v ? ((100 * c) / v).toFixed(1) + "%" : "—")
+                      : "No coverage"}
+                  </span>
+                </div>
+              );
+            },
+          )}
           <div className="ov-grid">
             {card("Christmas gift link visits", "gift")}
             {card("Impact Report Reviews", "traffic:entry:reviews")}
@@ -317,7 +310,9 @@ export function Performance({
                   (100 * sum(series("converted"))) /
                   sum(series("checkout"))
                 ).toFixed(1) + "% of checkouts begun in this period have paid"
-              : "No qualifying checkouts"}
+              : series("checkout").length
+                ? "No qualifying checkouts"
+                : "No checkout coverage"}
           </p>
           <small>
             Uploads and completions count verified customer events. Purchases

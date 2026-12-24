@@ -22,7 +22,16 @@ export function recentExchange(events: MailEvent[], now = Date.now()) {
   return events
     .filter(
       (event) =>
-        event.incoming && event.time >= cutoff && outgoing.has(event.thread),
+        event.incoming &&
+        event.time >= cutoff &&
+        event.time <= new Date(now).toISOString() &&
+        outgoing.has(event.thread) &&
+        events.some(
+          (sent) =>
+            !sent.incoming &&
+            sent.thread === event.thread &&
+            sent.time < event.time,
+        ),
     )
     .sort((a, b) => b.time.localeCompare(a.time))[0];
 }
@@ -91,7 +100,26 @@ export async function runGmailDiscovery() {
         const responses = lookups.flatMap((entry) =>
           entry.status === "fulfilled" ? [entry.value] : [],
         );
-        const complete = responses.length > 0;
+        const complete = responses.length === businessInboxes.size;
+        for (const entry of lookups)
+          if (entry.status === "rejected") {
+            const error = entry.reason;
+            const category =
+              error instanceof SyntaxError
+                ? "json"
+                : error instanceof AppError
+                  ? "provider"
+                  : error instanceof z.ZodError
+                    ? "validation"
+                    : error instanceof TypeError
+                      ? "transport"
+                      : error?.name === "TimeoutError"
+                        ? "timeout"
+                        : "other";
+            console.warn(
+              JSON.stringify({ event: "gmail_discovery_lookup", category }),
+            );
+          }
         const event = recentExchange(responses.flat());
         const duplicate =
           event &&

@@ -147,7 +147,11 @@ export async function mailbox(secondary: boolean | number = false) {
         cache: "no-store",
         signal: AbortSignal.timeout(10000),
       });
-    let r = await request();
+    let r = await request().catch(async (error) => {
+      if (!scheduled || raw !== undefined) throw error;
+      await delay(750);
+      return request();
+    });
     if (
       scheduled &&
       raw === undefined &&
@@ -201,7 +205,7 @@ export async function mailbox(secondary: boolean | number = false) {
         do {
           const params = new URLSearchParams({
             maxResults: recent ? "3" : "5",
-            fields: "threads(id),nextPageToken",
+            fields: "threads(id),nextPageToken,resultSizeEstimate",
             q:
               (recent ? "newer_than:30d " : "") +
               "{from:" +
@@ -286,7 +290,7 @@ export async function mailbox(secondary: boolean | number = false) {
           }
         }
       }
-      if (failed && !results.length)
+      if (failed && (recent || !results.length))
         throw new AppError(
           503,
           "Gmail couldn’t check every thread. Try the check again shortly.",

@@ -138,6 +138,7 @@ export type EnrichmentState = {
   writes?: number;
 };
 export type Activity = {
+  gmailScans?: Record<string, string>;
   enrichment?: Record<string, EnrichmentState>;
   checks: Record<string, Checks>;
   feed: {
