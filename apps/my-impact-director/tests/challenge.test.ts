@@ -431,3 +431,81 @@ test(
     }
   },
 );
+
+import { africanCatalogue } from "../src/lib/africa-challenge";
+test(
+  "African catalogue counts distinct certified profiles and only completed opt-in participants",
+  { skip: !process.env.DATABASE_URL?.endsWith("/mid_browser_synthetic") },
+  async () => {
+    const rollback = new Error("rollback");
+    await assert.rejects(
+      transaction(async (c) => {
+        const before = await africanCatalogue(c);
+        const seed = randomUUID();
+        const add = async (country: string, slug: string, extra = {}) => {
+          const {
+            rows: [{ id }],
+          } = await c.query(
+            "insert into director.bi_records(kind,data) values('organisation',$1) returning id",
+            [
+              {
+                country,
+                certification: "Certified",
+                directory:
+                  "https://www.bcorporation.net/en-us/find-a-b-corp/company/" +
+                  seed +
+                  slug +
+                  "/",
+                ...extra,
+              },
+            ],
+          );
+          return id;
+        };
+        const org = await add("Ivory Coast", "one");
+        await add("Ivory Coast", "one", {
+          directory:
+            "https://www.bcorporation.net/fr-fr/find-a-b-corp/company/" +
+            seed +
+            "one/",
+        });
+        const second = await add("Kenya", "two");
+        await add("United Kingdom", "uk");
+        await add("Kenya", "test", { test: true });
+        await add("Kenya", "former", { certification: "Former" });
+        for (const [id, region, contribute, complete] of [
+          [org, "africa", true, true],
+          [org, "africa", true, true],
+          [second, "uk", true, true],
+          [second, "africa", false, true],
+          [second, "africa", true, false],
+        ]) {
+          const review = randomUUID();
+          await c.query(
+            "insert into director.audit(actor_id,action,event_key,resource_id,metadata) values('gbic','gbic-place',$1,$2,$3)",
+            [
+              "gbic-place:" + review,
+              review,
+              {
+                org: id,
+                region,
+                contribute,
+                country: id === org ? "Côte d’Ivoire" : "Kenya",
+              },
+            ],
+          );
+          if (complete)
+            await c.query(
+              "insert into director.audit(actor_id,action,event_key,resource_id) values('gbic','gbic-ready',$1,$2)",
+              ["gbic-ready:" + review, review],
+            );
+        }
+        const after = await africanCatalogue(c);
+        assert.equal(after.identified, before.identified + 2);
+        assert.equal(after.participating, before.participating + 1);
+        throw rollback;
+      }),
+      rollback,
+    );
+  },
+);

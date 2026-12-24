@@ -77,19 +77,23 @@ export function combineHistory(active: string[], history: string[]) {
   for (const id of history) if (id) unique.add(id);
   return { comparable: unique.size, historic: unique.size - current };
 }
-export async function ukChallenge() {
-  const [pub, primary, counts, research] = await Promise.all([
-    publishedReports().catch(() => null),
-    benchmark("uk").catch(() => null),
-    participation().catch(() => null),
-    historical().catch(() => null),
-  ]);
+export async function publicExamples() {
+  const pub = await publishedReports().catch(() => null);
   const examples: Example[] = ["wwf", "migrateful", "national-trust"].map(
     (key) => ({
       key,
       score: pub?.scores.find((r) => r.key === key)?.score ?? null,
     }),
   );
+  return { pub, examples };
+}
+export async function ukChallenge() {
+  const [{ pub, examples }, primary, counts, research] = await Promise.all([
+    publicExamples(),
+    benchmark("uk").catch(() => null),
+    participation().catch(() => null),
+    historical().catch(() => null),
+  ]);
   if (!primary || !counts) return { examples, progress: null };
   const totals =
     pub?.complete && research

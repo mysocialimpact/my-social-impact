@@ -470,16 +470,25 @@ export async function save(
       if (!contact) bad("Select a contact");
       if (
         old?.data.campaign === "gaic" ||
-        d.body?.includes(regions.africa.path)
+        d.body?.includes(regions.africa.path) ||
+        d.body?.includes("/great-african-impact-challenge")
       ) {
+        const suffix = d.body?.includes("/great-african-impact-challenge")
+          ? africaInvitation
+              .replace(
+                "The African Impact Challenge",
+                "The Great African Impact Challenge",
+              )
+              .replace(regions.africa.path, "/great-african-impact-challenge")
+          : africaInvitation;
         if (
           old?.data.campaign === "gbic" ||
           d.body.includes(challengePath) ||
           !countries.africa.includes(
             countryLabel(parent?.data.country || ""),
           ) ||
-          !d.body.endsWith(africaInvitation) ||
-          !d.body.slice(0, -africaInvitation.length).trim()
+          !d.body.endsWith(suffix) ||
+          !d.body.slice(0, -suffix.length).trim()
         )
           bad(
             "Choose an African organisation and keep the African invitation intact.",

@@ -23,7 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/for-funders",
     "/for-b-corps",
     "/great-british-impact-challenge",
-    "/great-african-impact-challenge",
+    "/african-impact-challenge",
     "/pricing",
     "/methodology",
     "/methodology/impact-report-excellence",

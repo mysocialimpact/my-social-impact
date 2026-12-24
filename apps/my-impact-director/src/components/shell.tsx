@@ -100,8 +100,8 @@ export function Footer() {
                 "/great-british-impact-challenge",
               ],
               [
-                "The Great African Impact Challenge",
-                "/great-african-impact-challenge",
+                "The African Impact Challenge",
+                "/african-impact-challenge",
               ],
               ["Pricing", "/pricing"],
               ["Contact", "/about#contact"],

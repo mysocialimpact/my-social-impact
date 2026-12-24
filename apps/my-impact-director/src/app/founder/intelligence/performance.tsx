@@ -272,7 +272,7 @@ export function Performance({
           <h3>Campaigns</h3>
           {[
             "Great British Impact Challenge",
-            "Great African Impact Challenge",
+            "African Impact Challenge",
           ].map((label, i) => {
             const k = i ? "africa" : "uk",
               a = series(k),

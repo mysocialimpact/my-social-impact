@@ -532,9 +532,7 @@ export function Intake({
                 : "Choose your impact report"
             }
             aria-describedby={
-              challenge && region === "uk"
-                ? "challenge-privacy upload-terms"
-                : "upload-terms"
+              challenge ? "challenge-privacy upload-terms" : "upload-terms"
             }
             ref={picker}
             type="file"

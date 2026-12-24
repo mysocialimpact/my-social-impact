@@ -623,7 +623,7 @@
   outline-offset: -9px;
   border-radius: 18px;
 }
-.desk :global(.dropzone:not(.has-file):has([data-gift])) {
+.desk :global(.upload-studio .dropzone:not(.has-file):has([data-gift], > svg)) {
   grid-template-columns: 22% minmax(0, 1fr) auto;
 }
 .desk :global(.upload-studio .dropzone:not(.has-file) > svg) {
@@ -1219,7 +1219,8 @@
   }
 }
 @media (max-width: 620px) {
-  .desk :global(.upload-studio .dropzone:not(.has-file):has([data-gift])) {
+  .desk
+    :global(.upload-studio .dropzone:not(.has-file):has([data-gift], > svg)) {
     grid-template-columns: 36% minmax(0, 1fr);
     padding: 18px 16px 18px 10px;
     gap: 6px 4px;
@@ -1227,7 +1228,9 @@
   }
   .desk
     :global(
-      .upload-studio .dropzone:not(.has-file):has([data-gift]) .choose-file
+      .upload-studio
+        .dropzone:not(.has-file):has([data-gift], > svg)
+        .choose-file
     ) {
     grid-area: 3/2;
     padding: 11px 5px;
@@ -1248,14 +1251,16 @@
     font-size: 11px;
   }
   .desk
-    :global(.upload-studio .dropzone:not(.has-file):not(:has([data-gift]))) {
+    :global(
+      .upload-studio .dropzone:not(.has-file):not(:has([data-gift], > svg))
+    ) {
     grid-template-columns: 1fr;
     text-align: center;
   }
   .desk
     :global(
       .upload-studio
-        .dropzone:not(.has-file):not(:has([data-gift]))
+        .dropzone:not(.has-file):not(:has([data-gift], > svg))
         .choose-file
     ) {
     grid-area: 3/1;
@@ -1316,4 +1321,13 @@
   .desk .how p {
     font-size: 13px;
   }
+}
+
+.desk :global(.benchmark-choice) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  margin-bottom: 12px;
+  cursor: pointer;
 }

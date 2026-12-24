@@ -1,5 +1,12 @@
 import { founding50Remaining } from "./founding-50";
-import { countries, regions, type Region } from "./challenge-regions";
+import {
+  africanDirectoryCountries,
+  countryLabel,
+  directoryAliases,
+  countries,
+  regions,
+  type Region,
+} from "./challenge-regions";
 import { audiences, challengeVersion, type Sample } from "./challenge";
 import type { Group } from "./challenge";
 import { festiveChallenge } from "./challenge-season";
@@ -266,11 +273,12 @@ async function matchReport(
     `select data->>'domain' domain, data->>'country' country from director.bi_records
     where kind='organisation' and data->>'identity'=$1 and data->>'certification'='Certified'
     and data->>'country'=any($2::text[]) limit 2`,
-    [name, countries[region]],
+    [name, region === "africa" ? africanDirectoryCountries : countries.uk],
   );
   if (rows.length !== 1) return false;
   const verified = challengeProfile.safeParse({
     ...rows[0],
+    country: countryLabel(rows[0].country),
     organisation: report.organisation,
     types: ["bcorp"],
   });
@@ -340,9 +348,9 @@ export async function completeChallenge(
  o.id org,o.data->>'identity' identity, r.organisation
  from director.audit e join director.reviews v on v.id=$1::text::uuid join director.reports r on r.id=v.report_id
  left join director.bi_records o on o.kind='organisation' and o.data->>'domain'=e.metadata->>'domain'
- and o.data->>'country'=coalesce(e.metadata->>'country','United Kingdom') and o.data->>'certification'='Certified'
+ and coalesce($2::jsonb->>(o.data->>'country'),o.data->>'country')=coalesce(e.metadata->>'country','United Kingdom') and o.data->>'certification'='Certified'
  where e.event_key='gbic-entry:'||$1::text and v.status='complete' and v.framework='excellence'`,
-    [id],
+    [id, directoryAliases],
   );
   if (!entry?.score) return;
   await c.query(

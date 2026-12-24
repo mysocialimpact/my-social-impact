@@ -9,9 +9,9 @@ export const regions = {
     campaign: "gbic",
   },
   africa: {
-    name: "The Great African Impact Challenge",
+    name: "The African Impact Challenge",
     short: "Africa",
-    path: "/great-african-impact-challenge",
+    path: "/african-impact-challenge",
     campaign: "gaic",
   },
 } as const;
@@ -22,10 +22,18 @@ export const countries = {
       "|",
     ),
 };
+export const directoryAliases: Record<string, string> = {
+  "Ivory Coast": "Côte d’Ivoire",
+  "Cote D Ivoire": "Côte d’Ivoire",
+  "Côte d'Ivoire": "Côte d’Ivoire",
+  "Sao Tome and Principe": "São Tomé and Príncipe",
+  "Cape Verde": "Cabo Verde",
+  "The Gambia": "Gambia",
+};
 export function countryLabel(name: string) {
-  return name === "Ivory Coast" || name === "Cote D Ivoire"
-    ? "Côte d’Ivoire"
-    : name === "Sao Tome and Principe"
-      ? "São Tomé and Príncipe"
-      : name;
+  return Object.hasOwn(directoryAliases, name) ? directoryAliases[name] : name;
 }
+export const africanDirectoryCountries = [
+  ...countries.africa,
+  ...Object.keys(directoryAliases),
+];
