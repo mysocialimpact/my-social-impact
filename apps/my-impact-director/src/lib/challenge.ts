@@ -44,7 +44,7 @@ My Impact Director
 
 An independent initiative, without B Lab endorsement.
 Reply “no further emails” to opt out.`;
-export const africaInvitation = `We’re inviting organisations across Africa to join The Great African Impact Challenge. In five minutes you can submit your report for a free, private digital review and see your first results before sign-in. With your consent, verified scores contribute to anonymous national and regional benchmarks.
+export const africaInvitation = `We’re inviting organisations across Africa to join The African Impact Challenge. In five minutes you can submit your report for a free, private digital review and see your first results before sign-in. With your consent, verified scores contribute to anonymous national and regional benchmarks.
 
 https://www.myimpactdirector.com${regions.africa.path}
 

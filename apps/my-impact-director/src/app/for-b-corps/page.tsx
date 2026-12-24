@@ -126,8 +126,8 @@ export default function ForBCorps() {
           </p>
           <p>
             Based in Africa?{" "}
-            <Link href="/great-african-impact-challenge">
-              Join The Great African Impact Challenge →
+            <Link href="/african-impact-challenge">
+              Join The African Impact Challenge →
             </Link>
           </p>
           <Link href="/review" className={styles.reviewButton}>

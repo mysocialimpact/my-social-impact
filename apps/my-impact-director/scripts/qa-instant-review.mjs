@@ -14,6 +14,7 @@ const browser = await chromium.launch({
 });
 const routes = [
   ["/great-british-impact-challenge", "uk"],
+  ["/african-impact-challenge", "africa"],
   ["/great-african-impact-challenge", "africa"],
   ["/review?from=gbic", "uk"],
   ["/review"],
@@ -181,8 +182,13 @@ try {
             "#upload :is(input:not([type=file]),fieldset,select,textarea)",
           )
           .count(),
-        0,
+        region === "africa" ? 1 : 0,
       );
+      if (region === "africa") {
+        const choice = p.locator(".benchmark-choice input");
+        assert.equal(await choice.isChecked(), false);
+        if (width === 1440) await choice.check();
+      }
       assert.equal(await input.isEnabled(), true);
       assert.ok(
         await p.evaluate(
@@ -232,10 +238,14 @@ try {
       assert.equal(payload.qualityConsent, false);
       assert.equal(payload.reportContext, undefined);
       assert.equal(payload.challenge, undefined);
+      if (region === "africa")
+        assert.equal(payload.campaign.benchmarkOptIn, width === 1440);
       if (region)
         assert.ok(
-          Object.keys(payload.campaign).every((k) =>
-            ["region", "visit", "suggestedTypes"].includes(k),
+          Object.keys(payload.campaign).every(
+            (k) =>
+              ["region", "visit", "suggestedTypes"].includes(k) ||
+              (region === "africa" && k === "benchmarkOptIn"),
           ),
         );
       if (campaign?.festive && p.url().includes("unwrap=1"))

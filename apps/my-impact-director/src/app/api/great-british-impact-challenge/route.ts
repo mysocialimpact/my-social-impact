@@ -1,6 +1,6 @@
 import { ukChallenge } from "@/lib/uk-challenge";
 import { regionOf } from "@/lib/challenge-regions";
-import { benchmark } from "@/lib/challenge-store";
+import { africaProgress } from "@/lib/africa-challenge";
 import { z } from "zod";
 import { privateNetworkKey } from "@/lib/access";
 import { receivedGift } from "@/lib/challenge-gifts";
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     const data =
       regionOf(new URL(req.url).searchParams.get("region")) === "uk"
         ? (await ukChallenge()).progress
-        : await benchmark("africa");
+        : await africaProgress();
     return Response.json(data, {
       status: data ? 200 : 503,
       headers: { "Cache-Control": "no-store" },

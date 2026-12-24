@@ -1,6 +1,8 @@
 import { ReportHelp } from "@/components/report-help";
 import Image from "next/image";
-import { ukChallenge, type Example } from "@/lib/uk-challenge";
+import { africaProgress } from "@/lib/africa-challenge";
+import { regions, type Region } from "@/lib/challenge-regions";
+import { publicExamples, ukChallenge, type Example } from "@/lib/uk-challenge";
 import { pwcCohort, publicPwcPath } from "@/lib/pwc-impact-cohort";
 import { Brand } from "../pwc-impact-reporting/score";
 import { PassItOn } from "@/components/challenge-journey";
@@ -10,9 +12,11 @@ import s from "./british.module.css";
 
 function Shelf({
   examples,
+  african,
   festive,
 }: {
   examples: Example[];
+  african: boolean;
   festive: boolean;
 }) {
   return (
@@ -27,7 +31,11 @@ function Shelf({
             <span className={s.ribbon}>
               {festive ? "A little Christmas challenge" : "Your challenge"}
             </span>
-            <h2>How does your report compare with some of the UK’s best?</h2>
+            <h2>
+              {african
+                ? "What can we learn from these UK reports?"
+                : "How does your report compare with some of the UK’s best?"}
+            </h2>
           </div>
           {festive && (
             <figure>
@@ -44,23 +52,15 @@ function Shelf({
         </div>
         <p>
           Three organisations recognised at PwC’s November 2026 Building Trust
-          Awards. Take inspiration. There’s no score to beat.
+          Awards.{" "}
+          {african && "These examples sit outside the African benchmark."} Take
+          inspiration. There’s no score to beat.
         </p>
         <div className={s.books}>
           {examples.map(({ key, score }) => {
             const org = pwcCohort.find((e) => e.key === key)!;
             return (
-              <a
-                key={key}
-                href={publicPwcPath + "#" + key}
-                data-book={key}
-                aria-label={
-                  org.name +
-                  " · " +
-                  (score != null ? score + " out of 100 · " : "") +
-                  "View review"
-                }
-              >
+              <a key={key} href={publicPwcPath + "#" + key} data-book={key}>
                 <div className={s.cover}>
                   <Image
                     alt={org.name + " · " + org.title}
@@ -103,30 +103,38 @@ function Shelf({
 export async function British({
   festive,
   requested,
+  region,
 }: {
   festive: boolean;
   requested?: string;
+  region: Region;
 }) {
-  const { examples, progress } = await ukChallenge();
+  const african = region === "africa";
+  const other = regions[african ? "uk" : "africa"];
+  const { examples, progress } = african
+    ? await Promise.all([
+        publicExamples(),
+        africaProgress().catch(() => null),
+      ]).then(([{ examples }, progress]) => ({ examples, progress }))
+    : await ukChallenge();
   return (
-    <article className={s.page} data-region="uk">
+    <article className={s.page} data-region={region}>
       <BritishHero
+        region={region}
         requested={requested}
         enabled={ready()}
         festive={festive}
         initial={progress}
       >
-        <Shelf examples={examples} festive={festive} />
+        <Shelf african={african} examples={examples} festive={festive} />
       </BritishHero>
       <ReportHelp digitalOnly />
       <div className={s.relay} id="pass-it-on">
-        <PassItOn festive={festive} region="uk" />
+        <PassItOn festive={festive} region={region} />
       </div>
       <footer className={s.note}>
         An independent My Impact Director initiative. No B Lab endorsement.{" "}
-        <a href="/great-african-impact-challenge">
-          Explore the Great African Impact Challenge →
-        </a>
+        <a href={other.path}>Explore {other.name} →</a>
       </footer>
     </article>
   );

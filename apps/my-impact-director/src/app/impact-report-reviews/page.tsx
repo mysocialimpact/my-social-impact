@@ -150,7 +150,7 @@ export default async function ImpactReportReviews({
                 the UK challenge
               </Link>{" "}
               or{" "}
-              <Link href="/great-african-impact-challenge">
+              <Link href="/african-impact-challenge">
                 the African challenge
               </Link>
               .
