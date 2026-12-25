@@ -6,6 +6,7 @@ import { privateNetworkKey } from "@/lib/access";
 import { receivedGift } from "@/lib/challenge-gifts";
 import { visitor } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { recordChallengeEmailVisit } from "@/lib/challenge-outreach";
 import { visitEvents, resultEvents } from "@/lib/challenge-events";
 import {
   AppError,
@@ -34,6 +35,7 @@ const signal = z.union([
     .object({
       visit: z.uuid(),
       gift: z.uuid().optional(),
+      emailInvite: z.uuid().optional(),
       event: z.enum(visitEvents),
       region: z.enum(["uk", "africa"]).default("uk"),
       group: z.enum(["bcorp", "enterprise", "charity"]),
@@ -65,6 +67,11 @@ export async function POST(req: Request) {
           { group: data.group, region: data.region, gift },
         ],
       );
+      if (data.emailInvite && data.event === "landed") {
+        await recordChallengeEmailVisit(data.emailInvite, data.region).catch(
+          () => {},
+        );
+      }
     } else {
       const user = await visitor(req);
       if (!user.founder && !user.founderInUserMode) {

@@ -36,7 +36,27 @@ export function useChallengeVisit(
         )
           ? code
           : undefined;
-      send({ visit: visit.current, event: "landed", group, region, gift });
+      const location = new URL(window.location.href);
+      const invite = location.searchParams.get("invite") ?? undefined;
+      const emailInvite =
+        invite &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
+          invite,
+        )
+          ? invite
+          : undefined;
+      if (invite) {
+        location.searchParams.delete("invite");
+        window.history.replaceState(window.history.state, "", location);
+      }
+      send({
+        visit: visit.current,
+        event: "landed",
+        group,
+        region,
+        gift,
+        emailInvite,
+      });
     }
     if (event !== "landed")
       send({ visit: visit.current, event, group, region });

@@ -43,7 +43,7 @@ export default async function Page({
         </p>
       </section>
     );
-  const { path, all, ops, gifts } = data;
+  const { path, all, ops, gifts, email } = data;
   const stages = [
     ["Landing page viewed", path.visits],
     ["Report selected", path.selected],
@@ -128,6 +128,62 @@ export default async function Page({
             </div>
           ))}
         </div>
+        <section
+          className={s.breakdown}
+          id="email-outreach"
+          aria-labelledby="email-outreach-heading"
+        >
+          <h2 id="email-outreach-heading">Email outreach</h2>
+          {email ? (
+            <>
+              <p>
+                {email.totals.drafts} tracked drafts · {email.totals.sent} sent
+                · {email.totals.visits} links visited ·{" "}
+                {email.totals.eligible
+                  ? value(email.totals.opens) + " email images loaded"
+                  : "Open tracking unavailable"}
+              </p>
+              <p>
+                Visits are recorded when the challenge page is visible. A visit
+                or image load belongs to the message and can come from anyone
+                who received or was forwarded it. Image tracking requires
+                recorded consent.
+              </p>
+              {email.messages.length > 0 && (
+                <div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Recipients</th>
+                        <th scope="col">Sent</th>
+                        <th scope="col">Link visited</th>
+                        <th scope="col">Email image loaded</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {email.messages.map((message, index) => (
+                        <tr key={index}>
+                          <td>{message.label}</td>
+                          <td>{message.sent ? "Yes" : "Draft"}</td>
+                          <td>{message.visited ? "Yes" : "—"}</td>
+                          <td>
+                            {message.image_loaded
+                              ? "Yes"
+                              : message.can_open
+                                ? "—"
+                                : "Unavailable"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          ) : (
+            <p>Email outreach figures are unavailable.</p>
+          )}
+        </section>
         {!path.visits && (
           <p>
             No landing page visits recorded for this period yet. Rates appear

@@ -1,4 +1,5 @@
 import { giftPerformance } from "./gift-performance";
+import { challengeEmailReport } from "../challenge-outreach";
 import { regions, type Region } from "../challenge-regions";
 import { query } from "../db";
 import type { Group } from "../challenge";
@@ -115,15 +116,17 @@ async function operations(region: Region, days: number) {
   return row;
 }
 export async function performanceReport(days = 0, region: Region = "uk") {
-  const [path, rows, ops, gifts] = await Promise.all([
+  const [path, rows, ops, gifts, email] = await Promise.all([
     funnel(days, region),
     activity(days, region),
     operations(region, days),
     region === "uk" ? giftPerformance(days).catch(() => null) : null,
+    challengeEmailReport(region, days).catch(() => null),
   ]);
   return {
     ops,
     gifts,
+    email,
     path,
     all: rows.find((row) => row.cohort === null)!,
     groups: rows.filter((row) => row.cohort !== null),
