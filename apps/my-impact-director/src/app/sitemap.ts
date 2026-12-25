@@ -1,3 +1,4 @@
+import { challengePath, regions } from "@/lib/challenge-regions";
 import {
   aiReadyPath,
   bespokeSolutionsPath,
@@ -22,8 +23,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/impact",
     "/for-funders",
     "/for-b-corps",
-    "/great-british-impact-challenge",
-    "/african-impact-challenge",
+    challengePath,
+    regions.uk.path,
+    regions.africa.path,
     "/pricing",
     "/methodology",
     "/methodology/impact-report-excellence",

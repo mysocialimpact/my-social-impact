@@ -1,0 +1,110 @@
+.stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: calc(100svh - var(--header-height, 112px));
+  padding: clamp(32px, 6vh, 88px) 5%;
+  background: radial-gradient(
+    ellipse at 70% 25%,
+    #243f72,
+    #0b1837 55%,
+    #070e22
+  );
+  color: white;
+  text-align: center;
+}
+.stage h1,
+.stage p {
+  position: relative;
+  text-wrap: balance;
+}
+.stage h1 {
+  margin: 0;
+  color: inherit;
+  font: 800 clamp(50px, 6.9vw, 106px)/0.96 var(--sans);
+  letter-spacing: -0.075em;
+}
+.stage h1 span {
+  color: var(--orange);
+}
+.stage p {
+  margin: 20px 0 clamp(28px, 5vh, 56px);
+  color: inherit;
+  font: 700 clamp(19px, 2.2vw, 32px)/1.15 var(--sans);
+  letter-spacing: -0.04em;
+}
+.choices {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 960px);
+  gap: clamp(18px, 2.5vw, 40px);
+}
+.choices a {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  gap: clamp(14px, 2.2vh, 26px);
+  padding: clamp(24px, 3.6vh, 42px);
+  border-radius: 18px;
+  outline: 2px dashed #c88a38;
+  outline-offset: -9px;
+  color: var(--navy);
+  background: #fffaf0;
+  text-decoration: none;
+}
+.choices img {
+  width: clamp(112px, 20vh, 192px);
+  height: auto;
+}
+.choices strong {
+  max-width: 10em;
+  font: 800 clamp(28px, 3vw, 44px)/1.02 var(--sans);
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.choices span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.choices svg {
+  width: 60%;
+  height: auto;
+}
+.choices a:is(:hover, :focus-visible) {
+  background: #ffebce;
+  box-shadow: 0 0 0 4px var(--orange);
+}
+.choices a:is(:hover, :focus-visible) span {
+  color: white;
+  background: var(--navy);
+}
+@media (max-width: 730px) {
+  .stage h1 {
+    font-size: clamp(36px, 11vw, 68px);
+  }
+  .choices {
+    grid-template-columns: 1fr;
+    max-width: 500px;
+  }
+  .choices a {
+    grid-template-columns: auto 1fr auto;
+    padding: 26px 18px;
+    gap: 10px;
+    text-align: left;
+  }
+  .choices img {
+    width: clamp(62px, 20vw, 108px);
+  }
+  .choices strong {
+    font-size: clamp(20px, 5.8vw, 32px);
+  }
+  .choices span {
+    width: clamp(32px, 9vw, 46px);
+  }
+}

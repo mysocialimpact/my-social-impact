@@ -16,7 +16,7 @@ import { FOUNDER_OWNER } from "@/lib/founder-policy";
 import { api, useSession } from "./session";
 import { SectionNavigation } from "./section-navigation";
 import { christmasEnds } from "@/lib/challenge-season";
-import { regions } from "@/lib/challenge-regions";
+import { challengePath, regions } from "@/lib/challenge-regions";
 import { Arrow } from "./icons";
 import { recordVisit } from "./service-contact";
 const topicLinks = [
@@ -165,8 +165,10 @@ function HeaderContents({
   // Vercel can render the revalidated homepage under its internal /index route.
   const pathname = usePathname();
   const path = pathname === "/index" ? "/" : pathname;
-  const african =
-    path === regions.africa.path || path === "/great-african-impact-challenge";
+  const inChallenge =
+    path === regions.uk.path ||
+    path === regions.africa.path ||
+    path === "/great-african-impact-challenge";
   const [open, setOpen] = useState(false),
     header = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
@@ -525,14 +527,18 @@ function HeaderContents({
             ))}
             <Link
               className="header-future header-challenge"
-              href={african ? regions.africa.path : regions.uk.path}
+              href={challengePath}
               aria-current={
-                african || path === regions.uk.path ? "page" : undefined
+                path === challengePath
+                  ? "page"
+                  : inChallenge
+                    ? "location"
+                    : undefined
               }
-              data-christmas={christmas && !african ? "" : undefined}
+              data-christmas={christmas ? "" : undefined}
               onClick={dismiss}
             >
-              {christmas && !african && (
+              {christmas && (
                 <Image
                   alt=""
                   src="/father-christmas-gift.webp"
@@ -541,8 +547,7 @@ function HeaderContents({
                 />
               )}
               <span>
-                {african ? "The African" : "The Great British"}{" "}
-                <span>Impact Challenge</span>
+                The Great <span>Impact Challenge</span>
               </span>
               <Arrow diagonal />
             </Link>

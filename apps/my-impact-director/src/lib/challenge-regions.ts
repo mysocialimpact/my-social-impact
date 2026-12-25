@@ -1,3 +1,4 @@
+export const challengePath = "/great-impact-challenge";
 export type Region = "uk" | "africa";
 export const regionOf = (value: unknown): Region =>
   value === "africa" ? "africa" : "uk";
